@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = path.join(ROOT, "dist");
+
+// Compile src/index.ts on the fly via esbuild (bundled with wrangler) for pure Node unit testing
+async function loadWorker() {
+  const esbuild = await import("esbuild");
+  const result = await esbuild.build({
+    entryPoints: [path.join(ROOT, "src/index.ts")],
+    bundle: true,
+    format: "esm",
+    write: false,
+  });
+  const code = result.outputFiles[0].text;
+  const dataUrl = `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
+  return import(dataUrl);
+}
+
+function makeMockEnv() {
+  return {
+    ASSETS: {
+      async fetch(req) {
+        const u = new URL(typeof req === "string" ? req : req.url);
+        let rel = u.pathname === "/" ? "index.html" : u.pathname.replace(/^\//, "");
+        let candidate = path.join(DIST, rel);
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+          candidate = path.join(candidate, "index.html");
+        } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}/index.html`)) {
+          candidate = `${candidate}/index.html`;
+        }
+        if (!fs.existsSync(candidate)) {
+          const notFound = path.join(DIST, "404.html");
+          return new Response(fs.readFileSync(notFound), {
+            status: 404,
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          });
+        }
+        const ext = path.extname(candidate);
+        const ct =
+          ext === ".html"
+            ? "text/html; charset=utf-8"
+            : ext === ".css"
+              ? "text/css"
+              : ext === ".js"
+                ? "application/javascript"
+                : "application/octet-stream";
+        return new Response(fs.readFileSync(candidate), {
+          status: 200,
+          headers: { "Content-Type": ct },
+        });
+      },
+    },
+  };
+}
+
+test("static build outputs exist and install.sh passes POSIX sh -n", () => {
+  const required = [
+    "index.html",
+    "agents/index.html",
+    "benchmarks/index.html",
+    "docs/index.html",
+    "404.html",
+    "styles.css",
+    "app.js",
+    "favicon.svg",
+    "install.sh",
+    "llms.txt",
+    "images/hero-engine.jpg",
+    "images/hero-agents.jpg",
+  ];
+  for (const rel of required) {
+    const full = path.join(DIST, rel);
+    assert.ok(fs.existsSync(full), `missing dist/${rel}`);
+    assert.ok(fs.statSync(full).size > 0, `empty dist/${rel}`);
+  }
+
+  execFileSync("sh", ["-n", path.join(DIST, "install.sh")]);
+});
+
+test("domain 301 redirects for treedb.ai, treedb.cloud, and www.treedb.dev", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+
+  const r1 = await worker.handleRequest(new Request("https://treedb.ai/"), env);
+  assert.equal(r1.status, 301);
+  assert.equal(r1.headers.get("Location"), "https://treedb.dev/agents");
+
+  const r2 = await worker.handleRequest(new Request("https://www.treedb.ai/foo?utm=hn"), env);
+  assert.equal(r2.status, 301);
+  assert.equal(r2.headers.get("Location"), "https://treedb.dev/agents?utm=hn");
+
+  const r3 = await worker.handleRequest(new Request("https://treedb.ai/install.sh"), env);
+  assert.equal(r3.status, 301);
+  assert.equal(r3.headers.get("Location"), "https://treedb.dev/install.sh");
+
+  const r4 = await worker.handleRequest(new Request("https://treedb.ai/llms.txt"), env);
+  assert.equal(r4.status, 301);
+  assert.equal(r4.headers.get("Location"), "https://treedb.dev/llms.txt");
+
+  const r5 = await worker.handleRequest(new Request("https://treedb.cloud/pricing"), env);
+  assert.equal(r5.status, 301);
+  assert.equal(r5.headers.get("Location"), "https://treedb.dev/");
+
+  const r6 = await worker.handleRequest(new Request("https://www.treedb.dev/benchmarks?tab=xerj"), env);
+  assert.equal(r6.status, 301);
+  assert.equal(r6.headers.get("Location"), "https://treedb.dev/benchmarks?tab=xerj");
+});
+
+test("Go vanity import (?go-get=1) serves root, subpackages, HEAD, and sanitizes unsafe paths", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+
+  const rootRes = await worker.handleRequest(new Request("https://treedb.dev/?go-get=1"), env);
+  assert.equal(rootRes.status, 200);
+  const rootBody = await rootRes.text();
+  assert.match(rootBody, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/snissn\/treedb">/);
+  assert.match(rootBody, /https:\/\/pkg\.go\.dev\/treedb\.dev"/);
+
+  const subRes = await worker.handleRequest(new Request("https://treedb.dev/collections?go-get=1"), env);
+  assert.equal(subRes.status, 200);
+  const subBody = await subRes.text();
+  assert.match(subBody, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/snissn\/treedb">/);
+  assert.match(subBody, /https:\/\/pkg\.go\.dev\/treedb\.dev\/collections"/);
+
+  const headRes = await worker.handleRequest(new Request("https://treedb.dev/nativewire?go-get=1", { method: "HEAD" }), env);
+  assert.equal(headRes.status, 200);
+  assert.equal(await headRes.text(), "");
+
+  const postRes = await worker.handleRequest(new Request("https://treedb.dev/?go-get=1", { method: "POST" }), env);
+  assert.equal(postRes.status, 405);
+
+  const xssRes = await worker.handleRequest(new Request("https://treedb.dev/%22%3E%3Cscript%3E?go-get=1"), env);
+  const xssBody = await xssRes.text();
+  assert.ok(!xssBody.includes("<script>"), "must strip unsafe characters from subpath");
+});
+
+test("static pages, /install alias, /install.sh, and /llms.txt serve with security headers", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+
+  const aliasRes = await worker.handleRequest(new Request("https://treedb.dev/install"), env);
+  assert.equal(aliasRes.status, 301);
+  assert.equal(aliasRes.headers.get("Location"), "https://treedb.dev/install.sh");
+
+  const shRes = await worker.handleRequest(new Request("https://treedb.dev/install.sh"), env);
+  assert.equal(shRes.status, 200);
+  assert.equal(shRes.headers.get("Content-Type"), "text/plain; charset=utf-8");
+  assert.equal(shRes.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.match(await shRes.text(), /^#!\/bin\/sh/);
+
+  const llmsRes = await worker.handleRequest(new Request("https://treedb.dev/llms.txt"), env);
+  assert.equal(llmsRes.status, 200);
+  assert.equal(llmsRes.headers.get("Content-Type"), "text/plain; charset=utf-8");
+  assert.match(await llmsRes.text(), /treedb-repo-mcp/);
+
+  const agentsRes = await worker.handleRequest(new Request("https://treedb.dev/agents"), env);
+  assert.equal(agentsRes.status, 200);
+  assert.equal(agentsRes.headers.get("X-Frame-Options"), "DENY");
+  assert.match(await agentsRes.text(), /TreeDB for Agents/);
+});

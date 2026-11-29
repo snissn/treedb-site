@@ -1,0 +1,21 @@
+{
+  "name": "treedb-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "treedb.dev — Official website, benchmarks, documentation, installer, llms.txt, and Go vanity import edge Worker for TreeDB & TreeDB for Agents",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && wrangler dev",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "wrangler": "^4.16.0"
+  }
+}

@@ -1,0 +1,119 @@
+const CANONICAL_ORIGIN = "https://treedb.dev";
+const GO_MODULE_NAME = "treedb.dev";
+const GO_VCS_REPO = "https://github.com/snissn/treedb";
+const SAFE_GO_SUBPATH_RE = /^\/[A-Za-z0-9._/-]*$/;
+
+function sanitizeGoSubpath(pathname: string): string {
+  if (pathname === "/" || !SAFE_GO_SUBPATH_RE.test(pathname) || pathname.includes("//") || pathname.includes("..")) {
+    return "";
+  }
+  return pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+}
+
+function renderGoImportHtml(pathname: string): string {
+  const subpath = sanitizeGoSubpath(pathname);
+  const pkgUrl = `https://pkg.go.dev/${GO_MODULE_NAME}${subpath}`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="go-import" content="${GO_MODULE_NAME} git ${GO_VCS_REPO}">
+  <meta name="go-source" content="${GO_MODULE_NAME} ${GO_VCS_REPO} ${GO_VCS_REPO}/tree/main{/dir} ${GO_VCS_REPO}/blob/main{/dir}/{file}#L{line}">
+  <meta http-equiv="refresh" content="0; url=${pkgUrl}">
+  <title>${GO_MODULE_NAME}${subpath}</title>
+</head>
+<body>
+  Redirecting to <a href="${pkgUrl}">pkg.go.dev/${GO_MODULE_NAME}${subpath}</a>...
+</body>
+</html>
+`;
+}
+
+function redirectPermanent(targetUrl: string): Response {
+  return new Response(null, {
+    status: 301,
+    headers: {
+      Location: targetUrl,
+      "Cache-Control": "public, max-age=3600",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+function withSecurityHeaders(response: Response, pathname: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("X-Frame-Options", "DENY");
+
+  if (pathname === "/install.sh") {
+    headers.set("Content-Type", "text/plain; charset=utf-8");
+    headers.set("Cache-Control", "public, max-age=300");
+  } else if (pathname === "/llms.txt") {
+    headers.set("Content-Type", "text/plain; charset=utf-8");
+    headers.set("Cache-Control", "public, max-age=300");
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+export async function handleRequest(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const host = url.hostname.toLowerCase();
+
+  // 1. treedb.ai -> 301 to canonical /agents (preserving direct /install.sh & /llms.txt shortcuts)
+  if (host === "treedb.ai" || host === "www.treedb.ai") {
+    if (url.pathname === "/install.sh" || url.pathname === "/install") {
+      return redirectPermanent(`${CANONICAL_ORIGIN}/install.sh`);
+    }
+    if (url.pathname === "/llms.txt") {
+      return redirectPermanent(`${CANONICAL_ORIGIN}/llms.txt`);
+    }
+    return redirectPermanent(`${CANONICAL_ORIGIN}/agents${url.search}`);
+  }
+
+  // 2. treedb.cloud -> 301 to canonical root until hosted SaaS tier launches
+  if (host === "treedb.cloud" || host === "www.treedb.cloud") {
+    return redirectPermanent(`${CANONICAL_ORIGIN}/`);
+  }
+
+  // 3. www.treedb.dev -> 301 to apex treedb.dev
+  if (host === "www.treedb.dev") {
+    return redirectPermanent(`${CANONICAL_ORIGIN}${url.pathname}${url.search}`);
+  }
+
+  // 4. Go vanity module protocol (?go-get=1) across root and all subpackages
+  if (url.searchParams.get("go-get") === "1") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method Not Allowed", { status: 405 });
+    }
+    const html = renderGoImportHtml(url.pathname);
+    return new Response(request.method === "HEAD" ? null : html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
+  // 5. Short CLI installer alias (/install -> /install.sh)
+  if (url.pathname === "/install") {
+    return redirectPermanent(`${CANONICAL_ORIGIN}/install.sh`);
+  }
+
+  // 6. Delegate static pages & artifacts to Cloudflare Static Assets binding
+  const assetResponse = await env.ASSETS.fetch(request);
+  return withSecurityHeaders(assetResponse, url.pathname);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    return handleRequest(request, env);
+  },
+} satisfies ExportedHandler<Env>;
