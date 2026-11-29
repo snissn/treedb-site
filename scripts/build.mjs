@@ -79,7 +79,7 @@ ${bodyHtml}
   </main>
 
   <footer class="site-footer">
-    <div>TreeDB · MIT Licensed · Pure Go Storage &amp; Agent Indexing</div>
+    <div>TreeDB · MIT Licensed · Compressed B+Tree Storage &amp; Agent Indexing</div>
     <div class="footer-links">
       <a href="/agents">TreeDB for Agents</a>
       <a href="/benchmarks">Benchmarks</a>
@@ -105,33 +105,162 @@ function buildEnginePage() {
       </div>
       <div class="hero-inner">
         <div class="hero-column">
-          <span class="hero-eyebrow">TreeDB Storage Engine</span>
-          <h1 class="hero-title">One pure-Go storage engine for KV, documents, lexical text, and vectors.</h1>
-          <p class="hero-lead">Copy-on-write B+Tree, persistent value log, and command WAL — embedded directly in your Go binary or served over native and Mongo wire protocols.</p>
-          <div class="hero-actions">
-            <a class="btn-primary" href="/agents">TreeDB for Agents →</a>
-            <a class="link-action" href="/docs#engine-quickstart">Engine Quickstart</a>
-            <a class="link-action" href="/benchmarks">Inspect Benchmarks</a>
+          <span class="hero-eyebrow">TreeDB · Next-Generation B+Tree Engine</span>
+          <h1 class="hero-title">Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency.</h1>
+          <p class="hero-lead">TreeDB brings modern LSM memtable buffering and dictionary-ZSTD compression to a copy-on-write B+Tree design. Documents, key-value data, and secondary, lexical text, and HNSW vector indexes stay compact in RAM and on disk. Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.</p>
+        </div>
+
+        <div class="hero-proof" aria-label="Headline benchmark comparisons">
+          <div class="hero-proof-item">
+            <div class="hero-proof-vs">vs. MongoDB 9</div>
+            <div class="hero-proof-stat">1.5×–4.4× faster</div>
+            <div class="hero-proof-note">Wins all 0..32 index counts · 14× smaller gateway disk</div>
+          </div>
+          <div class="hero-proof-item">
+            <div class="hero-proof-vs">vs. SQLite WAL</div>
+            <div class="hero-proof-stat">983k/s · 15.5 B/doc</div>
+            <div class="hero-proof-note">2.7× faster insert &amp; 10.1× smaller compacted (2 idx)</div>
+          </div>
+          <div class="hero-proof-item">
+            <div class="hero-proof-vs">vs. Milvus Server</div>
+            <div class="hero-proof-stat">10,853 QPS · 4.9 ms</div>
+            <div class="hero-proof-note">4.8× QPS &amp; 5.2× lower p95 @ .9525 recall (100k)</div>
+          </div>
+          <div class="hero-proof-item">
+            <div class="hero-proof-vs">vs. XERJ</div>
+            <div class="hero-proof-stat">153 MiB · 6.2× faster</div>
+            <div class="hero-proof-note">18.3× less RAM · 6/6 BEIR nDCG@10 sweep</div>
           </div>
         </div>
+
+        <div class="hero-actions">
+          <a class="btn-primary" href="/agents">TreeDB for Agents →</a>
+          <a class="link-action" href="/docs#engine-quickstart">Engine Quickstart</a>
+          <a class="link-action" href="/benchmarks">Inspect Benchmarks</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head" style="max-width:54rem;">
+        <span class="eyebrow">Architecture · Memtable + Copy-on-Write B+Tree + Command WAL</span>
+        <h2 class="section-title">TreeDB pairs LSM memtable and WAL best practices with a compressed copy-on-write B+Tree storage engine.</h2>
+      </div>
+
+      <div class="lead-prose">
+        <p>LSM engines absorb write bursts well by appending to a WAL and sorting in a memtable, but they pay a recurring cost in the background: keys are rewritten across multiple SSTable levels during compaction, and point lookups or range scans must merge across overlapping files. Traditional B+Trees keep every key in a single ordered tree for direct reads, but random updates rewrite whole pages in place and uncompressed secondary indexes quickly outgrow memory.</p>
+        <p>TreeDB keeps the write-buffering front end of an LSM and replaces multi-level SSTables with one copy-on-write B+Tree. Mutations append to a segmented Command WAL, batch inside an arena-allocated memtable, and flush into the B+Tree in sorted passes. Outer leaf pages and secondary, lexical text, and HNSW vector indexes are packed with dictionary ZSTD in a persistent value log, keeping internal routing pages small enough to stay resident in RAM.</p>
+      </div>
+
+      <div class="strata-list" style="margin-bottom:2.75rem;">
+        <div class="strata-row">
+          <div class="strata-idx">01</div>
+          <h3 class="strata-name">High-Throughput Reads &amp; Writes</h3>
+          <p class="strata-desc">Sequential Command WAL + arena memtable absorb write bursts and flush via sorted batched zipper splits, while queries hit one canonical B+Tree with lock-free snapshots and zero SSTable level merges.</p>
+          <div class="strata-metric">4.94M reads/s<span>202.6 ns/op concurrent · 0 B/op</span></div>
+        </div>
+
+        <div class="strata-row">
+          <div class="strata-idx">02</div>
+          <h3 class="strata-name">Compressed Outer Leaves &amp; Indexes</h3>
+          <p class="strata-desc">Dictionary-ZSTD K=32 packed outer leaves live in a persistent value log alongside compressed secondary, text, and vector indexes so internal B+Tree routing nodes stay hot in RAM.</p>
+          <div class="strata-metric">15.5 B/doc<span>vs. 156.7 B/doc SQLite VACUUM (2 idx)</span></div>
+        </div>
+
+        <div class="strata-row">
+          <div class="strata-idx">03</div>
+          <h3 class="strata-name">Crash-Safe Durability &amp; Value-Log GC</h3>
+          <p class="strata-desc">Checksummed segmented Command WAL redo paired with atomic copy-on-write root publishing means live pages are never overwritten in place, backed by online reachability GC.</p>
+          <div class="strata-metric">Zero torn pages<span>command_wal_durable default</span></div>
+        </div>
+
+        <div class="strata-row">
+          <div class="strata-idx">04</div>
+          <h3 class="strata-name">Multi-Node Raft Consensus &amp; Scale</h3>
+          <p class="strata-desc">Built-in Raft replication, snapshot-boundary streaming, and placement routing scale from a single local directory to a multi-node cluster without external coordination services.</p>
+          <div class="strata-metric">Native Raft<span>Clustered &amp; single-node modes</span></div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Classic Mutable B+Tree</th>
+              <th>Multi-Level LSM-Tree</th>
+              <th>TreeDB (Memtable + COW B+Tree + WAL)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Point &amp; Range Retrieval</td>
+              <td>Single ordered tree walk</td>
+              <td>Merges across Memtable + L0 + multi-level SSTables</td>
+              <td><strong>Single canonical COW B+Tree</strong>, lock-free snapshots, hot RAM routing pages</td>
+            </tr>
+            <tr>
+              <td>Random Write Path</td>
+              <td>Full-page in-place rewrites &amp; page latches</td>
+              <td>Fast ingest, followed by recurring L0→L6 compaction rewrites</td>
+              <td><strong>Sequential Command WAL + arena Memtable</strong> flushed via sorted batched splits</td>
+            </tr>
+            <tr>
+              <td>Index &amp; Leaf Footprint</td>
+              <td>30%–50% page slack; uncompressed secondary indexes</td>
+              <td>Block-compressed SSTables across levels</td>
+              <td><strong>Dictionary-ZSTD outer leaves + compressed secondary, text &amp; vector indexes</strong></td>
+            </tr>
+            <tr>
+              <td>Crash Recovery &amp; GC</td>
+              <td>Page journals / double-write buffers</td>
+              <td>WAL + multi-file MANIFEST replay</td>
+              <td><strong>Segmented Command WAL + atomic root publish</strong> + persistent value-log GC</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
     <section class="section reveal">
       <div class="split">
         <div>
-          <div class="eyebrow">Embedded &amp; Wire Interfaces</div>
-          <h2 class="section-title" style="margin-top:0.5rem;">Four workloads, one durable storage substrate.</h2>
-          <p class="section-sub" style="margin-top:0.95rem;">Run TreeDB in-process with zero CGO dependencies, query secondary scalar, Block-Max WAND text-v2, and quantized vector indexes inside one collection, or expose the same storage engine over TCP.</p>
-          <p class="note-line" style="margin-top:1.4rem;">Pre-alpha status: on-disk layouts evolve rapidly. Standalone root module extraction (<code>treedb.dev</code>) is tracked in <a class="link-action" href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>.</p>
+          <div class="eyebrow">Batteries Included · One Cohesive Stack</div>
+          <h2 class="section-title" style="margin-top:0.5rem;">Ready for real workloads out of the box.</h2>
+          <p class="section-sub" style="margin-top:0.95rem;">Most storage engines stop at raw byte slices and leave indexing, search, replication, and wire protocols up to you. Every capability on the right runs natively on TreeDB's compressed, durable core.</p>
+
+          <div class="cap-matrix" style="margin-top:1.75rem;">
+            <div class="cap-item">
+              <div class="cap-tag">Documents &amp; KV</div>
+              <h3>Compressed Secondary Indexes</h3>
+              <p>Typed <code>template-v1</code>, BSON, and JSON collections with unique and non-unique secondary indexes.</p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-tag">Lexical Search</div>
+              <h3>Block-Max WAND Text-v2</h3>
+              <p>Code-aware BM25F, Porter2 stemming, fuzzy lexicon expansion, and streaming exact phrase search.</p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-tag">Vector &amp; Hybrid</div>
+              <h3>Column-Graph HNSW + SQ8</h3>
+              <p>Persisted cosine HNSW with <code>scalar_u8</code> candidate scoring + FP32 rerank at <code>0 B/op</code>.</p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-tag">Cluster &amp; Wire</div>
+              <h3>Multi-Node Raft &amp; Mongo Gateway</h3>
+              <p>Connect standard MongoDB drivers, run the faster native TCP server, or replicate across Raft peers.</p>
+            </div>
+          </div>
+
+          <p class="note-line" style="margin-top:1.35rem;">Pre-alpha status: on-disk layouts evolve rapidly. Standalone root module extraction (<code>treedb.dev</code>) is tracked in <a class="link-action" href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>.</p>
         </div>
 
         <div class="workbench" data-workbench>
           <div class="workbench-tabs">
-            <div class="tab-list" role="tablist" aria-label="TreeDB usage modes">
-              <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-kv" id="tab-kv">Go KV</button>
+            <div class="tab-list" role="tablist" aria-label="TreeDB deployment modes">
+              <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-kv" id="tab-kv">Embedded Go</button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-wire" id="tab-wire">Mongo &amp; Native Wire</button>
               <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-agents" id="tab-agents">Agent MCP</button>
-              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-wire" id="tab-wire">Wire Servers</button>
             </div>
             <button class="copy-btn" type="button" data-copy-active>Copy</button>
           </div>
@@ -165,6 +294,23 @@ func main() {
 }</code></pre>
           </div>
 
+          <div class="tab-panel" id="panel-wire" role="tabpanel" aria-labelledby="tab-wire">
+<pre><code># Run the faster native wire server (single-node or Raft cluster)
+go build -o bin/treedb-native-server ./cmd/treedb-native-server
+./bin/treedb-native-server \\
+  -dir ./data-native \\
+  -profile command_wal_durable \\
+  -addr 127.0.0.1:17130
+
+# Or run the Mongo-compatible wire gateway (standard BSON drivers)
+go build -o bin/treedb-mongo-gateway ./TreeDB/mongo_gateway/server.go
+./bin/treedb-mongo-gateway \\
+  -dir ./data-mongo \\
+  -profile command_wal_durable \\
+  -document-format bson \\
+  -addr 127.0.0.1:27130</code></pre>
+          </div>
+
           <div class="tab-panel" id="panel-agents" role="tabpanel" aria-labelledby="tab-agents">
 <pre><code># Install static CGO_ENABLED=0 binary (macOS &amp; Linux, SHA-256 verified)
 curl -fsSL https://treedb.dev/install.sh | sh
@@ -177,61 +323,6 @@ treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
 # Commit-pinned query (verifies exact git ref or overlays diff-tree delta)
 treedb-repo-mcp query --repo owner/repo-a --ref HEAD "InstalledSnapshotBoundary"</code></pre>
           </div>
-
-          <div class="tab-panel" id="panel-wire" role="tabpanel" aria-labelledby="tab-wire">
-<pre><code># Build &amp; run the native wire server (135.3k YCSB run ops/s)
-go build -o bin/treedb-native-server ./cmd/treedb-native-server
-./bin/treedb-native-server \\
-  -dir ./data-native \\
-  -profile command_wal_durable \\
-  -addr 127.0.0.1:17130
-
-# Or run the Mongo-compatible wire gateway
-go build -o bin/treedb-mongo-gateway ./TreeDB/mongo_gateway/server.go
-./bin/treedb-mongo-gateway \\
-  -dir ./data-mongo \\
-  -profile command_wal_durable \\
-  -document-format bson \\
-  -addr 127.0.0.1:27130</code></pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section reveal">
-      <div class="section-head">
-        <span class="eyebrow">Storage Architecture</span>
-        <h2 class="section-title">Built from the page layout up.</h2>
-        <p class="section-sub">Every subsystem is engineered in Go with explicit page, pointer, checksum, and allocation contracts rather than wrapping C++ LSM libraries.</p>
-      </div>
-
-      <div class="strata-list">
-        <div class="strata-row">
-          <div class="strata-idx">01</div>
-          <h3 class="strata-name">Copy-on-Write B+Tree &amp; Outer-Leaf Packing</h3>
-          <p class="strata-desc">Snapshot-isolated readers without read locks, prefix-compressed keys, and ZSTD K=32 packed outer leaves keeping internal routing trees compact in RAM.</p>
-          <div class="strata-metric">22.8 B/doc<span>vs. 156.7 B/doc SQLite VACUUM</span></div>
-        </div>
-
-        <div class="strata-row">
-          <div class="strata-idx">02</div>
-          <h3 class="strata-name">Persistent Value Log &amp; Reachability GC</h3>
-          <p class="strata-desc">Decoupled append-only value storage with pointer stability across checkpoints, online reachability garbage collection, and full compaction.</p>
-          <div class="strata-metric">1.690 GiB<span>vs. 2.108 GiB PebbleDB (application.db)</span></div>
-        </div>
-
-        <div class="strata-row">
-          <div class="strata-idx">03</div>
-          <h3 class="strata-name">Block-Max WAND Text-v2 &amp; Quantized HNSW</h3>
-          <p class="strata-desc">Native code-aware BM25F, streaming exact-phrase search, and persisted column-graph HNSW with scalar u8 candidate generation + FP32 rerank at 0 B/op.</p>
-          <div class="strata-metric">15,571 QPS<span>10k × 1536 @ 0.9828 recall@10</span></div>
-        </div>
-
-        <div class="strata-row">
-          <div class="strata-idx">04</div>
-          <h3 class="strata-name">Command WAL &amp; Wire Gateways</h3>
-          <p class="strata-desc">Segmented checksummed redo recovery backing raw KV, indexed collections, native TCP wire servers, and a Mongo-compatible BSON gateway.</p>
-          <div class="strata-metric">135,319 ops/s<span>vs. 26,494 ops/s MongoDB 8 (YCSB)</span></div>
         </div>
       </div>
     </section>
@@ -240,7 +331,7 @@ go build -o bin/treedb-mongo-gateway ./TreeDB/mongo_gateway/server.go
       <div class="section-head">
         <span class="eyebrow">Measured Performance</span>
         <h2 class="section-title">Scoped, reproducible benchmarks — caveats included.</h2>
-        <p class="section-sub">Each row links to its exact workload profile, durability setting, and reproduction harness.</p>
+        <p class="section-sub">Every row below comes from checked-in harnesses against MongoDB 9, SQLite, Milvus, Qdrant, and XERJ with explicit durability and topology boundaries.</p>
       </div>
 
       <div class="table-wrap">
@@ -248,7 +339,7 @@ go build -o bin/treedb-mongo-gateway ./TreeDB/mongo_gateway/server.go
           <thead>
             <tr>
               <th>Workload</th>
-              <th>Durability / Profile</th>
+              <th>Boundary / Profile</th>
               <th class="num">TreeDB</th>
               <th class="num">Comparator</th>
               <th>Headline Delta</th>
@@ -256,44 +347,44 @@ go build -o bin/treedb-mongo-gateway ./TreeDB/mongo_gateway/server.go
           </thead>
           <tbody>
             <tr>
-              <td>YCSB Server Run (100k docs, 16 threads)</td>
-              <td class="mono">command_wal_durable</td>
-              <td class="num"><strong>135,319 ops/s</strong> (367 µs p99)</td>
-              <td class="num">26,494 ops/s (MongoDB 8)</td>
-              <td><strong>5.1× higher throughput</strong>, 3.5× lower p99</td>
+              <td>Mongo API 0..32 Secondary Indexes (100k BSON)</td>
+              <td class="mono">Mongo gateway · relaxed / durable</td>
+              <td class="num"><strong>607,941 docs/s</strong> @ 2 idx (81 B/doc du)</td>
+              <td class="num">219,095 docs/s (MongoDB 9.0.8)</td>
+              <td><strong>1.54×–4.40× faster</strong> across all 0..32 idx; 14× smaller gateway du</td>
             </tr>
             <tr>
               <td>Indexed Collection Insert (100k docs, 2 idx)</td>
-              <td class="mono">command_wal_relaxed</td>
-              <td class="num"><strong>746,269 docs/s</strong> (22.8 B/doc)</td>
-              <td class="num">385,654 docs/s (SQLite WAL, 156.7 B/doc)</td>
-              <td><strong>1.9× faster ingest</strong>, 6.9× smaller compacted</td>
+              <td class="mono">template-v1 · outer leaves in vlog</td>
+              <td class="num"><strong>983,445 docs/s</strong> · 15.5 B/doc</td>
+              <td class="num">370,370 docs/s · 156.7 B/doc (SQLite WAL)</td>
+              <td><strong>2.66× faster insert</strong>, 10.1× smaller compacted; 4.94M reads/s</td>
             </tr>
             <tr>
-              <td>Vector HNSW Search (10k × 1536, c=8)</td>
-              <td class="mono">scalar_u8 rerank32</td>
-              <td class="num"><strong>15,571 QPS</strong> (0.9828 recall@10)</td>
-              <td class="num">1,864 QPS (pgvector HNSW, 0.9859)</td>
-              <td><strong>8.4× higher QPS</strong>; exact FP32 hits 9,386 QPS</td>
+              <td>Vector Server Matched-Recall (100k × 128d, c=32)</td>
+              <td class="mono">Single daemon vs. containerized server</td>
+              <td class="num"><strong>10,853 QPS</strong> · 4.87 ms p95 (.9525)</td>
+              <td class="num">2,257 QPS · 25.41 ms p95 (Milvus, .9210)</td>
+              <td><strong>4.8× higher QPS</strong>, 5.2× lower p95 (2.9× vs. pgvector 3,746 QPS)</td>
+            </tr>
+            <tr>
+              <td>Same-Host 500K × 768d Vector Search</td>
+              <td class="mono">SQ8 + FP32 rerank · 6-CPU budget</td>
+              <td class="num"><strong>2,522 QPS</strong> @ 97.50% recall@10</td>
+              <td class="num">2,197 QPS @ 95.55% (Qdrant 1.19 gRPC)</td>
+              <td><strong>+19.1% 1-client / +14.8% 6-client QPS</strong> at higher recall</td>
             </tr>
             <tr>
               <td>Agent Repo + GitHub Search (1.06 GiB + 500 PRs)</td>
               <td class="mono">command_wal_durable</td>
               <td class="num"><strong>153 MiB RSS</strong> (6.6 ms p50)</td>
               <td class="num">2.73 GiB RSS (XERJ, 120 ms p50)</td>
-              <td><strong>18.3× less RAM</strong>, 6.2× faster ingest, 0% bot leaks</td>
-            </tr>
-            <tr>
-              <td>Agent Token-Diet A/B (15 coding tasks)</td>
-              <td class="mono">ref-pinned MCP JSON</td>
-              <td class="num"><strong>19,228 tokens</strong> (14/15 hit@1)</td>
-              <td class="num">279,081 tokens (grep + top-3 read)</td>
-              <td><strong>14.5× fewer tokens (-93.1%)</strong>, 0 stale reads</td>
+              <td><strong>18.3× less RAM</strong>, 6.2× faster ingest, 14.5× fewer agent tokens</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line">Full host configurations, non-durable vs. WAL-durable notes, and workload trade-offs are documented on <a class="link-action" href="/benchmarks">/benchmarks</a>.</p>
+      <p class="note-line">Full host configurations, server vs. in-process boundaries, and workload trade-offs are documented on <a class="link-action" href="/benchmarks">/benchmarks</a>.</p>
     </section>
 
     <section class="section section--tight reveal">
@@ -305,9 +396,9 @@ go build -o bin/treedb-mongo-gateway ./TreeDB/mongo_gateway/server.go
           <a class="btn-primary" href="/agents">Explore TreeDB for Agents →</a>
         </div>
         <div class="cta-col">
-          <div class="eyebrow">For Go Systems Engineers</div>
-          <h3>Embed TreeDB or run the wire servers.</h3>
-          <p>Read the durability profile guide, Go KV quickstart, and architecture notes — or inspect the standalone module extraction roadmap.</p>
+          <div class="eyebrow">For Systems &amp; Application Engineers</div>
+          <h3>Run TreeDB embedded, as a Mongo gateway, or as a Raft cluster.</h3>
+          <p>Read the durability profile guide, embedded Go quickstart, and server flags — or inspect the standalone module extraction roadmap.</p>
           <a class="link-action" href="/docs">Read Documentation →</a>
         </div>
       </div>
@@ -315,9 +406,9 @@ go build -o bin/treedb-mongo-gateway ./TreeDB/mongo_gateway/server.go
   `;
 
   return renderShell({
-    title: "TreeDB — Pure-Go Storage Engine for KV, Text, Vectors & AI Agents",
+    title: "TreeDB — Fast, Compressed B+Tree Storage for KV, Text, Vectors & Agents",
     description:
-      "Copy-on-write B+Tree, persistent value log, command WAL, Block-Max WAND full-text, quantized vector search, and commit-exact MCP search for coding agents.",
+      "Compressed copy-on-write B+Tree engine pairing LSM memtable buffering and dictionary-ZSTD outer leaves with KV, documents, lexical text, HNSW vectors, multi-node Raft, and Mongo wire compatibility.",
     canonicalPath: "/",
     currentNav: "engine",
     overlayHeader: true,
@@ -576,7 +667,7 @@ function buildBenchmarksPage() {
         <button class="filter-chip" type="button" data-suite-filter="all" aria-pressed="true">All Suites</button>
         <button class="filter-chip" type="button" data-suite-filter="token-diet" aria-pressed="false">Agent Token-Diet A/B</button>
         <button class="filter-chip" type="button" data-suite-filter="xerj" aria-pressed="false">vs. XERJ (5 Suites)</button>
-        <button class="filter-chip" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine (YCSB / SQLite / Vector / Density)</button>
+        <button class="filter-chip" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine (Mongo / SQLite / Milvus / Qdrant)</button>
       </div>
     </div>
 
@@ -592,14 +683,14 @@ function buildBenchmarksPage() {
         <div class="kpi-sub">vs. 346 MiB–5.21 GiB comparator RSS</div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-label">YCSB Durable Run</div>
-        <div class="kpi-value">135.3k/s</div>
-        <div class="kpi-sub">vs. 26.5k/s MongoDB 8 (16 threads)</div>
+        <div class="kpi-label">vs. Milvus Server (100k)</div>
+        <div class="kpi-value">10,853 QPS</div>
+        <div class="kpi-sub">4.8× QPS &amp; 5.2× lower p95 @ .9525 recall</div>
       </div>
       <div class="kpi-cell">
         <div class="kpi-label">Compacted Collection Size</div>
-        <div class="kpi-value">22.8 B</div>
-        <div class="kpi-sub">per indexed doc vs. 156.7 B SQLite</div>
+        <div class="kpi-value">15.5 B</div>
+        <div class="kpi-sub">per indexed doc vs. 156.7 B SQLite (2 idx)</div>
       </div>
     </div>
 
@@ -718,8 +809,8 @@ function buildBenchmarksPage() {
     <section class="section section--tight" data-suite="engine">
       <div class="section-head" style="margin-bottom:1.5rem;">
         <span class="eyebrow">Suite 03 · Core Storage Engine</span>
-        <h2 class="section-title" style="font-size:1.55rem;">TreeDB vs. MongoDB 8, SQLite, PebbleDB, USearch &amp; pgvector</h2>
-        <p class="section-sub">Scoped engine benchmarks across wire servers, indexed document collections, HNSW vector search, and offline B+Tree compaction.</p>
+        <h2 class="section-title" style="font-size:1.55rem;">TreeDB vs. MongoDB 9, SQLite, Milvus, Qdrant &amp; pgvector</h2>
+        <p class="section-sub">Scoped engine benchmarks across wire gateways, indexed document collections, and networked + in-process HNSW vector search.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -734,39 +825,46 @@ function buildBenchmarksPage() {
           </thead>
           <tbody>
             <tr>
-              <td>YCSB Loopback TCP</td>
-              <td>100k BSON docs, 16 threads, <code>command_wal_durable</code></td>
-              <td class="num"><strong>83,217 load / 135,319 run ops/s</strong></td>
-              <td class="num">38,755 load / 26,494 run ops/s (MongoDB 8)</td>
-              <td>TreeDB Mongo gateway achieves 68,218 load / 80,628 run ops/s</td>
+              <td>Mongo API 0..32 Secondary Indexes</td>
+              <td>100k BSON docs (~988 B), 8 producers, standalone COW</td>
+              <td class="num"><strong>607,941 docs/s</strong> @ 2 idx (1.03M/s fast @ 0 idx)</td>
+              <td class="num">219,095 docs/s (MongoDB 9.0.8)</td>
+              <td>Beats MongoDB across all 0, 1, 2, 4, 8, 16, 32 idx; 200k gateway post-load du: 81 vs. 1,148 B/doc</td>
             </tr>
             <tr>
-              <td>Indexed Collection Insert</td>
+              <td>YCSB Loopback Mongo BSON API</td>
+              <td>100k records, 16 workers, 95% read / 5% update</td>
+              <td class="num"><strong>74,649 relaxed / 35,471 durable ops/s</strong></td>
+              <td class="num">27,333 relaxed / 21,382 durable ops/s (MongoDB 8.2.7)</td>
+              <td>2.74× relaxed (<code>w:1</code>) and 1.78× durable (<code>command_wal_durable</code> vs. <code>w:1,j:true</code>)</td>
+            </tr>
+            <tr>
+              <td>Indexed Collection Insert &amp; Density</td>
               <td>100k docs, batch 16k, 2 secondary indexes</td>
-              <td class="num"><strong>746,269 docs/s</strong> · 22.8 B/doc</td>
-              <td class="num">385,654 docs/s · 156.7 B/doc (SQLite WAL)</td>
-              <td><code>template-v1</code> with outer leaves in value log; <code>command_wal_relaxed</code></td>
+              <td class="num"><strong>983,445 docs/s</strong> · 15.5 B/doc compacted</td>
+              <td class="num">370,370 docs/s · 156.7 B/doc (SQLite WAL)</td>
+              <td><code>template-v1</code> (JSON hits 987,069 docs/s / 100.2 B/doc vs. SQLite JSON 334,747 / 231.7 B/doc)</td>
             </tr>
             <tr>
-              <td>Secondary Index Reads</td>
-              <td>Unique / non-unique secondary lookups</td>
-              <td class="num"><strong>845,785 / 257,356 ops/s</strong></td>
-              <td class="num">484,574 / 68,815 ops/s (SQLite native)</td>
-              <td>Single benchmark-driver rows; concurrent mixed reads hit 2.96M ops/s</td>
+              <td>Collection Reads &amp; Concurrency</td>
+              <td>2 secondary indexes, <code>GOMAXPROCS=12</code></td>
+              <td class="num"><strong>4.94M ops/s</strong> concurrent primary (0 B/op)</td>
+              <td class="num">242,014 single-driver ops/s (SQLite native)</td>
+              <td>Single-driver primary: 1,098,780 vs. 242,014 ops/s; non-unique secondary: 214,961 vs. 45,455 ops/s</td>
             </tr>
             <tr>
-              <td>Vector 10k × 1536 (topK=10)</td>
-              <td>Apple M3, M=16, ef=128, c=8</td>
-              <td class="num"><strong>15,571 QPS</strong> (0.9828 recall)</td>
-              <td class="num">1,864 QPS (pgvector, 0.9859) · 6,259 QPS (USearch, 0.8938)</td>
-              <td>USearch is pure in-memory ANN; TreeDB &amp; pgvector are persisted storage</td>
+              <td>Vector Server Matched-Recall (Networked)</td>
+              <td>100k × 128d cosine, topK=10, c=32</td>
+              <td class="num"><strong>10,853 QPS</strong> · 4.87 ms p95 (.9525 recall)</td>
+              <td class="num">2,257 QPS · 25.41 ms p95 (Milvus, .9210) · 3,746 QPS (pgvector)</td>
+              <td>Networked single TreeDB daemon vs. Milvus Standalone + etcd + MinIO; in-process hits 42,183 QPS / 0.37 ms</td>
             </tr>
             <tr>
-              <td>Celestia <code>application.db</code></td>
-              <td>Offline full compaction</td>
-              <td class="num"><strong>1.690 GiB</strong></td>
-              <td class="num">2.108 GiB (Pebble) · 2.221 GiB (goleveldb)</td>
-              <td><code>CompactStorageFull</code> + offline index vacuum</td>
+              <td>Same-Machine 500K × 768d Vectors</td>
+              <td>Shared 6-CPU budget, SQ8 + FP32 rerank, topK=10</td>
+              <td class="num"><strong>1,041 (1c) / 2,522 (6c) QPS</strong> @ 97.50%</td>
+              <td class="num">874 (1c) / 2,197 (6c) QPS @ 95.55% (Qdrant 1.19 gRPC)</td>
+              <td>End-to-end Python clients across 36 counterbalanced warm windows; Cohere 1M c6i.8xlarge hits 16,532 QPS @ .9809</td>
             </tr>
           </tbody>
         </table>
@@ -777,7 +875,7 @@ function buildBenchmarksPage() {
   return renderShell({
     title: "Benchmarks — TreeDB & TreeDB for Agents",
     description:
-      "Reproducible bare-metal benchmarks for TreeDB and treedb-repo-mcp against XERJ, git grep + read_file, MongoDB 8, SQLite, PebbleDB, USearch, and pgvector.",
+      "Reproducible bare-metal benchmarks for TreeDB and treedb-repo-mcp against XERJ, git grep + read_file, MongoDB 9, SQLite, Milvus, Qdrant, and pgvector.",
     canonicalPath: "/benchmarks",
     currentNav: "benchmarks",
     overlayHeader: false,

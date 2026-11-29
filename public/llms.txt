@@ -1,6 +1,6 @@
 # TreeDB & TreeDB for Agents (treedb.dev)
 
-> Pure-Go persistent storage engine (COW B+Tree + Persistent Value Log + Command WAL + Block-Max WAND text-v2 + quantized vectors) and commit-exact Model Context Protocol (MCP) server for multi-repository code search, AST symbols, GitHub history, and code-linked agent memory.
+> Compressed copy-on-write B+Tree engine (Memtable + Command WAL + Dictionary-ZSTD outer leaves + compressed secondary, lexical text, and HNSW vector indexes + multi-node Raft + Mongo gateway) and commit-exact Model Context Protocol (MCP) server for multi-repository code search, AST symbols, GitHub history, and code-linked agent memory.
 
 ## Install TreeDB for Agents (`treedb-repo-mcp`)
 
