@@ -214,6 +214,10 @@ pre,
   animation: heroRise 700ms var(--ease-out) 240ms forwards;
 }
 
+.hero-lead--top {
+  margin-bottom: 0.75rem;
+}
+
 .hero-proof {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

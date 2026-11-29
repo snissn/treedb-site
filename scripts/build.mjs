@@ -107,7 +107,8 @@ function buildEnginePage() {
         <div class="hero-column">
           <span class="hero-eyebrow">TreeDB · Next-Generation B+Tree Engine</span>
           <h1 class="hero-title">Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency.</h1>
-          <p class="hero-lead">TreeDB brings modern LSM memtable buffering and dictionary-ZSTD compression to a copy-on-write B+Tree design. Documents, key-value data, and secondary, lexical text, and HNSW vector indexes stay compact in RAM and on disk. Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.</p>
+          <p class="hero-lead hero-lead--top">The TreeDB compression engine gets more out of every machine. Documents, key-value data, and secondary, natural language text, and HNSW vector indexes are highly compressed, stretching capacity and making the most of your I/O bandwidth.</p>
+          <p class="hero-lead">Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.</p>
         </div>
 
         <div class="hero-proof" aria-label="Headline benchmark comparisons">
