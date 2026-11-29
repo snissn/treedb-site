@@ -59,7 +59,9 @@ function makeMockEnv() {
   };
 }
 
-test("static build outputs exist and install.sh passes POSIX sh -n", () => {
+test("static build outputs, brand guide, self-hosted fonts, and content guardrails pass", () => {
+  assert.ok(fs.existsSync(path.join(ROOT, "BRAND_GUIDE.md")), "missing BRAND_GUIDE.md");
+
   const required = [
     "index.html",
     "agents/index.html",
@@ -71,14 +73,45 @@ test("static build outputs exist and install.sh passes POSIX sh -n", () => {
     "favicon.svg",
     "install.sh",
     "llms.txt",
-    "images/hero-engine.jpg",
-    "images/hero-agents.jpg",
+    "og-engine.png",
+    "og-agents.png",
+    "fonts/archivo-latin.woff2",
+    "fonts/archivo-symbols.woff2",
+    "fonts/ibm-plex-mono-400-latin.woff2",
+    "fonts/OFL.txt",
   ];
   for (const rel of required) {
     const full = path.join(DIST, rel);
     assert.ok(fs.existsSync(full), `missing dist/${rel}`);
     assert.ok(fs.statSync(full).size > 0, `empty dist/${rel}`);
   }
+
+  const htmlPages = [
+    "index.html",
+    "agents/index.html",
+    "benchmarks/index.html",
+    "docs/index.html",
+    "404.html",
+  ];
+  for (const rel of htmlPages) {
+    const html = fs.readFileSync(path.join(DIST, rel), "utf-8");
+    assert.doesNotMatch(html, /pebble/i, `unexpected Pebble reference in dist/${rel}`);
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i, `unexpected external font CDN in dist/${rel}`);
+  }
+
+  const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
+  assert.ok(
+    indexHtml.includes("Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency."),
+    "missing locked H1 on /",
+  );
+  assert.ok(
+    indexHtml.includes("The TreeDB compression engine gets more out of every machine."),
+    "missing locked Beat 1 on /",
+  );
+  assert.ok(
+    indexHtml.includes("TreeDB pairs LSM memtable and WAL best practices with a compressed copy-on-write B+Tree storage engine."),
+    "missing locked architecture headline on /",
+  );
 
   execFileSync("sh", ["-n", path.join(DIST, "install.sh")]);
 });
