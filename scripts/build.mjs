@@ -699,7 +699,8 @@ path = "/Users/dev/snissn/physics"</code></pre>
               <div class="tab-list" role="tablist" aria-label="Client configurations">
                 <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-pi" id="tab-pi">Pi Extension</button>
                 <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-claude" id="tab-claude">Claude Code</button>
-                <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-codex" id="tab-codex">Codex / Cursor</button>
+                <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-codex" id="tab-codex">Codex CLI</button>
+                <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-agy" id="tab-agy">Antigravity / Cursor</button>
               </div>
               <button class="copy-btn" type="button" data-copy-active>Copy</button>
             </div>
@@ -723,7 +724,20 @@ claude mcp add treedb -- treedb-repo-mcp mcp --config ~/.config/treedb-mcp/repos
             </div>
 
             <div class="tab-panel" id="panel-codex" role="tabpanel" aria-labelledby="tab-codex">
-<pre><code>{
+<pre><code># Codex CLI uses ~/.codex/config.toml (TOML, not JSON)
+curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
+
+# Add to ~/.codex/config.toml (or use url = "http://127.0.0.1:7337/mcp" for a shared daemon)
+[mcp_servers.treedb]
+command = "treedb-repo-mcp"
+args = ["mcp", "--config", "~/.config/treedb-mcp/repos.toml"]</code></pre>
+            </div>
+
+            <div class="tab-panel" id="panel-agy" role="tabpanel" aria-labelledby="tab-agy">
+<pre><code># Antigravity (~/.gemini/config/mcp_config.json) or Cursor (~/.cursor/mcp.json)
+{
   "mcpServers": {
     "treedb": {
       "command": "treedb-repo-mcp",
@@ -731,6 +745,20 @@ claude mcp add treedb -- treedb-repo-mcp mcp --config ~/.config/treedb-mcp/repos
     }
   }
 }</code></pre>
+            </div>
+          </div>
+
+          <div class="code-window" style="margin-top:1.25rem;">
+            <div class="code-head">
+              <div class="code-title">Recommended Agent Directive (<code>AGENTS.md</code> / <code>CLAUDE.md</code> / <code>GEMINI.md</code>)</div>
+              <button class="copy-btn" type="button" data-copy-target="directive-snippet">Copy</button>
+            </div>
+            <div class="code-body" id="directive-snippet">
+<pre><code>## TreeDB MCP Search &amp; Memory Directive
+- Prefer the \`treedb\` MCP tools FIRST before local recursive grep/rg or GitHub API pagination.
+- Call \`list_repos\` first; prefer \`find_symbol(defs_only=true)\` for definitions, \`search_code(response_mode="passage")\` for code/docs, \`phrase_search\` for exact strings, and \`search_github(exclude_bots=true)\` + \`get_github_thread\` for issues/PRs. Pass \`ref="HEAD"\` for commit-exact verification.
+- For cross-session memory, call \`memory_pack\` at task start, \`memory_retain\` (with \`linked_paths\`/\`linked_symbols\`) for durable decisions/gotchas, and \`memory_handoff\` at session end.
+# Note: treedb-repo-mcp also sends MCP protocol \`instructions\` automatically in \`initialize\`.</code></pre>
             </div>
           </div>
         </div>

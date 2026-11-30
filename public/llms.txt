@@ -48,7 +48,7 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
 
 ## MCP Client Configuration
 
-### Claude Code / Codex / Cursor / Pi (Stdio, Multi-Repo Auto-Start)
+### Antigravity (`~/.gemini/config/mcp_config.json`) / Cursor (`~/.cursor/mcp.json`) / Claude Desktop (Stdio, Multi-Repo Auto-Start)
 
 ```json
 {
@@ -59,6 +59,27 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
     }
   }
 }
+```
+
+### Codex CLI (`~/.codex/config.toml` — TOML, not JSON)
+
+```toml
+[mcp_servers.treedb]
+command = "treedb-repo-mcp"
+args = ["mcp", "--config", "~/.config/treedb-mcp/repos.toml"]
+```
+
+Or for a shared Streamable HTTP daemon:
+
+```toml
+[mcp_servers.treedb]
+url = "http://127.0.0.1:7337/mcp"
+```
+
+### Claude Code
+
+```sh
+claude mcp add treedb -- treedb-repo-mcp mcp --config ~/.config/treedb-mcp/repos.toml
 ```
 
 ### Single-Repo Stdio
@@ -74,7 +95,7 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
 }
 ```
 
-### Streamable HTTP (Shared Daemon)
+### Streamable HTTP (Shared Daemon — Antigravity / Cursor / Claude)
 
 ```json
 {
@@ -86,7 +107,29 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
 }
 ```
 
-HTTP endpoints: `POST /mcp`, `GET /health`, `GET /status`, `GET /status?repo=<name>`.
+HTTP endpoints: `POST /mcp`, `GET /health`, `GET /status`, `GET /status?repo=<name>`, `GET /dashboard`.
+
+### Standalone Zero-Repo Agentic Memory (`memory-serve`)
+
+```sh
+# Stdio MCP server exposing only the 8 Agentic Memory tools (no git repo required)
+treedb-repo-mcp memory-serve --data-dir ~/.local/share/treedb-memory
+
+# Or Streamable HTTP
+treedb-repo-mcp memory-serve --data-dir ~/.local/share/treedb-memory --http 127.0.0.1:7338
+```
+
+## Recommended Agent Directive (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`)
+
+`treedb-repo-mcp` automatically sends MCP protocol `instructions` during `initialize`. To make sure agents proactively choose TreeDB over slow recursive `grep`/`rg` scans or GitHub API pagination from turn 1, add this short block to your global or repo `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`:
+
+```md
+## TreeDB MCP Search & Memory Directive
+- Prefer the `treedb` MCP tools FIRST before local recursive grep/rg or GitHub API pagination.
+- Call `list_repos` first (and `register_repo(github_repo="owner/repo", pinned=false, wait_lexical_sec=15)` if a needed repo is not mounted).
+- Prefer `find_symbol(defs_only=true)` for definitions, `search_code(response_mode="passage")` for code/docs, `phrase_search` for exact strings, and `search_github(exclude_bots=true)` + `get_github_thread` for issues/PRs. Pass `ref="HEAD"` for commit-exact verification.
+- For cross-session memory, call `memory_pack` at task start, `memory_retain` (with `linked_paths`/`linked_symbols`) for durable decisions/gotchas, `memory_handoff` at session end, and `register_turn` at milestones.
+```
 
 ## Commit-Pinned Fail-Closed Queries (`ref`)
 
@@ -105,11 +148,14 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 - `memory_recall`: Search active memories via BM25F (`query`), `namespace`, `kind`, `tag`, `linked_path`, `include_inactive`, `include_expired`, and optional `ref` (defaults to `HEAD`, failing closed if invalid). Automatically checks git drift against `ref` and flags `stale_code_warning: true` with `changed_paths` when linked files changed since `linked_commit_sha`.
 - `memory_invalidate`: Soft-delete a memory with an optional `reason` and `superseded_by` ID.
 
-## MCP Tools (13 Total)
+## MCP Tools (21 Total)
 
 | Tool | Purpose | Key Arguments |
 | --- | --- | --- |
 | `list_repos` | List registered repositories and live freshness/lag status | *(none)* |
+| `register_repo` | Dynamically mount any accessible GitHub repo (14d idle auto-evict) | `github_repo`, `pinned`, `added_by`, `wait_lexical_sec` |
+| `remove_repo` | Unmount an unpinned repository and optionally delete its local index | `repo`, `delete_data` |
+| `register_turn` | Report agent turn progress and files touched to `/dashboard` | `agent_id`, `session_id`, `repo`, `task_ref`, `status`, `summary`, `files_touched`, `next_action` |
 | `search` | Unified search across repo code/docs, issues, PRs, and comments | `query`, `repo`/`repos`, `ref`, `sources`, `mode`, `operator`, `fuzzy`, `response_mode`, `max_passage_runes`, `exclude_bots`, `top_k`, `explain` |
 | `search_code` | Search chunked repository files with per-file collapse | `query`, `repo`/`repos`, `ref`, `top_dir`, `sub_dir`, `ext`, `lang`, `path`, `path_prefix`, `mode`, `response_mode`, `max_chunks_per_file`, `top_k` |
 | `search_github` | Search GitHub issues, PRs, reviews, and comments | `query`, `repo`/`repos`, `scope`, `state`, `author`, `exclude_bots`, `label`, `comment_kind`, `number_min`/`max`, `updated_after`/`before`, `top_k` |
@@ -117,8 +163,13 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 | `find_symbol` | Pure-Go AST symbol-definition lookup (`go/parser` + `gotreesitter`) | `name`, `repo`/`repos`, `ref`, `kind`, `lang`, `top_dir`, `defs_only`, `top_k` |
 | `get_file_context` | Fetch indexed chunks or exact `ref` lines for a file path | `path`, `repo`, `ref`, `chunk_ordinal`, `start_line`, `end_line` |
 | `get_github_thread` | Reconstruct an issue/PR body and chronological comments/reviews | `number`, `repo`, `exclude_bots`, `offset`, `limit` |
-| `memory_retain` | Persist a code-linked agent memory with secret-scanning gate | `body`, `repo`, `namespace`, `kind`, `title`, `tags`, `linked_paths`, `linked_symbols`, `linked_commit_sha`, `ttl_seconds`, `supersedes_id` |
-| `memory_recall` | Recall agent memories with scalar pre-filtering and automatic git drift check | `query`, `repo`/`repos`, `ref`, `namespace`, `kind`, `tag`, `linked_path`, `top_k`, `include_inactive`, `include_expired` |
+| `memory_pack` | Cold-start token-budgeted active handoff + hybrid memories + 1-hop graph | `query`, `repo`, `branch`, `max_tokens`, `ref` |
+| `memory_handoff` | Save/update canonical active per-branch session handoff | `repo`, `branch`, `summary`, `completed`, `next_steps`, `linked_paths` |
+| `memory_retain` | Persist a bi-temporal code-linked agent memory with secret-scanning gate | `body`, `repo`, `namespace`, `kind`, `title`, `tags`, `linked_paths`, `linked_symbols`, `entities`, `relations`, `linked_commit_sha`, `ttl_seconds`, `supersedes_id` |
+| `memory_recall` | Hybrid BM25F+vector + 1-2 hop graph memory recall with git drift check | `query`, `repo`/`repos`, `ref`, `as_of`, `graph_hops`, `namespace`, `kind`, `tag`, `linked_path`, `top_k`, `include_inactive`, `include_expired` |
+| `memory_link` | Create typed edges between memories, entities, paths, or symbols | `repo`, `src`, `relation`, `dst`, `memory_id` |
+| `memory_graph` | Traverse 1-2 hop embedded `memory_edges` graph (<1ms) | `repo`, `seed`, `hops`, `relation`, `direction`, `limit` |
+| `memory_consolidate` | Deterministic duplicate cleanup, stale decay, and turn promotion preview | `repo`, `dry_run`, `promote_turns` |
 | `memory_invalidate` | Soft-invalidate an outdated or superseded agent memory | `id`, `repo`, `reason`, `superseded_by` |
 | `sync_now` | Trigger immediate incremental repo sync, GitHub sync, or maintenance | `target_repo`, `repo`, `github`, `maintain` |
 | `status` | Report HEAD vs indexed HEAD, lag, watcher telemetry, and TreeDB stats | `repo` |
