@@ -15,7 +15,7 @@ Canonical visual system for **TreeDB** (`/`, `/benchmarks`, `/docs`) and **TreeD
 
 ## 2. Logo & Typography
 
-- **Logo Mark & Wordmark:** Packed B-Tree icon (root page → two routing pages in `#0b0b0b` → 7 `#35b434` leaf slivers at `24px+`; pixel-aligned 5-sliver `16×16` master in `public/favicon.svg`) paired with standard camel-case **`TreeDB`** in `Source Sans Pro` (`700`, normal width — never condensed or squeezed on `"ee"`).
+- **Logo Mark & Wordmark:** Symmetrical `1 → 3 → 9` Database-Disk Crown (`#0b0b0b` trunk & curved disk base → `3` `#3435b4` indigo routing branches → `3` matching 3-platter `#35b434` database stacks = `9` platters total; same mark on `#f7f7ea` tile in `public/favicon.svg`) paired with standard camel-case **`TreeDB`** in `Source Sans Pro` (`700`, normal width — never condensed or squeezed on `"ee"`).
 - **Display & Body:** Self-hosted `Source Sans Pro` (`400`, `400 italic`, `600`, `700` `.otf` in `public/fonts/`) with comfortable line-height (`1.1` headings, `1.56–1.65` prose).
 - **Code & Tabular Metrics:** `JetBrains Mono` (`400`–`700`, `font-variant-numeric: tabular-nums`).
 

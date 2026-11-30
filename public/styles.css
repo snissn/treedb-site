@@ -154,14 +154,14 @@ h3 code {
   flex-shrink: 0;
 }
 
-.brand-icon .mk-ink {
-  fill: var(--text);
-}
-
-.brand-icon .mk-line {
+.brand-icon .mk-trunk {
   fill: none;
   stroke: var(--text);
-  stroke-width: 1.7;
+}
+
+.brand-icon .mk-branch {
+  fill: none;
+  stroke: var(--accent-secondary);
 }
 
 .brand-icon .mk-leaf {

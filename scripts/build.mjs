@@ -21,16 +21,24 @@ function copyRecursive(src, dest) {
   fs.copyFileSync(src, dest);
 }
 
-function btreeIcon(size = 24) {
-  const slivers = 7;
-  const span = 26;
-  const sw = 2.3;
-  const pitch = (span - sw) / (slivers - 1);
-  let leaves = "";
-  for (let i = 0; i < slivers; i++) {
-    leaves += `<rect x="${(3 + i * pitch).toFixed(2)}" y="22.5" width="${sw}" height="7.5" class="mk-leaf"/>`;
-  }
-  return `<svg class="brand-icon" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><rect x="10.5" y="2" width="11" height="6.5" class="mk-ink"/><path d="M16 8.5V11.5M7.5 11.5H24.5M7.5 11.5V14.5M24.5 11.5V14.5" class="mk-line"/><rect x="3" y="14.5" width="9" height="5" class="mk-ink"/><rect x="20" y="14.5" width="9" height="5" class="mk-ink"/>${leaves}</svg>`;
+function btreeIcon(size = 28) {
+  const disk3 = (cx, y0, rx, ry, h, gap) => {
+    const x1 = cx - rx;
+    const x2 = cx + rx;
+    const p = (y) =>
+      `<path d="M${x1} ${y}V${y + h}A${rx} ${ry} 0 0 0 ${x2} ${y + h}V${y}A${rx} ${ry} 0 0 1 ${x1} ${y}Z" class="mk-leaf"/>`;
+    return `<ellipse cx="${cx}" cy="${y0}" rx="${rx}" ry="${ry}" class="mk-leaf"/>${p(y0 + gap)}${p(y0 + h + gap * 2)}`;
+  };
+  return `<svg class="brand-icon" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">` +
+    `<path d="M14 53C18.5 56 24.8 57.2 32 57.2C39.2 57.2 45.5 56 50 53" class="mk-trunk" stroke-width="4.4" stroke-linecap="round"/>` +
+    `<path d="M19 59C22.6 60.8 27 61.5 32 61.5C37 61.5 41.4 60.8 45 59" class="mk-branch" stroke-width="3.2" stroke-linecap="round"/>` +
+    `<path d="M32 53V22" class="mk-trunk" stroke-width="4.4" stroke-linecap="round"/>` +
+    `<path d="M32 44C32 37.5 15.5 39 14.5 34" class="mk-branch" stroke-width="3.8" stroke-linecap="round"/>` +
+    `<path d="M32 44C32 37.5 48.5 39 49.5 34" class="mk-branch" stroke-width="3.8" stroke-linecap="round"/>` +
+    disk3(32, 8, 12.8, 3.0, 3.7, 2.2) +
+    disk3(14.5, 22.5, 10.6, 2.5, 3.3, 2.0) +
+    disk3(49.5, 22.5, 10.6, 2.5, 3.3, 2.0) +
+    `</svg>`;
 }
 
 function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }) {
@@ -81,7 +89,7 @@ function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }
   <header class="site-header">
     <div class="header-inner">
       <a class="brand-mark" href="/">
-        ${btreeIcon(24)}
+        ${btreeIcon(28)}
         <span>TreeDB</span>
       </a>
       <nav class="site-nav" aria-label="Primary">

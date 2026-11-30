@@ -1,15 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
-  <rect width="16" height="16" rx="3" fill="#f7f7ea"/>
-  <rect x="5" y="1" width="6" height="3" fill="#0b0b0b"/>
-  <rect x="7" y="4" width="2" height="1" fill="#0b0b0b"/>
-  <rect x="3" y="5" width="10" height="1" fill="#0b0b0b"/>
-  <rect x="3" y="6" width="1" height="1" fill="#0b0b0b"/>
-  <rect x="12" y="6" width="1" height="1" fill="#0b0b0b"/>
-  <rect x="1" y="7" width="5" height="3" fill="#0b0b0b"/>
-  <rect x="10" y="7" width="5" height="3" fill="#0b0b0b"/>
-  <rect x="1" y="11" width="2" height="4" fill="#35b434"/>
-  <rect x="4" y="11" width="2" height="4" fill="#35b434"/>
-  <rect x="7" y="11" width="2" height="4" fill="#35b434"/>
-  <rect x="10" y="11" width="2" height="4" fill="#35b434"/>
-  <rect x="13" y="11" width="2" height="4" fill="#35b434"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="12" fill="#f7f7ea"/>
+  <path d="M15 52.5C19.5 55.4 25.2 56.5 32 56.5C38.8 56.5 44.5 55.4 49 52.5" stroke="#0b0b0b" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M20 58.2C23.5 59.8 27.5 60.5 32 60.5C36.5 60.5 40.5 59.8 44 58.2" stroke="#3435b4" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M32 52V22" stroke="#0b0b0b" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M32 43.5C32 37.5 16 39 15 34" stroke="#3435b4" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M32 43.5C32 37.5 48 39 49 34" stroke="#3435b4" stroke-width="3.8" stroke-linecap="round"/>
+  <ellipse cx="32" cy="8.5" rx="12.5" ry="2.9" fill="#35b434"/>
+  <path d="M19.5 10.7V14.3A12.5 2.9 0 0 0 44.5 14.3V10.7A12.5 2.9 0 0 1 19.5 10.7Z" fill="#35b434"/>
+  <path d="M19.5 16.5V20.1A12.5 2.9 0 0 0 44.5 20.1V16.5A12.5 2.9 0 0 1 19.5 16.5Z" fill="#35b434"/>
+  <ellipse cx="15" cy="22.5" rx="10.4" ry="2.5" fill="#35b434"/>
+  <path d="M4.6 24.5V27.7A10.4 2.5 0 0 0 25.4 27.7V24.5A10.4 2.5 0 0 1 4.6 24.5Z" fill="#35b434"/>
+  <path d="M4.6 29.7V32.9A10.4 2.5 0 0 0 25.4 32.9V29.7A10.4 2.5 0 0 1 4.6 29.7Z" fill="#35b434"/>
+  <ellipse cx="49" cy="22.5" rx="10.4" ry="2.5" fill="#35b434"/>
+  <path d="M38.6 24.5V27.7A10.4 2.5 0 0 0 59.4 27.7V24.5A10.4 2.5 0 0 1 38.6 24.5Z" fill="#35b434"/>
+  <path d="M38.6 29.7V32.9A10.4 2.5 0 0 0 59.4 32.9V29.7A10.4 2.5 0 0 1 38.6 29.7Z" fill="#35b434"/>
 </svg>
