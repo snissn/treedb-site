@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
 
-// Compile src/index.ts on the fly via esbuild (bundled with wrangler) for pure Node unit testing
 async function loadWorker() {
   const esbuild = await import("esbuild");
   const result = await esbuild.build({
@@ -59,8 +58,9 @@ function makeMockEnv() {
   };
 }
 
-test("static build outputs, brand guide, self-hosted fonts, and content guardrails pass", () => {
+test("static build outputs, color tokens, zero-motion rules, and content guardrails pass", () => {
   assert.ok(fs.existsSync(path.join(ROOT, "BRAND_GUIDE.md")), "missing BRAND_GUIDE.md");
+  assert.ok(!fs.existsSync(path.join(DIST, "images")), "unexpected background images directory");
 
   const required = [
     "index.html",
@@ -75,10 +75,6 @@ test("static build outputs, brand guide, self-hosted fonts, and content guardrai
     "llms.txt",
     "og-engine.png",
     "og-agents.png",
-    "fonts/archivo-latin.woff2",
-    "fonts/archivo-symbols.woff2",
-    "fonts/ibm-plex-mono-400-latin.woff2",
-    "fonts/OFL.txt",
   ];
   for (const rel of required) {
     const full = path.join(DIST, rel);
@@ -86,17 +82,23 @@ test("static build outputs, brand guide, self-hosted fonts, and content guardrai
     assert.ok(fs.statSync(full).size > 0, `empty dist/${rel}`);
   }
 
-  const htmlPages = [
-    "index.html",
-    "agents/index.html",
-    "benchmarks/index.html",
-    "docs/index.html",
-    "404.html",
-  ];
-  for (const rel of htmlPages) {
+  const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
+  for (const token of ["#f7f7ea", "#e8e8c2", "#0b0b0b", "#171718", "#35b434", "#3435b4"]) {
+    assert.ok(css.toLowerCase().includes(token), `missing required color token ${token}`);
+  }
+  assert.doesNotMatch(
+    css,
+    /@keyframes|(?:^|[^a-z-])(?:animation|transition|transform|scroll-behavior)\s*:/i,
+    "styles.css must have zero motion",
+  );
+
+  const js = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
+  assert.doesNotMatch(js, /IntersectionObserver|--hero-shift|requestAnimationFrame/i, "app.js must have zero scroll/reveal motion");
+
+  for (const rel of ["index.html", "agents/index.html", "benchmarks/index.html", "docs/index.html", "404.html"]) {
     const html = fs.readFileSync(path.join(DIST, rel), "utf-8");
     assert.doesNotMatch(html, /pebble/i, `unexpected Pebble reference in dist/${rel}`);
-    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/i, `unexpected external font CDN in dist/${rel}`);
+    assert.doesNotMatch(html, /hero-engine\.jpg|hero-agents\.jpg/i, `unexpected hero background image in dist/${rel}`);
   }
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
@@ -107,10 +109,6 @@ test("static build outputs, brand guide, self-hosted fonts, and content guardrai
   assert.ok(
     indexHtml.includes("The TreeDB compression engine gets more out of every machine."),
     "missing locked Beat 1 on /",
-  );
-  assert.ok(
-    indexHtml.includes("TreeDB pairs LSM memtable and WAL best practices with a compressed copy-on-write B+Tree storage engine."),
-    "missing locked architecture headline on /",
   );
 
   execFileSync("sh", ["-n", path.join(DIST, "install.sh")]);

@@ -2,6 +2,8 @@
 
 Official website, reproducible benchmarks hub, documentation, POSIX binary installer, `llms.txt`, and Go vanity-import edge Worker for **TreeDB** and **TreeDB for Agents** (`treedb-repo-mcp` + `@snissn/pi-treedb`).
 
+See [`BRAND_GUIDE.md`](./BRAND_GUIDE.md) for the color palette (`#f7f7ea`, `#e8e8c2`, `#0b0b0b`, `#171718`, `#35b434`, `#3435b4`), typography, and layout rules.
+
 ## Architecture
 
 Deployed as a single **Cloudflare Worker with Static Assets** (`wrangler.jsonc`):
@@ -18,12 +20,6 @@ Deployed as a single **Cloudflare Worker with Static Assets** (`wrangler.jsonc`)
 | `https://treedb.ai/*` | `301` redirect to `https://treedb.dev/agents` (preserving `/install.sh` & `/llms.txt`) |
 | `https://treedb.cloud/*` | `301` redirect to `https://treedb.dev/` |
 | `https://www.treedb.dev/*` | `301` redirect to `https://treedb.dev/*` |
-
-## Design System
-
-See [`BRAND_GUIDE.md`](./BRAND_GUIDE.md) for the canonical **Direction A ("Datasheet")** brand and design system:
-- **Engine (`/`, `/benchmarks`, `/docs`, `/404`):** Warm engineering paper (`#F2F0EA`), hairline grid, self-hosted `Archivo` + `IBM Plex Mono`, and single vermilion signal (`#E0401C` / `#B3310F`).
-- **Agents (`/agents`):** Dark carbon polarity (`#0E0F11` / `#FF5A33`) sharing the exact same semantic CSS tokens and build-time SVG diagram language (`scripts/figures.mjs`, `scripts/site-data.mjs`).
 
 ## Development
 
