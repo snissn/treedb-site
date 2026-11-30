@@ -1,3 +1,35 @@
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("/fonts/SourceSansPro-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("/fonts/SourceSansPro-It.otf") format("opentype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("/fonts/SourceSansPro-Semibold.otf") format("opentype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("/fonts/SourceSansPro-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #f7f7ea;
   --bg-secondary: #e8e8c2;
@@ -12,7 +44,7 @@
   --accent: #35b434;
   --accent-hover: #2d9e2c;
   --accent-secondary: #3435b4;
-  --sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sans: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --max-w: 1220px;
   --gutter: clamp(1.25rem, 4vw, 3rem);
@@ -28,7 +60,10 @@ html {
   background-color: var(--bg);
   color: var(--text-body);
   font-family: var(--sans);
-  line-height: 1.55;
+  font-size: 16.5px;
+  line-height: 1.56;
+  font-feature-settings: "kern" 1;
+  font-kerning: normal;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -109,17 +144,28 @@ h3 code {
   align-items: center;
   gap: 0.55rem;
   font-weight: 700;
-  font-size: 1.1rem;
-  letter-spacing: -0.02em;
+  font-size: 1.2rem;
+  letter-spacing: -0.015em;
   color: var(--text);
 }
 
-.brand-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--accent);
-  border: 1.5px solid var(--text);
+.brand-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-icon .mk-ink {
+  fill: var(--text);
+}
+
+.brand-icon .mk-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.7;
+}
+
+.brand-icon .mk-leaf {
+  fill: var(--accent);
 }
 
 .site-nav {
@@ -190,10 +236,10 @@ h3 code {
 
 .hero-title {
   margin: 0 0 1rem;
-  font-size: clamp(2rem, 3.4vw, 2.95rem);
+  font-size: clamp(2.1rem, 3.45vw, 3.05rem);
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.018em;
   color: var(--text);
 }
 
@@ -457,9 +503,9 @@ h3 code {
 
 .section-title {
   margin: 0;
-  font-size: clamp(1.7rem, 2.8vw, 2.4rem);
+  font-size: clamp(1.75rem, 2.85vw, 2.45rem);
   line-height: 1.14;
-  letter-spacing: -0.026em;
+  letter-spacing: -0.016em;
   color: var(--text);
 }
 

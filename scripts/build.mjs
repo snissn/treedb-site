@@ -21,6 +21,18 @@ function copyRecursive(src, dest) {
   fs.copyFileSync(src, dest);
 }
 
+function btreeIcon(size = 24) {
+  const slivers = 7;
+  const span = 26;
+  const sw = 2.3;
+  const pitch = (span - sw) / (slivers - 1);
+  let leaves = "";
+  for (let i = 0; i < slivers; i++) {
+    leaves += `<rect x="${(3 + i * pitch).toFixed(2)}" y="22.5" width="${sw}" height="7.5" class="mk-leaf"/>`;
+  }
+  return `<svg class="brand-icon" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><rect x="10.5" y="2" width="11" height="6.5" class="mk-ink"/><path d="M16 8.5V11.5M7.5 11.5H24.5M7.5 11.5V14.5M24.5 11.5V14.5" class="mk-line"/><rect x="3" y="14.5" width="9" height="5" class="mk-ink"/><rect x="20" y="14.5" width="9" height="5" class="mk-ink"/>${leaves}</svg>`;
+}
+
 function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }) {
   const canonicalUrl = `https://treedb.dev${canonicalPath}`;
   const ogImage =
@@ -58,16 +70,18 @@ function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }
   <meta name="go-import" content="treedb.dev git https://github.com/snissn/treedb">
   <meta name="go-source" content="treedb.dev https://github.com/snissn/treedb https://github.com/snissn/treedb/tree/main{/dir} https://github.com/snissn/treedb/blob/main{/dir}/{file}#L{line}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
+  <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand-mark" href="/">
-        <span class="brand-dot" aria-hidden="true"></span>
+        ${btreeIcon(24)}
         <span>TreeDB</span>
       </a>
       <nav class="site-nav" aria-label="Primary">

@@ -75,6 +75,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "llms.txt",
     "og-engine.png",
     "og-agents.png",
+    "fonts/SourceSansPro-Regular.otf",
+    "fonts/SourceSansPro-Semibold.otf",
+    "fonts/SourceSansPro-Bold.otf",
+    "fonts/SIL Open Font License.txt",
   ];
   for (const rel of required) {
     const full = path.join(DIST, rel);
