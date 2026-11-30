@@ -715,36 +715,27 @@ pi install npm:@snissn/pi-treedb
             </div>
 
             <div class="tab-panel" id="panel-claude" role="tabpanel" aria-labelledby="tab-claude">
-<pre><code># Install binary &amp; register workspace with Claude Code
+<pre><code># Install binary, auto-configure MCP + directive, and index workspace
 curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup --client claude
 treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
-
-claude mcp add treedb -- treedb-repo-mcp mcp --config ~/.config/treedb-mcp/repos.toml</code></pre>
+treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml</code></pre>
             </div>
 
             <div class="tab-panel" id="panel-codex" role="tabpanel" aria-labelledby="tab-codex">
-<pre><code># Codex CLI uses ~/.codex/config.toml (TOML, not JSON)
+<pre><code># Install binary &amp; auto-configure ~/.codex/config.toml (TOML) + ~/.codex/AGENTS.md
 curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup --client codex
 treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
-
-# Add to ~/.codex/config.toml (or use url = "http://127.0.0.1:7337/mcp" for a shared daemon)
-[mcp_servers.treedb]
-command = "treedb-repo-mcp"
-args = ["mcp", "--config", "~/.config/treedb-mcp/repos.toml"]</code></pre>
+treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml</code></pre>
             </div>
 
             <div class="tab-panel" id="panel-agy" role="tabpanel" aria-labelledby="tab-agy">
-<pre><code># Antigravity (~/.gemini/config/mcp_config.json) or Cursor (~/.cursor/mcp.json)
-{
-  "mcpServers": {
-    "treedb": {
-      "command": "treedb-repo-mcp",
-      "args": ["mcp", "--config", "~/.config/treedb-mcp/repos.toml"]
-    }
-  }
-}</code></pre>
+<pre><code># Install binary &amp; auto-configure Antigravity (~/.gemini/config/mcp_config.json) / Cursor
+curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup --client antigravity,cursor
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml</code></pre>
             </div>
           </div>
 
@@ -756,7 +747,8 @@ args = ["mcp", "--config", "~/.config/treedb-mcp/repos.toml"]</code></pre>
             <div class="code-body" id="directive-snippet">
 <pre><code>## TreeDB MCP Search &amp; Memory Directive
 - Prefer the \`treedb\` MCP tools FIRST before local recursive grep/rg or GitHub API pagination.
-- Call \`list_repos\` first; prefer \`find_symbol(defs_only=true)\` for definitions, \`search_code(response_mode="passage")\` for code/docs, \`phrase_search\` for exact strings, and \`search_github(exclude_bots=true)\` + \`get_github_thread\` for issues/PRs. Pass \`ref="HEAD"\` for commit-exact verification.
+- Call \`list_repos\` first; prefer \`find_symbol(defs_only=true, include_body=true)\` for definitions, \`search_code(response_mode="passage")\` for code/docs, \`phrase_search\` for exact strings, and \`search_github(exclude_bots=true)\` + \`get_github_thread\` for issues/PRs. Pass \`ref="HEAD"\` for commit-exact verification.
+- When NOT to use remote MCP: for uncommitted local edits, untracked files, or exact lines of a single local file you already have open to edit, read the local file directly (remote mirrors only index pushed commits; a local stdio daemon with fsnotify tracks live edits).
 - For cross-session memory, call \`memory_pack\` at task start, \`memory_retain\` (with \`linked_paths\`/\`linked_symbols\`) for durable decisions/gotchas, and \`memory_handoff\` at session end.
 # Note: treedb-repo-mcp also sends MCP protocol \`instructions\` automatically in \`initialize\`.</code></pre>
             </div>
