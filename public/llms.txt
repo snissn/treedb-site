@@ -32,6 +32,9 @@ Default registry path: `~/.config/treedb-mcp/repos.toml`.
 
 ```sh
 # Register repositories (auto-detects owner/repo from git remote origin)
+# On Apple Silicon (darwin/arm64), creating a new repos.toml automatically enables
+# managed local Metal GPU embeddings (embeddinggemma-2, 168 MB, 5m idle auto-sleep;
+# pass --lexical-only to disable, or run `treedb-repo-mcp embed-warmup` to pre-fetch).
 treedb-repo-mcp repo add /path/to/repo-a
 treedb-repo-mcp repo add /path/to/repo-b --no-github
 
