@@ -186,6 +186,12 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 | `sync_now` | Trigger immediate incremental repo sync, GitHub sync, or maintenance | `target_repo`, `repo`, `github`, `maintain` |
 | `status` | Report HEAD vs indexed HEAD, lag, watcher telemetry, and TreeDB stats | `repo` |
 
+## Real-Time JSON Analytics Benchmark (vs. ClickHouse 26.11.6.4)
+
+- **10M & 1M Bluesky event stream** (bare-metal Ryzen 7 9700X NVMe, `command_wal_durable`, compacted, cold reopen per query): TreeDB stores full lossless primary-indexed JSON documents alongside typed analytical columns in one collection.
+- **10M latencies (TreeDB Default / Pure Columnar Scan vs. ClickHouse 26.11.6.4):** Event Volume Breakdown `3.17 ms` / `14.34 ms` vs. `28.0 ms`; Filtered Unique-Author Reach `40.02 ms` / `37.81 ms` vs. `116.0 ms`; Hourly Feed Engagement Histogram `0.64 ms` / `26.95 ms` vs. `54.0 ms`; Earliest Post per Author (Top 3) `41.24 ms` / `42.27 ms` vs. `65.0 ms`; Longest Author Activity Span (Top 3) `45.90 ms` / `48.25 ms` vs. `62.0 ms`; Full-Stream Time-of-Day Math Scan `15.39 ms` / `15.57 ms` vs. `39.0 ms`.
+- **Durable storage & streaming prep:** `1,070.6 MiB` WAL-excluded (`1.05 GiB`, `+1.54 MiB` compact rollup sidecar) vs. `988.3 MiB` ClickHouse (`1.08x` disk while retaining lossless per-`_id` JSON documents); streaming query-ready generation builds in `2.07 s` at `841.6 MiB` estimated peak inside the default `1 GiB` RAM cap.
+
 ## Links
 
 - Website: https://treedb.dev

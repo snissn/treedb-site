@@ -29,4 +29,4 @@ Canonical visual system for **TreeDB** (`/`, `/benchmarks`, `/docs`) and **TreeD
 ## 4. Content Guardrails
 
 - **Locked `/` Copy:** Preserve the approved H1, two-beat hardware capacity & I/O bandwidth subhead, and Section 2 architecture headline verbatim.
-- **Comparators:** MongoDB 9, SQLite, Milvus, Qdrant, XERJ, and `git grep + read_file` (never PebbleDB), always paired with explicit durability/topology scope and honest caveats.
+- **Comparators:** ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ, and `git grep + read_file` (never PebbleDB), always paired with explicit durability/topology scope and honest caveats.

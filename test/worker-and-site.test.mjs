@@ -120,6 +120,31 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     indexHtml.includes("The TreeDB compression engine gets more out of every machine."),
     "missing locked Beat 1 on /",
   );
+  assert.doesNotMatch(
+    indexHtml,
+    /\b(q1|q2|q3|q4|q5|qexpr)\b/i,
+    "index.html must use semantic query descriptions instead of q1..q5/qexpr shorthand",
+  );
+
+  const benchHtml = fs.readFileSync(path.join(DIST, "benchmarks/index.html"), "utf-8");
+  assert.ok(benchHtml.includes('data-suite="clickhouse"'), "missing ClickHouse benchmark suite on /benchmarks");
+  assert.ok(benchHtml.includes('data-suite-filter="clickhouse"'), "missing ClickHouse filter chip on /benchmarks");
+  assert.ok(benchHtml.includes("ClickHouse 26.11"), "missing ClickHouse 26.11 comparator label on /benchmarks");
+  for (const label of [
+    "Event Volume Breakdown",
+    "Filtered Unique-Author Reach",
+    "Hourly Feed Engagement Histogram",
+    "Earliest Post per Author (Top 3)",
+    "Longest Author Activity Span (Top 3)",
+    "Full-Stream Time-of-Day Math Scan",
+  ]) {
+    assert.ok(benchHtml.includes(label), `missing semantic query label ${label} on /benchmarks`);
+  }
+  assert.doesNotMatch(
+    benchHtml,
+    /\b(q1|q2|q3|q4|q5|qexpr)\b/i,
+    "benchmarks/index.html must use semantic query descriptions instead of q1..q5/qexpr shorthand",
+  );
 
   execFileSync("sh", ["-n", path.join(DIST, "install.sh")]);
 });

@@ -275,9 +275,9 @@ function buildEnginePage() {
 
           <div class="cap-matrix" style="margin-top:1.75rem;">
             <div class="cap-item">
-              <div class="cap-tag">Documents &amp; KV</div>
-              <h3>Compressed Secondary Indexes</h3>
-              <p>Typed <code>template-v1</code>, BSON, and JSON collections with unique and non-unique secondary indexes.</p>
+              <div class="cap-tag">Documents &amp; Analytics</div>
+              <h3>Compressed Indexes &amp; Columnar JSON</h3>
+              <p>Typed <code>template-v1</code>, BSON, and full-retained JSON collections with secondary indexes and real-time columnar analytics.</p>
             </div>
             <div class="cap-item">
               <div class="cap-tag">Lexical Search</div>
@@ -375,7 +375,7 @@ treedb-repo-mcp query --repo owner/repo-a --ref HEAD "InstalledSnapshotBoundary"
       <div class="section-head">
         <span class="eyebrow">Measured Performance</span>
         <h2 class="section-title">Scoped, reproducible benchmarks — caveats included.</h2>
-        <p class="section-sub">Every row below comes from checked-in harnesses against MongoDB 9, SQLite, Milvus, Qdrant, and XERJ with explicit durability and topology boundaries.</p>
+        <p class="section-sub">Every row below comes from checked-in harnesses against ClickHouse 26.11, MongoDB 9, SQLite, Milvus, Qdrant, and XERJ with explicit durability and topology boundaries.</p>
       </div>
 
       <div class="table-wrap">
@@ -390,6 +390,13 @@ treedb-repo-mcp query --repo owner/repo-a --ref HEAD "InstalledSnapshotBoundary"
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td>Real-Time JSON Event Analytics (10M &amp; 1M Docs)</td>
+              <td>Full lossless JSON + typed columns · <code>command_wal_durable</code>, cold reopen</td>
+              <td class="num"><strong>0.64–45.9 ms</strong> default · <strong>14.3–48.3 ms</strong> pure scan · <strong>1.05 GiB</strong> disk</td>
+              <td class="num">28.0–116.0 ms @ 10M · 988 MiB (ClickHouse 26.11.6.4)</td>
+              <td><strong>6/6 analytical workload wins</strong> (1.4×–84× default; 1.3×–3.1× pure scan; 1.9×–189× @ 1M) while retaining full primary-indexed JSON</td>
+            </tr>
             <tr>
               <td>Mongo API 0..32 Secondary Indexes (1M BSON)</td>
               <td>Mongo gateway · relaxed / fast / durable</td>
@@ -779,6 +786,7 @@ function buildBenchmarksPage() {
       <p>Every figure below comes from a checked-in harness with explicit durability profiles, dataset sizes, and trade-offs. Filter by workload family to inspect raw numbers and reproduction commands.</p>
       <div class="filter-bar" role="toolbar" aria-label="Filter benchmark suites">
         <button class="filter-chip" type="button" data-suite-filter="all" aria-pressed="true">All Suites</button>
+        <button class="filter-chip" type="button" data-suite-filter="clickhouse" aria-pressed="false">vs. ClickHouse (10M JSON Analytics)</button>
         <button class="filter-chip" type="button" data-suite-filter="token-diet" aria-pressed="false">Agent Token-Diet A/B</button>
         <button class="filter-chip" type="button" data-suite-filter="codegraph" aria-pressed="false">vs. CodeGraph &amp; CodeDB</button>
         <button class="filter-chip" type="button" data-suite-filter="xerj" aria-pressed="false">vs. XERJ (5 Suites)</button>
@@ -939,7 +947,7 @@ function buildBenchmarksPage() {
 
     <section class="section section--tight" data-suite="xerj">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 02 · Bare-Metal NVMe Comparison</span>
+        <span class="eyebrow">Suite 03 · Bare-Metal NVMe Comparison</span>
         <h2 class="section-title" style="font-size:1.55rem;"><code>treedb-repo-mcp</code> (WAL-Durable) vs. <code>xerj v1.0.0-rc.105</code></h2>
         <p class="section-sub">Both engines tested on identical bare-metal NVMe hardware; hybrid runs share the exact same local GPU <code>BAAI/bge-m3</code> server.</p>
       </div>
@@ -996,9 +1004,98 @@ function buildBenchmarksPage() {
       <p class="note-line"><strong>Scoped caveats &amp; XERJ strengths:</strong> XERJ ingests small lexical-only BEIR JSONL corpora faster (1.1–2.8 s vs. 2.3–23.0 s), produces smaller lexical-only BEIR/CSV/JSONL indexes, and leads warm cached single-index BM25 QPS at 183 MiB. Full scorecards: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-xerj" target="_blank" rel="noopener">benchmarks/vs-xerj</a>.</p>
     </section>
 
+    <section class="section section--tight" id="json-analytics" data-suite="clickhouse">
+      <div class="section-head" style="margin-bottom:1.5rem;">
+        <span class="eyebrow">Suite 04 · Real-Time JSON Analytics vs. ClickHouse 26.11</span>
+        <h2 class="section-title" style="font-size:1.55rem;">10M &amp; 1M Bluesky Event Stream: TreeDB (<code>command_wal_durable</code>) vs. ClickHouse <code>26.11.6.4</code></h2>
+        <p class="section-sub">Measured on identical bare-metal NVMe hardware (AMD Ryzen 7 9700X, 8C/16T, Go 1.26.4, cold database reopen before every query). TreeDB stores the full lossless JSON event by primary key alongside typed analytical columns in one embedded collection — eliminating separate operational and analytical clusters while beating ClickHouse across all six analytical workloads even with pre-aggregated rollups turned off.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Analytical Workload</th>
+              <th class="num">10M TreeDB Default</th>
+              <th class="num">10M TreeDB Pure Scan</th>
+              <th class="num">10M ClickHouse 26.11</th>
+              <th class="num">1M TreeDB (Default / Scan) vs. CH</th>
+              <th>Key Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Event Volume Breakdown</strong><br />Total stream activity grouped by event type across every stored record (<code>GROUP BY</code> event, ordered by volume)</td>
+              <td class="num"><strong>3.17 ms</strong></td>
+              <td class="num"><strong>14.34 ms</strong></td>
+              <td class="num">28.0 ms</td>
+              <td class="num"><strong>0.22 ms</strong> / <strong>2.47 ms</strong> vs. 15.0 ms</td>
+              <td><strong>8.8× faster</strong> default (<strong>2.0×</strong> pure scan; <strong>68.2×</strong> / <strong>6.1×</strong> @ 1M)</td>
+            </tr>
+            <tr>
+              <td><strong>Filtered Unique-Author Reach</strong><br />Newly created commit records: total actions and distinct active authors per event type (<code>WHERE</code> two predicates + <code>COUNT</code> + high-cardinality <code>COUNT(DISTINCT)</code>)</td>
+              <td class="num"><strong>40.02 ms</strong></td>
+              <td class="num"><strong>37.81 ms</strong></td>
+              <td class="num">116.0 ms</td>
+              <td class="num"><strong>5.16 ms</strong> / <strong>5.30 ms</strong> vs. 51.0 ms</td>
+              <td><strong>2.9×–3.1× faster</strong> @ 10M (<strong>9.6×–9.9×</strong> @ 1M)</td>
+            </tr>
+            <tr>
+              <td><strong>Hourly Feed Engagement Histogram</strong><br />Posts, reposts, and likes bucketed by UTC hour of day (<code>WHERE</code> multi-column + <code>IN</code>-list filter, two-key <code>GROUP BY</code> event &amp; hour)</td>
+              <td class="num"><strong>0.64 ms</strong></td>
+              <td class="num"><strong>26.95 ms</strong></td>
+              <td class="num">54.0 ms</td>
+              <td class="num"><strong>0.18 ms</strong> / <strong>4.08 ms</strong> vs. 34.0 ms</td>
+              <td><strong>84.4× faster</strong> default (<strong>2.0×</strong> pure scan; <strong>188.9×</strong> / <strong>8.3×</strong> @ 1M)</td>
+            </tr>
+            <tr>
+              <td><strong>Earliest Post per Author (Top 3)</strong><br />First post timestamp across hundreds of thousands of distinct authors (<code>WHERE</code> created posts, high-cardinality <code>GROUP BY</code> author, <code>MIN</code> timestamp, <code>LIMIT 3</code>)</td>
+              <td class="num"><strong>41.24 ms</strong></td>
+              <td class="num"><strong>42.27 ms</strong></td>
+              <td class="num">65.0 ms</td>
+              <td class="num"><strong>5.67 ms</strong> / <strong>5.67 ms</strong> vs. 13.0 ms</td>
+              <td><strong>1.6× faster</strong> @ 10M (<strong>2.3×</strong> @ 1M)</td>
+            </tr>
+            <tr>
+              <td><strong>Longest Author Activity Span (Top 3)</strong><br />Active posting lifespan (<code>MAX - MIN</code> timestamp in milliseconds) per author across all created posts, ranked top-3</td>
+              <td class="num"><strong>45.90 ms</strong></td>
+              <td class="num"><strong>48.25 ms</strong></td>
+              <td class="num">62.0 ms</td>
+              <td class="num"><strong>7.27 ms</strong> / <strong>6.89 ms</strong> vs. 14.0 ms</td>
+              <td><strong>1.4× faster</strong> @ 10M (<strong>1.9×–2.0×</strong> @ 1M)</td>
+            </tr>
+            <tr>
+              <td><strong>Full-Stream Time-of-Day Math Scan</strong><br />Per-record modular timestamp expression (<code>second_of_day²</code>) summed across every row with no selective filter (<code>SUM</code> expression scan)</td>
+              <td class="num"><strong>15.39 ms</strong></td>
+              <td class="num"><strong>15.57 ms</strong></td>
+              <td class="num">39.0 ms</td>
+              <td class="num"><strong>2.53 ms</strong> / <strong>2.62 ms</strong> vs. 17.0 ms</td>
+              <td><strong>2.5× faster</strong> @ 10M (<strong>6.5×–6.7×</strong> @ 1M)</td>
+            </tr>
+            <tr>
+              <td><strong>Durable Disk Footprint (Compacted)</strong><br />Full lossless JSON + primary <code>_id</code> B+Tree + typed columns (TreeDB WAL-excluded) vs. analytics-only table (ClickHouse)</td>
+              <td class="num"><strong>1,070.6 MiB</strong> (1.05 GiB)</td>
+              <td class="num"><strong>1,069.1 MiB</strong> (1.04 GiB)</td>
+              <td class="num">988.3 MiB</td>
+              <td class="num"><strong>114.1 MiB</strong> / <strong>113.9 MiB</strong> vs. 97.4 MiB</td>
+              <td><strong>1.08× ClickHouse disk</strong> while retaining lossless per-<code>_id</code> JSON documents (+1.54 MiB / +0.14% rollup sidecar)</td>
+            </tr>
+            <tr>
+              <td><strong>Ingest &amp; Streaming Query-Ready Prep</strong><br />Compressed NDJSON load plus bounded-memory streaming columnar build inside default <code>1 GiB</code> RAM cap</td>
+              <td class="num"><strong>24.06 s</strong> (4-reader) + <strong>2.07 s</strong> prep</td>
+              <td class="num"><strong>841.6 MiB</strong> est. peak (219.6 MiB buf)</td>
+              <td class="num">24.21 s load</td>
+              <td class="num"><strong>3.82 s</strong> + <strong>0.20 s</strong> prep (86.4 MiB) vs. 2.47 s</td>
+              <td>Parity 4-reader 10M ingest (38.42 s single-reader); streaming 2.07 s prep stays under the 1 GiB cap</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Honest caveats &amp; storage basis:</strong> TreeDB durable storage excludes the fixed <code>4.00 MiB</code> command WAL (<code>wal/</code>); at 10M rows (<code>9,999,994</code> valid records + 6 malformed lines skipped identically via <code>--allow-errors</code>), TreeDB also maintains a primary <code>_id</code> index and lossless full-document reconstruction, whereas ClickHouse stores an analytics-oriented JSON column without per-document point-update indexing. TreeDB Default enables two compact low-cardinality rollup summaries (<code>+1.54 MiB</code> / <code>+0.14%</code> disk at 10M) that accelerate Event Volume Breakdown and Hourly Feed Engagement Histogram; Pure Scan disables all rollups and still visits typed columns faster than ClickHouse on all six workloads (exact result hash parity verified across every run). ClickHouse loads 10M NDJSON in a single <code>24.21 s</code> command, while TreeDB runs ingest (<code>24.06 s</code> with 4 readers / <code>38.42 s</code> single-reader), compaction, and a <code>2.07 s</code> streaming query-ready generation build. Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
+    </section>
+
     <section class="section section--tight" data-suite="engine">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 03 · Core Storage Engine</span>
+        <span class="eyebrow">Suite 05 · Core Storage Engine</span>
         <h2 class="section-title" style="font-size:1.55rem;">TreeDB vs. MongoDB 9, SQLite, Milvus, Qdrant &amp; pgvector</h2>
         <p class="section-sub">Scoped engine benchmarks across wire gateways, indexed document collections, and networked + in-process HNSW vector search.</p>
       </div>
@@ -1073,7 +1170,7 @@ function buildBenchmarksPage() {
   return renderShell({
     title: "Benchmarks — TreeDB & TreeDB for Agents",
     description:
-      "Reproducible bare-metal benchmarks for TreeDB and treedb-repo-mcp against XERJ, git grep + read_file, MongoDB 9, SQLite, Milvus, Qdrant, and pgvector.",
+      "Reproducible bare-metal benchmarks for TreeDB and treedb-repo-mcp against ClickHouse 26.11, XERJ, git grep + read_file, MongoDB 9, SQLite, Milvus, Qdrant, and pgvector.",
     canonicalPath: "/benchmarks",
     currentNav: "benchmarks",
     bodyHtml,
