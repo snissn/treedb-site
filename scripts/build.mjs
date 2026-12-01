@@ -80,9 +80,6 @@ function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -395,35 +392,35 @@ treedb-repo-mcp query --repo owner/repo-a --ref HEAD "InstalledSnapshotBoundary"
           <tbody>
             <tr>
               <td>Mongo API 0..32 Secondary Indexes (1M BSON)</td>
-              <td class="mono">Mongo gateway · relaxed / fast / durable</td>
+              <td>Mongo gateway · relaxed / fast / durable</td>
               <td class="num"><strong>867,689 docs/s</strong> @ 0 idx · <strong>433,304</strong> @ 2 idx (relaxed)</td>
               <td class="num">507,114 @ 0 idx · 233,694 @ 2 idx (MongoDB 9.0.8)</td>
               <td><strong>42/42 fg &amp; settled wins</strong> across 0..32 idx &amp; 3 tiers (1.61×–3.43× fg; 1.04M/s fast); 0.27×–0.35× disk du</td>
             </tr>
             <tr>
               <td>Indexed Collection Insert (1M docs, 2 idx)</td>
-              <td class="mono">template-v1 · outer leaves in vlog</td>
+              <td>template-v1 · outer leaves in vlog</td>
               <td class="num"><strong>1,237,317 docs/s</strong> · 12.1 B/doc</td>
               <td class="num">354,862 docs/s · 156.4 B/doc (SQLite WAL)</td>
               <td><strong>3.49× faster insert</strong>, 12.9× smaller compacted (5.27M/s fast @ 0 idx); 4.94M reads/s</td>
             </tr>
             <tr>
               <td>Vector Server Matched-Recall (100k × 128d, c=32)</td>
-              <td class="mono">Single daemon vs. containerized server</td>
+              <td>Single daemon vs. containerized server</td>
               <td class="num"><strong>10,853 QPS</strong> · 4.87 ms p95 (.9525)</td>
               <td class="num">2,257 QPS · 25.41 ms p95 (Milvus, .9210)</td>
               <td><strong>4.8× higher QPS</strong>, 5.2× lower p95 (2.9× vs. pgvector 3,746 QPS)</td>
             </tr>
             <tr>
               <td>Same-Host 500K × 768d Vector Search</td>
-              <td class="mono">SQ8 + FP32 rerank · 6-CPU budget</td>
+              <td>SQ8 + FP32 rerank · 6-CPU budget</td>
               <td class="num"><strong>2,522 QPS</strong> @ 97.50% recall@10</td>
               <td class="num">2,197 QPS @ 95.55% (Qdrant 1.19 gRPC)</td>
               <td><strong>+19.1% 1-client / +14.8% 6-client QPS</strong> at higher recall</td>
             </tr>
             <tr>
               <td>Agent Repo + GitHub Search (1.06 GiB + 500 PRs)</td>
-              <td class="mono">command_wal_durable</td>
+              <td>command_wal_durable</td>
               <td class="num"><strong>153 MiB RSS</strong> (6.6 ms p50)</td>
               <td class="num">2.73 GiB RSS (XERJ, 120 ms p50)</td>
               <td><strong>18.3× less RAM</strong>, 6.2× faster ingest, 14.5× fewer agent tokens</td>
@@ -881,36 +878,36 @@ function buildBenchmarksPage() {
             <tr>
               <td>Exact Phrase &amp; Rust Code</td>
               <td>537 <code>.rs</code> files (21.4 MiB), 300 queries</td>
-              <td class="mono">5.21 s · 0.9808 MRR@10 · 2.7 ms p50 · 204 MiB RSS</td>
-              <td class="mono">5.43 s · 0.6023 MRR@10 · 167 ms p50 · 5.21 GiB RSS</td>
+              <td>5.21 s · 0.9808 MRR@10 · 2.7 ms p50 · 204 MiB RSS</td>
+              <td>5.43 s · 0.6023 MRR@10 · 167 ms p50 · 5.21 GiB RSS</td>
               <td><strong>62× faster cold p50</strong>, 26× less RSS, +63% phrase MRR@10</td>
             </tr>
             <tr>
               <td>Perf-Gate &amp; 120s Idle</td>
               <td>100.4 MiB code + markdown</td>
-              <td class="mono">30.2 s · 133.6 MiB disk · 8.4 ms · 47 MiB idle RSS</td>
-              <td class="mono">53.2 s · 192.9 MiB disk · 34.0 ms · 346 MiB idle RSS</td>
+              <td>30.2 s · 133.6 MiB disk · 8.4 ms · 47 MiB idle RSS</td>
+              <td>53.2 s · 192.9 MiB disk · 34.0 ms · 346 MiB idle RSS</td>
               <td><strong>1.76× faster ingest</strong>, 7.3× less idle RSS, -31% disk</td>
             </tr>
             <tr>
               <td>BEIR Public Retrieval</td>
               <td>NFCorpus, SciFact, FiQA-2018 (57.6k)</td>
-              <td class="mono">6/6 nDCG@10 wins · FiQA 65.1 ms hybrid p50</td>
-              <td class="mono">0/6 nDCG@10 wins · FiQA 1,588 ms hybrid p50</td>
+              <td>6/6 nDCG@10 wins · FiQA 65.1 ms hybrid p50</td>
+              <td>0/6 nDCG@10 wins · FiQA 1,588 ms hybrid p50</td>
               <td><strong>6-for-6 Lexical + Hybrid sweep</strong>, 24.4× faster FiQA hybrid</td>
             </tr>
             <tr>
               <td>Linux Kernel v6.12</td>
               <td>Featherweight (7.1 MiB) &amp; Welterweight (182.6 MiB)</td>
-              <td class="mono">1.78 s / 57.98 s lex · 2.3 ms / 25.4 ms phrase</td>
-              <td class="mono">5.96 s / 81.30 s lex · 454 ms / 12.2 s phrase</td>
+              <td>1.78 s / 57.98 s lex · 2.3 ms / 25.4 ms phrase</td>
+              <td>5.96 s / 81.30 s lex · 454 ms / 12.2 s phrase</td>
               <td><strong>200×–479× faster exact phrase</strong>; XERJ hybrid DNF @ 6–8 GiB cap</td>
             </tr>
             <tr>
               <td>Home Turf (Repo + GitHub)</td>
               <td>1.06 GiB repo + 500 issues/PRs (2,274 comments)</td>
-              <td class="mono">37.9 s · 181.5 MiB · 153 MiB RSS · 0% bot leaks</td>
-              <td class="mono">234.6 s · 871.4 MiB · 2.73 GiB RSS · 20.8% bot leaks</td>
+              <td>37.9 s · 181.5 MiB · 153 MiB RSS · 0% bot leaks</td>
+              <td>234.6 s · 871.4 MiB · 2.73 GiB RSS · 20.8% bot leaks</td>
               <td><strong>6.19× faster ingest</strong>, 18.3× less RSS, native bot filtering</td>
             </tr>
           </tbody>

@@ -45,7 +45,6 @@
   --accent-hover: #2d9e2c;
   --accent-secondary: #3435b4;
   --sans: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --max-w: 1220px;
   --gutter: clamp(1.25rem, 4vw, 3rem);
 }
@@ -88,9 +87,8 @@ a {
 }
 
 code,
-pre,
-.mono {
-  font-family: var(--mono);
+pre {
+  font-family: var(--sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -193,7 +191,6 @@ h3 code {
 }
 
 .site-nav .nav-ext {
-  font-family: var(--mono);
   font-size: 0.82rem;
   color: var(--accent-secondary);
 }
@@ -225,7 +222,6 @@ h3 code {
 
 .hero-eyebrow {
   display: inline-block;
-  font-family: var(--mono);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -265,7 +261,6 @@ h3 code {
 }
 
 .hero-panel-kicker {
-  font-family: var(--mono);
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -291,7 +286,6 @@ h3 code {
 }
 
 .stack-label {
-  font-family: var(--mono);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -341,7 +335,6 @@ h3 code {
 }
 
 .hero-proof-vs {
-  font-family: var(--mono);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -351,7 +344,6 @@ h3 code {
 }
 
 .hero-proof-stat {
-  font-family: var(--mono);
   font-size: 1rem;
   font-weight: 700;
   color: var(--text);
@@ -439,7 +431,6 @@ h3 code {
 
 .copy-btn {
   flex-shrink: 0;
-  font-family: var(--mono);
   font-size: 0.76rem;
   font-weight: 500;
   padding: 0.36rem 0.68rem;
@@ -493,7 +484,6 @@ h3 code {
 }
 
 .eyebrow {
-  font-family: var(--mono);
   font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -553,7 +543,6 @@ h3 code {
 }
 
 .cap-tag {
-  font-family: var(--mono);
   font-size: 0.73rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -616,7 +605,6 @@ h3 code {
   background: none;
   border: 0;
   color: rgba(247, 247, 234, 0.7);
-  font-family: var(--mono);
   font-size: 0.8rem;
   font-weight: 500;
   padding: 0.82rem 0.85rem;
@@ -666,7 +654,6 @@ h3 code {
 }
 
 .strata-idx {
-  font-family: var(--mono);
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--accent-secondary);
@@ -688,10 +675,10 @@ h3 code {
 }
 
 .strata-metric {
-  font-family: var(--mono);
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -736,7 +723,6 @@ h3 code {
 }
 
 .data-table th {
-  font-family: var(--mono);
   font-size: 0.74rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -747,7 +733,6 @@ h3 code {
 .data-table th.num,
 .data-table td.num {
   text-align: right;
-  font-family: var(--mono);
 }
 
 .data-table td strong {
@@ -811,7 +796,6 @@ h3 code {
 }
 
 .kpi-label {
-  font-family: var(--mono);
   font-size: 0.73rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -820,10 +804,10 @@ h3 code {
 }
 
 .kpi-value {
-  font-family: var(--mono);
   font-size: 1.55rem;
   font-weight: 700;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
   margin: 0.25rem 0 0.15rem;
 }
 
@@ -840,7 +824,6 @@ h3 code {
 }
 
 .filter-chip {
-  font-family: var(--mono);
   font-size: 0.78rem;
   font-weight: 500;
   padding: 0.44rem 0.85rem;

@@ -95,6 +95,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     /@keyframes|(?:^|[^a-z-])(?:animation|transition|transform|scroll-behavior)\s*:/i,
     "styles.css must have zero motion",
   );
+  assert.doesNotMatch(
+    css,
+    /--mono|JetBrains Mono|\.mono\b|monospace/i,
+    "styles.css must not use a mono font or .mono class",
+  );
 
   const js = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
   assert.doesNotMatch(js, /IntersectionObserver|--hero-shift|requestAnimationFrame/i, "app.js must have zero scroll/reveal motion");
@@ -103,6 +108,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     const html = fs.readFileSync(path.join(DIST, rel), "utf-8");
     assert.doesNotMatch(html, /pebble/i, `unexpected Pebble reference in dist/${rel}`);
     assert.doesNotMatch(html, /hero-engine\.jpg|hero-agents\.jpg/i, `unexpected hero background image in dist/${rel}`);
+    assert.doesNotMatch(html, /JetBrains Mono|class="mono"|fonts\.googleapis\.com/i, `unexpected mono font/class in dist/${rel}`);
   }
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
