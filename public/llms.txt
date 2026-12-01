@@ -24,6 +24,8 @@ From source (Go 1.26+):
 git clone https://github.com/snissn/treedb-repo-mcp.git
 cd treedb-repo-mcp
 go build -o ~/.local/bin/treedb-repo-mcp ./cmd/treedb-repo-mcp
+# Optional: build zero-dependency POSIX C99 Unix-socket CLI shim (~1.1–1.8 ms warm CLI, 1.5 MiB RSS)
+make cli-shim && cp bin/treedb-cli ~/.local/bin/treedb-cli
 ```
 
 ## Multi-Repo Setup (`repos.toml`)
