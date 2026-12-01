@@ -744,7 +744,7 @@ treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml</code></pre>
             <div class="code-body" id="directive-snippet">
 <pre><code>## TreeDB MCP Search &amp; Memory Directive
 - Prefer the \`treedb\` MCP tools FIRST before local recursive grep/rg or GitHub API pagination.
-- Call \`list_repos\` first; prefer \`find_symbol(defs_only=true, include_body=true)\` for definitions, \`search_code(response_mode="passage")\` for code/docs, \`phrase_search\` for exact strings, and \`search_github(exclude_bots=true)\` + \`get_github_thread\` for issues/PRs. Pass \`ref="HEAD"\` for commit-exact verification.
+- Call \`list_repos\` first; prefer \`find_symbol(defs_only=true, include_body=true)\` for definitions, \`code_graph(symbol=..., mode="summary"|"callers"|"callees"|"blast_radius"|"call_path")\` for AST call-graph &amp; impact traversal, \`search_code(response_mode="passage")\` for code/docs, \`phrase_search\` for exact strings, and \`search_github(exclude_bots=true)\` + \`get_github_thread\` for issues/PRs. Pass \`ref="HEAD"\` for commit-exact verification.
 - When NOT to use remote MCP: for uncommitted local edits, untracked files, or exact lines of a single local file you already have open to edit, read the local file directly (remote mirrors only index pushed commits; a local stdio daemon with fsnotify tracks live edits).
 - For cross-session memory, call \`memory_pack\` at task start, \`memory_retain\` (with \`linked_paths\`/\`linked_symbols\`) for durable decisions/gotchas, and \`memory_handoff\` at session end.
 # Note: treedb-repo-mcp also sends MCP protocol \`instructions\` automatically in \`initialize\`.</code></pre>
@@ -774,6 +774,7 @@ function buildBenchmarksPage() {
       <div class="filter-bar" role="toolbar" aria-label="Filter benchmark suites">
         <button class="filter-chip" type="button" data-suite-filter="all" aria-pressed="true">All Suites</button>
         <button class="filter-chip" type="button" data-suite-filter="token-diet" aria-pressed="false">Agent Token-Diet A/B</button>
+        <button class="filter-chip" type="button" data-suite-filter="codegraph" aria-pressed="false">vs. CodeGraph &amp; CodeDB</button>
         <button class="filter-chip" type="button" data-suite-filter="xerj" aria-pressed="false">vs. XERJ (5 Suites)</button>
         <button class="filter-chip" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine (Mongo / SQLite / Milvus / Qdrant)</button>
       </div>
@@ -855,6 +856,65 @@ function buildBenchmarksPage() {
         </table>
       </div>
       <p class="note-line">Reproduce: <code>go run ./cmd/token-diet-bench --repo . --tasks benchmarks/token-diet/tasks.json</code> in <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
+    </section>
+
+    <section class="section section--tight" data-suite="codegraph">
+      <div class="section-head" style="margin-bottom:1.5rem;">
+        <span class="eyebrow">Suite 02 · AST Call-Graph &amp; Freshness Comparison</span>
+        <h2 class="section-title" style="font-size:1.55rem;"><code>treedb-repo-mcp</code> vs. CodeGraph (<code>v1.6.7</code>) &amp; CodeDB (<code>v0.2.5864</code>)</h2>
+        <p class="section-sub">Bare-metal Linux NVMe comparison (i5-11400F, 12 threads) across <code>treedb-repo-mcp</code> (171 files) and <code>snissn/gomap</code> (13,319 files) measuring cold index, disk footprint, CLI query latency/RSS, and live unindexed feature-branch commit freshness.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Corpus &amp; Metric</th>
+              <th class="num">treedb-repo-mcp</th>
+              <th class="num">CodeGraph v1.6.7</th>
+              <th class="num">CodeDB v0.2.5864</th>
+              <th>Key Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>gomap</code> (13,319 files) — Index Disk (<code>du</code>)</td>
+              <td class="num"><strong>250.51 MiB</strong></td>
+              <td class="num">732.47 MiB</td>
+              <td class="num">705.42 MiB</td>
+              <td><strong>2.92× smaller</strong> than CodeGraph &amp; <strong>2.82× smaller</strong> than CodeDB</td>
+            </tr>
+            <tr>
+              <td><code>gomap</code> (13,319 files) — Symbol &amp; Callers (p50)</td>
+              <td class="num"><strong>15.9 ms</strong> (41 MiB) · <strong>75.2 ms</strong> (93 MiB)</td>
+              <td class="num">126.4 ms (130 MiB) · 110.1 ms (124 MiB)</td>
+              <td class="num">0.99 ms* · 1.01 ms*</td>
+              <td><strong>7.9× faster</strong> symbol &amp; <strong>3.2× less RAM</strong> than CodeGraph; CodeDB daemon CLI fastest</td>
+            </tr>
+            <tr>
+              <td><code>gomap</code> (13,319 files) — Call Path &amp; Impact</td>
+              <td class="num"><strong>575.7 ms</strong> (193 MiB) · 65.9 KB impact</td>
+              <td class="num">1,282.5 ms (544 MiB) · 1.43 MB impact</td>
+              <td class="num">1.15 ms* · 8.8 KB explain</td>
+              <td><strong>2.23× faster</strong> call path &amp; <strong>21.7× leaner</strong> bounded impact vs. CodeGraph</td>
+            </tr>
+            <tr>
+              <td><code>treedb-repo-mcp</code> (171 files) — Disk &amp; Queries</td>
+              <td class="num"><strong>7.84 MiB</strong> · 14.4–45.0 ms</td>
+              <td class="num">15.25 MiB · 82.0–220.0 ms</td>
+              <td class="num">10.40 MiB · 0.90–0.96 ms*</td>
+              <td><strong>1.95× smaller</strong> disk &amp; <strong>3.7×–7.1× faster</strong> queries than CodeGraph</td>
+            </tr>
+            <tr>
+              <td><strong>Unindexed Feature-Branch Freshness</strong></td>
+              <td class="num"><strong>PASS (25.4 / 86.4 ms, drift=false)</strong></td>
+              <td class="num">FAIL (stale)</td>
+              <td class="num">FAIL (stale)</td>
+              <td><strong>Only TreeDB</strong> finds newly committed branch callers via <code>ref=HEAD</code> without re-indexing</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Honest caveats:</strong> *CodeDB's Zig indexer (0.13 s / 6.97 s) and persistent-daemon CLI (~0.9–1.2 ms) are genuinely faster for single-repo structural queries, whereas TreeDB and CodeGraph opened the on-disk DB per CLI invocation (TreeDB's MCP daemon stays warm). Unlike CodeGraph and CodeDB, TreeDB also includes GitHub PR/issue search (0% bot leaks) and drift-checked agent memory in the same local-by-default binary. Full scorecard: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a>.</p>
     </section>
 
     <section class="section section--tight" data-suite="xerj">
