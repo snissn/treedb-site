@@ -862,14 +862,14 @@ function buildBenchmarksPage() {
       <div class="section-head" style="margin-bottom:1.5rem;">
         <span class="eyebrow">Suite 02 · AST Call-Graph &amp; Freshness Comparison</span>
         <h2 class="section-title" style="font-size:1.55rem;"><code>treedb-repo-mcp</code> vs. CodeGraph (<code>v1.6.7</code>) &amp; CodeDB (<code>v0.2.5864</code>)</h2>
-        <p class="section-sub">Bare-metal Linux NVMe comparison (i5-11400F, 12 threads) across <code>treedb-repo-mcp</code> (171 files) and <code>snissn/gomap</code> (13,319 files) measuring cold index, disk footprint, CLI query latency/RSS, and live unindexed feature-branch commit freshness.</p>
+        <p class="section-sub">Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 15 measured iterations) across <code>treedb-repo-mcp</code> (180 files) and <code>snissn/gomap</code> (13,320 files) measuring cold index, peak RSS, disk footprint, Warm RPC / Warm CLI / Cold Direct latency, and live unindexed feature-branch commit freshness.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
               <th>Corpus &amp; Metric</th>
-              <th class="num">treedb-repo-mcp</th>
+              <th class="num">TreeDB (Warm RPC / Cold)</th>
               <th class="num">CodeGraph v1.6.7</th>
               <th class="num">CodeDB v0.2.5864</th>
               <th>Key Outcome</th>
@@ -877,36 +877,43 @@ function buildBenchmarksPage() {
           </thead>
           <tbody>
             <tr>
-              <td><code>gomap</code> (13,319 files) — Index Disk (<code>du</code>)</td>
-              <td class="num"><strong>250.51 MiB</strong></td>
-              <td class="num">732.47 MiB</td>
-              <td class="num">705.42 MiB</td>
-              <td><strong>2.92× smaller</strong> than CodeGraph &amp; <strong>2.82× smaller</strong> than CodeDB</td>
+              <td><code>gomap</code> (13,320 files) — Cold Index &amp; Peak RSS</td>
+              <td class="num"><strong>21.92 s</strong> · <strong>1,244.7 MiB</strong></td>
+              <td class="num">53.82 s · 4,365.1 MiB</td>
+              <td class="num">7.20 s · 2,265.2 MiB</td>
+              <td><strong>#1 lowest RSS</strong> (<strong>3.51×</strong> &lt; CodeGraph, <strong>1.82×</strong> &lt; CodeDB) &amp; <strong>2.46× faster</strong> than CodeGraph</td>
             </tr>
             <tr>
-              <td><code>gomap</code> (13,319 files) — Symbol &amp; Callers (p50)</td>
-              <td class="num"><strong>15.9 ms</strong> (41 MiB) · <strong>75.2 ms</strong> (93 MiB)</td>
-              <td class="num">126.4 ms (130 MiB) · 110.1 ms (124 MiB)</td>
-              <td class="num">0.99 ms* · 1.01 ms*</td>
-              <td><strong>7.9× faster</strong> symbol &amp; <strong>3.2× less RAM</strong> than CodeGraph; CodeDB daemon CLI fastest</td>
+              <td><code>gomap</code> (13,320 files) — Index Disk (<code>du</code>)</td>
+              <td class="num"><strong>292.82 MiB</strong></td>
+              <td class="num">732.67 MiB</td>
+              <td class="num">705.46 MiB</td>
+              <td><strong>#1 smallest</strong> (<strong>2.50×</strong> &lt; CodeGraph &amp; <strong>2.41×</strong> &lt; CodeDB)</td>
             </tr>
             <tr>
-              <td><code>gomap</code> (13,319 files) — Call Path &amp; Impact</td>
-              <td class="num"><strong>575.7 ms</strong> (193 MiB) · 65.9 KB impact</td>
-              <td class="num">1,282.5 ms (544 MiB) · 1.43 MB impact</td>
-              <td class="num">1.15 ms* · 8.8 KB explain</td>
-              <td><strong>2.23× faster</strong> call path &amp; <strong>21.7× leaner</strong> bounded impact vs. CodeGraph</td>
+              <td><code>gomap</code> (13,320 files) — Symbol &amp; Callers (p50)</td>
+              <td class="num"><strong>0.19 ms</strong> / <strong>0.12 ms</strong> (Cold: 15.6 / 31.4 ms)</td>
+              <td class="num">126.0 ms · 109.3 ms</td>
+              <td class="num">0.92 ms* · 1.02 ms*</td>
+              <td><strong>#1 fastest warm</strong> (<strong>4.8×–8.5×</strong> &lt; CodeDB, <strong>663×–911×</strong> &lt; CodeGraph)</td>
             </tr>
             <tr>
-              <td><code>treedb-repo-mcp</code> (171 files) — Disk &amp; Queries</td>
-              <td class="num"><strong>7.84 MiB</strong> · 14.4–45.0 ms</td>
-              <td class="num">15.25 MiB · 82.0–220.0 ms</td>
-              <td class="num">10.40 MiB · 0.90–0.96 ms*</td>
-              <td><strong>1.95× smaller</strong> disk &amp; <strong>3.7×–7.1× faster</strong> queries than CodeGraph</td>
+              <td><code>gomap</code> (13,320 files) — Call Path, Impact &amp; Search</td>
+              <td class="num"><strong>2.09 ms</strong> · <strong>2.42 ms</strong> (57 KB) · <strong>15.0 ms</strong> (Cold: 64.0 ms)</td>
+              <td class="num">1,285.2 ms · 144.0 ms (1.43 MB) · 82.5 ms</td>
+              <td class="num">1.15 ms* · 1.22 ms* · 0.90 ms*</td>
+              <td><strong>615× faster</strong> call path, <strong>25× leaner</strong> impact &amp; beats CodeGraph search <strong>even cold</strong></td>
+            </tr>
+            <tr>
+              <td><code>treedb-repo-mcp</code> (180 files) — Index, Disk &amp; Queries</td>
+              <td class="num"><strong>0.79 s</strong> · <strong>9.37 MiB</strong> · <strong>0.12–2.25 ms</strong></td>
+              <td class="num">2.78 s · 17.06 MiB · 83.1–215.7 ms</td>
+              <td class="num">0.14 s · 11.28 MiB · 0.91–0.96 ms*</td>
+              <td><strong>#1 smallest disk</strong>, <strong>3.53× faster</strong> index than CodeGraph &amp; <strong>2.1×–7.9× faster</strong> warm graph queries than CodeDB</td>
             </tr>
             <tr>
               <td><strong>Unindexed Feature-Branch Freshness</strong></td>
-              <td class="num"><strong>PASS (25.4 / 86.4 ms, drift=false)</strong></td>
+              <td class="num"><strong>PASS (2.50 / 2.62 ms warm, 42.2 / 28.2 ms cold, drift=false)</strong></td>
               <td class="num">FAIL (stale)</td>
               <td class="num">FAIL (stale)</td>
               <td><strong>Only TreeDB</strong> finds newly committed branch callers via <code>ref=HEAD</code> without re-indexing</td>
@@ -914,7 +921,7 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest caveats:</strong> *CodeDB's Zig indexer (0.13 s / 6.97 s) and persistent-daemon CLI (~0.9–1.2 ms) are genuinely faster for single-repo structural queries, whereas TreeDB and CodeGraph opened the on-disk DB per CLI invocation (TreeDB's MCP daemon stays warm). Unlike CodeGraph and CodeDB, TreeDB also includes GitHub PR/issue search (0% bot leaks) and drift-checked agent memory in the same local-by-default binary. Full scorecard: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a>.</p>
+      <p class="note-line"><strong>Honest caveats:</strong> *CodeDB's CLI talks to a persistent in-memory daemon (~0.9–1.2 ms) and its Zig cold indexer (0.14 s / 7.20 s) remains fastest for single-repo indexing. TreeDB's Warm RPC column measures its persistent Unix-socket daemon (88.2 MiB / 557.4 MiB steady RSS; Warm CLI proxy adds ~6–21 ms Go startup), while Cold Direct (<code>--direct</code>) opens TreeDB fresh per invocation like CodeGraph. Unlike CodeGraph and CodeDB, TreeDB also includes GitHub PR/issue search (0% bot leaks) and drift-checked agent memory in the same local-by-default binary. Full scorecard: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a>.</p>
     </section>
 
     <section class="section section--tight" data-suite="xerj">
