@@ -165,14 +165,14 @@ function buildEnginePage() {
 
         <div class="hero-proof" aria-label="Headline benchmark comparisons">
           <div class="hero-proof-item">
-            <div class="hero-proof-vs">vs. MongoDB 9</div>
-            <div class="hero-proof-stat">1.5×–4.4× faster</div>
-            <div class="hero-proof-note">Wins all 0..32 index counts · 14× smaller gateway disk</div>
+            <div class="hero-proof-vs">vs. MongoDB 9 (1M docs)</div>
+            <div class="hero-proof-stat">1.6×–3.4× faster</div>
+            <div class="hero-proof-note">42/42 wins across 0..32 idx &amp; 3 tiers · 0.27×–0.35× disk</div>
           </div>
           <div class="hero-proof-item">
-            <div class="hero-proof-vs">vs. SQLite WAL</div>
-            <div class="hero-proof-stat">983k/s · 15.5 B/doc</div>
-            <div class="hero-proof-note">2.7× faster insert &amp; 10.1× smaller compacted (2 idx)</div>
+            <div class="hero-proof-vs">vs. SQLite WAL (1M docs)</div>
+            <div class="hero-proof-stat">1.24M/s · 12.1 B/doc</div>
+            <div class="hero-proof-note">3.5× faster insert &amp; 12.9× smaller compacted (2 idx)</div>
           </div>
           <div class="hero-proof-item">
             <div class="hero-proof-vs">vs. Milvus Server</div>
@@ -211,7 +211,7 @@ function buildEnginePage() {
           <div class="strata-idx">02</div>
           <h3 class="strata-name">Compressed Outer Leaves &amp; Indexes</h3>
           <p class="strata-desc">Dictionary-ZSTD K=32 packed outer leaves live in a persistent value log alongside compressed secondary, text, and vector indexes so internal B+Tree routing nodes stay hot in RAM.</p>
-          <div class="strata-metric">15.5 B/doc<span>vs. 156.7 B/doc SQLite VACUUM (2 idx)</span></div>
+          <div class="strata-metric">12.1 B/doc<span>vs. 156.4 B/doc SQLite VACUUM (1M, 2 idx)</span></div>
         </div>
 
         <div class="strata-row">
@@ -394,18 +394,18 @@ treedb-repo-mcp query --repo owner/repo-a --ref HEAD "InstalledSnapshotBoundary"
           </thead>
           <tbody>
             <tr>
-              <td>Mongo API 0..32 Secondary Indexes (100k BSON)</td>
-              <td class="mono">Mongo gateway · relaxed / durable</td>
-              <td class="num"><strong>607,941 docs/s</strong> @ 2 idx (81 B/doc du)</td>
-              <td class="num">219,095 docs/s (MongoDB 9.0.8)</td>
-              <td><strong>1.54×–4.40× faster</strong> across all 0..32 idx; 14× smaller gateway du</td>
+              <td>Mongo API 0..32 Secondary Indexes (1M BSON)</td>
+              <td class="mono">Mongo gateway · relaxed / fast / durable</td>
+              <td class="num"><strong>867,689 docs/s</strong> @ 0 idx · <strong>433,304</strong> @ 2 idx (relaxed)</td>
+              <td class="num">507,114 @ 0 idx · 233,694 @ 2 idx (MongoDB 9.0.8)</td>
+              <td><strong>42/42 fg &amp; settled wins</strong> across 0..32 idx &amp; 3 tiers (1.61×–3.43× fg; 1.04M/s fast); 0.27×–0.35× disk du</td>
             </tr>
             <tr>
-              <td>Indexed Collection Insert (100k docs, 2 idx)</td>
+              <td>Indexed Collection Insert (1M docs, 2 idx)</td>
               <td class="mono">template-v1 · outer leaves in vlog</td>
-              <td class="num"><strong>983,445 docs/s</strong> · 15.5 B/doc</td>
-              <td class="num">370,370 docs/s · 156.7 B/doc (SQLite WAL)</td>
-              <td><strong>2.66× faster insert</strong>, 10.1× smaller compacted; 4.94M reads/s</td>
+              <td class="num"><strong>1,237,317 docs/s</strong> · 12.1 B/doc</td>
+              <td class="num">354,862 docs/s · 156.4 B/doc (SQLite WAL)</td>
+              <td><strong>3.49× faster insert</strong>, 12.9× smaller compacted (5.27M/s fast @ 0 idx); 4.94M reads/s</td>
             </tr>
             <tr>
               <td>Vector Server Matched-Recall (100k × 128d, c=32)</td>
@@ -801,8 +801,8 @@ function buildBenchmarksPage() {
         </div>
         <div class="kpi-cell">
           <div class="kpi-label">Compacted Collection Size</div>
-          <div class="kpi-value">15.5 B</div>
-          <div class="kpi-sub">per indexed doc vs. 156.7 B SQLite (2 idx)</div>
+          <div class="kpi-value">12.1 B</div>
+          <div class="kpi-sub">per indexed doc vs. 156.4 B SQLite (1M, 2 idx)</div>
         </div>
       </div>
     </div>
@@ -938,11 +938,18 @@ function buildBenchmarksPage() {
           </thead>
           <tbody>
             <tr>
-              <td>Mongo API 0..32 Secondary Indexes</td>
-              <td>100k BSON docs (~988 B), 8 producers, standalone COW</td>
-              <td class="num"><strong>607,941 docs/s</strong> @ 2 idx (1.03M/s fast @ 0 idx)</td>
-              <td class="num">219,095 docs/s (MongoDB 9.0.8)</td>
-              <td>Beats MongoDB across all 0, 1, 2, 4, 8, 16, 32 idx; 200k gateway post-load du: 81 vs. 1,148 B/doc</td>
+              <td>Mongo API 0..32 Secondary Indexes (1M)</td>
+              <td>1,000,000 BSON docs (~1.0 KB, 32 fields), batch 2,500, 8 producers, standalone COW</td>
+              <td class="num"><strong>867,689</strong> @ 0 idx · <strong>433,304</strong> @ 2 idx · <strong>79,993</strong> @ 32 idx (relaxed; <strong>1,040,513</strong> fast @ 0 idx)</td>
+              <td class="num">507,114 @ 0 idx · 233,694 @ 2 idx · 25,052 @ 32 idx (MongoDB 9.0.8)</td>
+              <td>Wins <strong>42/42</strong> fg &amp; settled cells across all 0..32 idx &amp; 3 tiers (1.61×–3.43× fg; 1.11×–2.40× settled); disk 0.41×–0.48× allocated &amp; 0.27×–0.35× physical du (152–284 vs. 558–863 MiB)</td>
+            </tr>
+            <tr>
+              <td>Mongo API 1M Reads, Updates &amp; Scaling</td>
+              <td>1,000,000 BSON docs (~1.0 KB, idx=0..2) + 106k–250k adaptive producer sweep (idx=0..32)</td>
+              <td class="num"><strong>84.5k–88.5k</strong> _id r16 · <strong>104.8k–107.9k</strong> age r16 · <strong>77.0k–84.8k</strong> updateOne w32 (relaxed)</td>
+              <td class="num">33.2k–33.6k _id · 23.9k–24.7k age · 31.8k–33.0k updateOne (MongoDB 9.0.8)</td>
+              <td>2.54×–2.63× _id (up to 89.9k r32), 2.25×–2.67× email (up to 80.4k r32), 4.25×–4.46× age range, 3.05×–3.36× durable w16 vs. w:1,j:true; ping c=64 245k–295k (3.12×–3.47×); <strong>119/119</strong> producer scaling wins (peak 1.56M/s fast, 7.47×)</td>
             </tr>
             <tr>
               <td>YCSB Loopback Mongo BSON API</td>
@@ -952,11 +959,11 @@ function buildBenchmarksPage() {
               <td>2.73× relaxed (<code>w:1</code>) and 1.66× durable (<code>command_wal_durable</code> vs. <code>w:1,j:true</code>)</td>
             </tr>
             <tr>
-              <td>Indexed Collection Insert &amp; Density</td>
-              <td>100k docs, batch 16k, 2 secondary indexes</td>
-              <td class="num"><strong>983,445 docs/s</strong> · 15.5 B/doc compacted</td>
-              <td class="num">370,370 docs/s · 156.7 B/doc (SQLite WAL)</td>
-              <td><code>template-v1</code> (JSON hits 987,069 docs/s / 100.2 B/doc vs. SQLite JSON 334,747 / 231.7 B/doc)</td>
+              <td>Indexed Collection Insert &amp; Density (1M)</td>
+              <td>1,000,000 docs, batch 16k, 2 secondary indexes (relaxed WAL)</td>
+              <td class="num"><strong>1,237,317 docs/s</strong> · 12.1 B/doc compacted</td>
+              <td class="num">354,862 docs/s · 156.4 B/doc (SQLite WAL)</td>
+              <td><code>template-v1</code> (3.49× insert, 12.9× smaller; <code>fast</code> hits <strong>5,265,929/s</strong> @ 0 idx / 1,448,855/s @ 2 idx; <code>durable</code> 663,130/s @ 2 idx; JSON hits 1,052,299/s vs. SQLite JSON 313,873/s / 231.4 B/doc)</td>
             </tr>
             <tr>
               <td>Collection Reads &amp; Concurrency</td>
@@ -982,6 +989,7 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
+      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> (a 10× corpus scale-up from the prior <code>100k</code> suite; commit <code>47ee263df</code>). Full report: <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s29_deep_bench_refresh_2026-11-30.md" target="_blank" rel="noopener">Sprint 28+29 1M summary</a> · persistent HTML reports (<a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/deep_report_relaxed.html" target="_blank" rel="noopener">relaxed</a>, <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/deep_report_fast.html" target="_blank" rel="noopener">fast</a>, <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/deep_report_durable.html" target="_blank" rel="noopener">durable</a>).</p>
     </section>
   `;
 
