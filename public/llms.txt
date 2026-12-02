@@ -2,16 +2,14 @@
 
 > Compressed copy-on-write B+Tree engine (Memtable + Command WAL + Dictionary-ZSTD outer leaves + compressed secondary, lexical text, and HNSW vector indexes + multi-node Raft + Mongo gateway) and commit-exact Model Context Protocol (MCP) server for multi-repository code search, AST symbols, AST call graphs, GitHub history, and scoped code-linked agent memory.
 
-## Agent Self-Install Playbook (Run All 4 Steps — Do Not Skip Skills/Directive)
-
-Pairing `treedb-repo-mcp` with its search and scoped-memory skills is critical (in our benchmarks, adding the skills/directive lifted ORCA-Bench RCA from `65.2%` to `87.0%` and SWE-bench Verified from `50.0%` to `75.0%` vs. raw MCP alone). Always run all 4 steps:
+## Quick Install
 
 ```sh
 # 1. Install the static binary (SHA-256 verified)
 curl -fsSL https://treedb.dev/install.sh | sh
 
 # 2. Wire MCP config + install bundled skills (treedb-repo-mcp-search & treedb-agent-memory)
-#    + write client directive (CLAUDE.md / AGENTS.md / GEMINI.md / .cursor/rules/treedb.mdc)
+#    + write client directives (CLAUDE.md / AGENTS.md / GEMINI.md / .cursor/rules/treedb.mdc)
 treedb-repo-mcp setup
 
 # 3. Register and index the current workspace
