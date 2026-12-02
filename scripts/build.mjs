@@ -7,6 +7,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC_DIR = path.join(ROOT, "public");
 const DIST_DIR = path.join(ROOT, "dist");
 
+const INSTALL_CMD = "curl -fsSL https://treedb.dev/install.sh | sh";
+const AGENT_PROMPT = "Follow https://treedb.dev/llms.txt to install and configure treedb-repo-mcp for this workspace.";
+
 function copyRecursive(src, dest) {
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
@@ -29,7 +32,8 @@ function btreeIcon(size = 28) {
       `<path d="M${x1} ${y}V${y + h}A${rx} ${ry} 0 0 0 ${x2} ${y + h}V${y}A${rx} ${ry} 0 0 1 ${x1} ${y}Z" class="mk-leaf"/>`;
     return `<ellipse cx="${cx}" cy="${y0}" rx="${rx}" ry="${ry}" class="mk-leaf"/>${p(y0 + gap)}${p(y0 + h + gap * 2)}`;
   };
-  return `<svg class="brand-icon" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">` +
+  return (
+    `<svg class="brand-icon" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">` +
     `<path d="M14 53C18.5 56 24.8 57.2 32 57.2C39.2 57.2 45.5 56 50 53" class="mk-trunk" stroke-width="4.4" stroke-linecap="round"/>` +
     `<path d="M19 59C22.6 60.8 27 61.5 32 61.5C37 61.5 41.4 60.8 45 59" class="mk-branch" stroke-width="3.2" stroke-linecap="round"/>` +
     `<path d="M32 53V22" class="mk-trunk" stroke-width="4.4" stroke-linecap="round"/>` +
@@ -38,10 +42,63 @@ function btreeIcon(size = 28) {
     disk3(32, 8, 12.8, 3.0, 3.7, 2.2) +
     disk3(14.5, 22.5, 10.6, 2.5, 3.3, 2.0) +
     disk3(49.5, 22.5, 10.6, 2.5, 3.3, 2.0) +
-    `</svg>`;
+    `</svg>`
+  );
 }
 
-function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }) {
+function renderClientWorkbench(prefix = "home") {
+  const id = (name) => `${prefix}-${name}`;
+  return `
+        <div class="workbench" data-workbench>
+          <div class="workbench-tabs">
+            <div class="tab-list" role="tablist" aria-label="Coding agent setup">
+              <button class="tab-btn" role="tab" aria-selected="true" aria-controls="${id("claude")}" id="${id("tab-claude")}">Claude Code</button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="${id("codex")}" id="${id("tab-codex")}">Codex</button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="${id("cursor")}" id="${id("tab-cursor")}">Cursor</button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="${id("pi")}" id="${id("tab-pi")}">Pi</button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="${id("agy")}" id="${id("tab-agy")}">Antigravity</button>
+            </div>
+            <button class="copy-btn" type="button" data-copy-active>Copy</button>
+          </div>
+
+          <div class="tab-panel is-active" id="${id("claude")}" role="tabpanel" aria-labelledby="${id("tab-claude")}">
+<pre><code>curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup --client claude
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync</code></pre>
+          </div>
+
+          <div class="tab-panel" id="${id("codex")}" role="tabpanel" aria-labelledby="${id("tab-codex")}">
+<pre><code>curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup --client codex
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync</code></pre>
+          </div>
+
+          <div class="tab-panel" id="${id("cursor")}" role="tabpanel" aria-labelledby="${id("tab-cursor")}">
+<pre><code>curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup --client cursor
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync</code></pre>
+          </div>
+
+          <div class="tab-panel" id="${id("pi")}" role="tabpanel" aria-labelledby="${id("tab-pi")}">
+<pre><code>curl -fsSL https://treedb.dev/install.sh | sh
+pi install npm:@snissn/pi-treedb
+# Inside Pi, check session latency and branch drift:
+/treedb-stats</code></pre>
+          </div>
+
+          <div class="tab-panel" id="${id("agy")}" role="tabpanel" aria-labelledby="${id("tab-agy")}">
+<pre><code>curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup --client antigravity
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync</code></pre>
+          </div>
+        </div>`;
+}
+
+function renderShell({ title, description, canonicalPath, markdownPath, currentNav, jsonLd, bodyHtml }) {
   const canonicalUrl = `https://treedb.dev${canonicalPath}`;
   const ogImage =
     canonicalPath === "/agents"
@@ -55,6 +112,14 @@ function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }
   const navLink = (href, label, key) =>
     `<a href="${href}"${currentNav === key ? ' aria-current="page"' : ""}>${label}</a>`;
 
+  const mdLinkTag = markdownPath
+    ? `\n  <link rel="alternate" type="text/markdown" href="${markdownPath}" title="Markdown version">`
+    : "";
+
+  const ldTag = jsonLd
+    ? `\n  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`
+    : "";
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -63,7 +128,7 @@ function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }
   <title>${title}</title>
   <meta name="description" content="${description}">
   <meta name="theme-color" content="#f7f7ea">
-  <link rel="canonical" href="${canonicalUrl}">
+  <link rel="canonical" href="${canonicalUrl}">${mdLinkTag}
   <meta property="og:type" content="website">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
@@ -80,7 +145,7 @@ function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css">${ldTag}
 </head>
 <body>
   <header class="site-header">
@@ -90,8 +155,9 @@ function renderShell({ title, description, canonicalPath, currentNav, bodyHtml }
         <span>TreeDB</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
-        ${navLink("/", "Engine", "engine")}
         ${navLink("/agents", "Agents", "agents")}
+        ${navLink("/engine", "Engine", "engine")}
+        ${navLink("/analytics", "Analytics", "analytics")}
         ${navLink("/benchmarks", "Benchmarks", "benchmarks")}
         ${navLink("/docs", "Docs", "docs")}
         <a class="nav-ext" href="${ghHref}" target="_blank" rel="noopener">GitHub ↗</a>
@@ -104,15 +170,18 @@ ${bodyHtml}
   </main>
 
   <footer class="site-footer">
-    <div>TreeDB · MIT Licensed · Compressed B+Tree Storage &amp; Agent Indexing</div>
+    <div>TreeDB · MIT Licensed · Compressed B+Tree Storage &amp; Local Agent Indexing</div>
     <div class="footer-links">
-      <a href="/agents">TreeDB for Agents</a>
+      <a href="/agents">Agents</a>
+      <a href="/engine">Engine</a>
+      <a href="/analytics">Analytics</a>
       <a href="/benchmarks">Benchmarks</a>
-      <a href="/docs">Documentation</a>
+      <a href="/docs">Docs</a>
       <a href="/llms.txt">llms.txt</a>
+      <a href="/llms-full.txt">llms-full.txt</a>
       <a href="/install.sh">install.sh</a>
-      <a href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">snissn/treedb-repo-mcp</a>
-      <a href="https://github.com/snissn/gomap" target="_blank" rel="noopener">snissn/gomap</a>
+      <a href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">treedb-repo-mcp</a>
+      <a href="https://github.com/snissn/gomap" target="_blank" rel="noopener">gomap</a>
     </div>
   </footer>
   <script src="/app.js" defer></script>
@@ -121,7 +190,7 @@ ${bodyHtml}
 `;
 }
 
-function buildEnginePage() {
+function buildHomePage() {
   const bodyHtml = `
     <section class="hero">
       <div class="hero-inner">
@@ -132,184 +201,402 @@ function buildEnginePage() {
             <p class="hero-lead hero-lead--top">The TreeDB compression engine gets more out of every machine. Documents, key-value data, and secondary, natural language text, and HNSW vector indexes are highly compressed, stretching capacity and making the most of your I/O bandwidth.</p>
             <p class="hero-lead">Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.</p>
             <div class="hero-actions">
-              <a class="btn-primary" href="/agents">TreeDB for Agents →</a>
-              <a class="link-action" href="/docs#engine-quickstart">Engine Quickstart</a>
-              <a class="link-action" href="/benchmarks">Inspect Benchmarks</a>
+              <a class="btn-primary" href="/agents">Use with Coding Agents →</a>
+              <a class="link-action" href="/engine">How the Engine Works</a>
+              <a class="link-action" href="/benchmarks">Benchmarks</a>
             </div>
           </div>
 
-          <aside class="hero-panel" aria-label="TreeDB architecture summary">
-            <div class="hero-panel-kicker">Architecture · Memtable + COW B+Tree + Command WAL</div>
-            <div class="stack-list">
-              <div class="stack-item">
-                <div class="stack-label">01 · Write Front End</div>
-                <p class="stack-title">Command WAL + Arena Memtable</p>
-                <p class="stack-desc">Sequential redo segments and sorted in-memory batching absorb write bursts without in-place page latches.</p>
-              </div>
-              <div class="stack-item stack-item--secondary">
-                <div class="stack-label">02 · Canonical Core</div>
-                <p class="stack-title">Copy-on-Write B+Tree</p>
-                <p class="stack-desc">Lock-free snapshot reads and hot RAM routing nodes with zero multi-level SSTable compaction merges.</p>
-              </div>
-              <div class="stack-item">
-                <div class="stack-label">03 · Compressed Storage</div>
-                <p class="stack-title">Dictionary-ZSTD Outer Leaves &amp; Indexes</p>
-                <p class="stack-desc">K=32 packed outer leaves, secondary indexes, lexical BM25F, and HNSW vectors stay compact on disk.</p>
-              </div>
+          <aside class="hero-panel" aria-label="TreeDB for coding agents quickstart">
+            <div class="hero-panel-kicker">Ready to Use · Coding Agents</div>
+            <h2 class="hero-panel-title">Give your coding agent fast local search, call graphs, and memory.</h2>
+            <ul class="clean-list">
+              <li>Always matches your current git branch — never stale <code>main</code>.</li>
+              <li>Runs locally in roughly 100 MiB of RAM, even on massive repos.</li>
+              <li>Works with Claude Code, Codex, Cursor, Pi, and Antigravity.</li>
+            </ul>
+            <div class="cmd-bar cmd-bar--compact">
+              <code><span class="cmd-prompt">$</span>${INSTALL_CMD}</code>
+              <button class="copy-btn" type="button" data-copy-text="${INSTALL_CMD}">Copy</button>
+            </div>
+            <div class="hero-panel-foot">
+              <a class="link-action" href="/agents">Full agent guide →</a>
+              <a class="link-action" href="/llms.txt">Give your agent llms.txt</a>
             </div>
           </aside>
         </div>
-
-        <div class="hero-proof" aria-label="Headline benchmark comparisons">
-          <div class="hero-proof-item">
-            <div class="hero-proof-vs">vs. MongoDB 9 (1M docs)</div>
-            <div class="hero-proof-stat">1.6×–3.4× faster</div>
-            <div class="hero-proof-note">42/42 wins across 0..32 idx &amp; 3 tiers · 0.27×–0.35× disk</div>
-          </div>
-          <div class="hero-proof-item">
-            <div class="hero-proof-vs">vs. SQLite WAL (1M docs)</div>
-            <div class="hero-proof-stat">1.24M/s · 12.1 B/doc</div>
-            <div class="hero-proof-note">3.5× faster insert &amp; 12.9× smaller compacted (2 idx)</div>
-          </div>
-          <div class="hero-proof-item">
-            <div class="hero-proof-vs">vs. Milvus Server</div>
-            <div class="hero-proof-stat">10,853 QPS · 4.9 ms</div>
-            <div class="hero-proof-note">4.8× QPS &amp; 5.2× lower p95 @ .9525 recall (100k)</div>
-          </div>
-          <div class="hero-proof-item">
-            <div class="hero-proof-vs">vs. XERJ</div>
-            <div class="hero-proof-stat">153 MiB · 6.2× faster</div>
-            <div class="hero-proof-note">18.3× less RAM · 6/6 BEIR nDCG@10 sweep</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head" style="max-width:54rem;">
-        <span class="eyebrow">Architecture · Memtable + Copy-on-Write B+Tree + Command WAL</span>
-        <h2 class="section-title">TreeDB pairs LSM memtable and WAL best practices with a compressed copy-on-write B+Tree storage engine.</h2>
-      </div>
-
-      <div class="lead-prose">
-        <p>LSM engines absorb write bursts well by appending to a WAL and sorting in a memtable, but they pay a recurring cost in the background: keys are rewritten across multiple SSTable levels during compaction, and point lookups or range scans must merge across overlapping files. Traditional B+Trees keep every key in a single ordered tree for direct reads, but random updates rewrite whole pages in place and uncompressed secondary indexes quickly outgrow memory.</p>
-        <p>TreeDB keeps the write-buffering front end of an LSM and replaces multi-level SSTables with one copy-on-write B+Tree. Mutations append to a segmented Command WAL, batch inside an arena-allocated memtable, and flush into the B+Tree in sorted passes. Outer leaf pages and secondary, lexical text, and HNSW vector indexes are packed with dictionary ZSTD in a persistent value log, keeping internal routing pages small enough to stay resident in RAM.</p>
-      </div>
-
-      <div class="strata-list" style="margin-bottom:2.75rem;">
-        <div class="strata-row">
-          <div class="strata-idx">01</div>
-          <h3 class="strata-name">High-Throughput Reads &amp; Writes</h3>
-          <p class="strata-desc">Sequential Command WAL + arena memtable absorb write bursts and flush via sorted batched zipper splits, while queries hit one canonical B+Tree with lock-free snapshots and zero SSTable level merges.</p>
-          <div class="strata-metric">4.94M reads/s<span>202.6 ns/op concurrent · 0 B/op</span></div>
-        </div>
-
-        <div class="strata-row">
-          <div class="strata-idx">02</div>
-          <h3 class="strata-name">Compressed Outer Leaves &amp; Indexes</h3>
-          <p class="strata-desc">Dictionary-ZSTD K=32 packed outer leaves live in a persistent value log alongside compressed secondary, text, and vector indexes so internal B+Tree routing nodes stay hot in RAM.</p>
-          <div class="strata-metric">12.1 B/doc<span>vs. 156.4 B/doc SQLite VACUUM (1M, 2 idx)</span></div>
-        </div>
-
-        <div class="strata-row">
-          <div class="strata-idx">03</div>
-          <h3 class="strata-name">Crash-Safe Durability &amp; Value-Log GC</h3>
-          <p class="strata-desc">Checksummed segmented Command WAL redo paired with atomic copy-on-write root publishing means live pages are never overwritten in place, backed by online reachability GC.</p>
-          <div class="strata-metric">Zero torn pages<span>command_wal_durable default</span></div>
-        </div>
-
-        <div class="strata-row">
-          <div class="strata-idx">04</div>
-          <h3 class="strata-name">Multi-Node Raft Consensus &amp; Scale</h3>
-          <p class="strata-desc">Built-in Raft replication, snapshot-boundary streaming, and placement routing scale from a single local directory to a multi-node cluster without external coordination services.</p>
-          <div class="strata-metric">Native Raft<span>Clustered &amp; single-node modes</span></div>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Dimension</th>
-              <th>Classic Mutable B+Tree</th>
-              <th>Multi-Level LSM-Tree</th>
-              <th>TreeDB (Memtable + COW B+Tree + WAL)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Point &amp; Range Retrieval</td>
-              <td>Single ordered tree walk</td>
-              <td>Merges across Memtable + L0 + multi-level SSTables</td>
-              <td><strong>Single canonical COW B+Tree</strong>, lock-free snapshots, hot RAM routing pages</td>
-            </tr>
-            <tr>
-              <td>Random Write Path</td>
-              <td>Full-page in-place rewrites &amp; page latches</td>
-              <td>Fast ingest, followed by recurring L0→L6 compaction rewrites</td>
-              <td><strong>Sequential Command WAL + arena Memtable</strong> flushed via sorted batched splits</td>
-            </tr>
-            <tr>
-              <td>Index &amp; Leaf Footprint</td>
-              <td>30%–50% page slack; uncompressed secondary indexes</td>
-              <td>Block-compressed SSTables across levels</td>
-              <td><strong>Dictionary-ZSTD outer leaves + compressed secondary, text &amp; vector indexes</strong></td>
-            </tr>
-            <tr>
-              <td>Crash Recovery &amp; GC</td>
-              <td>Page journals / double-write buffers</td>
-              <td>WAL + multi-file MANIFEST replay</td>
-              <td><strong>Segmented Command WAL + atomic root publish</strong> + persistent value-log GC</td>
-            </tr>
-          </tbody>
-        </table>
       </div>
     </section>
 
     <section class="section">
       <div class="split">
         <div>
-          <div class="eyebrow">Batteries Included · One Cohesive Stack</div>
-          <h2 class="section-title" style="margin-top:0.5rem;">Ready for real workloads out of the box.</h2>
-          <p class="section-sub" style="margin-top:0.95rem;">Most storage engines stop at raw byte slices and leave indexing, search, replication, and wire protocols up to you. Every capability on the right runs natively on TreeDB's compressed, durable core.</p>
+          <div class="eyebrow">TreeDB for Coding Agents</div>
+          <h2 class="section-title" style="margin-top:0.5rem;">Keep your coding agent fast, accurate, and grounded in your current branch.</h2>
+          <p class="section-sub" style="margin-top:0.95rem;">Coding agents usually waste most of their context window running blind grep loops and reading entire files. Background indexers try to help, but they lag behind active branches, choke on large repos, and forget everything between sessions.</p>
+          <p class="section-sub" style="margin-top:0.85rem;"><code>treedb-repo-mcp</code> fixes all three in one local static binary: commit-exact code search, AST call graphs and blast radius, GitHub PR history, and project memory that automatically flags when linked files change in git.</p>
+          <div class="stat-inline">
+            <div><strong>14×</strong><span>fewer context tokens</span></div>
+            <div><strong>4 GiB</strong><span>survives Linux &amp; Kubernetes</span></div>
+            <div><strong>~92–179 MiB</strong><span>steady daemon RAM</span></div>
+          </div>
+          <div style="margin-top:1.5rem; display:flex; gap:1.35rem; flex-wrap:wrap; align-items:center;">
+            <a class="btn-primary" href="/agents">Explore TreeDB for Agents →</a>
+            <a class="link-action" href="/benchmarks#agent-suites">See 4-way benchmark results</a>
+          </div>
+        </div>
 
-          <div class="cap-matrix" style="margin-top:1.75rem;">
-            <div class="cap-item">
-              <div class="cap-tag">Documents &amp; Analytics</div>
-              <h3>Compressed Indexes &amp; Columnar JSON</h3>
-              <p>Typed <code>template-v1</code>, BSON, and full-retained JSON collections with secondary indexes and real-time columnar analytics.</p>
+        <div>
+          ${renderClientWorkbench("home")}
+          <p class="note-line">Or paste one line into your agent and let it wire everything up: <button class="inline-copy" type="button" data-copy-text="${AGENT_PROMPT}">Copy agent setup prompt</button></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <span class="eyebrow">Where TreeDB Fits</span>
+        <h2 class="section-title">One compressed storage engine across four workloads.</h2>
+        <p class="section-sub">Because TreeDB compresses documents, indexes, text, and vectors inside one copy-on-write B+Tree, the same core scales from a laptop MCP daemon to a clustered server.</p>
+      </div>
+
+      <div class="usecase-list">
+        <div class="usecase-row">
+          <div class="usecase-meta">
+            <span class="usecase-num">01</span>
+            <span class="status-tag status-tag--ready">Ready now</span>
+          </div>
+          <div>
+            <h3 class="usecase-title">Local Code Intelligence &amp; Agent Memory</h3>
+            <p class="usecase-desc">Index dozens of local repos, trace callers and blast radius in under a millisecond, search GitHub PRs without bot noise, and store git-aware memories that warn when code changes.</p>
+          </div>
+          <div class="usecase-link"><a class="link-action" href="/agents">TreeDB for Agents →</a></div>
+        </div>
+
+        <div class="usecase-row">
+          <div class="usecase-meta">
+            <span class="usecase-num">02</span>
+            <span class="status-tag">Pre-alpha</span>
+          </div>
+          <div>
+            <h3 class="usecase-title">Embedded Go, MongoDB Gateway &amp; Raft Cluster</h3>
+            <p class="usecase-desc">Drop a zero-CGO engine directly into Go binaries, point existing MongoDB drivers at the wire gateway to cut disk and multi-index RAM, or replicate across Raft nodes with built-in vector and text search.</p>
+          </div>
+          <div class="usecase-link"><a class="link-action" href="/engine">Explore the Engine →</a></div>
+        </div>
+
+        <div class="usecase-row">
+          <div class="usecase-meta">
+            <span class="usecase-num">03</span>
+            <span class="status-tag">Pre-alpha</span>
+          </div>
+          <div>
+            <h3 class="usecase-title">Real-Time JSON Analytics in One Process</h3>
+            <p class="usecase-desc">Keep full lossless primary-indexed JSON documents alongside compressed analytical columns — running sub-50 ms aggregations on 10M events without standing up a separate ClickHouse cluster.</p>
+          </div>
+          <div class="usecase-link"><a class="link-action" href="/analytics">See JSON Analytics →</a></div>
+        </div>
+
+        <div class="usecase-row">
+          <div class="usecase-meta">
+            <span class="usecase-num">04</span>
+            <span class="status-tag">Verified</span>
+          </div>
+          <div>
+            <h3 class="usecase-title">Bare-Metal Benchmarks &amp; Honest Trade-Offs</h3>
+            <p class="usecase-desc">Every number comes from checked-in scripts against CodeGraph, CodeDB, XERJ, ClickHouse, MongoDB 9, SQLite, Milvus, and Qdrant — including the cases where those tools are faster.</p>
+          </div>
+          <div class="usecase-link"><a class="link-action" href="/benchmarks">Inspect Benchmarks →</a></div>
+        </div>
+      </div>
+    </section>
+  `;
+
+  return renderShell({
+    title: "TreeDB — Compressed Copy-on-Write B+Tree Engine & Local Agent Search",
+    description:
+      "Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency — powering local commit-exact code search, AST call graphs, agent memory, Mongo wire compatibility, and real-time JSON analytics.",
+    canonicalPath: "/",
+    markdownPath: "/index.md",
+    currentNav: "home",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "TreeDB",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, macOS",
+      license: "https://opensource.org/licenses/MIT",
+      url: "https://treedb.dev/",
+      description:
+        "Compressed copy-on-write B+Tree storage engine and local MCP server for coding agents (commit-exact code search, AST call graphs, GitHub history, and drift-checked memory).",
+    },
+    bodyHtml,
+  });
+}
+
+function buildAgentsPage() {
+  const bodyHtml = `
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-grid">
+          <div class="hero-column">
+            <span class="hero-eyebrow">TreeDB for Agents · Local MCP Server &amp; CLI</span>
+            <h1 class="hero-title">One local brain for your coding agents.</h1>
+            <p class="hero-lead">Give Claude Code, Codex, Cursor, Pi, and Antigravity commit-exact code search, AST call graphs, GitHub PR history, and self-healing memory — in a single static binary that runs quietly on a normal laptop.</p>
+
+            <div class="cmd-bar">
+              <code><span class="cmd-prompt">$</span>${INSTALL_CMD}</code>
+              <button class="copy-btn" type="button" data-copy-text="${INSTALL_CMD}">Copy</button>
             </div>
-            <div class="cap-item">
-              <div class="cap-tag">Lexical Search</div>
-              <h3>Block-Max WAND Text-v2</h3>
-              <p>Code-aware BM25F, Porter2 stemming, fuzzy lexicon expansion, and streaming exact phrase search.</p>
+
+            <div class="cmd-bar cmd-bar--prompt">
+              <code>${AGENT_PROMPT}</code>
+              <button class="copy-btn" type="button" data-copy-text="${AGENT_PROMPT}">Copy prompt</button>
             </div>
-            <div class="cap-item">
-              <div class="cap-tag">Vector &amp; Hybrid</div>
-              <h3>Column-Graph HNSW + SQ8</h3>
-              <p>Persisted cosine HNSW with <code>scalar_u8</code> candidate scoring + FP32 rerank at <code>0 B/op</code>.</p>
-            </div>
-            <div class="cap-item">
-              <div class="cap-tag">Cluster &amp; Wire</div>
-              <h3>Multi-Node Raft &amp; Mongo Gateway</h3>
-              <p>Connect standard MongoDB drivers, run the faster native TCP server, or replicate across Raft peers.</p>
+
+            <div class="hero-actions">
+              <a class="link-action" href="/benchmarks#agent-suites">4-Way &amp; 4 GiB Survival Benchmarks →</a>
+              <a class="link-action" href="/docs">Full CLI &amp; MCP Reference</a>
+              <a class="link-action" href="/llms.txt">llms.txt</a>
             </div>
           </div>
 
-          <p class="note-line" style="margin-top:1.35rem;">Pre-alpha status: on-disk layouts evolve rapidly. Standalone root module extraction (<code>treedb.dev</code>) is tracked in <a class="link-action" href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>.</p>
+          <div>
+            ${renderClientWorkbench("agents")}
+            <p class="note-line">Static <code>CGO_ENABLED=0</code> binary for macOS &amp; Linux (arm64 / amd64). Zero cloud uploads and zero GPU required out of the box.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <span class="eyebrow">What Changes on Your Next Prompt</span>
+        <h2 class="section-title">Three everyday agent problems solved in one local process.</h2>
+        <p class="section-sub">Most teams glue together raw grep, a separate call-graph tool, and a pile of static Markdown rules. TreeDB puts all three on one compressed index tied directly to git.</p>
+      </div>
+
+      <div class="pillar-list">
+        <article class="pillar">
+          <div class="pillar-head">
+            <span class="pillar-num">01</span>
+            <h3>Code search that always matches your current branch</h3>
+          </div>
+          <p class="pillar-summary">Pass <code>ref="HEAD"</code> (or any commit SHA, branch, or tag). If the index already matches that commit, queries hit TreeDB directly. If you are commits ahead on a feature branch, TreeDB computes the git diff and overlays only the changed files in memory — refusing to return stale symbols.</p>
+          <div class="compare-pair">
+            <div class="compare-box">
+              <div class="compare-label">Without TreeDB</div>
+              <p>Your agent runs five grep commands, pulls three entire files into context (tens of thousands of tokens), or queries a background index still sitting on <code>main</code>.</p>
+            </div>
+            <div class="compare-box compare-box--after">
+              <div class="compare-label">With TreeDB</div>
+              <p>One ranked passage or AST symbol definition comes back in milliseconds, verified against your exact commit (<code>drift: false</code>), cutting context usage by 14×.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="pillar">
+          <div class="pillar-head">
+            <span class="pillar-num">02</span>
+            <h3>Call graphs and blast radius that do not crash your laptop</h3>
+          </div>
+          <p class="pillar-summary">Ask who calls a function, what breaks if you change a signature, or how execution reaches from A to B across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java. Adjacency lists live compressed inside TreeDB instead of holding the whole repo uncompressed in RAM.</p>
+          <div class="compare-pair">
+            <div class="compare-box">
+              <div class="compare-label">Without TreeDB</div>
+              <p>In-memory graph tools eat 4–16 GiB of RAM and get OOM-killed on big monorepos, or dump megabytes of raw call JSON back into your agent window.</p>
+            </div>
+            <div class="compare-box compare-box--after">
+              <div class="compare-label">With TreeDB</div>
+              <p>Bounded callers, impact, and call-path lookups answer in under a millisecond. TreeDB was the only engine in our 4-way test to survive indexing both Kubernetes (32k files) and the Linux kernel (97k files) inside a strict 4 GiB no-swap cap.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="pillar">
+          <div class="pillar-head">
+            <span class="pillar-num">03</span>
+            <h3>Memory that warns you when linked code moves</h3>
+          </div>
+          <p class="pillar-summary">Store build quirks, root causes, architectural decisions, and branch handoffs inside TreeDB and link them to file paths or symbols. A built-in secret scanner blocks API keys and tokens before anything is saved. Pair it with the <code>treedb-agent-memory</code> skill so agents recall on turn 1 and leave a clean handoff when finishing.</p>
+          <div class="compare-pair">
+            <div class="compare-box">
+              <div class="compare-label">Without TreeDB</div>
+              <p>Static <code>AGENTS.md</code> and <code>CLAUDE.md</code> files grow stale after every refactor, wasting prompt tokens on every turn and steering agents toward old code.</p>
+            </div>
+            <div class="compare-box compare-box--after">
+              <div class="compare-label">With TreeDB</div>
+              <p>On recall, TreeDB checks linked files against git and attaches a <code>[STALE CODE]</code> warning with the exact paths that changed — zero extra databases to run.</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="section-band">
+      <section class="section section--tight">
+        <div class="section-head" style="margin-bottom:1.5rem;">
+          <span class="eyebrow">Measured on Bare Metal</span>
+          <h2 class="section-title">Built for real laptops and big repositories.</h2>
+        </div>
+
+        <div class="proof-grid">
+          <div class="proof-card">
+            <div class="proof-num">14.5×</div>
+            <div class="proof-label">Fewer context tokens</div>
+            <p class="proof-note">93.1% smaller payload than <code>git grep</code> + reading top-3 files across 15 repo tasks, with 14/15 top-1 accuracy.</p>
+          </div>
+          <div class="proof-card">
+            <div class="proof-num">2 / 2</div>
+            <div class="proof-label">Survived 4 GiB no-swap cap</div>
+            <p class="proof-note">Only engine of four (vs. CodeGraph, CodeDB, XERJ) to finish indexing Kubernetes (32k files) and Linux (97k files) under 4 GiB.</p>
+          </div>
+          <div class="proof-card">
+            <div class="proof-num">92–179 MiB</div>
+            <div class="proof-label">Steady daemon RAM</div>
+            <p class="proof-note">92 MiB serving the entire Linux kernel, 179 MiB on a 13.3k-file Go repo (18× less RAM than XERJ), ~47 MiB idle.</p>
+          </div>
+          <div class="proof-card">
+            <div class="proof-num">100% local</div>
+            <div class="proof-label">Zero cloud uploads</div>
+            <p class="proof-note">Runs offline with pure lexical + AST indexing by default. Optional Apple Silicon embeddings auto-sleep after 5 minutes idle.</p>
+          </div>
+        </div>
+
+        <p class="note-line" style="margin-top:1.5rem;">Want every latency percentile, 24 GiB workstation run, and where CodeDB or XERJ are faster? <a class="link-action" href="/benchmarks#agent-suites">Read the full benchmark tables and caveats →</a></p>
+      </section>
+    </div>
+
+    <section class="section">
+      <div class="split">
+        <div>
+          <div class="eyebrow">Multi-Repo &amp; GitHub History</div>
+          <h2 class="section-title" style="margin-top:0.5rem;">One daemon across all your repositories.</h2>
+          <p class="section-sub" style="margin-top:0.9rem;">Register as many local repos as you work in — or let your agent mount any accessible GitHub repo on demand (unused unpinned repos clean themselves up after 14 days). TreeDB also indexes GitHub issues, PRs, and review threads while filtering out bot noise automatically.</p>
+          <p class="section-sub" style="margin-top:0.85rem;">Need zero-startup CLI calls from shell scripts? Build the optional zero-dependency C99 <code>treedb-cli</code> shim (1.5 MiB client RSS, ~1–4 ms warm queries).</p>
+          <div style="margin-top:1.35rem; display:flex; gap:1.25rem; flex-wrap:wrap;">
+            <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">snissn/treedb-repo-mcp ↗</a>
+            <a class="link-action" href="https://www.npmjs.com/package/@snissn/pi-treedb" target="_blank" rel="noopener">@snissn/pi-treedb on npm ↗</a>
+            <a class="link-action" href="/docs">Read Docs →</a>
+          </div>
+        </div>
+
+        <div class="code-window">
+          <div class="code-head">
+            <div class="code-title">Add to <code>AGENTS.md</code>, <code>CLAUDE.md</code>, or <code>GEMINI.md</code></div>
+            <button class="copy-btn" type="button" data-copy-target="directive-snippet">Copy</button>
+          </div>
+          <div class="code-body" id="directive-snippet">
+<pre><code>## TreeDB MCP Search &amp; Memory
+- Use the treedb MCP tools first before running recursive grep/rg or GitHub API pagination.
+- Call list_repos first; use find_symbol(defs_only=true, include_body=true) for definitions,
+  code_graph for callers/callees/blast_radius/call_path, search_code(response_mode="passage")
+  for code and docs, phrase_search for exact strings, and search_github(exclude_bots=true)
+  for issues and PRs. Pass ref="HEAD" for commit-exact verification.
+- For uncommitted local edits or a single file already open for editing, read the local file directly.
+- Use memory_pack at task start, memory_retain (with linked_paths) for durable gotchas/decisions,
+  and memory_handoff before ending a session.</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+
+  return renderShell({
+    title: "TreeDB for Agents — Local Code Search, Call Graphs & Drift-Checked Memory",
+    description:
+      "Give Claude Code, Codex, Cursor, Pi, and Antigravity commit-exact local code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static binary.",
+    canonicalPath: "/agents",
+    markdownPath: "/agents.md",
+    currentNav: "agents",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "TreeDB for Agents (treedb-repo-mcp)",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, macOS",
+      license: "https://opensource.org/licenses/MIT",
+      url: "https://treedb.dev/agents",
+      downloadUrl: "https://treedb.dev/install.sh",
+      description:
+        "Local MCP server and CLI providing commit-exact code search, AST call-graph traversal, GitHub issue/PR search, and code-linked agent memory with automatic stale-code drift detection.",
+    },
+    bodyHtml,
+  });
+}
+
+function buildEnginePage() {
+  const bodyHtml = `
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-column" style="max-width:52rem;">
+          <span class="hero-eyebrow">Storage Engine · Architecture &amp; Deployment</span>
+          <h1 class="hero-title">How TreeDB stays fast without eating your RAM or disk.</h1>
+          <p class="hero-lead">Most databases force you to pick between fast writes, fast ordered reads, and small memory footprint. TreeDB combines an LSM-style write front end with one compressed copy-on-write B+Tree so you keep all three in a single Go binary.</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="/docs#engine-quickstart">Go Quickstart →</a>
+            <a class="link-action" href="/benchmarks#core-engine">Core Engine Benchmarks</a>
+            <a class="link-action" href="/analytics">Real-Time JSON Analytics</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <span class="eyebrow">Why a Compressed Copy-on-Write B+Tree</span>
+        <h2 class="section-title">TreeDB pairs LSM memtable and WAL best practices with a compressed copy-on-write B+Tree storage engine.</h2>
+      </div>
+
+      <div class="lead-prose">
+        <p>LSM engines (like RocksDB) absorb write bursts well by appending to a WAL and sorting in a memtable, but they pay for it later: keys get rewritten across multiple SSTable levels during compaction, and reads must merge across overlapping files. Classic mutable B+Trees keep everything in one ordered tree for direct reads, but random updates rewrite whole pages in place and uncompressed secondary indexes quickly outgrow RAM.</p>
+        <p>TreeDB keeps the write-buffering front end of an LSM and replaces multi-level SSTables with a single copy-on-write B+Tree. Mutations append to a checksummed Command WAL, batch in an arena memtable, and flush into the tree in sorted passes. Outer leaf pages, secondary indexes, full-text indexes, and HNSW vector graphs are compressed with dictionary ZSTD in a persistent value log — leaving internal routing pages small enough to stay resident in RAM.</p>
+      </div>
+
+      <div class="pillar-grid">
+        <div class="cap-item">
+          <div class="cap-tag">Reads &amp; Writes</div>
+          <h3>One ordered tree, lock-free snapshots</h3>
+          <p>Writes batch sequentially through the Command WAL and arena memtable, while reads walk a single copy-on-write B+Tree without multi-level SSTable merges or in-place page latches.</p>
+        </div>
+        <div class="cap-item">
+          <div class="cap-tag">Compression</div>
+          <h3>Smaller leaves, hotter RAM</h3>
+          <p>Dictionary-ZSTD compression shrinks outer leaves, typed documents, secondary indexes, lexical postings, and vector graphs on disk so far more of your working set fits in memory.</p>
+        </div>
+        <div class="cap-item">
+          <div class="cap-tag">Multi-Model Core</div>
+          <h3>KV, Documents, Text, and Vectors together</h3>
+          <p>Instead of wiring together MongoDB, Elasticsearch, and a separate vector store, secondary indexes, Block-Max WAND text search, and SQ8/HNSW cosine vectors all share one durability boundary.</p>
+        </div>
+        <div class="cap-item">
+          <div class="cap-tag">Durability &amp; Clustering</div>
+          <h3>Atomic roots and built-in Raft</h3>
+          <p>Live pages are never overwritten in place, eliminating torn pages on crashes. Start as a single local directory and scale out with built-in multi-node Raft replication when needed.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="split">
+        <div>
+          <div class="eyebrow">Four Ways to Run It</div>
+          <h2 class="section-title" style="margin-top:0.5rem;">Embedded Go library, Mongo gateway, native server, or Raft cluster.</h2>
+          <p class="section-sub" style="margin-top:0.9rem;">Use the same storage core directly inside a pure-Go binary with zero CGO, expose a MongoDB-compatible wire server for existing BSON drivers, run the lower-overhead native wire protocol, or deploy a multi-node Raft cluster.</p>
+          <p class="note-line" style="margin-top:1.25rem;">Pre-alpha status: on-disk formats still evolve rapidly. Standalone root module extraction (<code>treedb.dev</code>) is tracked in <a class="link-action" href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>.</p>
         </div>
 
         <div class="workbench" data-workbench>
           <div class="workbench-tabs">
-            <div class="tab-list" role="tablist" aria-label="TreeDB deployment modes">
-              <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-kv" id="tab-kv">Embedded Go</button>
-              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-wire" id="tab-wire">Mongo &amp; Native Wire</button>
-              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-agents" id="tab-agents">Agent MCP</button>
+            <div class="tab-list" role="tablist" aria-label="TreeDB engine deployment modes">
+              <button class="tab-btn" role="tab" aria-selected="true" aria-controls="eng-go" id="tab-eng-go">Embedded Go</button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="eng-mongo" id="tab-eng-mongo">Mongo Gateway</button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="eng-native" id="tab-eng-native">Native Wire</button>
             </div>
             <button class="copy-btn" type="button" data-copy-active>Copy</button>
           </div>
 
-          <div class="tab-panel is-active" id="panel-kv" role="tabpanel" aria-labelledby="tab-kv">
+          <div class="tab-panel is-active" id="eng-go" role="tabpanel" aria-labelledby="tab-eng-go">
 <pre><code>package main
 
 import (
@@ -327,10 +614,10 @@ func main() {
 	}
 	defer db.Close()
 
-	if err := db.Set([]byte("commit:head"), []byte("deadbeef2")); err != nil {
+	if err := db.Set([]byte("user:42"), []byte("active")); err != nil {
 		log.Fatal(err)
 	}
-	val, err := db.Get([]byte("commit:head"))
+	val, err := db.Get([]byte("user:42"))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -338,277 +625,88 @@ func main() {
 }</code></pre>
           </div>
 
-          <div class="tab-panel" id="panel-wire" role="tabpanel" aria-labelledby="tab-wire">
-<pre><code># Run the faster native wire server
-go build -o bin/treedb-native-server ./cmd/treedb-native-server
-./bin/treedb-native-server \\
-  -dir ./data-native \\
-  -profile command_wal_durable \\
-  -addr 127.0.0.1:17130
-
-# Or run the Mongo-compatible wire gateway (standard BSON drivers)
+          <div class="tab-panel" id="eng-mongo" role="tabpanel" aria-labelledby="tab-eng-mongo">
+<pre><code># Build and start the MongoDB-compatible wire gateway (MIT licensed)
 go build -o bin/treedb-mongo-gateway ./TreeDB/mongo_gateway/server.go
-./bin/treedb-mongo-gateway \\
-  -dir ./data-mongo \\
-  -profile command_wal_durable \\
-  -document-format bson \\
+./bin/treedb-mongo-gateway \
+  -dir ./data-mongo \
+  -profile command_wal_durable \
+  -document-format bson \
   -addr 127.0.0.1:27130</code></pre>
           </div>
 
-          <div class="tab-panel" id="panel-agents" role="tabpanel" aria-labelledby="tab-agents">
-<pre><code># Install static CGO_ENABLED=0 binary (macOS &amp; Linux, SHA-256 verified)
-curl -fsSL https://treedb.dev/install.sh | sh
-
-# Register multiple repositories under one daemon
-treedb-repo-mcp repo add ~/dev/repo-a
-treedb-repo-mcp repo add ~/dev/repo-b --no-github
-treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
-
-# Commit-pinned query (verifies exact git ref or overlays diff-tree delta)
-treedb-repo-mcp query --repo owner/repo-a --ref HEAD "InstalledSnapshotBoundary"</code></pre>
+          <div class="tab-panel" id="eng-native" role="tabpanel" aria-labelledby="tab-eng-native">
+<pre><code># Build and start the native TCP wire server
+go build -o bin/treedb-native-server ./cmd/treedb-native-server
+./bin/treedb-native-server \
+  -dir ./data-native \
+  -profile command_wal_durable \
+  -addr 127.0.0.1:17130</code></pre>
           </div>
         </div>
       </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <span class="eyebrow">Measured Performance</span>
-        <h2 class="section-title">Scoped, reproducible benchmarks — caveats included.</h2>
-        <p class="section-sub">Every row below comes from checked-in harnesses against ClickHouse 26.11, MongoDB 9, SQLite, Milvus, Qdrant, and XERJ with explicit durability and topology boundaries.</p>
-      </div>
-
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Workload</th>
-              <th>Boundary / Profile</th>
-              <th class="num">TreeDB</th>
-              <th class="num">Comparator</th>
-              <th>Headline Delta</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Real-Time JSON Event Analytics (10M &amp; 1M Docs)</td>
-              <td>Full lossless JSON + typed columns · <code>command_wal_durable</code>, cold reopen</td>
-              <td class="num"><strong>0.64–45.9 ms</strong> default · <strong>14.3–48.3 ms</strong> pure scan · <strong>1.05 GiB</strong> disk</td>
-              <td class="num">28.0–116.0 ms @ 10M · 988 MiB (ClickHouse 26.11.6.4)</td>
-              <td><strong>6/6 analytical workload wins</strong> (1.4×–84× default; 1.3×–3.1× pure scan; 1.9×–189× @ 1M) while retaining full primary-indexed JSON</td>
-            </tr>
-            <tr>
-              <td>Mongo API 0..32 Secondary Indexes (1M BSON)</td>
-              <td>Mongo gateway · relaxed / fast / durable</td>
-              <td class="num"><strong>867,689 docs/s</strong> @ 0 idx · <strong>433,304</strong> @ 2 idx (relaxed)</td>
-              <td class="num">507,114 @ 0 idx · 233,694 @ 2 idx (MongoDB 9.0.8)</td>
-              <td><strong>42/42 fg &amp; settled wins</strong> across 0..32 idx &amp; 3 tiers (1.61×–3.43× fg; 1.04M/s fast); 0.27×–0.35× disk du</td>
-            </tr>
-            <tr>
-              <td>Indexed Collection Insert (1M docs, 2 idx)</td>
-              <td>template-v1 · outer leaves in vlog</td>
-              <td class="num"><strong>1,237,317 docs/s</strong> · 12.1 B/doc</td>
-              <td class="num">354,862 docs/s · 156.4 B/doc (SQLite WAL)</td>
-              <td><strong>3.49× faster insert</strong>, 12.9× smaller compacted (5.27M/s fast @ 0 idx); 4.94M reads/s</td>
-            </tr>
-            <tr>
-              <td>Vector Server Matched-Recall (100k × 128d, c=32)</td>
-              <td>Single daemon vs. containerized server</td>
-              <td class="num"><strong>10,853 QPS</strong> · 4.87 ms p95 (.9525)</td>
-              <td class="num">2,257 QPS · 25.41 ms p95 (Milvus, .9210)</td>
-              <td><strong>4.8× higher QPS</strong>, 5.2× lower p95 (2.9× vs. pgvector 3,746 QPS)</td>
-            </tr>
-            <tr>
-              <td>Same-Host 500K × 768d Vector Search</td>
-              <td>SQ8 + FP32 rerank · 6-CPU budget</td>
-              <td class="num"><strong>2,522 QPS</strong> @ 97.50% recall@10</td>
-              <td class="num">2,197 QPS @ 95.55% (Qdrant 1.19 gRPC)</td>
-              <td><strong>+19.1% 1-client / +14.8% 6-client QPS</strong> at higher recall</td>
-            </tr>
-            <tr>
-              <td>Agent Repo + GitHub Search (1.06 GiB + 500 PRs)</td>
-              <td>command_wal_durable</td>
-              <td class="num"><strong>153 MiB RSS</strong> (6.6 ms p50)</td>
-              <td class="num">2.73 GiB RSS (XERJ, 120 ms p50)</td>
-              <td><strong>18.3× less RAM</strong>, 6.2× faster ingest, 14.5× fewer agent tokens</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note-line">Full host configurations, server vs. in-process boundaries, and workload trade-offs are documented on <a class="link-action" href="/benchmarks">/benchmarks</a>.</p>
     </section>
 
     <div class="section-band">
       <section class="section section--tight">
-        <div class="cta-band">
-          <div class="cta-col">
-            <div class="eyebrow">For AI Coding Agents</div>
-            <h3>Stop feeding stale branches and 20k-token file dumps to your agent.</h3>
-            <p>Install <code>treedb-repo-mcp</code> or <code>@snissn/pi-treedb</code> for commit-verified code search, pure-Go AST symbols, GitHub history, and code-linked memory in one static binary at 47 MiB idle RAM.</p>
-            <a class="btn-primary" href="/agents">Explore TreeDB for Agents →</a>
+        <div class="section-head" style="margin-bottom:1.5rem;">
+          <span class="eyebrow">Engine Proof Points</span>
+          <h2 class="section-title">What compression changes in practice.</h2>
+        </div>
+
+        <div class="proof-grid proof-grid--3">
+          <div class="proof-card">
+            <div class="proof-num">65%–73% less disk</div>
+            <div class="proof-label">vs. MongoDB 9 (1M docs, 0–32 indexes)</div>
+            <p class="proof-note">Won all 42/42 foreground and settled throughput cells (1.6×–3.4× faster) while using a third of the physical disk.</p>
           </div>
-          <div class="cta-col">
-            <div class="eyebrow">For Systems &amp; Application Engineers</div>
-            <h3>Run TreeDB embedded, as a Mongo gateway, or as a Raft cluster.</h3>
-            <p>Read the durability profile guide, embedded Go quickstart, and server flags — or inspect the standalone module extraction roadmap.</p>
-            <a class="link-action" href="/docs">Read Documentation →</a>
+          <div class="proof-card">
+            <div class="proof-num">12.9× smaller</div>
+            <div class="proof-label">vs. SQLite WAL (1M indexed docs)</div>
+            <p class="proof-note">12.1 bytes per compacted indexed document (vs. 156.4 B in SQLite) at 3.5× higher bulk insert speed and zero CGO.</p>
+          </div>
+          <div class="proof-card">
+            <div class="proof-num">4.8× vector QPS</div>
+            <div class="proof-label">vs. Milvus Server (and +15%–19% vs. Qdrant)</div>
+            <p class="proof-note">10,853 QPS at 4.9 ms p95 on 100k × 128d cosine search, and 2,522 QPS at 97.5% recall on 500k × 768d.</p>
           </div>
         </div>
+
+        <p class="note-line" style="margin-top:1.5rem;"><a class="link-action" href="/benchmarks#core-engine">Inspect full engine benchmarks, durability tiers, and caveats →</a></p>
       </section>
     </div>
   `;
 
   return renderShell({
-    title: "TreeDB — Fast, Compressed B+Tree Storage for KV, Text, Vectors & Agents",
+    title: "TreeDB Engine — Compressed COW B+Tree for Go, MongoDB Gateway & Raft",
     description:
-      "Compressed copy-on-write B+Tree engine pairing LSM memtable buffering and dictionary-ZSTD outer leaves with KV, documents, lexical text, HNSW vectors, multi-node Raft, and Mongo wire compatibility.",
-    canonicalPath: "/",
+      "How TreeDB pairs an LSM write front end with a dictionary-ZSTD compressed copy-on-write B+Tree for embedded Go, MongoDB wire compatibility, Raft clusters, text, and vectors.",
+    canonicalPath: "/engine",
+    markdownPath: "/engine.md",
     currentNav: "engine",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: "How TreeDB stays fast without eating your RAM or disk",
+      url: "https://treedb.dev/engine",
+      description:
+        "Architecture and deployment overview of the TreeDB compressed copy-on-write B+Tree storage engine.",
+    },
     bodyHtml,
   });
 }
 
-function buildAgentsPage() {
-  const installCmd = "curl -fsSL https://treedb.dev/install.sh | sh";
-  const llmsPrompt = "Follow https://treedb.dev/llms.txt to install and configure treedb-repo-mcp for this workspace.";
-
+function buildAnalyticsPage() {
   const bodyHtml = `
     <section class="hero">
       <div class="hero-inner">
-        <div class="hero-grid">
-          <div class="hero-column">
-            <span class="hero-eyebrow">TreeDB for Agents · MCP + Pi</span>
-            <h1 class="hero-title">Commit-exact code search, AST symbols, and memory in one static binary · 47 MiB idle RAM.</h1>
-            <p class="hero-lead">Pass <code>ref=&lt;sha&gt;</code> to verify your exact feature-branch commit in memory — no JVM, no ClickHouse cluster, no stale-index drift.</p>
-            <div class="cmd-bar">
-              <code><span class="cmd-prompt">$</span>${installCmd}</code>
-              <button class="copy-btn" type="button" data-copy-text="${installCmd}">Copy</button>
-            </div>
-            <div class="hero-actions">
-              <a class="btn-primary" href="#connect">Connect Claude / Pi / Codex →</a>
-              <a class="link-action" href="/benchmarks#agent-suites">Token-Diet, CodeGraph/CodeDB &amp; XERJ Benchmarks</a>
-              <a class="link-action" href="/llms.txt">llms.txt</a>
-            </div>
-          </div>
-
-          <aside class="hero-panel" aria-label="Commit-pinned verification workflow">
-            <div class="hero-panel-kicker">How Commit-Pinned Queries Work</div>
-            <div class="stack-list">
-              <div class="stack-item">
-                <div class="stack-label">Step 01 · Clean Base</div>
-                <p class="stack-title">Zero-Cost Base Fast Path</p>
-                <p class="stack-desc">When <code>ref</code> matches the indexed commit, queries execute directly against TreeDB with zero overlay overhead.</p>
-              </div>
-              <div class="stack-item stack-item--secondary">
-                <div class="stack-label">Step 02 · Branch Delta</div>
-                <p class="stack-title">In-RAM diff-tree + cat-file Overlay</p>
-                <p class="stack-desc">Ahead on a feature branch? Changed base paths are masked and exact <code>git cat-file</code> blobs are overlaid in RAM.</p>
-              </div>
-              <div class="stack-item">
-                <div class="stack-label">Step 03 · Safety Gate</div>
-                <p class="stack-title">Fail-Closed Proof (drift: false)</p>
-                <p class="stack-desc">Every response proves its verified commit SHA, refusing diffs above 500 files / 32 MiB rather than returning stale symbols.</p>
-              </div>
-            </div>
-          </aside>
-        </div>
-
-        <div class="hero-proof" aria-label="Agent benchmark highlights">
-          <div class="hero-proof-item">
-            <div class="hero-proof-vs">vs. git grep + read_file</div>
-            <div class="hero-proof-stat">14.5× fewer tokens</div>
-            <div class="hero-proof-note">19,228 vs. 279,081 est. tokens · 14/15 hit@1</div>
-          </div>
-          <div class="hero-proof-item">
-            <div class="hero-proof-vs">vs. XERJ Memory</div>
-            <div class="hero-proof-stat">18.3×–26× less RAM</div>
-            <div class="hero-proof-note">153 MiB vs. 2.73 GiB RSS · 47 MiB idle daemon</div>
-          </div>
-          <div class="hero-proof-item">
-            <div class="hero-proof-vs">Linux v6.12 Phrase</div>
-            <div class="hero-proof-stat">200×–479× faster</div>
-            <div class="hero-proof-note">2.3 ms vs. 454 ms exact phrase p50</div>
-          </div>
-          <div class="hero-proof-item">
-            <div class="hero-proof-vs">BEIR Retrieval</div>
-            <div class="hero-proof-stat">6 / 6 nDCG@10 wins</div>
-            <div class="hero-proof-note">Lexical + Hybrid sweep · 24.4× faster FiQA p50</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="split">
-        <div>
-          <div class="eyebrow">Why Agents Distrust Search</div>
-          <h2 class="section-title" style="margin-top:0.5rem;">Feature branches move faster than background indexers.</h2>
-          <p class="section-sub" style="margin-top:0.95rem;">When an agent works three commits ahead of <code>main</code> in a git worktree, ordinary RAG/MCP servers silently return symbols from the wrong commit — forcing agents back to slow, context-bloating <code>read_file</code> loops.</p>
-          <p class="section-sub" style="margin-top:0.95rem;"><code>treedb-repo-mcp</code> solves this fail-closed: pass <code>ref="HEAD"</code> (or any commit SHA). It computes the exact <code>git diff-tree</code> delta against the clean indexed base, masks modified paths, overlays commit-exact <code>git cat-file</code> blobs in RAM, and proves it in every response.</p>
-        </div>
-
-        <div class="workbench" data-workbench>
-          <div class="workbench-tabs">
-            <div class="tab-list" role="tablist" aria-label="Agent primitives">
-              <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-overlay" id="tab-overlay">Commit Overlay (ref)</button>
-              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-memory" id="tab-memory">Code-Linked Memory</button>
-              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-multirepo" id="tab-multirepo">Multi-Repo Daemon</button>
-            </div>
-            <button class="copy-btn" type="button" data-copy-active>Copy</button>
-          </div>
-
-          <div class="tab-panel is-active" id="panel-overlay" role="tabpanel" aria-labelledby="tab-overlay">
-<pre><code>// Tool call: find_symbol({ repo: "snissn/gomap", ref: "deadbeef2", name: "OpenVectorIndexSearcher" })
-{
-  "snapshot": {
-    "verified_commit": "deadbeef291c04a8e71f3b2094c8e110a94f102c",
-    "base_commit":     "6d962db6bf9e5d681c5a8f63e5b9f78e14aa4f87",
-    "overlay_files":   3,
-    "drift":           false
-  },
-  "results": [
-    {
-      "path": "TreeDB/collections/vector_index_search.go",
-      "kind": "func",
-      "start_line": 84,
-      "end_line": 129
-    }
-  ]
-}</code></pre>
-          </div>
-
-          <div class="tab-panel" id="panel-memory" role="tabpanel" aria-labelledby="tab-memory">
-<pre><code>// Recall architectural decisions — automatically warns when linked code changed!
-// Tool call: memory_recall({ query: "batch bypass threshold", ref: "HEAD" })
-{
-  "memories": [
-    {
-      "kind": "decision",
-      "title": "Link batch bypass threshold to FlushThreshold",
-      "linked_paths": ["TreeDB/caching/db.go"],
-      "linked_commit_sha": "7cf512a...",
-      "stale_code_warning": true,
-      "changed_paths": ["TreeDB/caching/db.go"]
-    }
-  ]
-}</code></pre>
-          </div>
-
-          <div class="tab-panel" id="panel-multirepo" role="tabpanel" aria-labelledby="tab-multirepo">
-<pre><code># ~/.config/treedb-mcp/repos.toml — one daemon across all active repos
-http_addr = "127.0.0.1:7337"
-
-[defaults]
-git_poll_interval = "60s"
-github_poll_interval = "60s"
-
-[[repos]]
-name = "snissn/gomap"
-path = "/Users/dev/snissn/gomap"
-
-[[repos]]
-name = "snissn/physics"
-path = "/Users/dev/snissn/physics"</code></pre>
+        <div class="hero-column" style="max-width:52rem;">
+          <span class="hero-eyebrow">Real-Time JSON Analytics</span>
+          <h1 class="hero-title">Run analytical queries on millions of JSON events without standing up a second database.</h1>
+          <p class="hero-lead">Teams usually store application JSON in one database and ship ETL copies into ClickHouse just to get fast aggregations. TreeDB stores full lossless primary-indexed JSON documents alongside compressed typed columns in one process.</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="/benchmarks#json-analytics">View 10M Bluesky Benchmark →</a>
+            <a class="link-action" href="/engine">Explore the Core Engine</a>
           </div>
         </div>
       </div>
@@ -616,164 +714,52 @@ path = "/Users/dev/snissn/physics"</code></pre>
 
     <section class="section">
       <div class="section-head">
-        <span class="eyebrow">Empirical Proof · Zero Embeddings Required</span>
-        <h2 class="section-title">14.5× fewer context tokens. 95%–98% of hybrid RAG wall time is embedding overhead.</h2>
-        <p class="section-sub">Out of the box, <code>treedb-repo-mcp</code> runs pure lexical BM25F + Block-Max WAND exact phrase + pure-Go AST symbols with zero external models. Optional GPU embeddings plug in via any OpenAI-compatible endpoint when needed.</p>
+        <span class="eyebrow">Why One Store Matters</span>
+        <h2 class="section-title">Keep every raw JSON record intact while scanning columns at memory speed.</h2>
       </div>
 
-      <div class="strata-list" style="margin-bottom:2.75rem;">
-        <div class="strata-row">
-          <div class="strata-idx">A/B</div>
-          <h3 class="strata-name">Agent Token-Diet Suite (15 Tasks)</h3>
-          <p class="strata-desc">Measured using exact production indented MCP JSON responses against <code>git grep</code> + whole-file reads across AST definitions, code search, phrase archaeology, and historical tag overlays.</p>
-          <div class="strata-metric">-93.1% tokens<span>19,228 vs. 279,081 (top-3 read) · 14/15 hit@1</span></div>
+      <div class="lead-prose">
+        <p>When product telemetry, social feeds, or agent event streams arrive as nested JSON, an operational document store gives you point lookups by primary key — but full-stream group-bys and distinct-author counts crawl. Moving data into a separate OLAP cluster fixes the scan speed, but doubles your storage, ops burden, and consistency bugs.</p>
+        <p>In TreeDB, one collection keeps the lossless JSON document keyed by <code>_id</code> while building compressed columnar segments under a bounded 1 GiB RAM budget. Even with optional rollup summaries turned completely off, cold-reopen columnar scans beat ClickHouse 26.11 across all six workloads on the 10M Bluesky event stream.</p>
+      </div>
+
+      <div class="proof-grid proof-grid--3">
+        <div class="proof-card">
+          <div class="proof-num">6 / 6 wins</div>
+          <div class="proof-label">vs. ClickHouse 26.11 (10M &amp; 1M events)</div>
+          <p class="proof-note">0.64–45.9 ms default (and 14.3–48.3 ms pure columnar scan with rollups disabled) vs. 28.0–116.0 ms in ClickHouse, measured cold-reopen per query.</p>
         </div>
-        <div class="strata-row">
-          <div class="strata-idx">GRAPH</div>
-          <h3 class="strata-name">4-Way Code-Graph &amp; 2-Tier Survival (vs. CodeGraph, CodeDB &amp; XERJ)</h3>
-          <p class="strata-desc">100% pure TreeDB native storage (zero in-RAM sidecars): <code>snissn/gomap</code> (13,346 files) plus strict no-swap <code>4 GiB</code> / <code>24 GiB</code> cgroup v2 runs on <code>kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
-          <div class="strata-metric">2/2 at 4 GiB<span>0.11–0.48 ms AST RPC · 331.7 MiB disk &amp; 179.4 MiB RSS on gomap · 92.3 MiB RSS on Linux · drift: false</span></div>
+        <div class="proof-card">
+          <div class="proof-num">1.05 GiB disk</div>
+          <div class="proof-label">Lossless JSON + primary index + columns</div>
+          <p class="proof-note">Only 1.08× ClickHouse's analytics-only table (988 MiB), while keeping full per-document reconstruction and primary-key updates.</p>
         </div>
-        <div class="strata-row">
-          <div class="strata-idx">LEX</div>
-          <h3 class="strata-name">Linux v6.12 &amp; Rust Exact Phrase</h3>
-          <p class="strata-desc">Streaming Block-Max WAND phrase verification and code-aware camelCase/snake_case tokenization under durable Command WAL.</p>
-          <div class="strata-metric">200×–479× faster<span>2.3 ms vs. 454 ms phrase · 204 MiB vs. 5.21 GiB RSS</span></div>
-        </div>
-        <div class="strata-row">
-          <div class="strata-idx">HYB</div>
-          <h3 class="strata-name">BEIR Retrieval Quality (NFCorpus, SciFact, FiQA)</h3>
-          <p class="strata-desc">6-for-6 Lexical and Hybrid nDCG@10 sweep against <code>xerj v1.0.0-rc.105</code> using the identical local GPU <code>BAAI/bge-m3</code> embedding server.</p>
-          <div class="strata-metric">24.4× faster p50<span>65.1 ms vs. 1,588 ms on FiQA-2018 (57.6k docs)</span></div>
+        <div class="proof-card">
+          <div class="proof-num">&lt; 1 GiB RAM</div>
+          <div class="proof-label">Bounded streaming columnar build</div>
+          <p class="proof-note">Builds the query-ready columnar generation for 10M events in 2.07 s at ~842 MiB peak RAM — no big analytics server required.</p>
         </div>
       </div>
 
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Corpus</th>
-              <th class="num">TreeDB Lexical (Default, No GPU)</th>
-              <th class="num">TreeDB Hybrid (bge-m3 GPU)</th>
-              <th class="num">Added Hybrid Overhead</th>
-              <th class="num">XERJ Lexical → Hybrid</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Linux Kernel Featherweight (7.1 MiB, 284 files)</td>
-              <td class="num"><strong>1.78 s</strong> (12.4 MiB, 2.3 ms p50)</td>
-              <td class="num">82.05 s (3,052 embeds)</td>
-              <td class="num">97.8%</td>
-              <td class="num">5.96 s → 91.27 s (17,774 embeds)</td>
-            </tr>
-            <tr>
-              <td>Linux Kernel Welterweight (182.6 MiB, 21.6k files)</td>
-              <td class="num"><strong>57.98 s</strong> (294.6 MiB, 6.2 ms p50)</td>
-              <td class="num">2,177.7 s (~1.03 GiB RSS)</td>
-              <td class="num">97.3%</td>
-              <td class="num">81.30 s → 2,395.7 s (DNF @ 6–8 GiB cap)</td>
-            </tr>
-            <tr>
-              <td>BEIR FiQA-2018 (57,638 docs)</td>
-              <td class="num">23.00 s (122.6 MiB, 18.7 ms p50)</td>
-              <td class="num"><strong>433.41 s</strong> (65.1 ms p50)</td>
-              <td class="num">94.7%</td>
-              <td class="num">2.81 s → 451.14 s (1,588 ms p50)</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note-line">Honest trade-offs: XERJ ingests small lexical-only BEIR JSONL corpora faster (1.1–2.8 s) and leads warm cached single-index BM25 QPS at 183 MiB. Full breakdown on <a class="link-action" href="/benchmarks">/benchmarks</a>.</p>
+      <p class="note-line" style="margin-top:1.5rem;">Honest trade-off: ClickHouse loads 10M NDJSON in a single 24.21 s command, whereas TreeDB runs ingest (24.06 s with 4 readers / 38.42 s single-reader), compaction, and the 2.07 s columnar build. <a class="link-action" href="/benchmarks#json-analytics">Inspect all six query latencies and storage accounting →</a></p>
     </section>
-
-    <div class="section-band">
-      <section class="section" id="connect">
-        <div class="split">
-          <div>
-            <div class="eyebrow">30-Second Harness Setup</div>
-            <h2 class="section-title" style="margin-top:0.5rem;">Drop into Claude Code, Pi, Codex, or Cursor.</h2>
-            <p class="section-sub" style="margin-top:0.95rem;">Or paste one line into any coding agent and let it configure your workspace automatically via <code>llms.txt</code>:</p>
-            <div class="cmd-bar" style="margin-top:1.25rem;">
-              <code>${llmsPrompt}</code>
-              <button class="copy-btn" type="button" data-copy-text="${llmsPrompt}">Copy</button>
-            </div>
-            <div style="margin-top:1.25rem; display:flex; gap:1.25rem; flex-wrap:wrap;">
-              <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">GitHub Repository ↗</a>
-              <a class="link-action" href="https://www.npmjs.com/package/@snissn/pi-treedb" target="_blank" rel="noopener">@snissn/pi-treedb on npm ↗</a>
-            </div>
-          </div>
-
-          <div class="workbench" data-workbench>
-            <div class="workbench-tabs">
-              <div class="tab-list" role="tablist" aria-label="Client configurations">
-                <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-pi" id="tab-pi">Pi Extension</button>
-                <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-claude" id="tab-claude">Claude Code</button>
-                <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-codex" id="tab-codex">Codex CLI</button>
-                <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-agy" id="tab-agy">Antigravity / Cursor</button>
-              </div>
-              <button class="copy-btn" type="button" data-copy-active>Copy</button>
-            </div>
-
-            <div class="tab-panel is-active" id="panel-pi" role="tabpanel" aria-labelledby="tab-pi">
-<pre><code># Install official Pi extension (auto-HEAD ref pinning, [STALE CODE] memory badges, OTel spans)
-curl -fsSL https://treedb.dev/install.sh | sh
-pi install npm:@snissn/pi-treedb
-
-# Inside Pi: inspect session query &amp; drift telemetry
-/treedb-stats</code></pre>
-            </div>
-
-            <div class="tab-panel" id="panel-claude" role="tabpanel" aria-labelledby="tab-claude">
-<pre><code># Install binary, auto-configure MCP + directive, and index workspace
-curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup --client claude
-treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml</code></pre>
-            </div>
-
-            <div class="tab-panel" id="panel-codex" role="tabpanel" aria-labelledby="tab-codex">
-<pre><code># Install binary &amp; auto-configure ~/.codex/config.toml (TOML) + ~/.codex/AGENTS.md
-curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup --client codex
-treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml</code></pre>
-            </div>
-
-            <div class="tab-panel" id="panel-agy" role="tabpanel" aria-labelledby="tab-agy">
-<pre><code># Install binary &amp; auto-configure Antigravity (~/.gemini/config/mcp_config.json) / Cursor
-curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup --client antigravity,cursor
-treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml</code></pre>
-            </div>
-          </div>
-
-          <div class="code-window" style="margin-top:1.25rem;">
-            <div class="code-head">
-              <div class="code-title">Recommended Agent Directive (<code>AGENTS.md</code> / <code>CLAUDE.md</code> / <code>GEMINI.md</code>)</div>
-              <button class="copy-btn" type="button" data-copy-target="directive-snippet">Copy</button>
-            </div>
-            <div class="code-body" id="directive-snippet">
-<pre><code>## TreeDB MCP Search &amp; Memory Directive
-- Prefer the \`treedb\` MCP tools FIRST before local recursive grep/rg or GitHub API pagination.
-- Call \`list_repos\` first; prefer \`find_symbol(defs_only=true, include_body=true)\` for definitions, \`code_graph(symbol=..., mode="summary"|"callers"|"callees"|"blast_radius"|"call_path")\` for AST call-graph &amp; impact traversal, \`search_code(response_mode="passage")\` for code/docs, \`phrase_search\` for exact strings, and \`search_github(exclude_bots=true)\` + \`get_github_thread\` for issues/PRs. Pass \`ref="HEAD"\` for commit-exact verification.
-- When NOT to use remote MCP: for uncommitted local edits, untracked files, or exact lines of a single local file you already have open to edit, read the local file directly (remote mirrors only index pushed commits; a local stdio daemon with fsnotify tracks live edits).
-- For cross-session memory, call \`memory_pack\` at task start, \`memory_retain\` (with \`linked_paths\`/\`linked_symbols\`) for durable decisions/gotchas, and \`memory_handoff\` at session end.
-# Note: treedb-repo-mcp also sends MCP protocol \`instructions\` automatically in \`initialize\`.</code></pre>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
   `;
 
   return renderShell({
-    title: "TreeDB for Agents — Commit-Exact Code Search, AST Symbols & Memory",
+    title: "Real-Time JSON Analytics — TreeDB vs. ClickHouse 26.11",
     description:
-      "Local-first MCP server and Pi extension backed by TreeDB: commit-pinned fail-closed overlay search, pure-Go AST symbols, GitHub history, and code-linked agent memory in 47 MiB idle RAM.",
-    canonicalPath: "/agents",
-    currentNav: "agents",
+      "Store lossless primary-indexed JSON documents alongside compressed analytical columns in one embedded process — beating ClickHouse 26.11 on all six 10M Bluesky analytical queries.",
+    canonicalPath: "/analytics",
+    markdownPath: "/analytics.md",
+    currentNav: "analytics",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: "Real-Time JSON Analytics in TreeDB",
+      url: "https://treedb.dev/analytics",
+      description:
+        "How TreeDB runs sub-50 ms analytical aggregations alongside lossless primary-indexed JSON documents in one process.",
+    },
     bodyHtml,
   });
 }
@@ -781,15 +767,15 @@ treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml</code></pre>
 function buildBenchmarksPage() {
   const bodyHtml = `
     <div class="utility-top">
-      <div class="eyebrow">Reproducible Evidence Ledger</div>
-      <h1>Benchmarks &amp; Scoped Caveats</h1>
-      <p>Every figure below comes from a checked-in harness with explicit durability profiles, dataset sizes, and trade-offs. Filter by workload family to inspect raw numbers and reproduction commands.</p>
+      <div class="eyebrow">Bare-Metal Measurements</div>
+      <h1>Benchmarks &amp; Honest Trade-Offs</h1>
+      <p>Every number below comes from a checked-in harness with explicit durability settings, dataset sizes, hardware specs, and caveats showing where other engines win. Filter by workload family below.</p>
       <div class="filter-bar" role="toolbar" aria-label="Filter benchmark suites">
         <button class="filter-chip" type="button" data-suite-filter="all" aria-pressed="true">All Suites</button>
-        <button class="filter-chip" type="button" data-suite-filter="clickhouse" aria-pressed="false">vs. ClickHouse (10M JSON Analytics)</button>
-        <button class="filter-chip" type="button" data-suite-filter="token-diet" aria-pressed="false">Agent Token-Diet A/B</button>
         <button class="filter-chip" type="button" data-suite-filter="codegraph" aria-pressed="false">4-Way &amp; 4G/24G Survival</button>
+        <button class="filter-chip" type="button" data-suite-filter="token-diet" aria-pressed="false">Agent Token-Diet A/B</button>
         <button class="filter-chip" type="button" data-suite-filter="xerj" aria-pressed="false">vs. XERJ (5 Suites)</button>
+        <button class="filter-chip" type="button" data-suite-filter="clickhouse" aria-pressed="false">vs. ClickHouse (10M JSON)</button>
         <button class="filter-chip" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine (Mongo / SQLite / Milvus / Qdrant)</button>
       </div>
     </div>
@@ -797,19 +783,19 @@ function buildBenchmarksPage() {
     <div class="kpi-band">
       <div class="kpi-strip">
         <div class="kpi-cell">
+          <div class="kpi-label">4 GiB Laptop Survival</div>
+          <div class="kpi-value">2 / 2</div>
+          <div class="kpi-sub">Only engine to finish Kubernetes (32k) &amp; Linux (97k)</div>
+        </div>
+        <div class="kpi-cell">
           <div class="kpi-label">Agent Context Reduction</div>
           <div class="kpi-value">14.5×</div>
-          <div class="kpi-sub">-93.1% vs. grep + top-3 read_file</div>
+          <div class="kpi-sub">-93.1% tokens vs. grep + top-3 read_file</div>
         </div>
         <div class="kpi-cell">
-          <div class="kpi-label">Idle MCP Daemon RSS</div>
-          <div class="kpi-value">47 MiB</div>
-          <div class="kpi-sub">vs. 346 MiB–5.21 GiB comparator RSS</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="kpi-label">vs. Milvus Server (100k)</div>
-          <div class="kpi-value">10,853 QPS</div>
-          <div class="kpi-sub">4.8× QPS &amp; 5.2× lower p95 @ .9525 recall</div>
+          <div class="kpi-label">10M JSON Analytics</div>
+          <div class="kpi-value">6 / 6 wins</div>
+          <div class="kpi-sub">vs. ClickHouse 26.11 (default &amp; pure scan)</div>
         </div>
         <div class="kpi-cell">
           <div class="kpi-label">Compacted Collection Size</div>
@@ -819,62 +805,9 @@ function buildBenchmarksPage() {
       </div>
     </div>
 
-    <section class="section section--tight" id="agent-suites" data-suite="token-diet">
+    <section class="section section--tight" id="agent-suites" data-suite="codegraph">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 01 · Agent Token-Diet A/B</span>
-        <h2 class="section-title" style="font-size:1.55rem;">Commit-Pinned MCP vs. Raw <code>git grep</code> + <code>read_file</code></h2>
-        <p class="section-sub">15 deterministic repository tasks (AST symbol definitions + targeted line context, code search, exact-phrase archaeology, and historical <code>v0.2.0</code> commit-pinned overlay queries) measured using exact production indented MCP JSON responses.</p>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Strategy</th>
-              <th class="num">Total Payload Bytes</th>
-              <th class="num">Est. Tokens (bytes/4)</th>
-              <th class="num">Reduction</th>
-              <th class="num">hit@1</th>
-              <th class="num">hit@5</th>
-              <th class="num">Verified Zero-Drift</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>treedb-repo-mcp (ref-pinned)</strong></td>
-              <td class="num">76,912 B</td>
-              <td class="num"><strong>19,228</strong></td>
-              <td class="num"><strong>Baseline</strong></td>
-              <td class="num"><strong>14 / 15</strong></td>
-              <td class="num"><strong>15 / 15</strong></td>
-              <td class="num"><strong>15 / 15 (drift=false)</strong></td>
-            </tr>
-            <tr>
-              <td><code>git grep</code> + Top-1 <code>read_file</code></td>
-              <td class="num">518,520 B</td>
-              <td class="num">129,630</td>
-              <td class="num">6.74× (-85.2%)</td>
-              <td class="num">8 / 15</td>
-              <td class="num">12 / 15</td>
-              <td class="num">Worktree-only</td>
-            </tr>
-            <tr>
-              <td><code>git grep</code> + Top-3 <code>read_file</code></td>
-              <td class="num">1,116,324 B</td>
-              <td class="num">279,081</td>
-              <td class="num"><strong>14.51× (-93.1%)</strong></td>
-              <td class="num">8 / 15</td>
-              <td class="num">12 / 15</td>
-              <td class="num">Worktree-only</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note-line">Reproduce: <code>go run ./cmd/token-diet-bench --repo . --tasks benchmarks/token-diet/tasks.json</code> in <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
-    </section>
-
-    <section class="section section--tight" data-suite="codegraph">
-      <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 02 · 4-Way Code-Graph &amp; 2-Tier Memory-Cap Survival</span>
+        <span class="eyebrow">Suite 01 · 4-Way Code-Graph &amp; 2-Tier Memory-Cap Survival</span>
         <h2 class="section-title" style="font-size:1.55rem;"><code>treedb-repo-mcp</code> (Pure TreeDB) vs. CodeGraph (<code>v1.6.7</code>), CodeDB (<code>v0.2.5864</code>) &amp; XERJ (<code>v1.0.0-rc.105</code>)</h2>
         <p class="section-sub">Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 100% pure TreeDB native storage with zero in-RAM sidecar indexes): 15-iteration head-to-head on <code>treedb-repo-mcp</code> (187 files) and <code>snissn/gomap</code> (13,346 files), plus strict no-swap cgroup v2 <code>4 GiB</code> Laptop and <code>24 GiB</code> Workstation survival runs on <code>kubernetes/kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
       </div>
@@ -993,6 +926,59 @@ function buildBenchmarksPage() {
       <p class="note-line"><strong>Honest caveats:</strong> *CodeDB's CLI talks to a persistent in-memory daemon and its Zig cold indexer (<code>0.20 s</code> / <code>5.33 s</code> / <code>11.03 s</code> / <code>105.47 s</code>) plus in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. XERJ is a lexical/vector search engine with no AST call graph (<code>N/A</code> on callers/impact/callpath); its warm HTTP BM25 search (<code>?request_cache=false</code>) hits <code>1.60 / 6.39 ms</code> on <code>treedb-repo-mcp</code> / <code>gomap</code> while holding <code>3,270.4 MiB</code> steady daemon RSS on <code>gomap</code>. TreeDB automatically runs end-of-sync <code>auto:compact</code> on large repos (cutting Linux disk from <code>5,953</code> to <code>2,404.7–2,433.2 MiB</code>) and serves all queries strictly through bounded native caches with zero in-RAM sidecar indexes. Full scorecards: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
     </section>
 
+    <section class="section section--tight" data-suite="token-diet">
+      <div class="section-head" style="margin-bottom:1.5rem;">
+        <span class="eyebrow">Suite 02 · Agent Token-Diet A/B</span>
+        <h2 class="section-title" style="font-size:1.55rem;">Commit-Pinned MCP vs. Raw <code>git grep</code> + <code>read_file</code></h2>
+        <p class="section-sub">15 deterministic repository tasks (AST symbol definitions + targeted line context, code search, exact-phrase archaeology, and historical <code>v0.2.0</code> commit-pinned overlay queries) measured using exact production indented MCP JSON responses.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th class="num">Total Payload Bytes</th>
+              <th class="num">Est. Tokens (bytes/4)</th>
+              <th class="num">Reduction</th>
+              <th class="num">hit@1</th>
+              <th class="num">hit@5</th>
+              <th class="num">Verified Zero-Drift</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>treedb-repo-mcp (ref-pinned)</strong></td>
+              <td class="num">76,912 B</td>
+              <td class="num"><strong>19,228</strong></td>
+              <td class="num"><strong>Baseline</strong></td>
+              <td class="num"><strong>14 / 15</strong></td>
+              <td class="num"><strong>15 / 15</strong></td>
+              <td class="num"><strong>15 / 15 (drift=false)</strong></td>
+            </tr>
+            <tr>
+              <td><code>git grep</code> + Top-1 <code>read_file</code></td>
+              <td class="num">518,520 B</td>
+              <td class="num">129,630</td>
+              <td class="num">6.74× (-85.2%)</td>
+              <td class="num">8 / 15</td>
+              <td class="num">12 / 15</td>
+              <td class="num">Worktree-only</td>
+            </tr>
+            <tr>
+              <td><code>git grep</code> + Top-3 <code>read_file</code></td>
+              <td class="num">1,116,324 B</td>
+              <td class="num">279,081</td>
+              <td class="num"><strong>14.51× (-93.1%)</strong></td>
+              <td class="num">8 / 15</td>
+              <td class="num">12 / 15</td>
+              <td class="num">Worktree-only</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line">Reproduce: <code>go run ./cmd/token-diet-bench --repo . --tasks benchmarks/token-diet/tasks.json</code> in <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
+    </section>
+
     <section class="section section--tight" data-suite="xerj">
       <div class="section-head" style="margin-bottom:1.5rem;">
         <span class="eyebrow">Suite 03 · Bare-Metal NVMe Comparison</span>
@@ -1049,14 +1035,14 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Scoped caveats &amp; XERJ strengths:</strong> XERJ ingests small lexical-only BEIR JSONL corpora faster (1.1–2.8 s vs. 2.3–23.0 s), produces smaller lexical-only BEIR/CSV/JSONL indexes, and leads warm cached single-index BM25 QPS at 183 MiB. Full scorecards: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-xerj" target="_blank" rel="noopener">benchmarks/vs-xerj</a>.</p>
+      <p class="note-line"><strong>Honest caveats &amp; XERJ strengths:</strong> XERJ ingests small lexical-only BEIR JSONL corpora faster (1.1–2.8 s vs. 2.3–23.0 s), produces smaller lexical-only BEIR/CSV/JSONL indexes, and leads warm cached single-index BM25 QPS at 183 MiB. Full scorecards: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-xerj" target="_blank" rel="noopener">benchmarks/vs-xerj</a>.</p>
     </section>
 
     <section class="section section--tight" id="json-analytics" data-suite="clickhouse">
       <div class="section-head" style="margin-bottom:1.5rem;">
         <span class="eyebrow">Suite 04 · Real-Time JSON Analytics vs. ClickHouse 26.11</span>
         <h2 class="section-title" style="font-size:1.55rem;">10M &amp; 1M Bluesky Event Stream: TreeDB (<code>command_wal_durable</code>) vs. ClickHouse <code>26.11.6.4</code></h2>
-        <p class="section-sub">Measured on identical bare-metal NVMe hardware (AMD Ryzen 7 9700X, 8C/16T, Go 1.26.4, cold database reopen before every query). TreeDB stores the full lossless JSON event by primary key alongside typed analytical columns in one embedded collection — eliminating separate operational and analytical clusters while beating ClickHouse across all six analytical workloads even with pre-aggregated rollups turned off.</p>
+        <p class="section-sub">Measured on identical bare-metal NVMe hardware (AMD Ryzen 7 9700X, 8C/16T, Go 1.26.4, cold database reopen before every query). TreeDB stores the full lossless JSON event by primary key alongside typed analytical columns in one embedded collection — beating ClickHouse across all six analytical workloads even with pre-aggregated rollups turned off.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -1141,11 +1127,11 @@ function buildBenchmarksPage() {
       <p class="note-line"><strong>Honest caveats &amp; storage basis:</strong> TreeDB durable storage excludes the fixed <code>4.00 MiB</code> command WAL (<code>wal/</code>); at 10M rows (<code>9,999,994</code> valid records + 6 malformed lines skipped identically via <code>--allow-errors</code>), TreeDB also maintains a primary <code>_id</code> index and lossless full-document reconstruction, whereas ClickHouse stores an analytics-oriented JSON column without per-document point-update indexing. TreeDB Default enables two compact low-cardinality rollup summaries (<code>+1.54 MiB</code> / <code>+0.14%</code> disk at 10M) that accelerate Event Volume Breakdown and Hourly Feed Engagement Histogram; Pure Scan disables all rollups and still visits typed columns faster than ClickHouse on all six workloads (exact result hash parity verified across every run). ClickHouse loads 10M NDJSON in a single <code>24.21 s</code> command, while TreeDB runs ingest (<code>24.06 s</code> with 4 readers / <code>38.42 s</code> single-reader), compaction, and a <code>2.07 s</code> streaming query-ready generation build. Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
     </section>
 
-    <section class="section section--tight" data-suite="engine">
+    <section class="section section--tight" id="core-engine" data-suite="engine">
       <div class="section-head" style="margin-bottom:1.5rem;">
         <span class="eyebrow">Suite 05 · Core Storage Engine</span>
         <h2 class="section-title" style="font-size:1.55rem;">TreeDB vs. MongoDB 9, SQLite, Milvus, Qdrant &amp; pgvector</h2>
-        <p class="section-sub">Scoped engine benchmarks across wire gateways, indexed document collections, and networked + in-process HNSW vector search.</p>
+        <p class="section-sub">Engine benchmarks across wire gateways, indexed document collections, and networked + in-process HNSW vector search.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -1211,16 +1197,25 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> (a 10× corpus scale-up from the prior <code>100k</code> suite; commit <code>47ee263df</code>). Full report: <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s29_deep_bench_refresh_2026-11-30.md" target="_blank" rel="noopener">Sprint 28+29 1M summary</a> · persistent HTML reports (<a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/deep_report_relaxed.html" target="_blank" rel="noopener">relaxed</a>, <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/deep_report_fast.html" target="_blank" rel="noopener">fast</a>, <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/deep_report_durable.html" target="_blank" rel="noopener">durable</a>).</p>
+      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> (commit <code>47ee263df</code>). Full report: <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s29_deep_bench_refresh_2026-11-30.md" target="_blank" rel="noopener">Sprint 28+29 1M summary</a>.</p>
     </section>
   `;
 
   return renderShell({
     title: "Benchmarks — TreeDB & TreeDB for Agents",
     description:
-      "Reproducible bare-metal benchmarks for TreeDB and treedb-repo-mcp against ClickHouse 26.11, XERJ, git grep + read_file, MongoDB 9, SQLite, Milvus, Qdrant, and pgvector.",
+      "Bare-metal benchmarks for TreeDB and treedb-repo-mcp against CodeGraph, CodeDB, XERJ, ClickHouse 26.11, MongoDB 9, SQLite, Milvus, Qdrant, and pgvector.",
     canonicalPath: "/benchmarks",
+    markdownPath: "/benchmarks.md",
     currentNav: "benchmarks",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: "TreeDB & TreeDB for Agents Benchmarks",
+      url: "https://treedb.dev/benchmarks",
+      description:
+        "Reproducible bare-metal benchmark tables and caveats across coding agent workloads, JSON analytics, document stores, and vector search.",
+    },
     bodyHtml,
   });
 }
@@ -1230,27 +1225,30 @@ function buildDocsPage() {
     <div class="utility-top">
       <div class="eyebrow">Developer Reference</div>
       <h1>Documentation</h1>
-      <p>Operational setup for <code>treedb-repo-mcp</code>, <code>@snissn/pi-treedb</code>, commit-pinned overlays, code-linked agent memory, and the Go TreeDB storage engine.</p>
+      <p>Setup and operational reference for <code>treedb-repo-mcp</code>, <code>@snissn/pi-treedb</code>, commit-pinned git overlays, code-linked agent memory, and the Go TreeDB storage engine.</p>
     </div>
 
     <div class="docs-layout">
       <aside class="docs-nav" aria-label="Documentation sections">
-        <a href="#install">1. Install &amp; Binary Verification</a>
-        <a href="#multirepo">2. Multi-Repo Control Plane</a>
-        <a href="#commit-pinning">3. Commit-Pinned Queries (ref)</a>
+        <a href="#install">1. Install &amp; Verification</a>
+        <a href="#multirepo">2. Multi-Repo Daemon</a>
+        <a href="#commit-pinning">3. Commit-Pinned Queries</a>
         <a href="#agent-memory">4. Code-Linked Memory</a>
-        <a href="#pi-extension">5. Pi Extension &amp; OTel</a>
+        <a href="#pi-extension">5. Pi Extension</a>
         <a href="#engine-quickstart">6. Go Engine &amp; Profiles</a>
       </aside>
 
       <article class="docs-article">
         <section id="install">
           <h2>1. Install &amp; Binary Verification</h2>
-          <p>Prebuilt static <code>CGO_ENABLED=0</code> binaries are published for <code>darwin/arm64</code>, <code>darwin/amd64</code>, <code>linux/arm64</code>, and <code>linux/amd64</code>. The POSIX installer verifies <code>SHA256SUMS</code> via <code>sha256sum</code>, <code>shasum</code>, or <code>openssl</code> before placing the binary in <code>~/.local/bin</code>:</p>
+          <p>Prebuilt static <code>CGO_ENABLED=0</code> binaries are published for <code>darwin/arm64</code>, <code>darwin/amd64</code>, <code>linux/arm64</code>, and <code>linux/amd64</code>. The installer checks <code>SHA256SUMS</code> before placing the binary in <code>~/.local/bin</code>:</p>
 <pre><code>curl -fsSL https://treedb.dev/install.sh | sh
 
+# Auto-configure Claude Code, Codex, Cursor, or Antigravity:
+treedb-repo-mcp setup
+
 # Pin a specific release or custom install path:
-TREEDB_MCP_VERSION=v0.2.0 TREEDB_MCP_INSTALL_DIR=/usr/local/bin \\
+TREEDB_MCP_VERSION=v0.9.0 TREEDB_MCP_INSTALL_DIR=/usr/local/bin \
   sh -c "$(curl -fsSL https://treedb.dev/install.sh)"</code></pre>
         </section>
 
@@ -1265,8 +1263,8 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
         </section>
 
         <section id="commit-pinning">
-          <h2>3. Commit-Pinned Fail-Closed Queries (<code>ref</code>)</h2>
-          <p>Pass <code>ref</code> (commit SHA, branch, or tag) to <code>search</code>, <code>search_code</code>, <code>phrase_search</code>, <code>find_symbol</code>, <code>get_file_context</code>, or CLI <code>query --ref</code>:</p>
+          <h2>3. Commit-Pinned Queries (<code>ref</code>)</h2>
+          <p>Pass <code>ref</code> (commit SHA, branch, or tag) to <code>search</code>, <code>search_code</code>, <code>phrase_search</code>, <code>find_symbol</code>, <code>code_graph</code>, <code>get_file_context</code>, or CLI <code>query --ref</code>:</p>
           <ul>
             <li><strong>Zero-cost fast path:</strong> When the clean indexed base commit equals <code>ref</code>, queries execute directly against TreeDB with zero overlay overhead.</li>
             <li><strong>Exact delta overlay:</strong> When <code>ref</code> is ahead or on another branch/tag, <code>treedb-repo-mcp</code> computes <code>git diff-tree</code>, masks modified/deleted base paths, and overlays exact <code>git cat-file</code> blobs in memory.</li>
@@ -1276,29 +1274,29 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
 
         <section id="agent-memory">
           <h2>4. Code-Linked Agent Memory (<code>agent_memories</code>)</h2>
-          <p>Store architectural facts, decisions, and gotchas directly inside TreeDB with <code>memory_retain</code>, <code>memory_recall</code>, and <code>memory_invalidate</code>:</p>
+          <p>Store architectural facts, decisions, gotchas, and per-branch session handoffs directly inside TreeDB with <code>memory_pack</code>, <code>memory_retain</code>, <code>memory_recall</code>, <code>memory_handoff</code>, <code>memory_link</code>, <code>memory_graph</code>, <code>memory_consolidate</code>, and <code>memory_invalidate</code>:</p>
           <ul>
             <li><strong>Automatic code-drift detection:</strong> Memories linked via <code>linked_paths</code> and <code>linked_commit_sha</code> are checked against <code>ref</code> on recall and surface <code>stale_code_warning: true</code> + <code>changed_paths</code> whenever those files move.</li>
-            <li><strong>Secret-scanning gate:</strong> Rejects AWS keys, GitHub tokens, JWTs, PEM private keys, and high-entropy credentials across body, title, namespace, and tags before persistence.</li>
+            <li><strong>Secret-scanning gate:</strong> Rejects AWS keys, GitHub tokens, JWTs, PEM private keys, and high-entropy credentials before persistence.</li>
           </ul>
         </section>
 
         <section id="pi-extension">
-          <h2>5. Pi Extension (<code>@snissn/pi-treedb</code>) &amp; OpenTelemetry</h2>
-          <p>Install the native Pi package from npm to get workspace-scoped auto-<code>HEAD</code> pinning, prompt-cache-safe first-turn memory recall, <code>[STALE CODE]</code> prefix badges, <code>/treedb-stats</code>, and <code>pi-otel</code> spans:</p>
+          <h2>5. Pi Extension (<code>@snissn/pi-treedb</code>)</h2>
+          <p>Install the native Pi package from npm for workspace-scoped auto-<code>HEAD</code> pinning, first-turn memory recall, <code>[STALE CODE]</code> prefix badges, <code>/treedb-stats</code>, and OpenTelemetry spans:</p>
 <pre><code>pi install npm:@snissn/pi-treedb</code></pre>
         </section>
 
         <section id="engine-quickstart" style="border-bottom:0; margin-bottom:0; padding-bottom:0;">
-          <h2>6. Go Storage Engine &amp; Module Path</h2>
-          <p><code>treedb.dev</code> already serves vanity <code>go-import</code> metadata pointing to <code>github.com/snissn/treedb</code> in preparation for the standalone root-module cutover (<a class="link-action" href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>). While active pre-cutover work finishes in <code>snissn/gomap</code>, import <code>github.com/snissn/gomap/TreeDB</code>:</p>
+          <h2>6. Go Storage Engine &amp; Durability Profiles</h2>
+          <p><code>treedb.dev</code> already serves vanity <code>go-import</code> metadata pointing to <code>github.com/snissn/treedb</code> ahead of the standalone root-module cutover (<a class="link-action" href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>). Until cutover completes, import <code>github.com/snissn/gomap/TreeDB</code>:</p>
 <pre><code>opts := treedb.OptionsFor(treedb.ProfileCommandWALDurable, "./data")
 db, err := treedb.Open(opts)
 if err != nil {
 	log.Fatal(err)
 }
 defer db.Close()</code></pre>
-          <p>Production durability profiles: <code>ProfileCommandWALDurable</code> (recommended server default), <code>ProfileCommandWALRelaxed</code> (high-throughput ingest), and <code>ProfileNoWALFast</code> (explicit sync boundary).</p>
+          <p>Durability profiles: <code>ProfileCommandWALDurable</code> (recommended server default), <code>ProfileCommandWALRelaxed</code> (high-throughput ingest), and <code>ProfileNoWALFast</code> (explicit sync boundary).</p>
         </section>
       </article>
     </div>
@@ -1307,9 +1305,17 @@ defer db.Close()</code></pre>
   return renderShell({
     title: "Documentation — TreeDB & TreeDB for Agents",
     description:
-      "Setup and reference documentation for treedb-repo-mcp, @snissn/pi-treedb, commit-pinned git overlays, code-linked agent memory, and the Go TreeDB storage engine.",
+      "Setup and operational documentation for treedb-repo-mcp, @snissn/pi-treedb, commit-pinned git overlays, code-linked agent memory, and the Go TreeDB storage engine.",
     canonicalPath: "/docs",
+    markdownPath: "/docs.md",
     currentNav: "docs",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: "TreeDB & TreeDB for Agents Documentation",
+      url: "https://treedb.dev/docs",
+      description: "Setup, CLI, MCP, and Go storage engine reference for TreeDB.",
+    },
     bodyHtml,
   });
 }
@@ -1321,9 +1327,10 @@ function buildNotFoundPage() {
       <h1 class="section-title" style="margin-top:0.5rem;">Page not found.</h1>
       <p class="section-sub" style="margin-top:0.75rem;">The requested path does not exist on <code>treedb.dev</code>.</p>
       <div style="margin-top:1.75rem; display:flex; gap:1.25rem; flex-wrap:wrap;">
-        <a class="btn-primary" href="/">TreeDB Engine →</a>
-        <a class="link-action" href="/agents">TreeDB for Agents</a>
-        <a class="link-action" href="/docs">Documentation</a>
+        <a class="btn-primary" href="/agents">TreeDB for Agents →</a>
+        <a class="link-action" href="/">Home</a>
+        <a class="link-action" href="/engine">Engine</a>
+        <a class="link-action" href="/docs">Docs</a>
       </div>
     </section>
   `;
@@ -1337,26 +1344,271 @@ function buildNotFoundPage() {
   });
 }
 
+function buildMarkdownPages() {
+  const indexMd = `# TreeDB
+
+> Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency.
+
+The TreeDB compression engine gets more out of every machine. Documents, key-value data, and secondary, natural language text, and HNSW vector indexes are highly compressed, stretching capacity and making the most of your I/O bandwidth.
+
+Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.
+
+## Ready to Use Now: TreeDB for Coding Agents
+
+Give Claude Code, Codex, Cursor, Pi, and Antigravity commit-exact local code search, AST call graphs, GitHub PR history, and self-healing agent memory in one static Go binary (~92-179 MiB steady daemon RAM, ~47 MiB idle):
+
+\`\`\`sh
+curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync
+\`\`\`
+
+- Full agent guide: https://treedb.dev/agents (Markdown: https://treedb.dev/agents.md)
+- Machine setup spec: https://treedb.dev/llms.txt · Full spec: https://treedb.dev/llms-full.txt
+
+## Site Pages
+
+- [TreeDB for Agents](https://treedb.dev/agents) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
+- [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
+- [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Lossless primary-indexed JSON documents + compressed analytical columns in one process (6/6 wins vs. ClickHouse 26.11 on 10M Bluesky events).
+- [Benchmarks](https://treedb.dev/benchmarks) (\`/benchmarks.md\`): Full bare-metal numbers and honest caveats across all suites.
+- [Docs](https://treedb.dev/docs) (\`/docs.md\`): Install, \`repos.toml\`, \`ref\` overlays, \`agent_memories\`, Pi extension, and Go engine profiles.
+`;
+
+  const agentsMd = `# TreeDB for Agents (\`treedb-repo-mcp\`)
+
+> One local brain for your coding agents: commit-exact code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static MIT-licensed Go binary.
+
+## 30-Second Install
+
+\`\`\`sh
+curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup          # auto-configures Claude Code, Codex, Cursor, Antigravity
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync
+\`\`\`
+
+Pi coding agent extension:
+
+\`\`\`sh
+pi install npm:@snissn/pi-treedb
+\`\`\`
+
+## Three Core Capabilities
+
+1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code).
+2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM.
+3. **Self-healing agent memory (\`agent_memories\`):** Attach decisions, gotchas, and per-branch handoffs to \`linked_paths\` and \`linked_symbols\`. When a linked file changes in git, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\`) and blocks secrets before persistence.
+
+## Verified Bare-Metal Highlights
+
+- **14.5x fewer context tokens (-93.1%):** \`19,228\` vs. \`279,081\` est. tokens vs. \`git grep\` + top-3 \`read_file\` across 15 tasks (\`14/15\` hit@1, \`15/15\` \`drift=false\`).
+- **Only engine to survive 4 GiB no-swap cap (2/2):** Finished indexing \`kubernetes/kubernetes\` (32,101 files, \`74.30 s\`, \`1,743.8 MiB\` cg peak, \`366.2 MiB\` disk, \`126.2 MiB\` daemon RSS) and \`torvalds/linux\` (97,390 files, \`895.31 s\`, \`3,586.0 MiB\` \`RssAnon\`, \`2,433.2 MiB\` compacted disk, \`94.0 MiB\` daemon RSS). CodeGraph v1.6.7, CodeDB v0.2.5864, and XERJ v1.0.0-rc.105 all OOM or abort under 4 GiB.
+- **4-Way on \`snissn/gomap\` (13,346 files):** \`331.73 MiB\` disk (#1 smallest), \`1,106.8 MiB\` peak RSS (#1 lowest), \`179.4 MiB\` steady daemon RSS (18.2x lower than XERJ \`3,270.4 MiB\`), \`0.48 ms\` symbol / \`0.40 ms\` callers warm RPC, and the only engine passing live unindexed feature-branch freshness.
+
+Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool spec: https://treedb.dev/llms-full.txt
+`;
+
+  const engineMd = `# TreeDB Storage Engine
+
+> Compressed copy-on-write B+Tree pairing an LSM write front end (Command WAL + arena Memtable) with dictionary-ZSTD compressed outer leaves and multi-model indexes in pure Go (\`CGO_ENABLED=0\`, MIT).
+
+## Architecture
+
+- **Write front end:** Checksummed segmented Command WAL + arena-allocated Memtable absorb bursts sequentially and flush into the B+Tree via sorted batched splits.
+- **Canonical core:** One copy-on-write B+Tree provides direct ordered lookups and lock-free snapshots without multi-level SSTable compaction merges or in-place page latches.
+- **Compressed outer leaves & indexes:** Dictionary-ZSTD K=32 outer leaves, secondary indexes, Block-Max WAND BM25F text indexes, and SQ8/HNSW cosine vector graphs live compactly in a persistent value log with online reachability GC.
+
+## Deployment Modes
+
+1. **Embedded Go:** \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` cutover tracked in \`snissn/gomap#5972\`). Profiles: \`ProfileCommandWALDurable\`, \`ProfileCommandWALRelaxed\`, \`ProfileNoWALFast\`.
+2. **MongoDB-compatible gateway:** \`./TreeDB/mongo_gateway/server.go\` for standard BSON drivers.
+3. **Native TCP wire server:** \`./cmd/treedb-native-server\`.
+4. **Multi-node Raft cluster:** Built-in consensus replication and snapshot streaming.
+
+## Verified Engine Proof Points (1M Scale)
+
+- **vs. MongoDB 9.0.8 (1M BSON docs, 0..32 indexes):** 42/42 foreground & settled wins (1.61x-3.43x fg, up to 1.04M docs/s fast), 0.27x-0.35x physical disk \`du\`, 119/119 producer scaling wins.
+- **vs. SQLite WAL (1M docs, 2 indexes):** 1,237,317 docs/s (3.49x faster) and 12.1 B/doc compacted (12.9x smaller than SQLite VACUUM 156.4 B/doc); 4.94M/s concurrent primary reads.
+- **vs. Milvus & Qdrant:** 10,853 QPS / 4.87 ms p95 on 100k x 128d (4.8x Milvus QPS at higher recall); 2,522 QPS @ 97.50% recall on 500k x 768d (+14.8% 6c / +19.1% 1c vs. Qdrant 1.19 gRPC).
+
+Full tables & caveats: https://treedb.dev/benchmarks.md
+`;
+
+  const analyticsMd = `# Real-Time JSON Analytics in TreeDB
+
+> Store full lossless primary-indexed JSON documents alongside compressed analytical columns in one embedded process — beating ClickHouse 26.11.6.4 on all six analytical queries on 10M & 1M Bluesky events.
+
+## 10M Bluesky Event Stream (Cold Reopen per Query, \`command_wal_durable\`)
+
+- **Event Volume Breakdown:** 3.17 ms default / 14.34 ms pure scan vs. 28.0 ms ClickHouse
+- **Filtered Unique-Author Reach:** 40.02 ms default / 37.81 ms pure scan vs. 116.0 ms ClickHouse
+- **Hourly Feed Engagement Histogram:** 0.64 ms default / 26.95 ms pure scan vs. 54.0 ms ClickHouse
+- **Earliest Post per Author (Top 3):** 41.24 ms default / 42.27 ms pure scan vs. 65.0 ms ClickHouse
+- **Longest Author Activity Span (Top 3):** 45.90 ms default / 48.25 ms pure scan vs. 62.0 ms ClickHouse
+- **Full-Stream Time-of-Day Math Scan:** 15.39 ms default / 15.57 ms pure scan vs. 39.0 ms ClickHouse
+- **Durable Disk (WAL-excluded):** 1,070.6 MiB (1.05 GiB, +1.54 MiB rollup) vs. 988.3 MiB ClickHouse (1.08x disk while keeping full lossless per-\`_id\` JSON documents)
+- **Ingest & Prep:** 24.06 s (4-reader) / 38.42 s (1-reader) + 2.07 s streaming columnar prep at 841.6 MiB estimated peak inside the default 1 GiB RAM cap (vs. 24.21 s single-command ClickHouse load).
+
+Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: https://treedb.dev/benchmarks.md
+`;
+
+  const benchmarksMd = `# TreeDB & TreeDB for Agents — Verified Bare-Metal Benchmarks
+
+## 1. 4-Way Code-Graph & 2-Tier No-Swap Survival (vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105)
+
+Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native storage (zero in-RAM sidecars).
+
+### 4-Way Head-to-Head (\`--iters 15\`)
+- **\`snissn/gomap\` (13,346 files):**
+  - Cold index: TreeDB \`26.46 s\`, CodeGraph \`77.51 s\`, CodeDB \`5.33 s\`, XERJ \`437.17 s\`.
+  - Peak RSS: TreeDB \`1,106.8 MiB\` (\`969.0 MiB\` anon) — #1 lowest (\`2.06x\` < CodeDB \`2,279.4 MiB\`, \`4.01x\` < CodeGraph \`4,437.5 MiB\`, \`6.55x\` < XERJ \`7,247.2 MiB\`).
+  - Disk: TreeDB \`331.73 MiB\` — #1 smallest (\`2.13x\` < CodeDB \`705.58 MiB\`, \`2.22x\` < CodeGraph \`736.39 MiB\`, \`4.21x\` < XERJ \`1,395.60 MiB\`).
+  - Steady Daemon RSS: TreeDB \`179.4 MiB\` vs. XERJ \`3,270.4 MiB\` (\`18.2x\` lower).
+  - Warm RPC p50: Symbol \`0.48 ms\` (#1), Callers \`0.40 ms\` (#1), Call Path \`4.72 ms\` (CodeDB \`1.13 ms\`, CodeGraph \`1,379.49 ms\`), Impact \`7.28 ms\` (57.4 KB vs. CodeGraph \`1.44 MB\`), Exact Phrase \`25.48 ms\` (CodeDB \`0.90 ms\`, XERJ HTTP \`6.39 ms\`, CodeGraph \`80.75 ms\`).
+  - Unindexed branch freshness: **Only TreeDB PASS** (\`23.62 ms\` 1st / \`8.33 ms\` cached, \`drift: false\`).
+- **\`snissn/treedb-repo-mcp\` (187 files):** TreeDB \`0.91 s\`, \`12.01 MiB\` disk, \`196.6 MiB\` peak RSS, \`83.1 MiB\` daemon RSS (vs. XERJ \`170.8 MiB\`), \`0.13-2.62 ms\` warm RPC, freshness PASS (\`9.23 ms\` 1st / \`3.02 ms\` cached).
+
+### 2-Tier No-Swap Survival (\`MemorySwapMax=0\`, \`--iters 10\`)
+- **4 GiB Laptop Cap:** **Only TreeDB survives (2/2; 0/2 for CodeGraph, CodeDB, XERJ)**
+  - \`kubernetes/kubernetes\` (32,101 files): TreeDB SURVIVED (\`74.30 s\`, \`1,743.77 MiB\` cg peak, \`1,022.40 MiB\` \`RssAnon\`, \`366.16 MiB\` disk, \`126.17 MiB\` daemon RSS, \`0.34-0.69 ms\` warm AST RPC). CodeGraph OOM (\`rc=137\`), CodeDB OOM (\`rc=137\`), XERJ FAILED (\`rc=3\`).
+  - \`torvalds/linux\` (97,390 files): TreeDB SURVIVED (\`895.31 s\` incl. \`auto:compact\`, \`3,586.02 MiB\` \`RssAnon\`, \`2,433.20 MiB\` disk, \`93.97 MiB\` daemon RSS, \`0.12-0.26 ms\` warm AST RPC). CodeGraph OOM (\`rc=137\`), CodeDB OOM (\`rc=137\`), XERJ OOM (\`rc=-9\`).
+- **24 GiB Workstation Cap:**
+  - \`kubernetes/kubernetes\`: TreeDB SURVIVED (\`72.08 s\`, \`984.92 MiB\` \`RssAnon\`, \`1,762.48 MiB\` cg peak, \`365.60 MiB\` disk, \`0.11-0.28 ms\` warm AST RPC); CodeGraph SURVIVED (\`90.39 s\`, \`5,494.42 MiB\` \`RssAnon\`, \`1,214.20 MiB\` disk, \`105-1,990.5 ms\`); CodeDB SURVIVED (\`11.03 s\`, \`6,726.00 MiB\` \`RssAnon\`, \`539.52 MiB\` disk, \`5.0-6.0 ms\`); XERJ FAILED (\`rc=3\`, \`6,779.45 MiB\` cg peak).
+  - \`torvalds/linux\`: TreeDB SURVIVED (\`1,224.48 s\`, \`3,385.68 MiB\` \`RssAnon\`, \`9,222.84 MiB\` cg peak, \`2,404.73 MiB\` disk, \`92.26 MiB\` daemon RSS, \`0.11-0.27 ms\` warm AST RPC, freshness PASS); CodeDB SURVIVED (\`105.47 s\`, \`13,052.50 MiB\` \`RssAnon\`, \`3,531.16 MiB\` disk, \`5.0-13.5 ms\`, stale freshness); CodeGraph TIMED OUT (\`>1,800 s\`, \`17,873.77 MiB\` cg peak); XERJ FAILED (\`rc=3\`, \`16,245.55 MiB\` cg peak).
+
+## 2. Agent Token-Diet A/B (15 Tasks)
+- \`treedb-repo-mcp\` (ref-pinned): \`76,912 B\` (\`19,228\` est. tokens), \`14/15\` hit@1, \`15/15\` hit@5, \`15/15\` \`drift=false\`.
+- \`git grep\` + Top-1 \`read_file\`: \`518,520 B\` (\`129,630\` tokens, \`6.74x\`), \`8/15\` hit@1.
+- \`git grep\` + Top-3 \`read_file\`: \`1,116,324 B\` (\`279,081\` tokens, \`14.51x\` / \`-93.1%\`), \`8/15\` hit@1.
+
+## 3. vs. XERJ v1.0.0-rc.105 (5 Bare-Metal NVMe Suites)
+- Rust Exact Phrase (537 \`.rs\` files): \`2.7 ms\` vs. \`167 ms\` (\`62x\` faster), \`204 MiB\` vs. \`5.21 GiB\` RSS (\`26x\` less), \`0.9808\` vs. \`0.6023\` MRR@10.
+- Perf-Gate & 120s Idle (100.4 MiB): \`30.2 s\` vs. \`53.2 s\` ingest, \`47 MiB\` vs. \`346 MiB\` idle RSS (\`7.3x\` less), \`-31%\` disk.
+- BEIR (NFCorpus, SciFact, FiQA-2018): \`6/6\` nDCG@10 wins (Lexical + Hybrid); FiQA hybrid \`65.1 ms\` vs. \`1,588 ms\` (\`24.4x\` faster).
+- Linux v6.12: \`2.3 ms\` / \`25.4 ms\` exact phrase vs. \`454 ms\` / \`12.2 s\` (\`200x-479x\` faster); XERJ hybrid DNF at \`6-8 GiB\` cap.
+- Home Turf (1.06 GiB repo + 500 PRs): \`37.9 s\` vs. \`234.6 s\` ingest (\`6.19x\`), \`153 MiB\` vs. \`2.73 GiB\` RSS (\`18.3x\`), \`0%\` vs. \`20.8%\` bot leaks.
+
+## 4. Real-Time JSON Analytics (10M & 1M Bluesky vs. ClickHouse 26.11.6.4)
+- 6/6 analytical query wins on both 10M and 1M events (cold reopen): \`0.64-45.90 ms\` default / \`14.34-48.25 ms\` pure scan vs. \`28.0-116.0 ms\` ClickHouse.
+- Durable disk (WAL-excluded): \`1,070.6 MiB\` vs. \`988.3 MiB\` ClickHouse (\`1.08x\`) while keeping full lossless per-\`_id\` JSON documents.
+
+## 5. Core Storage Engine (1M Scale)
+- MongoDB 9.0.8 (1M BSON, 0..32 idx): \`42/42\` fg & settled wins (\`1.61x-3.43x\` fg), \`0.27x-0.35x\` disk \`du\`, \`119/119\` producer scaling wins.
+- SQLite WAL (1M docs, 2 idx): \`1,237,317 docs/s\` (\`3.49x\`), \`12.1 B/doc\` compacted (\`12.9x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
+- Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
+
+## Honest Caveats
+- CodeDB (Zig) has the fastest cold indexer (\`0.20 s\` / \`5.33 s\` / \`11.03 s\` / \`105.47 s\`) and fastest warm in-RAM phrase search (\`0.90-5.0 ms\`) when the repo fits comfortably in RAM.
+- XERJ ingests small lexical-only BEIR JSONL corpora faster (\`1.1-2.8 s\`) and leads warm HTTP BM25 search on \`treedb-repo-mcp\`/\`gomap\` (\`1.60 / 6.39 ms\`) when AST call graph is not needed.
+- ClickHouse loads 10M NDJSON in one \`24.21 s\` command (vs. TreeDB ingest + compaction + \`2.07 s\` columnar prep).
+`;
+
+  const docsMd = `# TreeDB & TreeDB for Agents — Documentation
+
+## 1. Install
+\`\`\`sh
+curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync
+\`\`\`
+
+## 2. Multi-Repo Control Plane (\`~/.config/treedb-mcp/repos.toml\`)
+\`\`\`sh
+treedb-repo-mcp repo add ~/dev/project-a
+treedb-repo-mcp repo add ~/dev/project-b --no-github
+treedb-repo-mcp repos status
+treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
+treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337
+\`\`\`
+
+## 3. Commit-Pinned Queries (\`ref\`)
+Pass \`ref="HEAD"\` (or any commit SHA, branch, or tag) to \`search\`, \`search_code\`, \`phrase_search\`, \`find_symbol\`, \`code_graph\`, or \`get_file_context\`. Zero-cost base fast path when clean base == \`ref\`; in-memory \`git diff-tree\` + \`git cat-file\` overlay otherwise; fail-closed above 500 changed files or 32 MiB.
+
+## 4. Code-Linked Agent Memory (\`agent_memories\`)
+Tools: \`memory_pack\`, \`memory_handoff\`, \`memory_retain\`, \`memory_recall\`, \`memory_link\`, \`memory_graph\`, \`memory_consolidate\`, \`memory_invalidate\`. Links notes to \`linked_paths\` / \`linked_symbols\` / \`linked_commit_sha\`, flags \`stale_code_warning: true\` when linked files change, and rejects secrets before persistence.
+
+## 5. Pi Extension
+\`\`\`sh
+pi install npm:@snissn/pi-treedb
+\`\`\`
+
+## 6. Go Engine Quickstart
+Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in \`snissn/gomap#5972\`). Profiles: \`ProfileCommandWALDurable\`, \`ProfileCommandWALRelaxed\`, \`ProfileNoWALFast\`.
+`;
+
+  const llmsFull = [
+    "# TreeDB & TreeDB for Agents — Complete Machine Reference (llms-full.txt)",
+    "",
+    "Canonical site: https://treedb.dev · Agentic page: https://treedb.dev/agents · Concise index: https://treedb.dev/llms.txt",
+    "All pages also support `Accept: text/markdown` content negotiation and direct `.md` URLs (`/index.md`, `/agents.md`, `/engine.md`, `/analytics.md`, `/benchmarks.md`, `/docs.md`).",
+    "",
+    "---",
+    "",
+    agentsMd.trim(),
+    "",
+    "---",
+    "",
+    engineMd.trim(),
+    "",
+    "---",
+    "",
+    analyticsMd.trim(),
+    "",
+    "---",
+    "",
+    benchmarksMd.trim(),
+    "",
+    "---",
+    "",
+    docsMd.trim(),
+    "",
+  ].join("\n");
+
+  return [
+    ["index.md", indexMd],
+    ["agents.md", agentsMd],
+    ["engine.md", engineMd],
+    ["analytics.md", analyticsMd],
+    ["benchmarks.md", benchmarksMd],
+    ["docs.md", docsMd],
+    ["llms-full.txt", llmsFull],
+  ];
+}
+
 function main() {
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
   copyRecursive(PUBLIC_DIR, DIST_DIR);
 
-  const pages = [
-    ["index.html", buildEnginePage()],
+  const htmlPages = [
+    ["index.html", buildHomePage()],
     ["agents/index.html", buildAgentsPage()],
+    ["engine/index.html", buildEnginePage()],
+    ["analytics/index.html", buildAnalyticsPage()],
     ["benchmarks/index.html", buildBenchmarksPage()],
     ["docs/index.html", buildDocsPage()],
     ["404.html", buildNotFoundPage()],
   ];
 
-  for (const [relPath, html] of pages) {
+  for (const [relPath, html] of htmlPages) {
     const outPath = path.join(DIST_DIR, relPath);
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, html, "utf-8");
   }
 
-  console.log(`Built ${pages.length} HTML pages + static assets into ${DIST_DIR}`);
+  const machineDocs = buildMarkdownPages();
+  for (const [relPath, content] of machineDocs) {
+    const outPath = path.join(DIST_DIR, relPath);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, content, "utf-8");
+  }
+
+  console.log(
+    `Built ${htmlPages.length} HTML pages + ${machineDocs.length} Markdown/LLM docs + static assets into ${DIST_DIR}`,
+  );
 }
 
 main();

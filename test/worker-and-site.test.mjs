@@ -65,14 +65,23 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const required = [
     "index.html",
     "agents/index.html",
+    "engine/index.html",
+    "analytics/index.html",
     "benchmarks/index.html",
     "docs/index.html",
     "404.html",
+    "index.md",
+    "agents.md",
+    "engine.md",
+    "analytics.md",
+    "benchmarks.md",
+    "docs.md",
+    "llms.txt",
+    "llms-full.txt",
     "styles.css",
     "app.js",
     "favicon.svg",
     "install.sh",
-    "llms.txt",
     "og-engine.png",
     "og-agents.png",
     "fonts/SourceSansPro-Regular.otf",
@@ -104,11 +113,24 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const js = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
   assert.doesNotMatch(js, /IntersectionObserver|--hero-shift|requestAnimationFrame/i, "app.js must have zero scroll/reveal motion");
 
-  for (const rel of ["index.html", "agents/index.html", "benchmarks/index.html", "docs/index.html", "404.html"]) {
+  const htmlPages = [
+    "index.html",
+    "agents/index.html",
+    "engine/index.html",
+    "analytics/index.html",
+    "benchmarks/index.html",
+    "docs/index.html",
+    "404.html",
+  ];
+  for (const rel of htmlPages) {
     const html = fs.readFileSync(path.join(DIST, rel), "utf-8");
     assert.doesNotMatch(html, /pebble/i, `unexpected Pebble reference in dist/${rel}`);
     assert.doesNotMatch(html, /hero-engine\.jpg|hero-agents\.jpg/i, `unexpected hero background image in dist/${rel}`);
     assert.doesNotMatch(html, /JetBrains Mono|class="mono"|fonts\.googleapis\.com/i, `unexpected mono font/class in dist/${rel}`);
+    if (rel !== "404.html") {
+      assert.ok(html.includes('rel="alternate" type="text/markdown"'), `missing markdown alternate link in dist/${rel}`);
+      assert.ok(html.includes('type="application/ld+json"'), `missing JSON-LD in dist/${rel}`);
+    }
   }
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
@@ -228,5 +250,37 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   const agentsRes = await worker.handleRequest(new Request("https://treedb.dev/agents"), env);
   assert.equal(agentsRes.status, 200);
   assert.equal(agentsRes.headers.get("X-Frame-Options"), "DENY");
+  assert.equal(agentsRes.headers.get("Vary"), "Accept");
   assert.match(await agentsRes.text(), /TreeDB for Agents/);
+
+  const llmsFullRes = await worker.handleRequest(new Request("https://treedb.dev/llms-full.txt"), env);
+  assert.equal(llmsFullRes.status, 200);
+  assert.equal(llmsFullRes.headers.get("Content-Type"), "text/plain; charset=utf-8");
+  assert.match(await llmsFullRes.text(), /Complete Machine Reference/);
+
+  const mdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/agents.md"), env);
+  assert.equal(mdDirectRes.status, 200);
+  assert.equal(mdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.match(await mdDirectRes.text(), /^# TreeDB for Agents/);
+
+  const mdNegRes = await worker.handleRequest(
+    new Request("https://treedb.dev/agents", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
+    env,
+  );
+  assert.equal(mdNegRes.status, 200);
+  assert.equal(mdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(mdNegRes.headers.get("Vary"), "Accept");
+  assert.match(await mdNegRes.text(), /^# TreeDB for Agents/);
+
+  const homeMdNeg = await worker.handleRequest(
+    new Request("https://treedb.dev/", { headers: { Accept: "text/markdown" } }),
+    env,
+  );
+  assert.equal(homeMdNeg.status, 200);
+  assert.equal(homeMdNeg.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.match(await homeMdNeg.text(), /^# TreeDB\b/);
+
+  const aiFullRedirect = await worker.handleRequest(new Request("https://treedb.ai/llms-full.txt"), env);
+  assert.equal(aiFullRedirect.status, 301);
+  assert.equal(aiFullRedirect.headers.get("Location"), "https://treedb.dev/llms-full.txt");
 });

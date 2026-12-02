@@ -1,6 +1,19 @@
 # TreeDB & TreeDB for Agents (treedb.dev)
 
-> Compressed copy-on-write B+Tree engine (Memtable + Command WAL + Dictionary-ZSTD outer leaves + compressed secondary, lexical text, and HNSW vector indexes + multi-node Raft + Mongo gateway) and commit-exact Model Context Protocol (MCP) server for multi-repository code search, AST symbols, GitHub history, and code-linked agent memory.
+> Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency — powering local commit-exact code search, AST call graphs, GitHub history, and git-drift-checked agent memory.
+
+## Machine-Readable Site Map
+
+Every page on `treedb.dev` supports `Accept: text/markdown` content negotiation and direct `.md` URLs:
+
+- Concise index (this file): https://treedb.dev/llms.txt
+- Full single-file spec & benchmark ledger: https://treedb.dev/llms-full.txt
+- Home: https://treedb.dev/ (`https://treedb.dev/index.md`)
+- TreeDB for Agents: https://treedb.dev/agents (`https://treedb.dev/agents.md`)
+- Storage Engine: https://treedb.dev/engine (`https://treedb.dev/engine.md`)
+- Real-Time JSON Analytics: https://treedb.dev/analytics (`https://treedb.dev/analytics.md`)
+- Benchmarks & Caveats: https://treedb.dev/benchmarks (`https://treedb.dev/benchmarks.md`)
+- Documentation: https://treedb.dev/docs (`https://treedb.dev/docs.md`)
 
 ## Install TreeDB for Agents (`treedb-repo-mcp`)
 

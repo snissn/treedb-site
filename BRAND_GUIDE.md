@@ -1,6 +1,6 @@
 # TreeDB Brand & Design Guide (`treedb.dev`)
 
-Canonical visual system for **TreeDB** (`/`, `/benchmarks`, `/docs`) and **TreeDB for Agents** (`/agents`).
+Canonical visual system for **TreeDB** (`/`, `/engine`, `/analytics`, `/benchmarks`, `/docs`) and **TreeDB for Agents** (`/agents`), plus machine-readable `.md` alternates, `/llms.txt`, and `/llms-full.txt`.
 
 ## 1. Color Palette
 

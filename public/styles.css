@@ -266,9 +266,336 @@ h3 code {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent-secondary);
-  margin-bottom: 0.85rem;
-  padding-bottom: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--rule);
+}
+
+.hero-panel-title {
+  margin: 0 0 0.85rem;
+  font-size: 1.24rem;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.clean-list {
+  margin: 0 0 1.15rem;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.94rem;
+  line-height: 1.48;
+  color: var(--text-body);
+}
+
+.hero-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.cmd-bar--compact {
+  margin-bottom: 0.9rem;
+  padding: 0.6rem 0.75rem 0.6rem 0.85rem;
+}
+
+.cmd-bar--prompt {
+  background: var(--bg-secondary);
+  border-color: var(--rule-strong);
+}
+
+.cmd-bar--prompt code {
+  color: var(--text);
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.cmd-bar--prompt .copy-btn {
+  color: var(--text);
+  border-color: var(--rule-strong);
+  background: var(--bg);
+}
+
+.cmd-bar--prompt .copy-btn:hover {
+  border-color: var(--accent-secondary);
+  color: var(--accent-secondary);
+}
+
+.inline-copy {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-secondary);
+  border-bottom: 1.5px solid var(--accent-secondary);
+  cursor: pointer;
+}
+
+.inline-copy:hover {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.stat-inline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.stat-inline strong {
+  display: block;
+  font-size: 1.32rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.stat-inline span {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Cardless Use-Case List (/) */
+.usecase-list {
+  border-top: 1.5px solid var(--rule-strong);
+}
+
+.usecase-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  gap: 1.25rem 2rem;
+  padding: 1.65rem 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+}
+
+.usecase-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.usecase-num {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.48rem;
+  border-radius: 3px;
+  background: var(--bg-secondary);
+  color: var(--text-body);
+  border: 1px solid var(--rule-strong);
+}
+
+.status-tag--ready {
+  background: var(--accent);
+  color: var(--text);
+  border-color: var(--text);
+}
+
+.usecase-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.22rem;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.usecase-desc {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.58;
+  color: var(--text-body);
+  max-width: 44rem;
+}
+
+.usecase-link {
+  padding-top: 0.15rem;
+  white-space: nowrap;
+}
+
+/* Three-Pillar Before/After Narrative (/agents) */
+.pillar-list {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.pillar {
+  padding-top: 1.75rem;
+  border-top: 1.5px solid var(--rule-strong);
+}
+
+.pillar-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin-bottom: 0.65rem;
+}
+
+.pillar-num {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.pillar-head h3 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.52rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.pillar-summary {
+  margin: 0 0 1.25rem;
+  max-width: 52rem;
+  font-size: 0.98rem;
+  line-height: 1.62;
+  color: var(--text-body);
+}
+
+.compare-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.compare-box {
+  padding: 1.05rem 1.2rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+}
+
+.compare-box--after {
+  background: var(--bg-secondary);
+  border-left: 3px solid var(--accent);
+}
+
+.compare-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.compare-box--after .compare-label {
+  color: var(--accent-secondary);
+}
+
+.compare-box p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--text-body);
+}
+
+/* Engine 2x2 Capability Grid */
+.pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1.5px solid var(--rule-strong);
+}
+
+/* Plain-English Proof Grid (/agents, /engine, /analytics) */
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.proof-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.proof-card {
+  padding-top: 1rem;
+  border-top: 2px solid var(--text);
+}
+
+.proof-num {
+  font-size: clamp(1.55rem, 2.3vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.proof-label {
+  margin-top: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent-secondary);
+}
+
+.proof-note {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.52;
+  color: var(--text-body);
+}
+
+/* Standalone Dark Code Window */
+.code-window {
+  border: 1px solid var(--text);
+  background: var(--bg-code);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  background: var(--bg-code-bar);
+  border-bottom: 1px solid rgba(247, 247, 234, 0.16);
+}
+
+.code-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--bg);
+}
+
+.code-title code {
+  background: rgba(247, 247, 234, 0.12);
+  color: var(--bg);
+}
+
+.code-body {
+  padding: 1.15rem 1.25rem;
+}
+
+.code-body pre {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.6;
+  color: var(--bg);
+  overflow-x: auto;
 }
 
 .stack-list {
@@ -969,8 +1296,22 @@ h3 code {
   .cta-band,
   .docs-layout,
   .lead-prose,
-  .cap-matrix {
+  .cap-matrix,
+  .pillar-grid,
+  .compare-pair,
+  .proof-grid--3 {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .proof-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .usecase-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .usecase-meta {
+    flex-direction: row;
+    align-items: center;
   }
   .cap-item:nth-child(odd) {
     border-right: 0;
@@ -1030,7 +1371,9 @@ h3 code {
     gap: 0.6rem;
   }
   .hero-proof,
-  .kpi-strip {
+  .kpi-strip,
+  .proof-grid,
+  .stat-inline {
     grid-template-columns: minmax(0, 1fr);
   }
   .hero-proof-item,

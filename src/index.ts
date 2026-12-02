@@ -3,6 +3,27 @@ const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/snissn/treedb";
 const SAFE_GO_SUBPATH_RE = /^\/[A-Za-z0-9._/-]*$/;
 
+const MARKDOWN_ALTERNATES: Record<string, string> = {
+  "/": "/index.md",
+  "/agents": "/agents.md",
+  "/engine": "/engine.md",
+  "/analytics": "/analytics.md",
+  "/benchmarks": "/benchmarks.md",
+  "/docs": "/docs.md",
+};
+
+function normalizeRoute(pathname: string): string {
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    return pathname.slice(0, -1);
+  }
+  return pathname;
+}
+
+function wantsMarkdown(request: Request): boolean {
+  const accept = (request.headers.get("accept") || "").toLowerCase();
+  return accept.includes("text/markdown");
+}
+
 function sanitizeGoSubpath(pathname: string): string {
   if (pathname === "/" || !SAFE_GO_SUBPATH_RE.test(pathname) || pathname.includes("//") || pathname.includes("..")) {
     return "";
@@ -40,17 +61,23 @@ function redirectPermanent(targetUrl: string): Response {
   });
 }
 
-function withSecurityHeaders(response: Response, pathname: string): Response {
+function withSecurityHeaders(response: Response, pathname: string, varyAccept = false): Response {
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("X-Frame-Options", "DENY");
+  if (varyAccept) {
+    headers.set("Vary", "Accept");
+  }
 
   if (pathname === "/install.sh") {
     headers.set("Content-Type", "text/plain; charset=utf-8");
     headers.set("Cache-Control", "public, max-age=300");
-  } else if (pathname === "/llms.txt") {
+  } else if (pathname === "/llms.txt" || pathname === "/llms-full.txt") {
     headers.set("Content-Type", "text/plain; charset=utf-8");
+    headers.set("Cache-Control", "public, max-age=300");
+  } else if (pathname.endsWith(".md")) {
+    headers.set("Content-Type", "text/markdown; charset=utf-8");
     headers.set("Cache-Control", "public, max-age=300");
   }
 
@@ -65,13 +92,13 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
 
-  // 1. treedb.ai -> 301 to canonical /agents (preserving direct /install.sh & /llms.txt shortcuts)
+  // 1. treedb.ai -> 301 to canonical /agents (preserving direct installer & machine-readable shortcuts)
   if (host === "treedb.ai" || host === "www.treedb.ai") {
     if (url.pathname === "/install.sh" || url.pathname === "/install") {
       return redirectPermanent(`${CANONICAL_ORIGIN}/install.sh`);
     }
-    if (url.pathname === "/llms.txt") {
-      return redirectPermanent(`${CANONICAL_ORIGIN}/llms.txt`);
+    if (url.pathname === "/llms.txt" || url.pathname === "/llms-full.txt" || url.pathname === "/agents.md") {
+      return redirectPermanent(`${CANONICAL_ORIGIN}${url.pathname}`);
     }
     return redirectPermanent(`${CANONICAL_ORIGIN}/agents${url.search}`);
   }
@@ -107,9 +134,19 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     return redirectPermanent(`${CANONICAL_ORIGIN}/install.sh`);
   }
 
-  // 6. Delegate static pages & artifacts to Cloudflare Static Assets binding
+  // 6. Content negotiation: serve clean Markdown alternates when clients send Accept: text/markdown
+  const normalized = normalizeRoute(url.pathname);
+  const mdPath = MARKDOWN_ALTERNATES[normalized];
+  if (mdPath && (request.method === "GET" || request.method === "HEAD") && wantsMarkdown(request)) {
+    const mdUrl = new URL(mdPath, url.origin);
+    const mdReq = new Request(mdUrl.toString(), { method: request.method, headers: request.headers });
+    const mdRes = await env.ASSETS.fetch(mdReq);
+    return withSecurityHeaders(mdRes, mdPath, true);
+  }
+
+  // 7. Delegate static pages & artifacts to Cloudflare Static Assets binding
   const assetResponse = await env.ASSETS.fetch(request);
-  return withSecurityHeaders(assetResponse, url.pathname);
+  return withSecurityHeaders(assetResponse, url.pathname, Boolean(mdPath));
 }
 
 export default {

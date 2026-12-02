@@ -28,11 +28,20 @@
     }
   });
 
-  // 2. Direct Copy Buttons (CLI installer, llms.txt prompt, commands)
+  // 2. Direct Copy Buttons (CLI installer, llms.txt prompt, commands, target blocks)
   document.querySelectorAll("[data-copy-text]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const text = btn.getAttribute("data-copy-text") || "";
       await copyText(text, btn);
+    });
+  });
+
+  document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const targetId = btn.getAttribute("data-copy-target");
+      const el = targetId ? document.getElementById(targetId) : null;
+      if (!el) return;
+      await copyText(el.innerText.trim(), btn);
     });
   });
 
