@@ -253,7 +253,7 @@ function renderAgentBenchmarkStory({ onBand = false, includeDeterministicRow = f
               <div class="eval-card-label">Token Efficiency · Total Tokens / Solved Tasks</div>
               <h4>-27.3% fewer tokens per solve on SWE-bench · -15.4% on Token-Diet v2</h4>
               <p><strong>SWE-bench Verified (N=20):</strong> <strong>78,184</strong> vs. 107,524 tokens per solved issue (<strong>-27.3%</strong>). On issues both solved, token spend was nearly identical (53.9k vs. 53.3k).</p>
-              <p><strong>Token-Diet v2 (N=8):</strong> <strong>71,331</strong> vs. 84,280 tokens per solve (<strong>-15.4%</strong>), with fewer turns (8.3 vs. 10.2) and lower wall-clock latency (18.7 s vs. 22.4 s).</p>
+              <p><strong>Token-Diet v2 (N=8):</strong> <strong>71,331</strong> vs. 84,280 tokens per solve (<strong>-15.4%</strong>); on the 6 tasks both solved, fewer turns (8.3 vs. 10.2) and lower wall-clock latency (18.7 s vs. 22.4 s).</p>
             </div>
             <div class="${cardSurface} eval-card--accent">
               <div class="eval-card-label">Root-Cause Reliability · ORCA-Bench (N=23)</div>
@@ -564,7 +564,7 @@ Turn 3 (if compacting): memory_handoff(namespace="incident:412", linked_paths=[.
         <div>
           <div class="eyebrow">Setup</div>
           <h2 class="section-title" style="margin-top:0.5rem;">One command wires the MCP server and Search Skill.</h2>
-          <p class="section-sub" style="margin-top:0.9rem;">Running <code>treedb-repo-mcp setup</code> configures MCP for Claude Code, Codex, Cursor, Pi, and Antigravity and installs the bundled Search Skill automatically.</p>
+          <p class="section-sub" style="margin-top:0.9rem;">Running <code>treedb-repo-mcp setup</code> configures MCP for Claude Code, Codex, Cursor, and Antigravity and installs the bundled Search Skill automatically. For Pi, run <code>pi install npm:@snissn/pi-treedb</code>.</p>
           <p class="section-sub" style="margin-top:0.85rem;">One background daemon serves all your local repos and mounts accessible GitHub repos on demand (unused unpinned repos clean up after 14 days). Need shell-script speed? Build the optional zero-dependency C99 <code>treedb-cli</code> shim (1.5 MiB client RSS, ~1–4 ms warm queries).</p>
           <div style="margin-top:1.35rem; display:flex; gap:1.25rem; flex-wrap:wrap;">
             <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">snissn/treedb-repo-mcp ↗</a>
@@ -1746,7 +1746,7 @@ pi install npm:@snissn/pi-treedb
 
 - **ORCA-Bench (N=23 SRE incidents):** \`20/23 (87.0%)\` vs. \`12/23 (52.2%)\` Vanilla (\`8/8 = 100%\` on Hard; \`0\` hallucinations vs. \`4\` Vanilla).
 - **SWE-bench Verified (N=20 GitHub issues):** \`15/20 (75.0%)\` vs. \`10/20 (50.0%)\` Vanilla (\`0\` regressions; \`-27.3%\` tokens per solved issue: \`78,184\` vs. \`107,524\`).
-- **Token-Diet v2 (N=8 multi-hop, Gemini):** \`7/8 (87.5%)\` vs. \`6/8 (75.0%)\` Vanilla (\`-15.4%\` tokens/solve, fewer turns \`8.3\` vs. \`10.2\`, faster wall-clock \`18.7 s\` vs. \`22.4 s\`).
+- **Token-Diet v2 (N=8 multi-hop, Gemini):** \`7/8 (87.5%)\` vs. \`6/8 (75.0%)\` Vanilla (\`-15.4%\` tokens/solve; on the 6 tasks both solved: \`8.3\` vs. \`10.2\` turns, \`18.7 s\` vs. \`22.4 s\`).
 - **Infrastructure & laptop survival:** \`14.5x\` smaller search payloads (\`-93.1%\`), the only engine of five (vs. CodeGraph, CodeDB, XERJ, codebase-memory-mcp) to finish indexing both \`kubernetes/kubernetes\` (32k files) and \`torvalds/linux\` (97k files) inside a strict \`4 GiB\` no-swap cap, #1 smallest disk (\`331.73 MiB\`), #1 lowest peak RAM (\`1,106.8 MiB\`), and \`0.48 ms\` / \`0.40 ms\` warm symbol/callers RPC on \`snissn/gomap\`.
 
 Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool spec: https://treedb.dev/llms-full.txt
@@ -1807,7 +1807,7 @@ Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: ht
 
 - **ORCA-Bench (N=23 SRE incidents):** \`20/23 (87.0%)\` vs. \`12/23 (52.2%)\` Vanilla (\`8/8 = 100%\` Hard; \`0\` hallucinations vs. \`4\` Vanilla).
 - **SWE-bench Verified (N=20 GitHub issues):** \`15/20 (75.0%)\` (with scoped handoff) vs. \`10/20 (50.0%)\` Vanilla (\`0\` regressions; \`78,184\` vs. \`107,524\` tokens/solve, \`-27.3%\`).
-- **Token-Diet v2 (N=8 multi-hop, Gemini):** \`7/8 (87.5%)\` vs. \`6/8 (75.0%)\` Vanilla (\`0\` regressions; \`71,331\` vs. \`84,280\` tokens/solve, \`-15.4%\`; \`8.3\` vs. \`10.2\` turns; \`18.7 s\` vs. \`22.4 s\`).
+- **Token-Diet v2 (N=8 multi-hop, Gemini):** \`7/8 (87.5%)\` vs. \`6/8 (75.0%)\` Vanilla (\`0\` regressions; \`71,331\` vs. \`84,280\` tokens/solve, \`-15.4%\`; on the 6 tasks both solved: \`8.3\` vs. \`10.2\` turns, \`18.7 s\` vs. \`22.4 s\`).
 - **Token-Diet v2 (N=4, Claude Code CLI):** \`2/4 (50.0%)\` vs. \`2/4 (50.0%)\` tie (\`0\` regressions).
 - **3-Model × 4-Suite \`--code-only\` Evaluation (N=20: CodeScaleBench, SWE-bench Pro Hard, SWE-PolyBench, LocBench v1; \`5,974 B\` \`tools/list\` vs. \`20,234 B\` full):**
   - **Scoring definition:** \`Mean Score\` is the unweighted 20-task average of \`file_f1\` (on the 15 localization tasks: SWE-bench Pro Hard, SWE-PolyBench, LocBench v1) and \`CodeScaleBench\` \`composite_score\` (on the 5 CodeScaleBench tasks), with \`pass = (score >= 0.50)\`.
