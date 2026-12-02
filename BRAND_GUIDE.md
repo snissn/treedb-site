@@ -22,11 +22,11 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/analytics`, `/benchmar
 ## 3. Layout, Surfaces & Motion
 
 - **Max Width & Rhythm:** `1220px` max container width (`--gutter: clamp(1.25rem, 4vw, 3rem)`), natural content-driven hero height (no forced `100svh` voids or background photography).
-- **Hero Composition:** Balanced two-column grid (`1.2fr` copy + CTAs on left; `0.8fr` `#e8e8c2` structured summary card on right) above a 4-column `#e8e8c2` headline benchmark bar.
+- **Hero Composition:** Full-width bold H1 on warm ivory (`#f7f7ea`) above a vertically centered full-bleed `#e8e8c2` statement band with top and bottom rules and `--text` (`#0b0b0b`) copy, followed by the 3-step coding-agent section and 3-column engine overview.
 - **Code Surfaces:** Warm ivory `#f7f7ea` body with `#0b0b0b` black code text, `#e8e8c2` tab/header bar, `#0b0b0b` border, and `#35b434` active tab underline.
 - **Zero-Motion Baseline:** No CSS `@keyframes`, transitions, hover transforms, smooth scrolling, or scroll-reveal observers.
 
 ## 4. Content Guardrails
 
-- **Locked `/` Copy:** Preserve the approved H1, two-beat hardware capacity & I/O bandwidth subhead, and Section 2 architecture headline verbatim.
+- **Locked `/` Copy:** Preserve the approved H1 (`TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.`), full-bleed statement band (`The compressed copy-on-write B+Tree TreeDB engine has insane performance for your values, documents, indexes, and vectors. Check out our benchmarks.`), and 3-step MCP section headline verbatim.
 - **Comparators:** ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ, and `git grep + read_file` (never PebbleDB), always paired with explicit durability/topology scope and honest caveats.
