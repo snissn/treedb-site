@@ -242,7 +242,7 @@ function buildHomePage() {
           </div>
           <div style="margin-top:1.5rem; display:flex; gap:1.35rem; flex-wrap:wrap; align-items:center;">
             <a class="btn-primary" href="/agents">Explore TreeDB for Agents →</a>
-            <a class="link-action" href="/benchmarks#agent-suites">See 4-way benchmark results</a>
+            <a class="link-action" href="/benchmarks#agent-suites">See 5-way &amp; ORCA/SWE-bench results</a>
           </div>
         </div>
 
@@ -355,7 +355,7 @@ function buildAgentsPage() {
             </div>
 
             <div class="hero-actions">
-              <a class="link-action" href="/benchmarks#agent-suites">4-Way &amp; 4 GiB Survival Benchmarks →</a>
+              <a class="link-action" href="/benchmarks#agent-suites">5-Way, 4 GiB Survival &amp; ORCA/SWE-bench →</a>
               <a class="link-action" href="/docs">Full CLI &amp; MCP Reference</a>
               <a class="link-action" href="/llms.txt">llms.txt</a>
             </div>
@@ -408,7 +408,7 @@ function buildAgentsPage() {
             </div>
             <div class="compare-box compare-box--after">
               <div class="compare-label">With TreeDB</div>
-              <p>Bounded callers, impact, and call-path lookups answer in under a millisecond. TreeDB was the only engine in our 4-way test to survive indexing both Kubernetes (32k files) and the Linux kernel (97k files) inside a strict 4 GiB no-swap cap.</p>
+              <p>Bounded callers, impact, and call-path lookups answer in under a millisecond. TreeDB was the only engine in our 5-way test (vs. CodeGraph, CodeDB, XERJ, and <code>codebase-memory-mcp</code>) to survive indexing both Kubernetes (32k files) and the Linux kernel (97k files) inside a strict 4 GiB no-swap cap.</p>
             </div>
           </div>
         </article>
@@ -449,7 +449,7 @@ function buildAgentsPage() {
           <div class="proof-card">
             <div class="proof-num">2 / 2</div>
             <div class="proof-label">Survived 4 GiB no-swap cap</div>
-            <p class="proof-note">Only engine of four (vs. CodeGraph, CodeDB, XERJ) to finish indexing Kubernetes (32k files) and Linux (97k files) under 4 GiB.</p>
+            <p class="proof-note">Only engine of five (vs. CodeGraph, CodeDB, XERJ, <code>codebase-memory-mcp</code>) to finish indexing both Kubernetes (32k) and Linux (97k) under 4 GiB.</p>
           </div>
           <div class="proof-card">
             <div class="proof-num">92–179 MiB</div>
@@ -876,8 +876,8 @@ function buildBenchmarksPage() {
       <p>Every number below comes from a checked-in harness with explicit durability settings, dataset sizes, hardware specs, and caveats showing where other engines win. Filter by workload family below.</p>
       <div class="filter-bar" role="toolbar" aria-label="Filter benchmark suites">
         <button class="filter-chip" type="button" data-suite-filter="all" aria-pressed="true">All Suites</button>
-        <button class="filter-chip" type="button" data-suite-filter="codegraph" aria-pressed="false">4-Way &amp; 4G/24G Survival</button>
-        <button class="filter-chip" type="button" data-suite-filter="token-diet" aria-pressed="false">Agent Token-Diet A/B</button>
+        <button class="filter-chip" type="button" data-suite-filter="codegraph" aria-pressed="false">5-Way &amp; 4G/24G Survival</button>
+        <button class="filter-chip" type="button" data-suite-filter="token-diet" aria-pressed="false">ORCA / SWE-bench &amp; Token-Diet</button>
         <button class="filter-chip" type="button" data-suite-filter="xerj" aria-pressed="false">vs. XERJ (5 Suites)</button>
         <button class="filter-chip" type="button" data-suite-filter="clickhouse" aria-pressed="false">vs. ClickHouse (10M JSON)</button>
         <button class="filter-chip" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine (Mongo / SQLite / Milvus / Qdrant)</button>
@@ -911,62 +911,68 @@ function buildBenchmarksPage() {
 
     <section class="section section--tight" id="agent-suites" data-suite="codegraph">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 01 · 4-Way Code-Graph &amp; 2-Tier Memory-Cap Survival</span>
-        <h2 class="section-title" style="font-size:1.55rem;"><code>treedb-repo-mcp</code> (Pure TreeDB) vs. CodeGraph (<code>v1.6.7</code>), CodeDB (<code>v0.2.5864</code>) &amp; XERJ (<code>v1.0.0-rc.105</code>)</h2>
+        <span class="eyebrow">Suite 01 · 5-Way Code-Graph &amp; 2-Tier Memory-Cap Survival</span>
+        <h2 class="section-title" style="font-size:1.55rem;"><code>treedb-repo-mcp</code> (Pure TreeDB) vs. CodeGraph (<code>v1.6.7</code>), CodeDB (<code>v0.2.5864</code>), XERJ (<code>v1.0.0-rc.105</code>) &amp; <code>codebase-memory-mcp</code> (<code>v0.12.1</code>)</h2>
         <p class="section-sub">Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 100% pure TreeDB native storage with zero in-RAM sidecar indexes): 15-iteration head-to-head on <code>treedb-repo-mcp</code> (187 files) and <code>snissn/gomap</code> (13,346 files), plus strict no-swap cgroup v2 <code>4 GiB</code> Laptop and <code>24 GiB</code> Workstation survival runs on <code>kubernetes/kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>4-Way Head-to-Head (<code>--iters 15</code>)</th>
+              <th>5-Way Head-to-Head (<code>--iters 15</code>)</th>
               <th class="num">TreeDB v0.9.0 (Warm RPC / C CLI)</th>
               <th class="num">CodeGraph v1.6.7</th>
               <th class="num">CodeDB v0.2.5864</th>
-              <th class="num">XERJ v1.0.0-rc.105 (HTTP / CLI)</th>
+              <th class="num">XERJ v1.0.0-rc.105 (HTTP)</th>
+              <th class="num"><code>codebase-memory-mcp</code> v0.12.1 (MCP RPC)</th>
               <th>Key Outcome</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>gomap</code> (13,346 files) — Cold Index &amp; Peak RSS</td>
-              <td class="num"><strong>26.46 s</strong> · <strong>1,106.8 MiB</strong> (969.0 anon)</td>
+              <td><code>gomap</code> (13,346 files) — Cold Index &amp; Peak RAM</td>
+              <td class="num"><strong>26.46 s</strong> · <strong>1,106.8 MiB</strong></td>
               <td class="num">77.51 s · 4,437.5 MiB</td>
               <td class="num"><strong>5.33 s</strong> · 2,279.4 MiB</td>
               <td class="num">437.17 s · 7,247.2 MiB</td>
-              <td><strong>#1 lowest RSS</strong> (<strong>2.06×</strong> &lt; CodeDB, <strong>4.01×</strong> &lt; CodeGraph, <strong>6.55×</strong> &lt; XERJ); <strong>16.5× faster</strong> than XERJ</td>
+              <td class="num">57.24 s · 8,076.5 MiB *(cg)*</td>
+              <td><strong>#1 lowest RAM</strong> (<strong>2.06×</strong> &lt; CodeDB, <strong>4.01×</strong> &lt; CodeGraph, <strong>7.30×</strong> &lt; <code>codebase-memory-mcp</code>)</td>
             </tr>
             <tr>
-              <td><code>gomap</code> (13,346 files) — Index Disk &amp; Steady Daemon RSS</td>
-              <td class="num"><strong>331.73 MiB</strong> · <strong>179.4 MiB</strong> RSS</td>
-              <td class="num">736.39 MiB · N/A</td>
-              <td class="num">705.58 MiB · in-RAM*</td>
-              <td class="num">1,395.60 MiB · 3,270.4 MiB</td>
-              <td><strong>#1 smallest disk</strong> (<strong>2.13×–4.21×</strong> smaller) &amp; <strong>18.2× lower daemon RAM</strong> than XERJ</td>
+              <td><code>gomap</code> (13,346 files) — Index Disk (<code>du</code>)</td>
+              <td class="num"><strong>331.73 MiB</strong></td>
+              <td class="num">736.39 MiB</td>
+              <td class="num">705.58 MiB</td>
+              <td class="num">1,395.60 MiB</td>
+              <td class="num">3,012.27 MiB (2.94 GiB)</td>
+              <td><strong>#1 smallest disk</strong> (<strong>2.13×–4.21×</strong> smaller; <strong>9.08×</strong> &lt; <code>codebase-memory-mcp</code>)</td>
             </tr>
             <tr>
               <td><code>gomap</code> (13,346 files) — Symbol &amp; Callers (p50)</td>
               <td class="num"><strong>0.48 ms</strong> / <strong>0.40 ms</strong> (C CLI: 3.56 / 3.22 ms)</td>
               <td class="num">130.51 ms · 116.70 ms</td>
               <td class="num">0.94 ms* · 1.00 ms*</td>
-              <td class="num">3.30 ms / 732.17 ms · N/A</td>
-              <td><strong>#1 fastest warm</strong> (<strong>1.96×–2.50×</strong> &lt; CodeDB, <strong>6.88×</strong> &lt; XERJ HTTP, <strong>272×–292×</strong> &lt; CodeGraph)</td>
+              <td class="num">3.30 ms · N/A</td>
+              <td class="num">85.50 ms · 11.28 ms</td>
+              <td><strong>#1 fastest warm</strong> (<strong>1.96×–2.50×</strong> &lt; CodeDB, <strong>28×–178×</strong> &lt; <code>codebase-memory-mcp</code>)</td>
             </tr>
             <tr>
               <td><code>gomap</code> (13,346 files) — Call Path, Impact &amp; Phrase (p50)</td>
-              <td class="num">4.72 ms · 7.28 ms (57.4 KB) · 25.48 ms</td>
-              <td class="num">1,379.49 ms · 150.52 ms (1.44 MB) · 80.75 ms</td>
+              <td class="num">4.72 ms · 7.28 ms · 25.48 ms</td>
+              <td class="num">1,379.49 ms · 150.52 ms · 80.75 ms</td>
               <td class="num"><strong>1.13 ms*</strong> · <strong>1.21 ms*</strong> · <strong>0.90 ms*</strong></td>
-              <td class="num">N/A · N/A · 6.39 ms / 711.04 ms</td>
-              <td><strong>292× faster</strong> call path, <strong>25.1× leaner</strong> impact &amp; <strong>3.17× faster</strong> phrase than CodeGraph</td>
+              <td class="num">N/A · N/A · 6.39 ms</td>
+              <td class="num">638.43 ms · 11.24 ms · 426.46 ms</td>
+              <td><strong>135× faster</strong> call path &amp; <strong>16.7× faster</strong> phrase than <code>codebase-memory-mcp</code></td>
             </tr>
             <tr>
-              <td><code>treedb-repo-mcp</code> (187 files) — Index, Disk, RSS &amp; Queries</td>
+              <td><code>treedb-repo-mcp</code> (187 files) — Index, Disk, RAM &amp; Queries</td>
               <td class="num">0.91 s · 12.01 MiB · 196.6 MiB · <strong>0.13–2.62 ms</strong></td>
               <td class="num">3.09 s · 18.77 MiB · 568.8 MiB · 93.4–254.9 ms</td>
               <td class="num"><strong>0.20 s</strong> · 11.97 MiB · <strong>82.5 MiB</strong> · 1.02–1.18 ms*</td>
               <td class="num">6.44 s · <strong>6.58 MiB</strong> · 556.0 MiB · 0.36–1.60 ms</td>
-              <td><strong>#1 warm symbol/callers/impact</strong> (<code>0.13–0.28 ms</code>); <strong>2.05× lower</strong> daemon RSS than XERJ (<code>83.1</code> vs <code>170.8 MiB</code>)</td>
+              <td class="num">2.82 s · 25.47 MiB · 385.2 MiB · 11.0–22.8 ms</td>
+              <td><strong>#1 warm symbol/callers/impact</strong> (<code>0.13–0.28 ms</code>); <strong>3.09× faster</strong> index than <code>codebase-memory-mcp</code></td>
             </tr>
             <tr>
               <td><strong>Unindexed Feature-Branch Freshness</strong></td>
@@ -974,6 +980,7 @@ function buildBenchmarksPage() {
               <td class="num">FAIL (stale)</td>
               <td class="num">FAIL (stale)</td>
               <td class="num">FAIL (no git overlay)</td>
+              <td class="num">FAIL (stale)</td>
               <td><strong>Only TreeDB</strong> proves <code>drift: false</code> on unindexed branches via <code>ref=HEAD</code></td>
             </tr>
           </tbody>
@@ -988,99 +995,148 @@ function buildBenchmarksPage() {
               <th class="num">CodeGraph v1.6.7</th>
               <th class="num">CodeDB v0.2.5864</th>
               <th class="num">XERJ v1.0.0-rc.105</th>
+              <th class="num"><code>codebase-memory-mcp</code> v0.12.1</th>
               <th>Key Outcome</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><strong><code>4 GiB</code> Cap — <code>kubernetes</code> (32,101 files)</strong></td>
-              <td class="num"><strong>SURVIVED</strong> · 74.30 s · <strong>1,743.8 MiB</strong> cg (1,022.4 anon) · <strong>366.2 MiB</strong> disk · <strong>126.2 MiB</strong> daemon</td>
+              <td class="num"><strong>SURVIVED</strong> · 74.30 s · <strong>1,743.8 MiB</strong> cg · <strong>366.2 MiB</strong> disk</td>
               <td class="num"><strong>OOM (rc=137)</strong> · 4,096 MiB</td>
               <td class="num"><strong>OOM (rc=137)</strong> · 4,096 MiB</td>
               <td class="num"><strong>FAILED (rc=3)</strong> · 4,096 MiB</td>
-              <td><strong>Only TreeDB survives</strong>; warm AST RPC <code>0.34–0.69 ms</code>, freshness PASS</td>
+              <td class="num">SURVIVED · <strong>39.36 s</strong> · 3,191.6 MiB cg · 1,160.0 MiB disk</td>
+              <td>TreeDB uses <strong>1.83× less RAM</strong>, <strong>3.17× less disk</strong> &amp; <strong>114×–677× faster</strong> AST queries than <code>codebase-memory-mcp</code></td>
             </tr>
             <tr>
               <td><strong><code>4 GiB</code> Cap — <code>torvalds/linux</code> (97,390 files)</strong></td>
-              <td class="num"><strong>SURVIVED</strong> · 895.31 s · <strong>3,586.0 MiB</strong> anon (4,096 cg) · <strong>2,433.2 MiB</strong> disk · <strong>94.0 MiB</strong> daemon</td>
+              <td class="num"><strong>SURVIVED</strong> · 895.31 s · <strong>3,586.0 MiB</strong> anon · <strong>2,433.2 MiB</strong> disk</td>
               <td class="num"><strong>OOM (rc=137)</strong> · 4,096 MiB</td>
               <td class="num"><strong>OOM (rc=137)</strong> · 4,096 MiB</td>
               <td class="num"><strong>OOM (rc=-9)</strong> · 4,096 MiB</td>
-              <td><strong>Only TreeDB survives 97.4k files in 4 GiB</strong>; warm AST RPC <code>0.12–0.26 ms</code></td>
+              <td class="num"><strong>OOM (rc=1, 9.71 s)</strong> · 4,096 MiB</td>
+              <td><strong>Only TreeDB of all 5 survives 97.4k files in 4 GiB</strong>; warm AST RPC <code>0.12–0.26 ms</code></td>
             </tr>
             <tr>
               <td><strong><code>24 GiB</code> Cap — <code>kubernetes</code> (32,101 files)</strong></td>
-              <td class="num"><strong>SURVIVED</strong> · 72.08 s · <strong>984.9 MiB</strong> anon (1,762.5 cg) · <strong>365.6 MiB</strong> disk · <strong>0.11–0.28 ms</strong> AST</td>
-              <td class="num">SURVIVED · 90.39 s · 5,494.4 anon (7,642 cg) · 1,214.2 MiB disk · 105–1,991 ms</td>
-              <td class="num">SURVIVED · <strong>11.03 s</strong> · 6,726.0 anon (7,154 cg) · 539.5 MiB disk · 5.0–6.0 ms</td>
-              <td class="num"><strong>FAILED (rc=3)</strong> · 90.55 s · 6,779.5 cg</td>
-              <td><strong>5.58×–6.83× less private heap</strong>, <strong>1.48×–3.32× smaller disk</strong>, <strong>21×–55× faster AST</strong> than CodeDB</td>
+              <td class="num"><strong>SURVIVED</strong> · 72.08 s · <strong>984.9 MiB</strong> anon · <strong>365.6 MiB</strong> disk · <strong>0.11–0.28 ms</strong> AST</td>
+              <td class="num">SURVIVED · 90.39 s · 5,494.4 anon · 1,214.2 MiB disk</td>
+              <td class="num">SURVIVED · <strong>11.03 s</strong> · 6,726.0 anon · 539.5 MiB disk</td>
+              <td class="num"><strong>FAILED (rc=3)</strong> · 6,779.5 cg</td>
+              <td class="num">SURVIVED · 39.34 s · 2,877.2 anon · 1,160.8 MiB disk · 11.5–321 ms</td>
+              <td><strong>2.92×–6.83× less private heap</strong> &amp; <strong>1.48×–3.32× smaller disk</strong> than every survivor</td>
             </tr>
             <tr>
               <td><strong><code>24 GiB</code> Cap — <code>torvalds/linux</code> (97,390 files)</strong></td>
-              <td class="num"><strong>SURVIVED</strong> · 1,224.48 s · <strong>3,385.7 MiB</strong> anon (9,222.8 cg) · <strong>2,404.7 MiB</strong> disk · <strong>92.3 MiB</strong> daemon · <strong>0.11–0.27 ms</strong> AST</td>
-              <td class="num"><strong>TIMEOUT (&gt;1,800 s)</strong> · 16,015.4 anon (17,874 cg) · 5,129 MiB partial</td>
-              <td class="num">SURVIVED · <strong>105.47 s</strong> · 13,052.5 anon (13,217 cg) · 3,531.2 MiB disk · 5.0–13.5 ms</td>
-              <td class="num"><strong>FAILED (rc=3)</strong> · 1,042.63 s · 16,245.6 cg</td>
-              <td><strong>3.86× less private heap</strong>, <strong>1.47× smaller disk</strong>, <strong>18.5×–96× faster AST</strong> than CodeDB; only TreeDB passes freshness</td>
+              <td class="num"><strong>SURVIVED</strong> · 1,224.48 s · <strong>3,385.7 MiB</strong> anon · <strong>2,404.7 MiB</strong> disk · <strong>0.11–0.27 ms</strong> AST</td>
+              <td class="num"><strong>TIMEOUT (&gt;1,800 s)</strong> · 17,874 cg</td>
+              <td class="num">SURVIVED · <strong>105.47 s</strong> · 13,052.5 anon · 3,531.2 MiB disk · 5.0–13.5 ms</td>
+              <td class="num"><strong>FAILED (rc=3)</strong> · 16,245.6 cg</td>
+              <td class="num">SURVIVED · 646.39 s · 19,101.9 anon (23,324 cg) · 13,578 MiB (13.3 GiB) · 1,085–5,374 ms</td>
+              <td><strong>5.64× less heap</strong>, <strong>5.65× smaller disk</strong> &amp; <strong>7,231×–38,386× faster</strong> symbol/callpath than <code>codebase-memory-mcp</code></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest caveats:</strong> *CodeDB's CLI talks to a persistent in-memory daemon and its Zig cold indexer (<code>0.20 s</code> / <code>5.33 s</code> / <code>11.03 s</code> / <code>105.47 s</code>) plus in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. XERJ is a lexical/vector search engine with no AST call graph (<code>N/A</code> on callers/impact/callpath); its warm HTTP BM25 search (<code>?request_cache=false</code>) hits <code>1.60 / 6.39 ms</code> on <code>treedb-repo-mcp</code> / <code>gomap</code> while holding <code>3,270.4 MiB</code> steady daemon RSS on <code>gomap</code>. TreeDB automatically runs end-of-sync <code>auto:compact</code> on large repos (cutting Linux disk from <code>5,953</code> to <code>2,404.7–2,433.2 MiB</code>) and serves all queries strictly through bounded native caches with zero in-RAM sidecar indexes. Full scorecards: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
+      <p class="note-line"><strong>Honest caveats:</strong> *CodeDB's Zig cold indexer (<code>0.20–105.5 s</code>) and in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. <code>codebase-memory-mcp v0.12.1</code> shines on 66-language / 45-IDE auto-install polish, Cypher <code>query_graph</code> flexibility, and fast <code>4 GiB</code> Kubernetes indexing (<code>39.36 s</code>), before OOM-killing in <code>9.71 s</code> on <code>4 GiB</code> Linux and requiring <code>23.3 GiB</code> cgroup peak / <code>13.26 GiB</code> disk on <code>24 GiB</code> Linux. Harnesses support incremental <code>--engines &lt;list&gt; --merge-into results.json</code> so adding an engine never re-runs others. Full scorecards: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
     </section>
 
     <section class="section section--tight" data-suite="token-diet">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 02 · Agent Token-Diet A/B</span>
-        <h2 class="section-title" style="font-size:1.55rem;">Commit-Pinned MCP vs. Raw <code>git grep</code> + <code>read_file</code></h2>
-        <p class="section-sub">15 deterministic repository tasks (AST symbol definitions + targeted line context, code search, exact-phrase archaeology, and historical <code>v0.2.0</code> commit-pinned overlay queries) measured using exact production indented MCP JSON responses.</p>
+        <span class="eyebrow">Suite 02 · Realistic LLM-in-the-Loop Agent Evals (ORCA-Bench, SWE-bench Verified &amp; Token-Diet)</span>
+        <h2 class="section-title" style="font-size:1.55rem;">End-to-End Coding &amp; SRE Agent Accuracy, Hallucinations, and Context Savings</h2>
+        <p class="section-sub">Real LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting, Harbor ATIF-v1.6 trajectories) comparing Vanilla Grep/Read (<code>arm0</code>), Preloaded TreeDB MCP without skill (<code>arm2</code>), Preloaded TreeDB MCP + <code>treedb-repo-mcp-search</code> Skill (<code>arm4</code>), and Incident/Issue-Scoped 2-Phase Working Memory (<code>arm5_scoped</code>: <code>memory_handoff</code> → fresh-context <code>memory_pack</code> isolated via <code>namespace="incident:&lt;id&gt;"</code>).</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Strategy</th>
-              <th class="num">Total Payload Bytes</th>
-              <th class="num">Est. Tokens (bytes/4)</th>
-              <th class="num">Reduction</th>
-              <th class="num">hit@1</th>
-              <th class="num">hit@5</th>
-              <th class="num">Verified Zero-Drift</th>
+              <th>Suite &amp; Arm</th>
+              <th class="num">Primary Accuracy</th>
+              <th class="num">Localization / Recall</th>
+              <th class="num">Hallucination / Drift</th>
+              <th class="num">Mean Total Tokens</th>
+              <th>Takeaway</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>treedb-repo-mcp (ref-pinned)</strong></td>
-              <td class="num">76,912 B</td>
-              <td class="num"><strong>19,228</strong></td>
-              <td class="num"><strong>Baseline</strong></td>
-              <td class="num"><strong>14 / 15</strong></td>
-              <td class="num"><strong>15 / 15</strong></td>
-              <td class="num"><strong>15 / 15 (drift=false)</strong></td>
+              <td><strong>ORCA-Bench SRE Pilot (<code>N=23</code> active faults) — <code>arm0</code> Vanilla</strong></td>
+              <td class="num">52.2% RCA (50.0% Hard)</td>
+              <td class="num">82.6% file loc</td>
+              <td class="num">17.4% path halluc.</td>
+              <td class="num">36,294</td>
+              <td>Baseline grep/read struggles on cross-service telemetry-to-code hops</td>
             </tr>
             <tr>
-              <td><code>git grep</code> + Top-1 <code>read_file</code></td>
-              <td class="num">518,520 B</td>
-              <td class="num">129,630</td>
-              <td class="num">6.74× (-85.2%)</td>
-              <td class="num">8 / 15</td>
-              <td class="num">12 / 15</td>
-              <td class="num">Worktree-only</td>
+              <td><strong>ORCA-Bench (<code>N=23</code>) — <code>arm2</code> TreeDB MCP (No Skill)</strong></td>
+              <td class="num">65.2% (+13.0 pp)</td>
+              <td class="num">78.3% file loc</td>
+              <td class="num">4.3% path halluc.</td>
+              <td class="num">51,704</td>
+              <td>Raw MCP tools alone cut path hallucinations <strong>4×</strong> and add +13.0 pp</td>
             </tr>
             <tr>
-              <td><code>git grep</code> + Top-3 <code>read_file</code></td>
-              <td class="num">1,116,324 B</td>
-              <td class="num">279,081</td>
-              <td class="num"><strong>14.51× (-93.1%)</strong></td>
-              <td class="num">8 / 15</td>
-              <td class="num">12 / 15</td>
-              <td class="num">Worktree-only</td>
+              <td><strong>ORCA-Bench (<code>N=23</code>) — <code>arm4</code> TreeDB MCP + Search Skill</strong></td>
+              <td class="num"><strong>87.0% (+34.8 pp)</strong> · <strong>100% Hard</strong></td>
+              <td class="num"><strong>91.3% file loc</strong></td>
+              <td class="num"><strong>0.0% (0/23)</strong></td>
+              <td class="num">69,384</td>
+              <td><strong>#1 accuracy &amp; zero hallucinations</strong> across <code>8 Easy / 7 Med / 8 Hard</code></td>
+            </tr>
+            <tr>
+              <td><strong>ORCA-Bench (<code>N=23</code>) — <code>arm5_scoped</code> vs. <code>arm5_unscoped</code></strong></td>
+              <td class="num">73.9% (Easy: <strong>75.0%</strong> vs 50.0%)</td>
+              <td class="num">87.0% file loc</td>
+              <td class="num"><strong>8.7%</strong> vs 13.0%</td>
+              <td class="num"><strong>58,500</strong> (-28.8% vs unscoped)</td>
+              <td>Incident-scoped handoff eliminates cross-incident bias &amp; cuts tokens <strong>-15.7%</strong> vs <code>arm4</code></td>
+            </tr>
+            <tr>
+              <td><strong>SWE-bench Verified Pilot (<code>N=20</code>, 5 repos, <code>ref=base_commit</code>) — <code>arm0</code></strong></td>
+              <td class="num">50.0% gold-file hit</td>
+              <td class="num">0.475 file / 0.460 sym</td>
+              <td class="num">exact <code>base_commit</code></td>
+              <td class="num">53,762</td>
+              <td>Baseline on <code>astropy</code>, <code>requests</code>, <code>xarray</code>, <code>pylint</code>, <code>pytest</code></td>
+            </tr>
+            <tr>
+              <td><strong>SWE-bench Verified (<code>N=20</code>) — <code>arm4</code> TreeDB MCP + Skill</strong></td>
+              <td class="num">60.0% (+10.0 pp)</td>
+              <td class="num">0.512 file / 0.460 sym</td>
+              <td class="num"><code>drift=false</code></td>
+              <td class="num">85,653</td>
+              <td>Single-context MCP + Skill lifts file hit +10 pp across 5 repos</td>
+            </tr>
+            <tr>
+              <td><strong>SWE-bench Verified (<code>N=20</code>) — <code>arm5_scoped</code> 2-Phase Handoff</strong></td>
+              <td class="num"><strong>75.0% (+25.0 pp)</strong></td>
+              <td class="num"><strong>0.650 file / 0.535 sym</strong></td>
+              <td class="num"><code>drift=false</code></td>
+              <td class="num"><strong>58,638</strong> (-31.5% vs <code>arm4</code>)</td>
+              <td><strong>#1 SWE-bench arm:</strong> +25 pp file hit &amp; <strong>-31.5% tokens</strong> vs single-context <code>arm4</code></td>
+            </tr>
+            <tr>
+              <td><strong>Token-Diet v2 (<code>gemini</code>, <code>N=8</code> multi-hop) — <code>arm0</code> → <code>arm4</code></strong></td>
+              <td class="num">75.0% → <strong>87.5%</strong></td>
+              <td class="num">0.875 → <strong>1.000 sym</strong></td>
+              <td class="num">10.4 → <strong>9.0 turns</strong></td>
+              <td class="num">63,210 → <strong>62,582</strong></td>
+              <td><strong>+12.5 pp pass</strong>, <strong>-13.3% turns</strong>, <strong>-16.7% wall-clock</strong> (22.4s → 18.7s)</td>
+            </tr>
+            <tr>
+              <td><strong>Deterministic Payload Token-Diet (<code>N=15</code>, <code>cmd/token-diet-bench</code>)</strong></td>
+              <td class="num"><strong>14/15 hit@1</strong> (vs 8/15)</td>
+              <td class="num"><strong>15/15 hit@5</strong></td>
+              <td class="num"><strong>15/15 <code>drift=false</code></strong></td>
+              <td class="num"><strong>19,228</strong> vs 279,081 (<strong>14.5×</strong>)</td>
+              <td><strong>-93.1% raw context payload</strong> vs <code>git grep</code> + top-3 <code>read_file</code></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line">Reproduce: <code>go run ./cmd/token-diet-bench --repo . --tasks benchmarks/token-diet/tasks.json</code> in <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
+      <p class="note-line"><strong>Honest caveats:</strong> ORCA-Bench pilot uses strictly sanitized observable telemetry extracted from <code>ORCA-bench/ORCA-bench</code> <code>share-2w/json</code> + <code>opentelemetry-demo@2.2.0</code> (not the 25.64 GB DinD Harbor snapshot; a drop-in Harbor DinD adapter is included in <code>benchmarks/agent-evals/harbor_adapter/</code>). On short single-repo Claude Code CLI lookups (<code>N=3</code> valid), Claude's ~200k prompt-cache system context + 22 MCP schemas add ~14k schema overhead with equal <code>66.7%</code> pass rate across arms — showing TreeDB's biggest end-to-end wins are on hard multi-hop incidents, commit-pinned multi-repo localization, and context-compacted handoffs. Full artifacts: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
     </section>
 
     <section class="section section--tight" data-suite="xerj">
