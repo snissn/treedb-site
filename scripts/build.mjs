@@ -1551,9 +1551,10 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
 
         <section id="dashboard">
           <h2>5. Web Dashboard &amp; Memory Explorer (<code>/dashboard</code>)</h2>
-          <p>The web dashboard is compiled directly into the single <code>treedb-repo-mcp</code> binary (no separate frontend or analytics server to install). Creating a new registry with <code>treedb-repo-mcp repo add</code> writes <code>http_addr = "127.0.0.1:7337"</code> into <code>~/.config/treedb-mcp/repos.toml</code> automatically (pass <code>--no-http</code> to disable), so your auto-started local daemon serves the UI immediately at <code>http://127.0.0.1:7337/dashboard</code>:</p>
-<pre><code># Local machine (auto-enabled on new registries via http_addr = "127.0.0.1:7337"):
-open http://127.0.0.1:7337/dashboard
+          <p>The web dashboard is compiled directly into the single <code>treedb-repo-mcp</code> binary (no separate frontend or analytics server to install). By default, stdio MCP listens only on a private <code>0600</code> Unix socket; opt into the local web UI anytime via <code>--http 127.0.0.1:7337</code> (persisted in <code>~/.config/treedb-mcp/repos.toml</code> so auto-started daemons serve it automatically) or on a shared LAN/workstation daemon with <code>--http 0.0.0.0:7337</code>:</p>
+<pre><code># Opt in on your local machine (persists http_addr = "127.0.0.1:7337" in repos.toml):
+treedb-repo-mcp repo add "$(pwd)" --http 127.0.0.1:7337
+# Open http://127.0.0.1:7337/dashboard once the daemon is running
 
 # Or run a shared LAN / workstation daemon exposing /dashboard and /mcp:
 treedb-repo-mcp daemon \
@@ -1565,7 +1566,7 @@ treedb-repo-mcp daemon \
             <li><strong>Repository Health &amp; Controls:</strong> Monitor commit lag, indexed files/symbols, disk footprint, embedding backfill progress, and watcher status — plus 1-click repo pin, sync, and registration via <code>/api/repos*</code>.</li>
             <li><strong>Agent Activity &amp; Telemetry:</strong> Inspect active coding-agent sessions, recent <code>register_turn</code> summaries, and query telemetry via <code>/api/dashboard</code>, <code>/api/turns</code>, and <code>/api/events</code>.</li>
           </ul>
-          <p class="note-line">Upgrading an existing <code>repos.toml</code> that predates auto-HTTP? Add <code>http_addr = "127.0.0.1:7337"</code> at the top of <code>~/.config/treedb-mcp/repos.toml</code> and restart the daemon (if port <code>7337</code> is busy during stdio auto-start, MCP continues normally on its Unix socket).</p>
+          <p class="note-line">Security note: the HTTP listener is unauthenticated, so it stays opt-in to preserve per-user <code>0600</code> Unix-socket isolation on shared hosts (pass <code>--no-http</code> to clear <code>http_addr</code>). When enabled in <code>repos.toml</code>, stdio auto-start uses <code>--http-best-effort</code> so a busy port never breaks MCP.</p>
         </section>
 
         <section id="pi-extension">
@@ -1849,7 +1850,7 @@ Pass \`ref="HEAD"\` (or any commit SHA, branch, or tag) to \`search\`, \`search_
 Tools: \`memory_pack\`, \`memory_handoff\`, \`memory_retain\`, \`memory_recall\`, \`memory_link\`, \`memory_graph\`, \`memory_consolidate\`, \`memory_invalidate\`. Links notes to \`linked_paths\` / \`linked_symbols\` / \`linked_commit_sha\`, flags \`stale_code_warning: true\` when linked files change, and rejects secrets before persistence. Scope task-specific handoffs with \`namespace="incident:<id>"\` (or \`branch\`) and reserve global \`memory_retain\` for timeless repo invariants.
 
 ## 5. Web Dashboard & Memory Explorer (\`/dashboard\`)
-Built directly into the \`treedb-repo-mcp\` binary (no separate server to install). Creating a new registry via \`treedb-repo-mcp repo add\` writes \`http_addr = "127.0.0.1:7337"\` into \`~/.config/treedb-mcp/repos.toml\` automatically (pass \`--no-http\` to disable), serving the Owner Activity Dashboard and Memory & Drift Explorer at \`http://127.0.0.1:7337/dashboard\` (\`/\` redirects to \`/dashboard\`). For a shared LAN/workstation server, bind \`--http 0.0.0.0:7337\` and open \`http://<server-ip>:7337/dashboard\`. Includes \`/api/dashboard\`, \`/api/memories\`, \`/api/memories/verify\`, \`/api/memories/consolidate\`, \`/api/memories/invalidate\`, \`/api/turns\`, \`/api/events\`, and \`/api/repos*\`.
+Built directly into the \`treedb-repo-mcp\` binary (no separate server to install). Default stdio mode uses a private \`0600\` Unix socket; opt into the embedded Owner Activity Dashboard and Memory & Drift Explorer via \`treedb-repo-mcp repo add "$(pwd)" --http 127.0.0.1:7337\` (persists \`http_addr\` in \`~/.config/treedb-mcp/repos.toml\` for auto-started daemons; pass \`--no-http\` to clear) or \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 0.0.0.0:7337\` on a trusted LAN/workstation host, then open \`http://<host>:7337/dashboard\` (\`/\` redirects to \`/dashboard\`). Includes \`/api/dashboard\`, \`/api/memories\`, \`/api/memories/verify\`, \`/api/memories/consolidate\`, \`/api/memories/invalidate\`, \`/api/turns\`, \`/api/events\`, and \`/api/repos*\`.
 
 ## 6. Pi Extension
 \`\`\`sh
