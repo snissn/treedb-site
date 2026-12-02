@@ -630,9 +630,9 @@ path = "/Users/dev/snissn/physics"</code></pre>
         </div>
         <div class="strata-row">
           <div class="strata-idx">GRAPH</div>
-          <h3 class="strata-name">AST Call-Graph &amp; Phrase Search vs. CodeGraph / CodeDB</h3>
-          <p class="strata-desc">Bare-metal <code>snissn/gomap</code> (13,320 files): persistent packed v2 call graph, lazy CSR + hot text cache, and optional zero-dependency C99 <code>treedb-cli</code> (1.5 MiB RSS).</p>
-          <div class="strata-metric">0.11–0.84 ms RPC<span>1.11–1.83 ms treedb-cli · 292.4 MiB disk · 1,202.7 MiB peak RSS · drift: false</span></div>
+          <h3 class="strata-name">4-Way Code-Graph &amp; 2-Tier Survival (vs. CodeGraph, CodeDB &amp; XERJ)</h3>
+          <p class="strata-desc">100% pure TreeDB native storage (zero in-RAM sidecars): <code>snissn/gomap</code> (13,346 files) plus strict no-swap <code>4 GiB</code> / <code>24 GiB</code> cgroup v2 runs on <code>kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
+          <div class="strata-metric">2/2 at 4 GiB<span>0.11–0.48 ms AST RPC · 331.7 MiB disk &amp; 179.4 MiB RSS on gomap · 92.3 MiB RSS on Linux · drift: false</span></div>
         </div>
         <div class="strata-row">
           <div class="strata-idx">LEX</div>
@@ -788,7 +788,7 @@ function buildBenchmarksPage() {
         <button class="filter-chip" type="button" data-suite-filter="all" aria-pressed="true">All Suites</button>
         <button class="filter-chip" type="button" data-suite-filter="clickhouse" aria-pressed="false">vs. ClickHouse (10M JSON Analytics)</button>
         <button class="filter-chip" type="button" data-suite-filter="token-diet" aria-pressed="false">Agent Token-Diet A/B</button>
-        <button class="filter-chip" type="button" data-suite-filter="codegraph" aria-pressed="false">vs. CodeGraph &amp; CodeDB</button>
+        <button class="filter-chip" type="button" data-suite-filter="codegraph" aria-pressed="false">4-Way &amp; 4G/24G Survival</button>
         <button class="filter-chip" type="button" data-suite-filter="xerj" aria-pressed="false">vs. XERJ (5 Suites)</button>
         <button class="filter-chip" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine (Mongo / SQLite / Milvus / Qdrant)</button>
       </div>
@@ -874,75 +874,123 @@ function buildBenchmarksPage() {
 
     <section class="section section--tight" data-suite="codegraph">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 02 · AST Call-Graph &amp; Freshness Comparison</span>
-        <h2 class="section-title" style="font-size:1.55rem;"><code>treedb-repo-mcp</code> vs. CodeGraph (<code>v1.6.7</code>) &amp; CodeDB (<code>v0.2.5864</code>)</h2>
-        <p class="section-sub">Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 15 measured iterations) across <code>treedb-repo-mcp</code> (185 files) and <code>snissn/gomap</code> (13,320 files) measuring cold index, peak RSS, disk footprint, Warm RPC / Thin C CLI (<code>treedb-cli</code>) / Warm Go CLI / Cold Direct latency, and live unindexed feature-branch commit freshness.</p>
+        <span class="eyebrow">Suite 02 · 4-Way Code-Graph &amp; 2-Tier Memory-Cap Survival</span>
+        <h2 class="section-title" style="font-size:1.55rem;"><code>treedb-repo-mcp</code> (Pure TreeDB) vs. CodeGraph (<code>v1.6.7</code>), CodeDB (<code>v0.2.5864</code>) &amp; XERJ (<code>v1.0.0-rc.105</code>)</h2>
+        <p class="section-sub">Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 100% pure TreeDB native storage with zero in-RAM sidecar indexes): 15-iteration head-to-head on <code>treedb-repo-mcp</code> (187 files) and <code>snissn/gomap</code> (13,346 files), plus strict no-swap cgroup v2 <code>4 GiB</code> Laptop and <code>24 GiB</code> Workstation survival runs on <code>kubernetes/kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Corpus &amp; Metric</th>
-              <th class="num">TreeDB (Warm RPC / Thin C CLI)</th>
+              <th>4-Way Head-to-Head (<code>--iters 15</code>)</th>
+              <th class="num">TreeDB v0.9.0 (Warm RPC / C CLI)</th>
               <th class="num">CodeGraph v1.6.7</th>
               <th class="num">CodeDB v0.2.5864</th>
+              <th class="num">XERJ v1.0.0-rc.105 (HTTP / CLI)</th>
               <th>Key Outcome</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>gomap</code> (13,320 files) — Cold Index &amp; Peak RSS</td>
-              <td class="num"><strong>19.00 s</strong> · <strong>1,202.7 MiB</strong></td>
-              <td class="num">60.10 s · 4,396.0 MiB</td>
-              <td class="num">7.36 s · 2,265.0 MiB</td>
-              <td><strong>#1 lowest RSS</strong> (<strong>3.66×</strong> &lt; CodeGraph, <strong>1.88×</strong> &lt; CodeDB) &amp; <strong>3.16× faster</strong> than CodeGraph</td>
+              <td><code>gomap</code> (13,346 files) — Cold Index &amp; Peak RSS</td>
+              <td class="num"><strong>26.46 s</strong> · <strong>1,106.8 MiB</strong> (969.0 anon)</td>
+              <td class="num">77.51 s · 4,437.5 MiB</td>
+              <td class="num"><strong>5.33 s</strong> · 2,279.4 MiB</td>
+              <td class="num">437.17 s · 7,247.2 MiB</td>
+              <td><strong>#1 lowest RSS</strong> (<strong>2.06×</strong> &lt; CodeDB, <strong>4.01×</strong> &lt; CodeGraph, <strong>6.55×</strong> &lt; XERJ); <strong>16.5× faster</strong> than XERJ</td>
             </tr>
             <tr>
-              <td><code>gomap</code> (13,320 files) — Index Disk (<code>du</code>)</td>
-              <td class="num"><strong>292.36 MiB</strong></td>
-              <td class="num">732.44 MiB</td>
-              <td class="num">705.48 MiB</td>
-              <td><strong>#1 smallest</strong> (<strong>2.51×</strong> &lt; CodeGraph &amp; <strong>2.41×</strong> &lt; CodeDB)</td>
+              <td><code>gomap</code> (13,346 files) — Index Disk &amp; Steady Daemon RSS</td>
+              <td class="num"><strong>331.73 MiB</strong> · <strong>179.4 MiB</strong> RSS</td>
+              <td class="num">736.39 MiB · N/A</td>
+              <td class="num">705.58 MiB · in-RAM*</td>
+              <td class="num">1,395.60 MiB · 3,270.4 MiB</td>
+              <td><strong>#1 smallest disk</strong> (<strong>2.13×–4.21×</strong> smaller) &amp; <strong>18.2× lower daemon RAM</strong> than XERJ</td>
             </tr>
             <tr>
-              <td><code>gomap</code> (13,320 files) — Symbol &amp; Callers (p50)</td>
-              <td class="num"><strong>0.20 ms</strong> / <strong>0.11 ms</strong> (C CLI: 1.26 / <strong>1.11 ms</strong>)</td>
-              <td class="num">132.7 ms · 121.2 ms</td>
-              <td class="num">1.00 ms* · 1.17 ms*</td>
-              <td><strong>#1 fastest warm</strong> (<strong>5.0×–10.6×</strong> &lt; CodeDB, <strong>664×–1,101×</strong> &lt; CodeGraph); C CLI beats CodeDB callers</td>
+              <td><code>gomap</code> (13,346 files) — Symbol &amp; Callers (p50)</td>
+              <td class="num"><strong>0.48 ms</strong> / <strong>0.40 ms</strong> (C CLI: 3.56 / 3.22 ms)</td>
+              <td class="num">130.51 ms · 116.70 ms</td>
+              <td class="num">0.94 ms* · 1.00 ms*</td>
+              <td class="num">3.30 ms / 732.17 ms · N/A</td>
+              <td><strong>#1 fastest warm</strong> (<strong>1.96×–2.50×</strong> &lt; CodeDB, <strong>6.88×</strong> &lt; XERJ HTTP, <strong>272×–292×</strong> &lt; CodeGraph)</td>
             </tr>
             <tr>
-              <td><code>gomap</code> (13,320 files) — Exact Phrase Search (p50)</td>
-              <td class="num"><strong>0.84 ms</strong> (C CLI: 1.83 ms · Cold: 62.0 ms)</td>
-              <td class="num">81.7 ms</td>
-              <td class="num">1.03 ms*</td>
-              <td><strong>#1 fastest warm</strong> (<strong>1.23×</strong> &lt; CodeDB, <strong>97.2×</strong> &lt; CodeGraph) &amp; beats CodeGraph <strong>even cold</strong></td>
+              <td><code>gomap</code> (13,346 files) — Call Path, Impact &amp; Phrase (p50)</td>
+              <td class="num">4.72 ms · 7.28 ms (57.4 KB) · 25.48 ms</td>
+              <td class="num">1,379.49 ms · 150.52 ms (1.44 MB) · 80.75 ms</td>
+              <td class="num"><strong>1.13 ms*</strong> · <strong>1.21 ms*</strong> · <strong>0.90 ms*</strong></td>
+              <td class="num">N/A · N/A · 6.39 ms / 711.04 ms</td>
+              <td><strong>292× faster</strong> call path, <strong>25.1× leaner</strong> impact &amp; <strong>3.17× faster</strong> phrase than CodeGraph</td>
             </tr>
             <tr>
-              <td><code>gomap</code> (13,320 files) — Call Path &amp; Impact (p50)</td>
-              <td class="num"><strong>1.69 ms</strong> · <strong>2.37 ms</strong> (57.1 KB) · C CLI: 2.89 / 3.90 ms</td>
-              <td class="num">1,321.4 ms · 147.7 ms (1.43 MB)</td>
-              <td class="num">1.42 ms* · 1.45 ms* (8.8 KB)</td>
-              <td><strong>782× faster</strong> call path &amp; <strong>25.0× leaner</strong> bounded impact than CodeGraph</td>
-            </tr>
-            <tr>
-              <td><code>treedb-repo-mcp</code> (185 files) — Index, Disk &amp; Queries</td>
-              <td class="num"><strong>1.29 s</strong> · <strong>9.63 MiB</strong> · <strong>0.11–2.36 ms</strong> (C CLI: <strong>1.20–3.52 ms</strong>)</td>
-              <td class="num">3.31 s · 17.97 MiB · 141.2–398.4 ms</td>
-              <td class="num">0.26 s · 11.68 MiB · 1.85–3.58 ms*</td>
-              <td><strong>#1 smallest disk</strong>; both Warm RPC &amp; <code>treedb-cli</code> beat CodeDB across <strong>all 5 queries</strong></td>
+              <td><code>treedb-repo-mcp</code> (187 files) — Index, Disk, RSS &amp; Queries</td>
+              <td class="num">0.91 s · 12.01 MiB · 196.6 MiB · <strong>0.13–2.62 ms</strong></td>
+              <td class="num">3.09 s · 18.77 MiB · 568.8 MiB · 93.4–254.9 ms</td>
+              <td class="num"><strong>0.20 s</strong> · 11.97 MiB · <strong>82.5 MiB</strong> · 1.02–1.18 ms*</td>
+              <td class="num">6.44 s · <strong>6.58 MiB</strong> · 556.0 MiB · 0.36–1.60 ms</td>
+              <td><strong>#1 warm symbol/callers/impact</strong> (<code>0.13–0.28 ms</code>); <strong>2.05× lower</strong> daemon RSS than XERJ (<code>83.1</code> vs <code>170.8 MiB</code>)</td>
             </tr>
             <tr>
               <td><strong>Unindexed Feature-Branch Freshness</strong></td>
-              <td class="num"><strong>PASS (8.06 / 10.23 ms 1st-query warm, 2.6–2.7 ms cached, drift=false)</strong></td>
+              <td class="num"><strong>PASS (9.23 / 23.62 ms 1st, 3.02 / 8.33 ms cached, drift=false)</strong></td>
               <td class="num">FAIL (stale)</td>
               <td class="num">FAIL (stale)</td>
-              <td><strong>Only TreeDB</strong> finds newly committed branch callers via <code>ref=HEAD</code> without re-indexing</td>
+              <td class="num">FAIL (no git overlay)</td>
+              <td><strong>Only TreeDB</strong> proves <code>drift: false</code> on unindexed branches via <code>ref=HEAD</code></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest caveats:</strong> *CodeDB's CLI talks to a persistent in-memory daemon (1.0–1.45 ms on 13.3k files, 1.0 MiB client RSS) and its Zig cold indexer (0.26 s / 7.36 s) plus warm impact/callpath on 13.3k files (1.45 / 1.42 ms) remain fastest for single-repo indexing/navigation. TreeDB reports all four modes transparently: Warm RPC (88.8 MiB / 614.9 MiB steady daemon RSS), optional zero-dependency C99 <code>treedb-cli</code> (1.5–1.6 MiB client RSS, 1.11–3.90 ms), Warm Go CLI (21 MiB RSS, 5.9–15.3 ms), and Cold Direct (<code>--direct</code>, opening TreeDB fresh per invocation like CodeGraph). Freshness latencies measure uncached first-query discovery on three distinct newly committed branches with zero prior warmup (subsequent cached-overlay RPC queries run in 2.56–2.68 ms). Unlike CodeGraph and CodeDB, TreeDB also includes GitHub PR/issue search (0% bot leaks) and drift-checked agent memory in the same local-by-default binary. Full scorecard: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a>.</p>
+      <div class="table-wrap" style="margin-top:1.5rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>2-Tier No-Swap Survival (<code>MemorySwapMax=0</code>)</th>
+              <th class="num">TreeDB v0.9.0 (Pure Native)</th>
+              <th class="num">CodeGraph v1.6.7</th>
+              <th class="num">CodeDB v0.2.5864</th>
+              <th class="num">XERJ v1.0.0-rc.105</th>
+              <th>Key Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>4 GiB</code> Cap — <code>kubernetes</code> (32,101 files)</strong></td>
+              <td class="num"><strong>SURVIVED</strong> · 74.30 s · <strong>1,743.8 MiB</strong> cg (1,022.4 anon) · <strong>366.2 MiB</strong> disk · <strong>126.2 MiB</strong> daemon</td>
+              <td class="num"><strong>OOM (rc=137)</strong> · 4,096 MiB</td>
+              <td class="num"><strong>OOM (rc=137)</strong> · 4,096 MiB</td>
+              <td class="num"><strong>FAILED (rc=3)</strong> · 4,096 MiB</td>
+              <td><strong>Only TreeDB survives</strong>; warm AST RPC <code>0.34–0.69 ms</code>, freshness PASS</td>
+            </tr>
+            <tr>
+              <td><strong><code>4 GiB</code> Cap — <code>torvalds/linux</code> (97,390 files)</strong></td>
+              <td class="num"><strong>SURVIVED</strong> · 895.31 s · <strong>3,586.0 MiB</strong> anon (4,096 cg) · <strong>2,433.2 MiB</strong> disk · <strong>94.0 MiB</strong> daemon</td>
+              <td class="num"><strong>OOM (rc=137)</strong> · 4,096 MiB</td>
+              <td class="num"><strong>OOM (rc=137)</strong> · 4,096 MiB</td>
+              <td class="num"><strong>OOM (rc=-9)</strong> · 4,096 MiB</td>
+              <td><strong>Only TreeDB survives 97.4k files in 4 GiB</strong>; warm AST RPC <code>0.12–0.26 ms</code></td>
+            </tr>
+            <tr>
+              <td><strong><code>24 GiB</code> Cap — <code>kubernetes</code> (32,101 files)</strong></td>
+              <td class="num"><strong>SURVIVED</strong> · 72.08 s · <strong>984.9 MiB</strong> anon (1,762.5 cg) · <strong>365.6 MiB</strong> disk · <strong>0.11–0.28 ms</strong> AST</td>
+              <td class="num">SURVIVED · 90.39 s · 5,494.4 anon (7,642 cg) · 1,214.2 MiB disk · 105–1,991 ms</td>
+              <td class="num">SURVIVED · <strong>11.03 s</strong> · 6,726.0 anon (7,154 cg) · 539.5 MiB disk · 5.0–6.0 ms</td>
+              <td class="num"><strong>FAILED (rc=3)</strong> · 90.55 s · 6,779.5 cg</td>
+              <td><strong>5.58×–6.83× less private heap</strong>, <strong>1.48×–3.32× smaller disk</strong>, <strong>21×–55× faster AST</strong> than CodeDB</td>
+            </tr>
+            <tr>
+              <td><strong><code>24 GiB</code> Cap — <code>torvalds/linux</code> (97,390 files)</strong></td>
+              <td class="num"><strong>SURVIVED</strong> · 1,224.48 s · <strong>3,385.7 MiB</strong> anon (9,222.8 cg) · <strong>2,404.7 MiB</strong> disk · <strong>92.3 MiB</strong> daemon · <strong>0.11–0.27 ms</strong> AST</td>
+              <td class="num"><strong>TIMEOUT (&gt;1,800 s)</strong> · 16,015.4 anon (17,874 cg) · 5,129 MiB partial</td>
+              <td class="num">SURVIVED · <strong>105.47 s</strong> · 13,052.5 anon (13,217 cg) · 3,531.2 MiB disk · 5.0–13.5 ms</td>
+              <td class="num"><strong>FAILED (rc=3)</strong> · 1,042.63 s · 16,245.6 cg</td>
+              <td><strong>3.86× less private heap</strong>, <strong>1.47× smaller disk</strong>, <strong>18.5×–96× faster AST</strong> than CodeDB; only TreeDB passes freshness</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Honest caveats:</strong> *CodeDB's CLI talks to a persistent in-memory daemon and its Zig cold indexer (<code>0.20 s</code> / <code>5.33 s</code> / <code>11.03 s</code> / <code>105.47 s</code>) plus in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. XERJ is a lexical/vector search engine with no AST call graph (<code>N/A</code> on callers/impact/callpath); its warm HTTP BM25 search (<code>?request_cache=false</code>) hits <code>1.60 / 6.39 ms</code> on <code>treedb-repo-mcp</code> / <code>gomap</code> while holding <code>3,270.4 MiB</code> steady daemon RSS on <code>gomap</code>. TreeDB automatically runs end-of-sync <code>auto:compact</code> on large repos (cutting Linux disk from <code>5,953</code> to <code>2,404.7–2,433.2 MiB</code>) and serves all queries strictly through bounded native caches with zero in-RAM sidecar indexes. Full scorecards: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
     </section>
 
     <section class="section section--tight" data-suite="xerj">

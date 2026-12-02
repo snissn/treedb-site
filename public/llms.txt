@@ -24,7 +24,7 @@ From source (Go 1.26+):
 git clone https://github.com/snissn/treedb-repo-mcp.git
 cd treedb-repo-mcp
 go build -o ~/.local/bin/treedb-repo-mcp ./cmd/treedb-repo-mcp
-# Optional: build zero-dependency POSIX C99 Unix-socket CLI shim (~1.1–1.8 ms warm CLI, 1.5 MiB RSS)
+# Optional: build zero-dependency POSIX C99 Unix-socket CLI shim (~1.0–4.0 ms warm CLI, 1.5–1.6 MiB RSS)
 make cli-shim && cp bin/treedb-cli ~/.local/bin/treedb-cli
 ```
 
@@ -185,6 +185,15 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 | `memory_invalidate` | Soft-invalidate an outdated or superseded agent memory | `id`, `repo`, `reason`, `superseded_by` |
 | `sync_now` | Trigger immediate incremental repo sync, GitHub sync, or maintenance | `target_repo`, `repo`, `github`, `maintain` |
 | `status` | Report HEAD vs indexed HEAD, lag, watcher telemetry, and TreeDB stats | `repo` |
+
+## 4-Way Code-Graph & 2-Tier Memory-Cap Survival Benchmarks
+
+- **4-Way Head-to-Head (`treedb-repo-mcp` v0.9.0 pure native vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, `--iters 15`)**:
+  - `snissn/gomap` (`13,346` files): TreeDB uses **`331.73 MiB`** disk (`2.13×` < CodeDB `705.58 MiB`, `2.22×` < CodeGraph `736.39 MiB`, `4.21×` < XERJ `1,395.60 MiB`), **`1,106.8 MiB`** peak RSS (`969.0 MiB` `RssAnon`; `2.06×` < CodeDB `2,279.4 MiB`, `4.01×` < CodeGraph `4,437.5 MiB`, `6.55×` < XERJ `7,247.2 MiB`), **`179.4 MiB`** steady daemon RSS (`18.2×` < XERJ `3,270.4 MiB`), Warm RPC **`0.48 ms`** symbol / **`0.40 ms`** callers / `4.72 ms` callpath / `7.28 ms` impact / `25.48 ms` phrase, and is the only engine passing unindexed feature-branch freshness (`23.62 ms` first / `8.33 ms` cached, `drift: false`).
+  - `snissn/treedb-repo-mcp` (`187` files): TreeDB `0.91 s` cold index, `12.01 MiB` disk, `196.6 MiB` peak RSS, `83.1 MiB` steady daemon RSS (`2.05×` < XERJ `170.8 MiB`), Warm RPC `0.13 ms` symbol / `0.17 ms` callers / `0.28 ms` impact / `1.49 ms` callpath / `2.62 ms` phrase, freshness PASS (`9.23 ms` first / `3.02 ms` cached, `drift: false`).
+- **2-Tier No-Swap Survival (`MemoryMax=4G` Laptop vs. `MemoryMax=24G` Workstation, `MemorySwapMax=0`)**:
+  - **`4 GiB` Cap:** **Only TreeDB survives (`2/2`; `0/2` for CodeGraph, CodeDB, XERJ)** — `kubernetes/kubernetes` (`32,101` files): `74.30 s`, `1,743.77 MiB` cgroup peak (`1,022.40 MiB` `RssAnon`), `366.16 MiB` disk, `126.17 MiB` daemon RSS; `torvalds/linux` (`97,390` files): `895.31 s`, `3,586.02 MiB` `RssAnon`, `2,433.20 MiB` compacted disk, `93.97 MiB` daemon RSS.
+  - **`24 GiB` Cap:** On `kubernetes`, TreeDB uses `984.92 MiB` `RssAnon` (`5.58×` < CodeGraph `5,494.42 MiB`, `6.83×` < CodeDB `6,726.00 MiB`), `365.60 MiB` disk (`1.48×–3.32×` smaller), and `0.11–0.28 ms` warm AST RPC (`21×–55×` < CodeDB `5.0–6.0 ms`). On `torvalds/linux`, only TreeDB (`3,385.68 MiB` `RssAnon`, `2,404.73 MiB` disk, `92.26 MiB` daemon RSS, `0.11–0.27 ms` warm AST RPC, freshness PASS) and CodeDB (`105.47 s`, `13,052.50 MiB` `RssAnon`, `3,531.16 MiB` disk, stale freshness) finish; CodeGraph times out (`>1,800 s`, `17,873.77 MiB` cg peak) and XERJ aborts (`rc=3`, `16,245.55 MiB` cg peak).
 
 ## Real-Time JSON Analytics Benchmark (vs. ClickHouse 26.11.6.4)
 
