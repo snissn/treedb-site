@@ -8,7 +8,7 @@ const PUBLIC_DIR = path.join(ROOT, "public");
 const DIST_DIR = path.join(ROOT, "dist");
 
 const INSTALL_CMD = "curl -fsSL https://treedb.dev/install.sh | sh";
-const AGENT_PROMPT = "Follow https://treedb.dev/llms.txt to install and configure treedb-repo-mcp for this workspace.";
+const AGENT_PROMPT = "Follow https://treedb.dev/llms.txt to install treedb-repo-mcp, wire its search and scoped-memory skills (treedb-repo-mcp setup), and index this workspace.";
 
 function copyRecursive(src, dest) {
   const stat = fs.statSync(src);
@@ -63,27 +63,29 @@ function renderClientWorkbench(prefix = "home") {
 
           <div class="tab-panel is-active" id="${id("claude")}" role="tabpanel" aria-labelledby="${id("tab-claude")}">
 <pre><code>curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup --client claude
+treedb-repo-mcp setup --client claude   # installs MCP + skills + directive
 treedb-repo-mcp repo add "$(pwd)"
 treedb-repo-mcp sync</code></pre>
           </div>
 
           <div class="tab-panel" id="${id("codex")}" role="tabpanel" aria-labelledby="${id("tab-codex")}">
 <pre><code>curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup --client codex
+treedb-repo-mcp setup --client codex    # installs MCP + skills + directive
 treedb-repo-mcp repo add "$(pwd)"
 treedb-repo-mcp sync</code></pre>
           </div>
 
           <div class="tab-panel" id="${id("cursor")}" role="tabpanel" aria-labelledby="${id("tab-cursor")}">
 <pre><code>curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup --client cursor
+treedb-repo-mcp setup --client cursor   # installs MCP + .cursor/rules/treedb.mdc
 treedb-repo-mcp repo add "$(pwd)"
 treedb-repo-mcp sync</code></pre>
           </div>
 
           <div class="tab-panel" id="${id("pi")}" role="tabpanel" aria-labelledby="${id("tab-pi")}">
 <pre><code>curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync
 pi install npm:@snissn/pi-treedb
 # Inside Pi, check session latency and branch drift:
 /treedb-stats</code></pre>
@@ -91,7 +93,7 @@ pi install npm:@snissn/pi-treedb
 
           <div class="tab-panel" id="${id("agy")}" role="tabpanel" aria-labelledby="${id("tab-agy")}">
 <pre><code>curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup --client antigravity
+treedb-repo-mcp setup --client antigravity   # installs MCP + skills + directive
 treedb-repo-mcp repo add "$(pwd)"
 treedb-repo-mcp sync</code></pre>
           </div>
@@ -1365,11 +1367,15 @@ function buildDocsPage() {
       <article class="docs-article">
         <section id="install">
           <h2>1. Install &amp; Binary Verification</h2>
-          <p>Prebuilt static <code>CGO_ENABLED=0</code> binaries are published for <code>darwin/arm64</code>, <code>darwin/amd64</code>, <code>linux/arm64</code>, and <code>linux/amd64</code>. The installer checks <code>SHA256SUMS</code> before placing the binary in <code>~/.local/bin</code>:</p>
+          <p>Prebuilt static <code>CGO_ENABLED=0</code> binaries are published for <code>darwin/arm64</code>, <code>darwin/amd64</code>, <code>linux/arm64</code>, and <code>linux/amd64</code>. The installer checks <code>SHA256SUMS</code> before placing the binary in <code>~/.local/bin</code>. Running <code>treedb-repo-mcp setup</code> then wires MCP config, installs the bundled <code>treedb-repo-mcp-search</code> and <code>treedb-agent-memory</code> skills, and writes client directives (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code>, <code>~/.cursor/rules/treedb.mdc</code>) so agents use TreeDB the right way (+21.8 pp on ORCA-Bench, +25.0 pp on SWE-bench over raw MCP):</p>
 <pre><code>curl -fsSL https://treedb.dev/install.sh | sh
 
-# Auto-configure Claude Code, Codex, Cursor, or Antigravity:
+# Wire MCP + bundled search &amp; scoped-memory skills + directives:
 treedb-repo-mcp setup
+
+# Index the current repository:
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync
 
 # Pin a specific release or custom install path:
 TREEDB_MCP_VERSION=v0.9.0 TREEDB_MCP_INSTALL_DIR=/usr/local/bin \
@@ -1401,6 +1407,7 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
           <p>Store architectural facts, decisions, gotchas, and per-branch session handoffs directly inside TreeDB with <code>memory_pack</code>, <code>memory_retain</code>, <code>memory_recall</code>, <code>memory_handoff</code>, <code>memory_link</code>, <code>memory_graph</code>, <code>memory_consolidate</code>, and <code>memory_invalidate</code>:</p>
           <ul>
             <li><strong>Automatic code-drift detection:</strong> Memories linked via <code>linked_paths</code> and <code>linked_commit_sha</code> are checked against <code>ref</code> on recall and surface <code>stale_code_warning: true</code> + <code>changed_paths</code> whenever those files move.</li>
+            <li><strong>Incident/issue namespace scoping:</strong> Scope task-specific handoffs with <code>namespace="incident:&lt;id&gt;"</code> (or a feature <code>branch</code>) and keep global <code>memory_retain</code> strictly for timeless repo invariants—preventing cross-incident noise while cutting repeat investigation tokens.</li>
             <li><strong>Secret-scanning gate:</strong> Rejects AWS keys, GitHub tokens, JWTs, PEM private keys, and high-entropy credentials before persistence.</li>
           </ul>
         </section>
@@ -1502,11 +1509,11 @@ treedb-repo-mcp sync
 
 > One local brain for your coding agents: commit-exact code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static MIT-licensed Go binary.
 
-## 30-Second Install
+## 30-Second Install (The Right Way: MCP + Skills + Directive)
 
 \`\`\`sh
 curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup          # auto-configures Claude Code, Codex, Cursor, Antigravity
+treedb-repo-mcp setup          # wires MCP + bundled search & scoped-memory skills + client directives
 treedb-repo-mcp repo add "$(pwd)"
 treedb-repo-mcp sync
 \`\`\`
@@ -1514,20 +1521,26 @@ treedb-repo-mcp sync
 Pi coding agent extension:
 
 \`\`\`sh
+treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
 pi install npm:@snissn/pi-treedb
 \`\`\`
+
+> **Why \`treedb-repo-mcp setup\` matters:** Wiring the bundled \`treedb-repo-mcp-search\` & \`treedb-agent-memory\` skills + client directives alongside MCP is what unlocks **+21.8 pp** on ORCA-Bench (\`87.0%\` vs. \`65.2%\` raw MCP) and **+25.0 pp** on SWE-bench Verified (\`75.0%\` vs. \`50.0%\` baseline).
 
 ## Three Core Capabilities
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code).
 2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM.
-3. **Self-healing agent memory (\`agent_memories\`):** Attach decisions, gotchas, and per-branch handoffs to \`linked_paths\` and \`linked_symbols\`. When a linked file changes in git, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\`) and blocks secrets before persistence.
+3. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes in git, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\`) and blocks secrets before persistence.
 
-## Verified Bare-Metal Highlights
+## Verified End-to-End Agent & Bare-Metal Highlights
 
-- **14.5x fewer context tokens (-93.1%):** \`19,228\` vs. \`279,081\` est. tokens vs. \`git grep\` + top-3 \`read_file\` across 15 tasks (\`14/15\` hit@1, \`15/15\` \`drift=false\`).
-- **Only engine to survive 4 GiB no-swap cap (2/2):** Finished indexing \`kubernetes/kubernetes\` (32,101 files, \`74.30 s\`, \`1,743.8 MiB\` cg peak, \`366.2 MiB\` disk, \`126.2 MiB\` daemon RSS) and \`torvalds/linux\` (97,390 files, \`895.31 s\`, \`3,586.0 MiB\` \`RssAnon\`, \`2,433.2 MiB\` compacted disk, \`94.0 MiB\` daemon RSS). CodeGraph v1.6.7, CodeDB v0.2.5864, and XERJ v1.0.0-rc.105 all OOM or abort under 4 GiB.
-- **4-Way on \`snissn/gomap\` (13,346 files):** \`331.73 MiB\` disk (#1 smallest), \`1,106.8 MiB\` peak RSS (#1 lowest), \`179.4 MiB\` steady daemon RSS (18.2x lower than XERJ \`3,270.4 MiB\`), \`0.48 ms\` symbol / \`0.40 ms\` callers warm RPC, and the only engine passing live unindexed feature-branch freshness.
+- **16:2 Fail → Pass conversions across 51 real coding & incident tasks (8:1 ratio; 0 regressions on all 28 SWE-bench + Token-Diet v2 tasks):**
+  - **ORCA-Bench (N=23 multi-service incidents):** \`52.2%\` → **\`87.0%\`** (+34.8 pp) with TreeDB MCP + Skill + Scoped Memory (\`10\` Fail→Pass, \`0\` hallucinations).
+  - **SWE-bench Verified (N=20 real GitHub PRs):** \`50.0%\` → **\`75.0%\`** (+25.0 pp, \`5\` Fail→Pass, \`0\` Pass→Fail) while cutting effective tokens per solved task by **\`-27.3%\`**.
+  - **Token-Diet v2 (N=8 realistic repo tasks):** \`75.0%\` → **\`87.5%\`** (\`1\` Fail→Pass, \`0\` Pass→Fail) and **\`-15.4%\`** effective tokens per solved task.
+- **Only engine to survive 4 GiB no-swap cap (2/2 vs. 4 competitors):** Finished indexing \`kubernetes/kubernetes\` (32,101 files, \`74.30 s\`, \`1,743.8 MiB\` cg peak, \`366.2 MiB\` disk, \`126.2 MiB\` daemon RSS) and \`torvalds/linux\` (97,390 files, \`895.31 s\`, \`3,586.0 MiB\` \`RssAnon\`, \`2,433.2 MiB\` compacted disk, \`94.0 MiB\` daemon RSS). CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, and codebase-memory-mcp v0.12.1 all OOM or abort under 4 GiB.
+- **5-Way on \`snissn/gomap\` (13,346 files):** \`331.73 MiB\` disk (#1 smallest), \`1,106.8 MiB\` peak RSS (#1 lowest), \`179.4 MiB\` steady daemon RSS (18.2x lower than XERJ \`3,270.4 MiB\`), \`0.48 ms\` symbol / \`0.40 ms\` callers warm RPC, and the only engine passing live unindexed feature-branch freshness.
 
 Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool spec: https://treedb.dev/llms-full.txt
 `;
@@ -1583,29 +1596,36 @@ Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: ht
 
   const benchmarksMd = `# TreeDB & TreeDB for Agents — Verified Bare-Metal Benchmarks
 
-## 1. 4-Way Code-Graph & 2-Tier No-Swap Survival (vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105)
+## 1. End-to-End Coding Agent Benchmarks (51 Tasks, 16:2 Fail → Pass Conversions)
+
+When configured the right way (\`treedb-repo-mcp setup\` — MCP + bundled search & incident-scoped memory skills + directives):
+- **ORCA-Bench (N=23 multi-service incidents, 115 trials):** \`52.2%\` (12/23) baseline → **\`87.0%\`** (20/23, +34.8 pp) with TreeDB MCP + Skill + Incident-Scoped Memory (\`10\` Fail→Pass, \`2\` Pass→Fail, \`0\` hallucinations).
+- **SWE-bench Verified (N=20 real GitHub PRs, 80 trials):** \`50.0%\` (10/20) baseline → **\`75.0%\`** (15/20, +25.0 pp) with TreeDB MCP + Skill (\`5\` Fail→Pass, **\`0\` Pass→Fail**), cutting effective tokens per solved task by **\`-27.3%\`**.
+- **Token-Diet v2 (N=8 realistic repo tasks, gemini-2.5-pro):** \`75.0%\` (6/8) baseline → **\`87.5%\`** (7/8) with TreeDB MCP + Skill (\`1\` Fail→Pass, **\`0\` Pass→Fail**), cutting effective tokens per solved task by **\`-15.4%\`**.
+
+## 2. 5-Way Code-Graph & 2-Tier No-Swap Survival (vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, codebase-memory-mcp v0.12.1)
 
 Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native storage (zero in-RAM sidecars).
 
-### 4-Way Head-to-Head (\`--iters 15\`)
+### 5-Way Head-to-Head (\`--iters 15\`)
 - **\`snissn/gomap\` (13,346 files):**
-  - Cold index: TreeDB \`26.46 s\`, CodeGraph \`77.51 s\`, CodeDB \`5.33 s\`, XERJ \`437.17 s\`.
-  - Peak RSS: TreeDB \`1,106.8 MiB\` (\`969.0 MiB\` anon) — #1 lowest (\`2.06x\` < CodeDB \`2,279.4 MiB\`, \`4.01x\` < CodeGraph \`4,437.5 MiB\`, \`6.55x\` < XERJ \`7,247.2 MiB\`).
-  - Disk: TreeDB \`331.73 MiB\` — #1 smallest (\`2.13x\` < CodeDB \`705.58 MiB\`, \`2.22x\` < CodeGraph \`736.39 MiB\`, \`4.21x\` < XERJ \`1,395.60 MiB\`).
+  - Cold index: TreeDB \`26.46 s\`, CodeGraph \`77.51 s\`, CodeDB \`5.33 s\`, XERJ \`437.17 s\`, codebase-memory-mcp \`12.90 s\` (graph-only, no full-text phrase index).
+  - Peak RSS: TreeDB \`1,106.8 MiB\` (\`969.0 MiB\` anon) — #1 lowest (\`1.97x\` < codebase-memory-mcp \`2,184.7 MiB\`, \`2.06x\` < CodeDB \`2,279.4 MiB\`, \`4.01x\` < CodeGraph \`4,437.5 MiB\`, \`6.55x\` < XERJ \`7,247.2 MiB\`).
+  - Disk: TreeDB \`331.73 MiB\` — #1 smallest (\`1.58x\` < codebase-memory-mcp \`524.51 MiB\`, \`2.13x\` < CodeDB \`705.58 MiB\`, \`2.22x\` < CodeGraph \`736.39 MiB\`, \`4.21x\` < XERJ \`1,395.60 MiB\`).
   - Steady Daemon RSS: TreeDB \`179.4 MiB\` vs. XERJ \`3,270.4 MiB\` (\`18.2x\` lower).
-  - Warm RPC p50: Symbol \`0.48 ms\` (#1), Callers \`0.40 ms\` (#1), Call Path \`4.72 ms\` (CodeDB \`1.13 ms\`, CodeGraph \`1,379.49 ms\`), Impact \`7.28 ms\` (57.4 KB vs. CodeGraph \`1.44 MB\`), Exact Phrase \`25.48 ms\` (CodeDB \`0.90 ms\`, XERJ HTTP \`6.39 ms\`, CodeGraph \`80.75 ms\`).
+  - Warm RPC p50: Symbol \`0.48 ms\` (#1), Callers \`0.40 ms\` (#1), Call Path \`4.72 ms\` (CodeDB \`1.13 ms\`, CodeGraph \`1,379.49 ms\`), Impact \`7.28 ms\` (57.4 KB vs. CodeGraph \`1.44 MB\`), Exact Phrase \`25.48 ms\` (CodeDB \`0.90 ms\`, XERJ HTTP \`6.39 ms\`, CodeGraph \`80.75 ms\`, codebase-memory-mcp unsupported).
   - Unindexed branch freshness: **Only TreeDB PASS** (\`23.62 ms\` 1st / \`8.33 ms\` cached, \`drift: false\`).
 - **\`snissn/treedb-repo-mcp\` (187 files):** TreeDB \`0.91 s\`, \`12.01 MiB\` disk, \`196.6 MiB\` peak RSS, \`83.1 MiB\` daemon RSS (vs. XERJ \`170.8 MiB\`), \`0.13-2.62 ms\` warm RPC, freshness PASS (\`9.23 ms\` 1st / \`3.02 ms\` cached).
 
 ### 2-Tier No-Swap Survival (\`MemorySwapMax=0\`, \`--iters 10\`)
-- **4 GiB Laptop Cap:** **Only TreeDB survives (2/2; 0/2 for CodeGraph, CodeDB, XERJ)**
-  - \`kubernetes/kubernetes\` (32,101 files): TreeDB SURVIVED (\`74.30 s\`, \`1,743.77 MiB\` cg peak, \`1,022.40 MiB\` \`RssAnon\`, \`366.16 MiB\` disk, \`126.17 MiB\` daemon RSS, \`0.34-0.69 ms\` warm AST RPC). CodeGraph OOM (\`rc=137\`), CodeDB OOM (\`rc=137\`), XERJ FAILED (\`rc=3\`).
-  - \`torvalds/linux\` (97,390 files): TreeDB SURVIVED (\`895.31 s\` incl. \`auto:compact\`, \`3,586.02 MiB\` \`RssAnon\`, \`2,433.20 MiB\` disk, \`93.97 MiB\` daemon RSS, \`0.12-0.26 ms\` warm AST RPC). CodeGraph OOM (\`rc=137\`), CodeDB OOM (\`rc=137\`), XERJ OOM (\`rc=-9\`).
+- **4 GiB Laptop Cap:** **Only TreeDB survives (2/2; 0/2 for CodeGraph, CodeDB, XERJ, codebase-memory-mcp)**
+  - \`kubernetes/kubernetes\` (32,101 files): TreeDB SURVIVED (\`74.30 s\`, \`1,743.77 MiB\` cg peak, \`1,022.40 MiB\` \`RssAnon\`, \`366.16 MiB\` disk, \`126.17 MiB\` daemon RSS, \`0.34-0.69 ms\` warm AST RPC). CodeGraph OOM (\`rc=137\`), CodeDB OOM (\`rc=137\`), XERJ FAILED (\`rc=3\`), codebase-memory-mcp OOM (\`rc=-9\`).
+  - \`torvalds/linux\` (97,390 files): TreeDB SURVIVED (\`895.31 s\` incl. \`auto:compact\`, \`3,586.02 MiB\` \`RssAnon\`, \`2,433.20 MiB\` disk, \`93.97 MiB\` daemon RSS, \`0.12-0.26 ms\` warm AST RPC). CodeGraph OOM (\`rc=137\`), CodeDB OOM (\`rc=137\`), XERJ OOM (\`rc=-9\`), codebase-memory-mcp OOM (\`rc=-9\`).
 - **24 GiB Workstation Cap:**
-  - \`kubernetes/kubernetes\`: TreeDB SURVIVED (\`72.08 s\`, \`984.92 MiB\` \`RssAnon\`, \`1,762.48 MiB\` cg peak, \`365.60 MiB\` disk, \`0.11-0.28 ms\` warm AST RPC); CodeGraph SURVIVED (\`90.39 s\`, \`5,494.42 MiB\` \`RssAnon\`, \`1,214.20 MiB\` disk, \`105-1,990.5 ms\`); CodeDB SURVIVED (\`11.03 s\`, \`6,726.00 MiB\` \`RssAnon\`, \`539.52 MiB\` disk, \`5.0-6.0 ms\`); XERJ FAILED (\`rc=3\`, \`6,779.45 MiB\` cg peak).
-  - \`torvalds/linux\`: TreeDB SURVIVED (\`1,224.48 s\`, \`3,385.68 MiB\` \`RssAnon\`, \`9,222.84 MiB\` cg peak, \`2,404.73 MiB\` disk, \`92.26 MiB\` daemon RSS, \`0.11-0.27 ms\` warm AST RPC, freshness PASS); CodeDB SURVIVED (\`105.47 s\`, \`13,052.50 MiB\` \`RssAnon\`, \`3,531.16 MiB\` disk, \`5.0-13.5 ms\`, stale freshness); CodeGraph TIMED OUT (\`>1,800 s\`, \`17,873.77 MiB\` cg peak); XERJ FAILED (\`rc=3\`, \`16,245.55 MiB\` cg peak).
+  - \`kubernetes/kubernetes\`: TreeDB SURVIVED (\`72.08 s\`, \`984.92 MiB\` \`RssAnon\`, \`1,762.48 MiB\` cg peak, \`365.60 MiB\` disk, \`0.11-0.28 ms\` warm AST RPC); CodeGraph SURVIVED (\`90.39 s\`, \`5,494.42 MiB\` \`RssAnon\`, \`1,214.20 MiB\` disk, \`105-1,990.5 ms\`); CodeDB SURVIVED (\`11.03 s\`, \`6,726.00 MiB\` \`RssAnon\`, \`539.52 MiB\` disk, \`5.0-6.0 ms\`); codebase-memory-mcp SURVIVED (\`40.66 s\`, \`5,075.56 MiB\` \`RssAnon\`, \`1,148.94 MiB\` disk, stale freshness); XERJ FAILED (\`rc=3\`, \`6,779.45 MiB\` cg peak).
+  - \`torvalds/linux\`: TreeDB SURVIVED (\`1,224.48 s\`, \`3,385.68 MiB\` \`RssAnon\`, \`9,222.84 MiB\` cg peak, \`2,404.73 MiB\` disk, \`92.26 MiB\` daemon RSS, \`0.11-0.27 ms\` warm AST RPC, freshness PASS); CodeDB SURVIVED (\`105.47 s\`, \`13,052.50 MiB\` \`RssAnon\`, \`3,531.16 MiB\` disk, \`5.0-13.5 ms\`, stale freshness); codebase-memory-mcp SURVIVED (\`147.82 s\`, \`9,435.58 MiB\` \`RssAnon\`, \`4,615.96 MiB\` disk, stale freshness); CodeGraph TIMED OUT (\`>1,800 s\`, \`17,873.77 MiB\` cg peak); XERJ FAILED (\`rc=3\`, \`16,245.55 MiB\` cg peak).
 
-## 2. Agent Token-Diet A/B (15 Tasks)
+## 3. Agent Token-Diet Microbenchmark (15 Tasks)
 - \`treedb-repo-mcp\` (ref-pinned): \`76,912 B\` (\`19,228\` est. tokens), \`14/15\` hit@1, \`15/15\` hit@5, \`15/15\` \`drift=false\`.
 - \`git grep\` + Top-1 \`read_file\`: \`518,520 B\` (\`129,630\` tokens, \`6.74x\`), \`8/15\` hit@1.
 - \`git grep\` + Top-3 \`read_file\`: \`1,116,324 B\` (\`279,081\` tokens, \`14.51x\` / \`-93.1%\`), \`8/15\` hit@1.
@@ -1635,13 +1655,14 @@ Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native
 
   const docsMd = `# TreeDB & TreeDB for Agents — Documentation
 
-## 1. Install
+## 1. Install (MCP + Bundled Skills + Client Directives)
 \`\`\`sh
 curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup
+treedb-repo-mcp setup          # wires MCP + treedb-repo-mcp-search & treedb-agent-memory skills + directives
 treedb-repo-mcp repo add "$(pwd)"
 treedb-repo-mcp sync
 \`\`\`
+\`treedb-repo-mcp setup\` installs the bundled \`treedb-repo-mcp-search\` and \`treedb-agent-memory\` skills into \`~/.claude/skills/\`, \`~/.codex/skills/\`, and \`~/.gemini/skills/\`, writes \`~/.cursor/rules/treedb.mdc\`, and updates client directive files (\`CLAUDE.md\`, \`AGENTS.md\`, \`GEMINI.md\`) without overwriting user-customized skills.
 
 ## 2. Multi-Repo Control Plane (\`~/.config/treedb-mcp/repos.toml\`)
 \`\`\`sh
@@ -1656,10 +1677,11 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
 Pass \`ref="HEAD"\` (or any commit SHA, branch, or tag) to \`search\`, \`search_code\`, \`phrase_search\`, \`find_symbol\`, \`code_graph\`, or \`get_file_context\`. Zero-cost base fast path when clean base == \`ref\`; in-memory \`git diff-tree\` + \`git cat-file\` overlay otherwise; fail-closed above 500 changed files or 32 MiB.
 
 ## 4. Code-Linked Agent Memory (\`agent_memories\`)
-Tools: \`memory_pack\`, \`memory_handoff\`, \`memory_retain\`, \`memory_recall\`, \`memory_link\`, \`memory_graph\`, \`memory_consolidate\`, \`memory_invalidate\`. Links notes to \`linked_paths\` / \`linked_symbols\` / \`linked_commit_sha\`, flags \`stale_code_warning: true\` when linked files change, and rejects secrets before persistence.
+Tools: \`memory_pack\`, \`memory_handoff\`, \`memory_retain\`, \`memory_recall\`, \`memory_link\`, \`memory_graph\`, \`memory_consolidate\`, \`memory_invalidate\`. Links notes to \`linked_paths\` / \`linked_symbols\` / \`linked_commit_sha\`, flags \`stale_code_warning: true\` when linked files change, and rejects secrets before persistence. Scope task-specific handoffs with \`namespace="incident:<id>"\` (or \`branch\`) and reserve global \`memory_retain\` for timeless repo invariants.
 
 ## 5. Pi Extension
 \`\`\`sh
+treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
 pi install npm:@snissn/pi-treedb
 \`\`\`
 
