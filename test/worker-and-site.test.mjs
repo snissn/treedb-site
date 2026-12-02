@@ -167,6 +167,37 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     /\b(q1|q2|q3|q4|q5|qexpr)\b/i,
     "benchmarks/index.html must use semantic query descriptions instead of q1..q5/qexpr shorthand",
   );
+  for (const layout of ["Row Store", "Hybrid Row + Column Sidecars", "Lossless Column Store"]) {
+    assert.ok(benchHtml.includes(layout), `missing ${layout} on /benchmarks`);
+  }
+
+  const analyticsHtml = fs.readFileSync(path.join(DIST, "analytics/index.html"), "utf-8");
+  for (const layout of ["Row Store", "Hybrid Row + Column Sidecars", "Lossless Column Store"]) {
+    assert.ok(analyticsHtml.includes(layout), `missing ${layout} on /analytics`);
+  }
+
+  const semanticGuardFiles = [
+    "index.html",
+    "agents/index.html",
+    "engine/index.html",
+    "analytics/index.html",
+    "benchmarks/index.html",
+    "docs/index.html",
+    "index.md",
+    "engine.md",
+    "analytics.md",
+    "benchmarks.md",
+    "llms.txt",
+    "llms-full.txt",
+  ];
+  for (const rel of semanticGuardFiles) {
+    const text = fs.readFileSync(path.join(DIST, rel), "utf-8");
+    assert.doesNotMatch(
+      text,
+      /\b(q1|q2|q3|q4|q5|qexpr)\b/i,
+      `dist/${rel} must use semantic query descriptions instead of q1..q5/qexpr shorthand`,
+    );
+  }
 
   execFileSync("sh", ["-n", path.join(DIST, "install.sh")]);
 });

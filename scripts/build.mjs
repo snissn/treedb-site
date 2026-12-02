@@ -292,7 +292,7 @@ function buildHomePage() {
           </div>
           <div>
             <h3 class="usecase-title">Real-Time JSON Analytics in One Process</h3>
-            <p class="usecase-desc">Keep full lossless primary-indexed JSON documents alongside compressed analytical columns — running sub-50 ms aggregations on 10M events without standing up a separate ClickHouse cluster.</p>
+            <p class="usecase-desc">Pick Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection — pairing microsecond primary-key lookups with sub-50 ms aggregations on 10M events without standing up a separate ClickHouse cluster.</p>
           </div>
           <div class="usecase-link"><a class="link-action" href="/analytics">See JSON Analytics →</a></div>
         </div>
@@ -575,6 +575,30 @@ function buildEnginePage() {
           <p>Live pages are never overwritten in place, eliminating torn pages on crashes. Start as a single local directory and scale out with built-in multi-node Raft replication when needed.</p>
         </div>
       </div>
+
+      <div class="section-head" style="margin-top:2.75rem; margin-bottom:1.25rem;">
+        <span class="eyebrow">Three Collection Storage Layouts</span>
+        <h2 class="section-title" style="font-size:1.55rem;">Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one engine.</h2>
+        <p class="section-sub">Every layout shares the same Command WAL, MVCC snapshots, and copy-on-write B+Tree — choose the operational-vs-analytical balance per collection instead of splitting infrastructure across two databases.</p>
+      </div>
+
+      <div class="proof-grid proof-grid--3">
+        <div class="proof-card">
+          <div class="proof-num">Row Store</div>
+          <div class="proof-label">JSON, slotted <code>template-v1</code> &amp; packed micro-blocks</div>
+          <p class="proof-note">Zero upfront column schema, <code>1.9–9.6 µs</code> p50 <code>_id</code> point reads, lock-free parallel <code>NativeJSONRead</code> scans, and <code>O(1)</code> slotted field projection.</p>
+        </div>
+        <div class="proof-card">
+          <div class="proof-num">Hybrid Sidecars</div>
+          <div class="proof-label">Row documents + projected analytical columns</div>
+          <p class="proof-note">Pairs <code>2.2 µs</code> (1M) / <code>13.7 µs</code> (10M) <code>_id</code> point lookups with <code>0.71–47.27 ms</code> 10M analytical queries — winning 6/6 against ClickHouse 26.11 without ETL.</p>
+        </div>
+        <div class="proof-card">
+          <div class="proof-num">Column Store</div>
+          <div class="proof-label">Lossless JSON + maximum disk density</div>
+          <p class="proof-note">Compacts 10M full lossless JSON events plus typed columns into <code>1.05 GiB</code> WAL-excluded disk (<code>1.08×</code> ClickHouse) with <code>0.66–47.24 ms</code> analytical scans.</p>
+        </div>
+      </div>
     </section>
 
     <section class="section">
@@ -701,11 +725,11 @@ function buildAnalyticsPage() {
     <section class="hero">
       <div class="hero-inner">
         <div class="hero-column" style="max-width:52rem;">
-          <span class="hero-eyebrow">Real-Time JSON Analytics</span>
-          <h1 class="hero-title">Run analytical queries on millions of JSON events without standing up a second database.</h1>
-          <p class="hero-lead">Teams usually store application JSON in one database and ship ETL copies into ClickHouse just to get fast aggregations. TreeDB stores full lossless primary-indexed JSON documents alongside compressed typed columns in one process.</p>
+          <span class="hero-eyebrow">Real-Time JSON Analytics · Three Storage Layouts, One Engine</span>
+          <h1 class="hero-title">Operational point reads and analytical aggregations on millions of JSON events — without a second database.</h1>
+          <p class="hero-lead">Teams usually store application JSON in one database and ship ETL copies into ClickHouse just to get fast aggregations. TreeDB lets each collection pick Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store inside one embedded process.</p>
           <div class="hero-actions">
-            <a class="btn-primary" href="/benchmarks#json-analytics">View 10M Bluesky Benchmark →</a>
+            <a class="btn-primary" href="/benchmarks#json-analytics">View 10M &amp; 1M Benchmark Matrix →</a>
             <a class="link-action" href="/engine">Explore the Core Engine</a>
           </div>
         </div>
@@ -714,51 +738,131 @@ function buildAnalyticsPage() {
 
     <section class="section">
       <div class="section-head">
-        <span class="eyebrow">Why One Store Matters</span>
-        <h2 class="section-title">Keep every raw JSON record intact while scanning columns at memory speed.</h2>
+        <span class="eyebrow">Three Storage Layouts, One Engine</span>
+        <h2 class="section-title">Choose the exact balance of point-read latency, scan speed, and disk density per collection.</h2>
+        <p class="section-sub">All three layouts run inside the same copy-on-write B+Tree and Command WAL durability boundary — verified with exact result-hash parity across 10M (<code>9,999,994</code>) and 1M Bluesky JSON events on bare-metal NVMe.</p>
       </div>
 
-      <div class="lead-prose">
-        <p>When product telemetry, social feeds, or agent event streams arrive as nested JSON, an operational document store gives you point lookups by primary key — but full-stream group-bys and distinct-author counts crawl. Moving data into a separate OLAP cluster fixes the scan speed, but doubles your storage, ops burden, and consistency bugs.</p>
-        <p>In TreeDB, one collection keeps the lossless JSON document keyed by <code>_id</code> while building compressed columnar segments under a bounded 1 GiB RAM budget. Even with optional rollup summaries turned completely off, cold-reopen columnar scans beat ClickHouse 26.11 across all six workloads on the 10M Bluesky event stream.</p>
-      </div>
+      <div class="pillar-list">
+        <article class="pillar">
+          <div class="pillar-head">
+            <span class="pillar-num">01</span>
+            <h3>Row Store — Zero-schema operational reads and parallel scans</h3>
+          </div>
+          <p class="pillar-summary">Store raw JSON or slotted <code>template-v1</code> binary documents directly by <code>_id</code> with zero upfront column declarations and zero columnar preparation step. Lock-free multi-core <code>NativeJSONRead</code> scans and <code>O(1)</code> slotted field projection cut 10M zero-schema scans to <code>562–1,374 ms</code> (<code>48.6–111.5 ms</code> at 1M) while keeping <code>6.5–9.6 µs</code> p50 primary-key lookups — or down to <code>1.9–2.1 µs</code> at 1M with packed value-log micro-blocks.</p>
+        </article>
 
-      <div class="proof-grid proof-grid--3">
-        <div class="proof-card">
-          <div class="proof-num">6 / 6 wins</div>
-          <div class="proof-label">vs. ClickHouse 26.11 (10M &amp; 1M events)</div>
-          <p class="proof-note">0.64–45.9 ms default (and 14.3–48.3 ms pure columnar scan with rollups disabled) vs. 28.0–116.0 ms in ClickHouse, measured cold-reopen per query.</p>
-        </div>
-        <div class="proof-card">
-          <div class="proof-num">1.05 GiB disk</div>
-          <div class="proof-label">Lossless JSON + primary index + columns</div>
-          <p class="proof-note">Only 1.08× ClickHouse's analytics-only table (988 MiB), while keeping full per-document reconstruction and primary-key updates.</p>
-        </div>
-        <div class="proof-card">
-          <div class="proof-num">&lt; 1 GiB RAM</div>
-          <div class="proof-label">Bounded streaming columnar build</div>
-          <p class="proof-note">Builds the query-ready columnar generation for 10M events in 2.07 s at ~842 MiB peak RAM — no big analytics server required.</p>
-        </div>
-      </div>
+        <article class="pillar">
+          <div class="pillar-head">
+            <span class="pillar-num">02</span>
+            <h3>Hybrid Row + Column Sidecars — Microsecond point reads plus ClickHouse-beating analytics</h3>
+          </div>
+          <p class="pillar-summary">Keep primary-indexed JSON documents for fast operational lookups while projecting hot analytical paths into compressed typed columnar sidecars inside the same collection. On 10M events, Hybrid delivers <strong><code>13.7 µs</code> p50 <code>_id</code> point reads</strong> (<strong><code>2,805×</code> faster</strong> than pure column reconstruction; <strong><code>2.2 µs</code> / <code>17,087×</code> faster</strong> at 1M) while winning <strong>all 6 / 6 analytical workloads</strong> against ClickHouse 26.11 in <code>0.71–47.27 ms</code> default (<code>14.15–47.85 ms</code> pure scan with rollups disabled).</p>
+        </article>
 
-      <p class="note-line" style="margin-top:1.5rem;">Honest trade-off: ClickHouse loads 10M NDJSON in a single 24.21 s command, whereas TreeDB runs ingest (24.06 s with 4 readers / 38.42 s single-reader), compaction, and the 2.07 s columnar build. <a class="link-action" href="/benchmarks#json-analytics">Inspect all six query latencies and storage accounting →</a></p>
+        <article class="pillar">
+          <div class="pillar-head">
+            <span class="pillar-num">03</span>
+            <h3>Lossless Column Store — Maximum disk density for analytical streams</h3>
+          </div>
+          <p class="pillar-summary">When disk footprint matters most and full-document point lookups are infrequent, Lossless Column Store compacts 10M full JSON documents, primary keys, and typed columns into <strong><code>1.05 GiB</code> WAL-excluded disk</strong> (<code>1.08×</code> ClickHouse's <code>988.3 MiB</code> analytics-only table), running all six 10M analytical queries in <code>0.66–47.24 ms</code> while still preserving lossless per-document reconstruction.</p>
+        </article>
+      </div>
     </section>
+
+    <div class="section-band">
+      <section class="section section--tight">
+        <div class="section-head" style="margin-bottom:1.5rem;">
+          <span class="eyebrow">Measured on 10M &amp; 1M Bluesky Events</span>
+          <h2 class="section-title">One engine across every operational and analytical tier.</h2>
+        </div>
+
+        <div class="proof-grid proof-grid--3">
+          <div class="proof-card">
+            <div class="proof-num">6 / 6 wins</div>
+            <div class="proof-label">vs. ClickHouse 26.11 (Hybrid &amp; Column Store)</div>
+            <p class="proof-note">10M Hybrid runs in <code>0.71–47.27 ms</code> default (<code>14.15–47.85 ms</code> pure scan with rollups off) vs. <code>28.0–116.0 ms</code> in ClickHouse, cold-reopen per query.</p>
+          </div>
+          <div class="proof-card">
+            <div class="proof-num">2.2 µs / 13.7 µs</div>
+            <div class="proof-label">Hybrid <code>_id</code> point-read p50 (1M / 10M)</div>
+            <p class="proof-note"><strong>17,087×</strong> (1M) and <strong>2,805×</strong> (10M) faster primary-key lookups than pure columnar row reconstruction (<code>37.6–38.4 ms</code>) with identical analytical speed.</p>
+          </div>
+          <div class="proof-card">
+            <div class="proof-num">1.05–2.21 GiB</div>
+            <div class="proof-label">10M WAL-excluded durable disk</div>
+            <p class="proof-note"><code>1.05 GiB</code> Lossless Column Store (<code>1.08×</code> ClickHouse), <code>1.99–2.08 GiB</code> Row Store, or <code>2.21 GiB</code> Hybrid Row + Column Sidecars inside one process.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:1.75rem;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>10M Bluesky Layout (<code>command_wal_durable</code>)</th>
+                <th class="num"><code>_id</code> Point Read (p50 / p99)</th>
+                <th class="num">6 Analytical Queries</th>
+                <th class="num">Load + Prep</th>
+                <th class="num">WAL-Excl. Disk</th>
+                <th>Best Fit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>TreeDB Row Store</strong> (Slotted <code>template-v1</code>)</td>
+                <td class="num"><strong>8.9 µs</strong> / 36.0 µs</td>
+                <td class="num">562.1–1,373.5 ms</td>
+                <td class="num">27.27 s + 0 s</td>
+                <td class="num">1.99 GiB</td>
+                <td>Zero-schema operational docs &amp; ad-hoc field scans</td>
+              </tr>
+              <tr>
+                <td><strong>TreeDB Hybrid Row + Column Sidecars</strong> (Default / Pure Scan)</td>
+                <td class="num"><strong>13.7 µs</strong> / 128.1 µs</td>
+                <td class="num"><strong>0.71–47.27 ms</strong> / <strong>14.15–47.85 ms</strong></td>
+                <td class="num">24.27 s + 2.07 s</td>
+                <td class="num">2.21 GiB</td>
+                <td>Mixed operational lookups + real-time analytics without ETL</td>
+              </tr>
+              <tr>
+                <td><strong>TreeDB Lossless Column Store</strong></td>
+                <td class="num">38.4 ms / 52.4 ms</td>
+                <td class="num"><strong>0.66–47.24 ms</strong></td>
+                <td class="num">23.68 s + 2.06 s</td>
+                <td class="num"><strong>1.05 GiB</strong></td>
+                <td>Highest disk density with lossless JSON retention</td>
+              </tr>
+              <tr>
+                <td>ClickHouse <code>26.11.6.4</code> (Analytics-Only Table)</td>
+                <td class="num">N/A (no <code>_id</code> index)</td>
+                <td class="num">28.0–116.0 ms</td>
+                <td class="num">24.21 s load</td>
+                <td class="num">988.3 MiB</td>
+                <td>Dedicated external OLAP server</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="note-line" style="margin-top:1.5rem;">Honest trade-off: Hybrid Row + Column Sidecars uses <code>2.21 GiB</code> at 10M (<code>2.12×</code> Column Store's <code>1.05 GiB</code>) because it keeps both fast primary-indexed row payloads and typed analytical sidecars, and both Hybrid and Column Store run compaction plus a <code>2.06–2.07 s</code> streaming columnar build after parallel ingest (vs. ClickHouse's single <code>24.21 s</code> load command). <a class="link-action" href="/benchmarks#json-analytics">Inspect all six semantic query latencies, 1M micro-blocks, and storage accounting →</a></p>
+      </section>
+    </div>
   `;
 
   return renderShell({
-    title: "Real-Time JSON Analytics — TreeDB vs. ClickHouse 26.11",
+    title: "Real-Time JSON Analytics — Row, Hybrid Sidecars & Column Store vs. ClickHouse 26.11",
     description:
-      "Store lossless primary-indexed JSON documents alongside compressed analytical columns in one embedded process — beating ClickHouse 26.11 on all six 10M Bluesky analytical queries.",
+      "Choose Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection in one embedded process — pairing microsecond _id point reads with 6/6 analytical wins over ClickHouse 26.11 on 10M Bluesky events.",
     canonicalPath: "/analytics",
     markdownPath: "/analytics.md",
     currentNav: "analytics",
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "TechArticle",
-      headline: "Real-Time JSON Analytics in TreeDB",
+      headline: "Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine",
       url: "https://treedb.dev/analytics",
       description:
-        "How TreeDB runs sub-50 ms analytical aggregations alongside lossless primary-indexed JSON documents in one process.",
+        "How TreeDB runs Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine for microsecond point reads and sub-50 ms 10M JSON aggregations.",
     },
     bodyHtml,
   });
@@ -1040,91 +1144,148 @@ function buildBenchmarksPage() {
 
     <section class="section section--tight" id="json-analytics" data-suite="clickhouse">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 04 · Real-Time JSON Analytics vs. ClickHouse 26.11</span>
-        <h2 class="section-title" style="font-size:1.55rem;">10M &amp; 1M Bluesky Event Stream: TreeDB (<code>command_wal_durable</code>) vs. ClickHouse <code>26.11.6.4</code></h2>
-        <p class="section-sub">Measured on identical bare-metal NVMe hardware (AMD Ryzen 7 9700X, 8C/16T, Go 1.26.4, cold database reopen before every query). TreeDB stores the full lossless JSON event by primary key alongside typed analytical columns in one embedded collection — beating ClickHouse across all six analytical workloads even with pre-aggregated rollups turned off.</p>
+        <span class="eyebrow">Suite 04 · Real-Time JSON Analytics &amp; Three Storage Layouts vs. ClickHouse 26.11</span>
+        <h2 class="section-title" style="font-size:1.55rem;">10M &amp; 1M Bluesky Event Stream: Row Store, Hybrid Sidecars &amp; Column Store vs. ClickHouse <code>26.11.6.4</code></h2>
+        <p class="section-sub">Measured on identical bare-metal NVMe hardware (AMD Ryzen 7 9700X, 8C/16T, Go 1.26.4, <code>command_wal_durable</code>, compacted, cold database reopen before every query, exact result-hash parity across all 36 10M cells and 48 1M cells). TreeDB beats ClickHouse across all six analytical workloads in both Hybrid Row + Column Sidecars (with microsecond <code>_id</code> point reads) and Lossless Column Store (with <code>1.05 GiB</code> disk), even with rollup summaries turned completely off.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Analytical Workload</th>
-              <th class="num">10M TreeDB Default</th>
-              <th class="num">10M TreeDB Pure Scan</th>
+              <th>Analytical Workload (10M &amp; 1M Cold Reopen)</th>
+              <th class="num">10M Hybrid Sidecars (Default / Pure Scan)</th>
+              <th class="num">10M Column Store</th>
               <th class="num">10M ClickHouse 26.11</th>
-              <th class="num">1M TreeDB (Default / Scan) vs. CH</th>
+              <th class="num">1M Hybrid (Default / Scan) vs. CH</th>
               <th>Key Outcome</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><strong>Event Volume Breakdown</strong><br />Total stream activity grouped by event type across every stored record (<code>GROUP BY</code> event, ordered by volume)</td>
-              <td class="num"><strong>3.17 ms</strong></td>
-              <td class="num"><strong>14.34 ms</strong></td>
+              <td class="num"><strong>0.82 ms</strong> / <strong>14.15 ms</strong></td>
+              <td class="num"><strong>3.62 ms</strong></td>
               <td class="num">28.0 ms</td>
-              <td class="num"><strong>0.22 ms</strong> / <strong>2.47 ms</strong> vs. 15.0 ms</td>
-              <td><strong>8.8× faster</strong> default (<strong>2.0×</strong> pure scan; <strong>68.2×</strong> / <strong>6.1×</strong> @ 1M)</td>
+              <td class="num"><strong>0.21 ms</strong> / <strong>2.90 ms</strong> vs. 15.0 ms</td>
+              <td><strong>34.1× faster</strong> Hybrid default (<strong>2.0×</strong> pure scan; <strong>71.4×</strong> / <strong>5.2×</strong> @ 1M)</td>
             </tr>
             <tr>
               <td><strong>Filtered Unique-Author Reach</strong><br />Newly created commit records: total actions and distinct active authors per event type (<code>WHERE</code> two predicates + <code>COUNT</code> + high-cardinality <code>COUNT(DISTINCT)</code>)</td>
-              <td class="num"><strong>40.02 ms</strong></td>
-              <td class="num"><strong>37.81 ms</strong></td>
+              <td class="num"><strong>41.42 ms</strong> / <strong>41.40 ms</strong></td>
+              <td class="num"><strong>37.35 ms</strong></td>
               <td class="num">116.0 ms</td>
-              <td class="num"><strong>5.16 ms</strong> / <strong>5.30 ms</strong> vs. 51.0 ms</td>
-              <td><strong>2.9×–3.1× faster</strong> @ 10M (<strong>9.6×–9.9×</strong> @ 1M)</td>
+              <td class="num"><strong>4.83 ms</strong> / <strong>5.27 ms</strong> vs. 51.0 ms</td>
+              <td><strong>2.8×–3.1× faster</strong> @ 10M (<strong>9.7×–10.6×</strong> @ 1M)</td>
             </tr>
             <tr>
               <td><strong>Hourly Feed Engagement Histogram</strong><br />Posts, reposts, and likes bucketed by UTC hour of day (<code>WHERE</code> multi-column + <code>IN</code>-list filter, two-key <code>GROUP BY</code> event &amp; hour)</td>
-              <td class="num"><strong>0.64 ms</strong></td>
-              <td class="num"><strong>26.95 ms</strong></td>
+              <td class="num"><strong>0.71 ms</strong> / <strong>26.70 ms</strong></td>
+              <td class="num"><strong>0.66 ms</strong></td>
               <td class="num">54.0 ms</td>
-              <td class="num"><strong>0.18 ms</strong> / <strong>4.08 ms</strong> vs. 34.0 ms</td>
-              <td><strong>84.4× faster</strong> default (<strong>2.0×</strong> pure scan; <strong>188.9×</strong> / <strong>8.3×</strong> @ 1M)</td>
+              <td class="num"><strong>0.20 ms</strong> / <strong>4.22 ms</strong> vs. 34.0 ms</td>
+              <td><strong>76.1×–81.8× faster</strong> default (<strong>2.0×</strong> pure scan; <strong>170×</strong> / <strong>8.1×</strong> @ 1M)</td>
             </tr>
             <tr>
               <td><strong>Earliest Post per Author (Top 3)</strong><br />First post timestamp across hundreds of thousands of distinct authors (<code>WHERE</code> created posts, high-cardinality <code>GROUP BY</code> author, <code>MIN</code> timestamp, <code>LIMIT 3</code>)</td>
-              <td class="num"><strong>41.24 ms</strong></td>
-              <td class="num"><strong>42.27 ms</strong></td>
+              <td class="num"><strong>43.16 ms</strong> / <strong>46.18 ms</strong></td>
+              <td class="num"><strong>41.25 ms</strong></td>
               <td class="num">65.0 ms</td>
-              <td class="num"><strong>5.67 ms</strong> / <strong>5.67 ms</strong> vs. 13.0 ms</td>
-              <td><strong>1.6× faster</strong> @ 10M (<strong>2.3×</strong> @ 1M)</td>
+              <td class="num"><strong>7.15 ms</strong> / <strong>6.32 ms</strong> vs. 13.0 ms</td>
+              <td><strong>1.4×–1.6× faster</strong> @ 10M (<strong>1.8×–2.1×</strong> @ 1M)</td>
             </tr>
             <tr>
               <td><strong>Longest Author Activity Span (Top 3)</strong><br />Active posting lifespan (<code>MAX - MIN</code> timestamp in milliseconds) per author across all created posts, ranked top-3</td>
-              <td class="num"><strong>45.90 ms</strong></td>
-              <td class="num"><strong>48.25 ms</strong></td>
+              <td class="num"><strong>47.27 ms</strong> / <strong>47.85 ms</strong></td>
+              <td class="num"><strong>47.24 ms</strong></td>
               <td class="num">62.0 ms</td>
-              <td class="num"><strong>7.27 ms</strong> / <strong>6.89 ms</strong> vs. 14.0 ms</td>
-              <td><strong>1.4× faster</strong> @ 10M (<strong>1.9×–2.0×</strong> @ 1M)</td>
+              <td class="num"><strong>7.64 ms</strong> / <strong>8.03 ms</strong> vs. 14.0 ms</td>
+              <td><strong>1.3× faster</strong> @ 10M (<strong>1.7×–1.8×</strong> @ 1M)</td>
             </tr>
             <tr>
               <td><strong>Full-Stream Time-of-Day Math Scan</strong><br />Per-record modular timestamp expression (<code>second_of_day²</code>) summed across every row with no selective filter (<code>SUM</code> expression scan)</td>
-              <td class="num"><strong>15.39 ms</strong></td>
-              <td class="num"><strong>15.57 ms</strong></td>
+              <td class="num"><strong>17.41 ms</strong> / <strong>19.39 ms</strong></td>
+              <td class="num"><strong>16.52 ms</strong></td>
               <td class="num">39.0 ms</td>
-              <td class="num"><strong>2.53 ms</strong> / <strong>2.62 ms</strong> vs. 17.0 ms</td>
-              <td><strong>2.5× faster</strong> @ 10M (<strong>6.5×–6.7×</strong> @ 1M)</td>
+              <td class="num"><strong>2.52 ms</strong> / <strong>2.86 ms</strong> vs. 17.0 ms</td>
+              <td><strong>2.0×–2.4× faster</strong> @ 10M (<strong>5.9×–6.7×</strong> @ 1M)</td>
             </tr>
             <tr>
-              <td><strong>Durable Disk Footprint (Compacted)</strong><br />Full lossless JSON + primary <code>_id</code> B+Tree + typed columns (TreeDB WAL-excluded) vs. analytics-only table (ClickHouse)</td>
+              <td><strong>Primary-Key <code>_id</code> Point Read (p50 / p99)</strong><br />Live full-document <code>Collection.Get</code> lookup by <code>_id</code> after cold analytical queries</td>
+              <td class="num"><strong>13.7 µs</strong> / 128.1 µs</td>
+              <td class="num">38.4 ms / 52.4 ms</td>
+              <td class="num">N/A (no <code>_id</code> index)</td>
+              <td class="num"><strong>2.2 µs</strong> / 30.0 µs (Col: 37.6 ms)</td>
+              <td><strong>2,805× faster</strong> @ 10M &amp; <strong>17,087× faster</strong> @ 1M vs. full-column reconstruction</td>
+            </tr>
+            <tr>
+              <td><strong>Durable Disk Footprint (Compacted, WAL-Excluded)</strong><br />Lossless JSON + primary <code>_id</code> B+Tree + typed columns vs. analytics-only table (ClickHouse)</td>
+              <td class="num">2,267.3 MiB (2.21 GiB)</td>
               <td class="num"><strong>1,070.6 MiB</strong> (1.05 GiB)</td>
-              <td class="num"><strong>1,069.1 MiB</strong> (1.04 GiB)</td>
               <td class="num">988.3 MiB</td>
-              <td class="num"><strong>114.1 MiB</strong> / <strong>113.9 MiB</strong> vs. 97.4 MiB</td>
-              <td><strong>1.08× ClickHouse disk</strong> while retaining lossless per-<code>_id</code> JSON documents (+1.54 MiB / +0.14% rollup sidecar)</td>
-            </tr>
-            <tr>
-              <td><strong>Ingest &amp; Streaming Query-Ready Prep</strong><br />Compressed NDJSON load plus bounded-memory streaming columnar build inside default <code>1 GiB</code> RAM cap</td>
-              <td class="num"><strong>24.06 s</strong> (4-reader) + <strong>2.07 s</strong> prep</td>
-              <td class="num"><strong>841.6 MiB</strong> est. peak (219.6 MiB buf)</td>
-              <td class="num">24.21 s load</td>
-              <td class="num"><strong>3.82 s</strong> + <strong>0.20 s</strong> prep (86.4 MiB) vs. 2.47 s</td>
-              <td>Parity 4-reader 10M ingest (38.42 s single-reader); streaming 2.07 s prep stays under the 1 GiB cap</td>
+              <td class="num">233.6 MiB Hybrid / <strong>114.1 MiB</strong> Col vs. 97.4 MiB</td>
+              <td>Column Store is <strong>1.08× ClickHouse</strong>; Hybrid adds <code>1.16 GiB</code> for microsecond row reads</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest caveats &amp; storage basis:</strong> TreeDB durable storage excludes the fixed <code>4.00 MiB</code> command WAL (<code>wal/</code>); at 10M rows (<code>9,999,994</code> valid records + 6 malformed lines skipped identically via <code>--allow-errors</code>), TreeDB also maintains a primary <code>_id</code> index and lossless full-document reconstruction, whereas ClickHouse stores an analytics-oriented JSON column without per-document point-update indexing. TreeDB Default enables two compact low-cardinality rollup summaries (<code>+1.54 MiB</code> / <code>+0.14%</code> disk at 10M) that accelerate Event Volume Breakdown and Hourly Feed Engagement Histogram; Pure Scan disables all rollups and still visits typed columns faster than ClickHouse on all six workloads (exact result hash parity verified across every run). ClickHouse loads 10M NDJSON in a single <code>24.21 s</code> command, while TreeDB runs ingest (<code>24.06 s</code> with 4 readers / <code>38.42 s</code> single-reader), compaction, and a <code>2.07 s</code> streaming query-ready generation build. Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
+
+      <div class="table-wrap" style="margin-top:1.5rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Three Storage Layouts Head-to-Head (10M &amp; 1M Bluesky)</th>
+              <th class="num">10M <code>_id</code> Point Read (p50 / p99)</th>
+              <th class="num">10M 6-Query Range</th>
+              <th class="num">10M Load + Prep</th>
+              <th class="num">10M WAL-Excl. Disk</th>
+              <th class="num">1M Point Read (p50) &amp; Range</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Row Store — Raw JSON</strong> (Parallel <code>NativeJSONRead</code>)</td>
+              <td class="num"><strong>9.6 µs</strong> / 41.8 µs</td>
+              <td class="num">775.2–1,599.5 ms</td>
+              <td class="num">23.78 s + 0 s</td>
+              <td class="num">2,125.4 MiB (2.08 GiB)</td>
+              <td class="num">6.9 µs · 61.7–131.2 ms (216.1 MiB)</td>
+            </tr>
+            <tr>
+              <td><strong>Row Store — Raw JSON + Packed Micro-Blocks</strong></td>
+              <td class="num">13.6 µs / 126.1 µs</td>
+              <td class="num">2,862.3–3,676.3 ms</td>
+              <td class="num">22.64 s + 0 s</td>
+              <td class="num">2,173.2 MiB (2.12 GiB)</td>
+              <td class="num"><strong>2.1 µs</strong> · 109.7–186.8 ms (223.6 MiB)</td>
+            </tr>
+            <tr>
+              <td><strong>Row Store — Slotted <code>template-v1</code></strong> (<code>O(1)</code> field skip)</td>
+              <td class="num"><strong>8.9 µs</strong> / <strong>36.0 µs</strong></td>
+              <td class="num">562.1–1,373.5 ms</td>
+              <td class="num">27.27 s + 0 s</td>
+              <td class="num">2,035.9 MiB (1.99 GiB)</td>
+              <td class="num">6.5 µs (<strong>1.9 µs</strong> µ-blk) · 48.6–111.5 ms (207.9 MiB)</td>
+            </tr>
+            <tr>
+              <td><strong>Hybrid Row + Column Sidecars</strong> (Default / Pure Scan)</td>
+              <td class="num"><strong>13.7 µs</strong> / 128.1 µs</td>
+              <td class="num"><strong>0.71–47.27 ms</strong> / <strong>14.15–47.85 ms</strong></td>
+              <td class="num">24.27 s + 2.07 s</td>
+              <td class="num">2,267.3 MiB (2.21 GiB)</td>
+              <td class="num"><strong>2.2 µs</strong> · <strong>0.20–7.64 ms</strong> / 2.86–8.03 ms (233.6 MiB)</td>
+            </tr>
+            <tr>
+              <td><strong>Lossless Column Store</strong> (Full JSON Reconstruction)</td>
+              <td class="num">38.4 ms / 52.4 ms</td>
+              <td class="num"><strong>0.66–47.24 ms</strong></td>
+              <td class="num">23.68 s + 2.06 s</td>
+              <td class="num"><strong>1,070.6 MiB</strong> (1.05 GiB)</td>
+              <td class="num">37.6 ms · <strong>0.17–7.30 ms</strong> (<strong>114.1 MiB</strong>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Honest caveats &amp; storage basis:</strong> TreeDB durable storage excludes the fixed <code>4.00 MiB</code> command WAL (<code>wal/</code>); at 10M rows (<code>9,999,994</code> valid records + 6 malformed lines skipped identically via <code>--allow-errors</code>), every TreeDB layout preserves full lossless JSON documents keyed by <code>_id</code>, whereas ClickHouse stores an analytics-oriented JSON column without per-document point-update indexing. Hybrid Row + Column Sidecars trades <code>2.21 GiB</code> disk (<code>2.12×</code> Column Store's <code>1.05 GiB</code> and <code>2.29×</code> ClickHouse's <code>988.3 MiB</code>) to serve both <code>13.7 µs</code> <code>_id</code> lookups and ClickHouse-beating analytics in one collection. Packed value-log micro-blocks cut 1M point-read p50 to <code>1.9–2.1 µs</code> when working sets fit cache, while full-stream 10M row scans favor standard row pages (<code>562–1,374 ms</code> slotted <code>template-v1</code> vs. <code>2,862–3,676 ms</code> micro-blocks) because whole compressed micro-blocks must be decoded during full scans. ClickHouse loads 10M NDJSON in a single <code>24.21 s</code> command, while TreeDB Hybrid and Column Store run parallel ingest (<code>23.68–24.27 s</code>), compaction, and a <code>2.06–2.07 s</code> streaming query-ready generation build inside a <code>1 GiB</code> RAM cap (Row Store needs zero columnar prep). Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
     </section>
 
     <section class="section section--tight" id="core-engine" data-suite="engine">
@@ -1371,7 +1532,7 @@ treedb-repo-mcp sync
 
 - [TreeDB for Agents](https://treedb.dev/agents) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
 - [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
-- [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Lossless primary-indexed JSON documents + compressed analytical columns in one process (6/6 wins vs. ClickHouse 26.11 on 10M Bluesky events).
+- [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine (microsecond \`_id\` point reads + 6/6 wins vs. ClickHouse 26.11 on 10M Bluesky events).
 - [Benchmarks](https://treedb.dev/benchmarks) (\`/benchmarks.md\`): Full bare-metal numbers and honest caveats across all suites.
 - [Docs](https://treedb.dev/docs) (\`/docs.md\`): Install, \`repos.toml\`, \`ref\` overlays, \`agent_memories\`, Pi extension, and Go engine profiles.
 `;
@@ -1419,6 +1580,7 @@ Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool s
 - **Write front end:** Checksummed segmented Command WAL + arena-allocated Memtable absorb bursts sequentially and flush into the B+Tree via sorted batched splits.
 - **Canonical core:** One copy-on-write B+Tree provides direct ordered lookups and lock-free snapshots without multi-level SSTable compaction merges or in-place page latches.
 - **Compressed outer leaves & indexes:** Dictionary-ZSTD K=32 outer leaves, secondary indexes, Block-Max WAND BM25F text indexes, and SQ8/HNSW cosine vector graphs live compactly in a persistent value log with online reachability GC.
+- **Three collection storage layouts:** Row Store (\`json\`, slotted \`template-v1\`, optional packed row micro-blocks), Hybrid Row + Column Sidecars (\`2.2-13.7 us\` \`_id\` point reads + sub-50 ms 10M analytics), and Lossless Column Store (\`1.05 GiB\` 10M WAL-excluded disk).
 
 ## Deployment Modes
 
@@ -1436,20 +1598,24 @@ Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool s
 Full tables & caveats: https://treedb.dev/benchmarks.md
 `;
 
-  const analyticsMd = `# Real-Time JSON Analytics in TreeDB
+  const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
 
-> Store full lossless primary-indexed JSON documents alongside compressed analytical columns in one embedded process — beating ClickHouse 26.11.6.4 on all six analytical queries on 10M & 1M Bluesky events.
+> Pick Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection in one embedded process — pairing microsecond \`_id\` point reads with 6/6 analytical wins over ClickHouse 26.11.6.4 on 10M & 1M Bluesky events.
 
-## 10M Bluesky Event Stream (Cold Reopen per Query, \`command_wal_durable\`)
+## Three Storage Layouts (10M Bluesky Event Stream, Cold Reopen, \`command_wal_durable\`)
 
-- **Event Volume Breakdown:** 3.17 ms default / 14.34 ms pure scan vs. 28.0 ms ClickHouse
-- **Filtered Unique-Author Reach:** 40.02 ms default / 37.81 ms pure scan vs. 116.0 ms ClickHouse
-- **Hourly Feed Engagement Histogram:** 0.64 ms default / 26.95 ms pure scan vs. 54.0 ms ClickHouse
-- **Earliest Post per Author (Top 3):** 41.24 ms default / 42.27 ms pure scan vs. 65.0 ms ClickHouse
-- **Longest Author Activity Span (Top 3):** 45.90 ms default / 48.25 ms pure scan vs. 62.0 ms ClickHouse
-- **Full-Stream Time-of-Day Math Scan:** 15.39 ms default / 15.57 ms pure scan vs. 39.0 ms ClickHouse
-- **Durable Disk (WAL-excluded):** 1,070.6 MiB (1.05 GiB, +1.54 MiB rollup) vs. 988.3 MiB ClickHouse (1.08x disk while keeping full lossless per-\`_id\` JSON documents)
-- **Ingest & Prep:** 24.06 s (4-reader) / 38.42 s (1-reader) + 2.07 s streaming columnar prep at 841.6 MiB estimated peak inside the default 1 GiB RAM cap (vs. 24.21 s single-command ClickHouse load).
+1. **Row Store (\`json\` & slotted \`template-v1\`):** Zero upfront column schema, zero columnar build step. Slotted \`template-v1\` delivers \`8.9 us\` p50 / \`36.0 us\` p99 \`_id\` point reads, \`562.1-1,373.5 ms\` 10M scans (\`48.6-111.5 ms\` @ 1M; \`1.9-2.1 us\` p50 @ 1M with packed micro-blocks), \`27.27 s\` load, and \`1.99 GiB\` WAL-excluded disk (\`json\`: \`9.6 us\` p50, \`775.2-1,599.5 ms\`, \`23.78 s\` load, \`2.08 GiB\`).
+2. **Hybrid Row + Column Sidecars:** Keeps primary-indexed JSON documents for **\`13.7 us\` p50 \`_id\` point reads at 10M** (\`2,805x\` faster than full-column reconstruction; **\`2.2 us\` / \`17,087x\` faster at 1M**) while beating ClickHouse 26.11 across all 6/6 analytical workloads at \`2.21 GiB\` (\`2,267.3 MiB\`) WAL-excluded disk (\`24.27 s\` parallel load + \`2.07 s\` streaming prep).
+3. **Lossless Column Store:** Compacts 10M full lossless JSON documents + primary index + typed columns into **\`1.05 GiB\` (\`1,070.6 MiB\`) WAL-excluded disk** (\`1.08x\` ClickHouse's \`988.3 MiB\` analytics-only table), running all 6 analytical queries in \`0.66-47.24 ms\` (\`23.68 s\` load + \`2.06 s\` prep; \`38.4 ms\` p50 full-row reconstruction).
+
+## 10M Analytical Query Latencies (Hybrid Default / Hybrid Pure Scan / Column Store vs. ClickHouse 26.11.6.4)
+
+- **Event Volume Breakdown:** \`0.82 ms\` / \`14.15 ms\` / \`3.62 ms\` vs. \`28.0 ms\` ClickHouse
+- **Filtered Unique-Author Reach:** \`41.42 ms\` / \`41.40 ms\` / \`37.35 ms\` vs. \`116.0 ms\` ClickHouse
+- **Hourly Feed Engagement Histogram:** \`0.71 ms\` / \`26.70 ms\` / \`0.66 ms\` vs. \`54.0 ms\` ClickHouse
+- **Earliest Post per Author (Top 3):** \`43.16 ms\` / \`46.18 ms\` / \`41.25 ms\` vs. \`65.0 ms\` ClickHouse
+- **Longest Author Activity Span (Top 3):** \`47.27 ms\` / \`47.85 ms\` / \`47.24 ms\` vs. \`62.0 ms\` ClickHouse
+- **Full-Stream Time-of-Day Math Scan:** \`17.41 ms\` / \`19.39 ms\` / \`16.52 ms\` vs. \`39.0 ms\` ClickHouse
 
 Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: https://treedb.dev/benchmarks.md
 `;
@@ -1490,9 +1656,10 @@ Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native
 - Linux v6.12: \`2.3 ms\` / \`25.4 ms\` exact phrase vs. \`454 ms\` / \`12.2 s\` (\`200x-479x\` faster); XERJ hybrid DNF at \`6-8 GiB\` cap.
 - Home Turf (1.06 GiB repo + 500 PRs): \`37.9 s\` vs. \`234.6 s\` ingest (\`6.19x\`), \`153 MiB\` vs. \`2.73 GiB\` RSS (\`18.3x\`), \`0%\` vs. \`20.8%\` bot leaks.
 
-## 4. Real-Time JSON Analytics (10M & 1M Bluesky vs. ClickHouse 26.11.6.4)
-- 6/6 analytical query wins on both 10M and 1M events (cold reopen): \`0.64-45.90 ms\` default / \`14.34-48.25 ms\` pure scan vs. \`28.0-116.0 ms\` ClickHouse.
-- Durable disk (WAL-excluded): \`1,070.6 MiB\` vs. \`988.3 MiB\` ClickHouse (\`1.08x\`) while keeping full lossless per-\`_id\` JSON documents.
+## 4. Real-Time JSON Analytics & Three Storage Layouts (10M & 1M Bluesky vs. ClickHouse 26.11.6.4)
+- **Hybrid Row + Column Sidecars (6/6 wins vs. ClickHouse, cold reopen):** \`0.71-47.27 ms\` default / \`14.15-47.85 ms\` pure scan @ 10M (\`0.20-7.64 ms\` / \`2.86-8.03 ms\` @ 1M) vs. \`28.0-116.0 ms\` (\`13.0-51.0 ms\` @ 1M) ClickHouse, PLUS \`13.7 us\` p50 \`_id\` point reads @ 10M (\`2.2 us\` @ 1M; \`2,805x\` / \`17,087x\` faster than full-column reconstruction) at \`2,267.3 MiB\` (\`2.21 GiB\`) WAL-excluded disk (\`24.27 s\` load + \`2.07 s\` prep).
+- **Lossless Column Store (6/6 wins vs. ClickHouse):** \`0.66-47.24 ms\` @ 10M (\`0.17-7.30 ms\` @ 1M) at \`1,070.6 MiB\` (\`1.05 GiB\`) WAL-excluded disk (\`1.08x\` ClickHouse \`988.3 MiB\`) while preserving lossless per-\`_id\` JSON reconstruction (\`38.4 ms\` p50 point read).
+- **Row Store (Zero-schema, zero columnar prep):** Slotted \`template-v1\` hits \`8.9 us\` p50 \`_id\` point reads, \`562.1-1,373.5 ms\` 10M scans (\`48.6-111.5 ms\` @ 1M), and \`1.99 GiB\` WAL-excluded disk; raw \`json\` hits \`9.6 us\` p50 and \`775.2-1,599.5 ms\` @ 10M (\`2.08 GiB\`). Packed value-log micro-blocks cut 1M point-read p50 to \`1.9-2.1 us\`.
 
 ## 5. Core Storage Engine (1M Scale)
 - MongoDB 9.0.8 (1M BSON, 0..32 idx): \`42/42\` fg & settled wins (\`1.61x-3.43x\` fg), \`0.27x-0.35x\` disk \`du\`, \`119/119\` producer scaling wins.
