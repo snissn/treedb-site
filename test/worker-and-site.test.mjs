@@ -99,6 +99,9 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   for (const token of ["#f7f7ea", "#e8e8c2", "#0b0b0b", "#171718", "#35b434", "#3435b4"]) {
     assert.ok(css.toLowerCase().includes(token), `missing required color token ${token}`);
   }
+  for (const cls of [".surface-card--green", ".surface-card--subtle", ".surface-card--ivory-rule"]) {
+    assert.ok(css.includes(cls), `missing reusable component class ${cls}`);
+  }
   assert.doesNotMatch(
     css,
     /@keyframes|(?:^|[^a-z-])(?:animation|transition|transform|scroll-behavior)\s*:/i,
@@ -140,7 +143,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   );
   assert.ok(
     indexHtml.includes(
-      'The compressed copy-on-write B+Tree TreeDB engine has insane performance for your values, documents, indexes, and vectors. <a href="/benchmarks">Check out our benchmarks</a>.',
+      'TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.',
     ),
     "missing locked statement band on /",
   );

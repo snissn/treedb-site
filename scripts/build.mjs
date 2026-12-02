@@ -314,11 +314,11 @@ function buildHomePage() {
 
     <div class="statement-band">
       <div class="statement-band-inner">
-        <p class="statement-band-lead">The compressed copy-on-write B+Tree TreeDB engine has insane performance for your values, documents, indexes, and vectors. <a href="/benchmarks">Check out our benchmarks</a>.</p>
+        <p class="statement-band-lead">TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.</p>
       </div>
     </div>
 
-    <section class="section" id="mcp-agents">
+    <section class="section surface-card surface-card--green" id="mcp-agents">
       <div class="home-mcp-intro">
         <h2 class="section-title">Start with TreeDB-powered Code Search and Memory for your agents.</h2>
         <p>On SWE-bench Verified, TreeDB lifts pass rate from <strong>10/20 to 15/20</strong> with <strong>-27.3% fewer tokens per solved issue</strong> (78.2k vs. 107.5k). On ORCA-Bench SRE incidents, root-cause accuracy jumps from <strong>52% to 87%</strong> with <strong>0 hallucinations</strong>.</p>
@@ -344,7 +344,7 @@ function buildHomePage() {
       </div>
     </section>
 
-    <section class="section section--tight">
+    <section class="section section--tight" id="under-the-hood">
       <div class="eyebrow">Under the Hood</div>
       <h2 class="section-title" style="margin-top:0.45rem; font-size:1.7rem;">The engine powering it.</h2>
       <div class="step-grid">
@@ -1729,7 +1729,7 @@ function buildMarkdownPages() {
 
 > TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.
 
-The compressed copy-on-write B+Tree TreeDB engine has insane performance for your values, documents, indexes, and vectors. [Check out our benchmarks](https://treedb.dev/benchmarks).
+TreeDB has insane performance. Check out our [benchmarks](https://treedb.dev/benchmarks).
 
 ## Start with TreeDB-Powered Code Search and Memory for Your Agents
 

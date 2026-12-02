@@ -21,12 +21,16 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/analytics`, `/benchmar
 
 ## 3. Layout, Surfaces & Motion
 
-- **Max Width & Rhythm:** `1220px` max container width (`--gutter: clamp(1.25rem, 4vw, 3rem)`), natural content-driven hero height (no forced `100svh` voids or background photography).
-- **Hero Composition:** Full-width bold H1 on warm ivory (`#f7f7ea`) above a vertically centered full-bleed `#e8e8c2` statement band with top and bottom rules and `--text` (`#0b0b0b`) copy, followed by the coding-agent overview + dual install strip and 3-column engine overview.
-- **Code Surfaces:** Warm ivory `#f7f7ea` body with `#0b0b0b` black code text, `#e8e8c2` tab/header bar, `#0b0b0b` border, and `#35b434` active tab underline.
+- **Max Width & Rhythm:** `1220px` flush alignment rail (`width: min(var(--max-w), calc(100% - 2 * var(--gutter)))` with zero extra horizontal padding on desktop so header, hero, statement band, floating sheets, sections, and footer align flush), natural content-driven hero height (no forced `100svh` voids or background photography).
+- **Hero Composition:** Full-width bold H1 on warm ivory (`#f7f7ea`) above a compact full-bleed `#e8e8c2` statement band with bold `--accent` (`#35b434`) text and bold black underlined `benchmarks` link, followed by the floating `3rem` rounded green-bordered white Agents card (`.surface-card.surface-card--green`) with dual equal-height `#ffffff` install bars and a separate grounded `#f7f7ea` 3-column engine overview (`#under-the-hood`).
+- **Reusable Surface Component Classes (`public/styles.css`):**
+  - `.surface-card.surface-card--green` — **Twin Green Card:** standalone `1220px` `#ffffff` floating sheet (`border: 2px solid #35b434`, `border-radius: 3rem`, symmetric `clamp(1.5rem, 3.6vw, 3rem)` padding, soft paper shadow) for primary focal sections.
+  - `.surface-card.surface-card--subtle` — **Subtle White Card:** standalone `1220px` `#ffffff` floating sheet (`border: 1px solid var(--rule-strong)`, `border-radius: 3rem`, symmetric padding) for secondary floating sections.
+  - `.surface-card--ivory-rule` (or `.surface-section--ivory-rule`) — **Ivory Rule Card / Section:** grounded `#f7f7ea` section on the `1220px` flush rail with a crisp `1px` top divider, bottom rule, and `2px` black column rules on `.step-item--soft`.
+- **Code Surfaces:** Warm ivory `#f7f7ea` (or crisp `#ffffff` inside `.home-install-box`) with `#0b0b0b` black code text, `#e8e8c2` tab/header bar, `#0b0b0b` border, and `#35b434` active tab underline.
 - **Zero-Motion Baseline:** No CSS `@keyframes`, transitions, hover transforms, smooth scrolling, or scroll-reveal observers.
 
 ## 4. Content Guardrails
 
-- **Locked `/` Copy:** Preserve the approved H1 (`TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.`), full-bleed statement band (`The compressed copy-on-write B+Tree TreeDB engine has insane performance for your values, documents, indexes, and vectors. Check out our benchmarks.`), and coding-agent intro headline (`Start with TreeDB-powered Code Search and Memory for your agents.`) verbatim.
+- **Locked `/` Copy:** Preserve the approved H1 (`TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.`), full-bleed statement band (`TreeDB has insane performance. Check out our benchmarks.`), and coding-agent intro headline (`Start with TreeDB-powered Code Search and Memory for your agents.`) verbatim.
 - **Comparators:** ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ, and `git grep + read_file` (never PebbleDB), always paired with explicit durability/topology scope and honest caveats.
