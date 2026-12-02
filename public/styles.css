@@ -224,6 +224,114 @@ h3 code {
   max-width: 49rem;
 }
 
+.hero--home {
+  border-bottom: 0;
+}
+
+.hero--home .hero-inner {
+  padding-top: clamp(3.25rem, 5.5vw, 4.85rem);
+  padding-bottom: clamp(3.5rem, 6vw, 5.75rem);
+}
+
+.hero--home .hero-title {
+  margin-bottom: 0;
+}
+
+/* Full-Bleed Statement Band (Hero Subhead on Home) */
+.statement-band {
+  width: 100%;
+  min-height: 12.1rem;
+  display: flex;
+  align-items: center;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.statement-band-inner {
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 1.75rem var(--gutter);
+}
+
+.statement-band-lead {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.2vw, 2rem);
+  line-height: 1.25;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.statement-band-lead a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+  text-decoration-thickness: 2px;
+}
+
+.statement-band-lead a:hover {
+  color: var(--accent-secondary);
+  text-decoration-color: var(--accent);
+}
+
+/* Home 3-Step & Under-the-Hood Columns */
+.home-bridge {
+  font-size: 1.08rem;
+  line-height: 1.6;
+  color: var(--text-body);
+  max-width: 44rem;
+  margin: 0.75rem 0 0;
+}
+
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin-top: 2.25rem;
+}
+
+.step-item {
+  padding-top: 1rem;
+  border-top: 2px solid var(--text);
+}
+
+.step-item--soft {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.step-num {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-secondary);
+  margin-bottom: 0.4rem;
+}
+
+.step-item h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.step-item p {
+  margin: 0 0 0.85rem;
+  font-size: 0.96rem;
+  line-height: 1.58;
+  color: var(--text-body);
+}
+
+.step-actions {
+  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
 .agent-prompt-box {
   margin-top: 1rem;
   padding: 0.9rem 1rem;
@@ -1350,7 +1458,8 @@ h3 code {
   .cap-matrix,
   .pillar-grid,
   .compare-pair,
-  .proof-grid--3 {
+  .proof-grid--3,
+  .step-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .proof-grid {

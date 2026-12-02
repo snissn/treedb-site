@@ -135,12 +135,18 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
   assert.ok(
-    indexHtml.includes("Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency."),
+    indexHtml.includes("TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency."),
     "missing locked H1 on /",
   );
   assert.ok(
-    indexHtml.includes("The TreeDB compression engine gets more out of every machine."),
-    "missing locked Beat 1 on /",
+    indexHtml.includes(
+      'The compressed copy-on-write B+Tree TreeDB engine has insane performance for your values, documents, indexes, and vectors. <a href="/benchmarks">Check out our benchmarks</a>.',
+    ),
+    "missing locked statement band on /",
+  );
+  assert.ok(
+    indexHtml.includes("How TreeDB MCP works with your coding agent in 3 steps."),
+    "missing 3-step MCP section on /",
   );
   assert.doesNotMatch(
     indexHtml,

@@ -192,97 +192,65 @@ ${bodyHtml}
 
 function buildHomePage() {
   const bodyHtml = `
-    <section class="hero">
+    <section class="hero hero--home">
       <div class="hero-inner">
-        <div class="hero-single">
-          <span class="hero-eyebrow">TreeDB · Next-Generation B+Tree Engine</span>
-          <h1 class="hero-title">Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency.</h1>
-          <p class="hero-lead hero-lead--top">The TreeDB compression engine gets more out of every machine. Documents, key-value data, and secondary, natural language text, and HNSW vector indexes are highly compressed, stretching capacity and making the most of your I/O bandwidth.</p>
-          <p class="hero-lead">Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.</p>
-          <div class="hero-actions">
-            <a class="btn-primary" href="/engine">How the Engine Works →</a>
-            <a class="link-action" href="#mcp-agents">MCP for Coding Agents ↓</a>
-            <a class="link-action" href="/benchmarks">Benchmarks</a>
-          </div>
-        </div>
+        <h1 class="hero-title">TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.</h1>
       </div>
     </section>
+
+    <div class="statement-band">
+      <div class="statement-band-inner">
+        <p class="statement-band-lead">The compressed copy-on-write B+Tree TreeDB engine has insane performance for your values, documents, indexes, and vectors. <a href="/benchmarks">Check out our benchmarks</a>.</p>
+      </div>
+    </div>
 
     <section class="section" id="mcp-agents">
-      <div class="split">
-        <div>
-          <div class="eyebrow">Built on TreeDB · Local MCP Server &amp; CLI</div>
-          <h2 class="section-title" style="margin-top:0.5rem;">TreeDB's MCP for code search and agent memory.</h2>
-          <p class="section-sub" style="margin-top:0.95rem;">Coding agents usually burn most of their context window running blind grep loops and reading entire files — or querying background indexers that lag behind your feature branch and forget decisions between sessions.</p>
-          <p class="section-sub" style="margin-top:0.85rem;"><code>treedb-repo-mcp</code> puts commit-exact code search, AST call graphs and blast radius, GitHub PR history, and git-drift-checked agent memory in one local static binary that runs quietly on any laptop.</p>
-          <div class="stat-inline">
-            <div><strong>52% → 87%</strong><span>ORCA-Bench RCA, 0 hallucinations</span></div>
-            <div><strong>50% → 75%</strong><span>SWE-bench file hit, -27% tokens/solve</span></div>
-            <div><strong>4 GiB</strong><span>only engine of 5 to survive Linux &amp; K8s</span></div>
-          </div>
-          <div style="margin-top:1.5rem; display:flex; gap:1.35rem; flex-wrap:wrap; align-items:center;">
-            <a class="btn-primary" href="/agents">Explore TreeDB for Agents →</a>
-            <a class="link-action" href="/benchmarks#agent-suites">See 5-way &amp; ORCA/SWE-bench results</a>
-          </div>
-        </div>
+      <h2 class="section-title" style="max-width:46rem;">How TreeDB MCP works with your coding agent in 3 steps.</h2>
+      <p class="home-bridge">One static binary gives Claude Code, Codex, Cursor, Pi, and Antigravity fast local search, call graphs, and memory — without sending code to the cloud.</p>
 
-        <div>
-          ${renderClientWorkbench("home")}
-          <div class="agent-prompt-box">
-            <div class="agent-prompt-head">
-              <strong>Or let your coding agent install it for you</strong>
-              <a class="link-action" href="/llms.txt" style="font-size:0.84rem;">Read llms.txt →</a>
-            </div>
-            <div class="agent-prompt-line">
-              <code>${AGENT_PROMPT}</code>
-              <button class="copy-btn" type="button" data-copy-text="${AGENT_PROMPT}">Copy prompt</button>
-            </div>
-          </div>
+      <div class="step-grid">
+        <div class="step-item">
+          <div class="step-num">Step 1 · 15 seconds</div>
+          <h3>Install once or paste <code>llms.txt</code></h3>
+          <p>Run <code>curl -fsSL https://treedb.dev/install.sh | sh</code> and <code>treedb-repo-mcp setup</code> — or just point your coding agent at <code>treedb.dev/llms.txt</code>.</p>
         </div>
+        <div class="step-item">
+          <div class="step-num">Step 2 · Local &amp; tiny</div>
+          <h3>Index your repos locally</h3>
+          <p>TreeDB compresses code, AST call graphs, and GitHub PRs onto disk so the background daemon sits quietly at ~92–179 MiB of RAM — even on huge monorepos.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">Step 3 · Every turn</div>
+          <h3>Smaller prompts, exact branch</h3>
+          <p>Your agent fetches exact symbols, traces callers on your current commit (never stale <code>main</code>), and recalls past decisions with automatic stale-code warnings.</p>
+        </div>
+      </div>
+
+      <div class="step-actions">
+        <a class="btn-primary" href="/agents">Open Full Agent Setup Guide →</a>
+        <button class="inline-copy" type="button" data-copy-text="${AGENT_PROMPT}">Copy 1-line prompt for your agent</button>
+        <a class="link-action" href="/llms.txt">View llms.txt</a>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <span class="eyebrow">More Engine Workloads</span>
-        <h2 class="section-title">What else runs on the same compressed B+Tree.</h2>
-      </div>
-
-      <div class="usecase-list">
-        <div class="usecase-row">
-          <div class="usecase-meta">
-            <span class="usecase-num">01</span>
-            <span class="status-tag">Pre-alpha</span>
-          </div>
-          <div>
-            <h3 class="usecase-title">Embedded Go, MongoDB Gateway &amp; Raft Cluster</h3>
-            <p class="usecase-desc">Drop a zero-CGO engine directly into Go binaries, point existing MongoDB drivers at the wire gateway to cut disk and multi-index RAM, or replicate across Raft nodes with built-in vector and text search.</p>
-          </div>
-          <div class="usecase-link"><a class="link-action" href="/engine">Explore the Engine →</a></div>
+    <section class="section section--tight">
+      <div class="eyebrow">Under the Hood</div>
+      <h2 class="section-title" style="margin-top:0.45rem; font-size:1.7rem;">The engine powering it.</h2>
+      <div class="step-grid">
+        <div class="step-item step-item--soft">
+          <h3>Storage Engine</h3>
+          <p>Embedded Go library, MongoDB-compatible gateway, native TCP wire server, and multi-node Raft.</p>
+          <a class="link-action" href="/engine">Explore /engine →</a>
         </div>
-
-        <div class="usecase-row">
-          <div class="usecase-meta">
-            <span class="usecase-num">02</span>
-            <span class="status-tag">Pre-alpha</span>
-          </div>
-          <div>
-            <h3 class="usecase-title">Real-Time JSON Analytics in One Process</h3>
-            <p class="usecase-desc">Pick Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection — pairing microsecond primary-key lookups with sub-50 ms aggregations on 10M events without standing up a separate ClickHouse cluster.</p>
-          </div>
-          <div class="usecase-link"><a class="link-action" href="/analytics">See JSON Analytics →</a></div>
+        <div class="step-item step-item--soft">
+          <h3>Real-Time JSON Analytics</h3>
+          <p>Keep full lossless JSON documents alongside compressed analytical columns in one process.</p>
+          <a class="link-action" href="/analytics">Explore /analytics →</a>
         </div>
-
-        <div class="usecase-row">
-          <div class="usecase-meta">
-            <span class="usecase-num">03</span>
-            <span class="status-tag">Verified</span>
-          </div>
-          <div>
-            <h3 class="usecase-title">Bare-Metal Benchmarks &amp; Honest Trade-Offs</h3>
-            <p class="usecase-desc">Every number comes from checked-in scripts against CodeGraph, CodeDB, XERJ, ClickHouse, MongoDB 9, SQLite, Milvus, and Qdrant — including the cases where those tools are faster.</p>
-          </div>
-          <div class="usecase-link"><a class="link-action" href="/benchmarks">Inspect Benchmarks →</a></div>
+        <div class="step-item step-item--soft">
+          <h3>Benchmarks &amp; Caveats</h3>
+          <p>All 5-way coding agent, ORCA &amp; SWE-bench, 4 GiB survival, ClickHouse, MongoDB 9, SQLite, and vector results.</p>
+          <a class="link-action" href="/benchmarks">Explore /benchmarks →</a>
         </div>
       </div>
     </section>
@@ -291,7 +259,7 @@ function buildHomePage() {
   return renderShell({
     title: "TreeDB — Compressed Copy-on-Write B+Tree Engine & Local Agent Search",
     description:
-      "Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency — powering local commit-exact code search, AST call graphs, agent memory, Mongo wire compatibility, and real-time JSON analytics.",
+      "TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency — powering local coding-agent search and memory, Mongo wire compatibility, vectors, and real-time JSON analytics.",
     canonicalPath: "/",
     markdownPath: "/index.md",
     currentNav: "home",
@@ -304,7 +272,7 @@ function buildHomePage() {
       license: "https://opensource.org/licenses/MIT",
       url: "https://treedb.dev/",
       description:
-        "Compressed copy-on-write B+Tree storage engine and local MCP server for coding agents (commit-exact code search, AST call graphs, GitHub history, and drift-checked memory).",
+        "TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency, plus a local MCP server for coding agents.",
     },
     bodyHtml,
   });
@@ -1503,13 +1471,11 @@ function buildNotFoundPage() {
 function buildMarkdownPages() {
   const indexMd = `# TreeDB
 
-> Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency.
+> TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.
 
-The TreeDB compression engine gets more out of every machine. Documents, key-value data, and secondary, natural language text, and HNSW vector indexes are highly compressed, stretching capacity and making the most of your I/O bandwidth.
+The compressed copy-on-write B+Tree TreeDB engine has insane performance for your values, documents, indexes, and vectors. [Check out our benchmarks](https://treedb.dev/benchmarks).
 
-Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.
-
-## Ready to Use Now: TreeDB for Coding Agents
+## How TreeDB MCP Works With Your Coding Agent in 3 Steps
 
 Give Claude Code, Codex, Cursor, Pi, and Antigravity commit-exact local code search, AST call graphs, GitHub PR history, and self-healing agent memory in one static Go binary (~92-179 MiB steady daemon RAM, ~47 MiB idle):
 
