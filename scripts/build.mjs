@@ -213,7 +213,7 @@ function renderAgentBenchmarkStory({ onBand = false, includeDeterministicRow = f
                 <tr>
                   <th>Suite</th>
                   <th class="num">Vanilla (Grep / Read)</th>
-                  <th class="num">TreeDB (MCP + Search Skill)</th>
+                  <th class="num">TreeDB</th>
                   <th>Outcome</th>
                 </tr>
               </thead>
@@ -227,7 +227,7 @@ function renderAgentBenchmarkStory({ onBand = false, includeDeterministicRow = f
                 <tr>
                   <td><strong>SWE-bench Verified</strong> (<code>N=20</code> GitHub issues)</td>
                   <td class="num">10 / 20 (50.0%)</td>
-                  <td class="num"><strong>15 / 20 (75.0%)</strong></td>
+                  <td class="num"><strong>15 / 20 (75.0%)</strong><br />with scoped handoff</td>
                   <td><strong>+25.0 pp</strong> · <strong>0 regressions</strong> · <strong>-27.3% tokens per solved issue</strong></td>
                 </tr>
                 <tr>
@@ -410,7 +410,7 @@ function buildAgentsPage() {
         <div class="section-head" style="margin-bottom:0.5rem;">
           <span class="eyebrow">Agent Benchmarks</span>
           <h2 class="section-title">Higher solve rates with fewer tokens per win.</h2>
-          <p class="section-sub">LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting) comparing standard grep/read against TreeDB MCP + Search Skill.</p>
+          <p class="section-sub">LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting) comparing standard grep/read against TreeDB.</p>
         </div>
 
         ${renderAgentBenchmarkStory({ onBand: true })}
@@ -1006,7 +1006,7 @@ function buildBenchmarksPage() {
       <div class="section-head" style="margin-bottom:0.5rem;">
         <span class="eyebrow">Suite 01 · End-to-End Agent Benchmarks</span>
         <h2 class="section-title" style="font-size:1.55rem;">End-to-End Coding &amp; SRE Agent Benchmarks</h2>
-        <p class="section-sub">LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting) comparing standard grep/read (Vanilla) against TreeDB MCP + Search Skill.</p>
+        <p class="section-sub">LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting) comparing standard grep/read (Vanilla) against TreeDB.</p>
       </div>
       ${renderAgentBenchmarkStory({ onBand: false, includeDeterministicRow: true })}
       <div class="section-head" style="margin-top:2.25rem;margin-bottom:1rem;">
@@ -1803,10 +1803,10 @@ Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: ht
 
   const benchmarksMd = `# TreeDB & TreeDB for Agents — Bare-Metal Benchmarks
 
-## 1. End-to-End Agent Benchmarks (Vanilla vs. TreeDB MCP + Search Skill)
+## 1. End-to-End Agent Benchmarks (Vanilla vs. TreeDB)
 
 - **ORCA-Bench (N=23 SRE incidents):** \`20/23 (87.0%)\` vs. \`12/23 (52.2%)\` Vanilla (\`8/8 = 100%\` Hard; \`0\` hallucinations vs. \`4\` Vanilla).
-- **SWE-bench Verified (N=20 GitHub issues):** \`15/20 (75.0%)\` vs. \`10/20 (50.0%)\` Vanilla (\`0\` regressions; \`78,184\` vs. \`107,524\` tokens/solve, \`-27.3%\`).
+- **SWE-bench Verified (N=20 GitHub issues):** \`15/20 (75.0%)\` (with scoped handoff) vs. \`10/20 (50.0%)\` Vanilla (\`0\` regressions; \`78,184\` vs. \`107,524\` tokens/solve, \`-27.3%\`).
 - **Token-Diet v2 (N=8 multi-hop, Gemini):** \`7/8 (87.5%)\` vs. \`6/8 (75.0%)\` Vanilla (\`0\` regressions; \`71,331\` vs. \`84,280\` tokens/solve, \`-15.4%\`; \`8.3\` vs. \`10.2\` turns; \`18.7 s\` vs. \`22.4 s\`).
 - **Token-Diet v2 (N=4, Claude Code CLI):** \`2/4 (50.0%)\` vs. \`2/4 (50.0%)\` tie (\`0\` regressions).
 - **3-Model × 4-Suite \`--code-only\` Evaluation (N=20: CodeScaleBench, SWE-bench Pro Hard, SWE-PolyBench, LocBench v1; \`5,974 B\` \`tools/list\` vs. \`20,234 B\` full):**
