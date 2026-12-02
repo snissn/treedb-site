@@ -1048,7 +1048,91 @@ function buildBenchmarksPage() {
         <p class="section-sub">Real LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting, Harbor ATIF-v1.6 trajectories) comparing <strong>Vanilla (no TreeDB)</strong> against <strong>TreeDB configured properly</strong> — stripping out raw-average noise from cheap failed grep loops.</p>
       </div>
       ${renderAgentBenchmarkStory({ onBand: false, includeDeterministicRow: true })}
-      <p class="note-line" style="margin-top:1.5rem;">Full 5-arm ablation JSON (including no-skill and unscoped-memory negative controls) &amp; Harbor DinD adapter: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
+      <div class="section-head" style="margin-top:2.25rem;margin-bottom:1rem;">
+        <span class="eyebrow">Compact <code>--code-only</code> Surface (6 Tools · 5,974 B vs. 20,234 B Full)</span>
+        <h3 class="section-title" style="font-size:1.3rem;">3-Model × 4-Suite Head-to-Head (<code>N=20</code>: CodeScaleBench, SWE-bench Pro Hard, SWE-PolyBench, LocBench v1)</h3>
+        <p class="section-sub">Paired Vanilla vs. <code>treedb-repo-mcp --code-only</code> runs across three frontier models (<code>N=20</code> tasks / <code>40</code> paired trials per model). <strong>Mean Score</strong> is the unweighted 20-task average of <code>file_f1</code> (15 localization tasks) and <code>CodeScaleBench</code> <code>composite_score</code> (5 tasks), with <code>pass = score ≥ 0.50</code>.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model (Harness)</th>
+              <th>Arm</th>
+              <th class="num">Pass (<code>N=20</code>)</th>
+              <th class="num">Mean Score</th>
+              <th class="num"><code>CodeScale</code> Chain</th>
+              <th class="num">Raw Tokens / Task</th>
+              <th class="num">Tokens / Passed Task</th>
+              <th class="num">Mean Wall</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>gemini-4-hydrogen</code></strong> (MEDIUM)</td>
+              <td>Vanilla</td>
+              <td class="num">15 / 20 (75%)</td>
+              <td class="num">0.620</td>
+              <td class="num">0.260</td>
+              <td class="num">207.1k</td>
+              <td class="num">276.1k</td>
+              <td class="num">81.2 s</td>
+            </tr>
+            <tr>
+              <td><strong><code>gemini-4-hydrogen</code></strong> (MEDIUM)</td>
+              <td><strong>TreeDB</strong></td>
+              <td class="num"><strong>16 / 20 (80%)</strong></td>
+              <td class="num"><strong>0.647</strong></td>
+              <td class="num"><strong>0.303</strong></td>
+              <td class="num"><strong>163.7k (-20.9%)</strong></td>
+              <td class="num"><strong>204.7k (-25.9%)</strong></td>
+              <td class="num"><strong>64.4 s (-20.7%)</strong></td>
+            </tr>
+            <tr>
+              <td><strong><code>gemini-4-neon</code></strong> (LOW)*</td>
+              <td>Vanilla</td>
+              <td class="num">15 / 20 (75%)</td>
+              <td class="num">0.580</td>
+              <td class="num">0.319</td>
+              <td class="num">105.5k</td>
+              <td class="num">140.7k</td>
+              <td class="num">89.7 s</td>
+            </tr>
+            <tr>
+              <td><strong><code>gemini-4-neon</code></strong> (LOW)*</td>
+              <td><strong>TreeDB</strong></td>
+              <td class="num"><strong>15 / 20 (75%)</strong></td>
+              <td class="num"><strong>0.600</strong></td>
+              <td class="num">0.303</td>
+              <td class="num"><strong>73.7k (-30.2%)</strong></td>
+              <td class="num"><strong>98.3k (-30.2%)</strong></td>
+              <td class="num"><strong>78.8 s (-12.2%)</strong></td>
+            </tr>
+            <tr>
+              <td><strong><code>gpt-6.2-sol</code></strong> (low, Codex CLI)†</td>
+              <td>Vanilla</td>
+              <td class="num">14 / 20 (70%)</td>
+              <td class="num">0.624</td>
+              <td class="num">0.225</td>
+              <td class="num">174.7k</td>
+              <td class="num">249.5k</td>
+              <td class="num">57.6 s</td>
+            </tr>
+            <tr>
+              <td><strong><code>gpt-6.2-sol</code></strong> (low, Codex CLI)†</td>
+              <td><strong>TreeDB (<code>811876e</code>)</strong></td>
+              <td class="num"><strong>16 / 20 (80%)</strong></td>
+              <td class="num"><strong>0.635</strong></td>
+              <td class="num"><strong>0.299</strong></td>
+              <td class="num"><strong>133.9k (-23.4%)</strong></td>
+              <td class="num"><strong>167.4k (-32.9%)</strong></td>
+              <td class="num"><strong>51.6 s (-10.4%)</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line" style="margin-top:0.75rem;">*<code>gemini-4-neon (LOW)</code>: 18/20 tasks on v11, 2/20 retained from v9 after AI Studio monthly spend cap. †<code>gpt-6.2-sol (low)</code>: <code>LocBench v1</code> re-run against merged <code>811876e</code>. Raw JSON scorecards &amp; harnesses: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals/fast5" target="_blank" rel="noopener">benchmarks/agent-evals/fast5</a>.</p>
+      <p class="note-line" style="margin-top:0.75rem;">Full 5-arm ablation JSON (including no-skill and unscoped-memory negative controls) &amp; Harbor DinD adapter: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
     </section>
 
     <section class="section section--tight" id="agent-suites" data-suite="codegraph">
@@ -1780,6 +1864,12 @@ Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: ht
   - **ORCA:** Vanilla burned \`31,275\` tokens spinning on 16-byte \`No matches found\` grep output and failed all 10 converted tasks; TreeDB found the real call graphs (\`76,029\` tokens) and solved all 10 (\`20/22 = 90.9%\` solve rate whenever TreeDB used more tokens than Vanilla).
   - **SWE-bench Verified (N=20):** \`78,184\` vs. \`107,524\` tokens/solve (**-27.3% cheaper per solve**); identical tokens on the 10 issues both solved (\`53.9k\` vs. \`53.3k\`).
   - **Token-Diet v2 (N=8):** \`71,331-71,522\` vs. \`84,280\` tokens/solve (**-15.4% cheaper per solve**); on the 6 tasks both solved, fewer tokens (\`56.8k\` vs. \`60.4k\`), fewer turns (\`8.3\` vs. \`10.2\`), and faster wall-clock (\`18.7 s\` vs. \`22.4 s\`).
+- **3-Model × 4-Suite \`--code-only\` Evaluation (N=20: CodeScaleBench, SWE-bench Pro Hard, SWE-PolyBench, LocBench v1; \`5,974 B\` \`tools/list\` vs. \`20,234 B\` full):**
+  - **Scoring definition:** \`Mean Score\` is the unweighted 20-task average of \`file_f1\` (on the 15 localization tasks: SWE-bench Pro Hard, SWE-PolyBench, LocBench v1) and \`CodeScaleBench\` \`composite_score\` (on the 5 CodeScaleBench tasks), with \`pass = (score >= 0.50)\`.
+  - **\`gemini-4-hydrogen (MEDIUM)\`:** \`16/20 (80%)\` vs. \`15/20 (75%)\`, Mean Score \`0.647\` vs. \`0.620\`, \`-20.9%\` raw tokens (\`163.7k\` vs. \`207.1k\`), \`-25.9%\` tokens/pass (\`204.7k\` vs. \`276.1k\`), \`-29.9%\` turns, \`-20.7%\` wall (\`64.4 s\` vs. \`81.2 s\`).
+  - **\`gemini-4-neon (LOW)\` (18/20 tasks on v11; 2/20 retained from v9 after AI Studio monthly spend cap):** \`15/20 (75%)\` vs. \`15/20 (75%)\`, Mean Score \`0.600\` vs. \`0.580\`, \`-30.2%\` raw tokens (\`73.7k\` vs. \`105.5k\`), \`-30.2%\` tokens/pass (\`98.3k\` vs. \`140.7k\`), \`-37.0%\` turns, \`-12.2%\` wall (\`78.8 s\` vs. \`89.7 s\`).
+  - **\`gpt-6.2-sol (low, Codex CLI, LocBench v1 re-run on merged 811876e)\`:** \`16/20 (80%)\` vs. \`14/20 (70%)\`, Mean Score \`0.635\` vs. \`0.624\`, \`CodeScale\` chain recall \`0.299\` vs. \`0.225\`, \`-23.4%\` raw tokens (\`133.9k\` vs. \`174.7k\`), \`-32.9%\` tokens/pass (\`167.4k\` vs. \`249.5k\`), \`-10.4%\` wall (\`51.6 s\` vs. \`57.6 s\`).
+  - Raw JSON scorecards & harnesses: https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals/fast5
 
 ## 2. 5-Way Code-Graph & 2-Tier No-Swap Survival (vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, codebase-memory-mcp v0.12.1)
 
