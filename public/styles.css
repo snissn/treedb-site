@@ -275,7 +275,57 @@ h3 code {
   text-decoration-color: var(--accent);
 }
 
-/* Home 3-Step & Under-the-Hood Columns */
+/* Home Agents Intro & Install Strip */
+.home-mcp-intro p {
+  margin: 0.9rem 0 0;
+  font-size: 1.06rem;
+  line-height: 1.62;
+  color: var(--text-body);
+}
+
+.home-mcp-intro a {
+  color: var(--accent-secondary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+  text-decoration-thickness: 1.5px;
+}
+
+.home-mcp-intro a:hover {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+}
+
+.home-install-box {
+  margin-top: 1.85rem;
+  padding: 1.25rem 1.35rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.home-install-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.home-install-box .cmd-bar {
+  margin-bottom: 0;
+  max-width: none;
+}
+
+.home-install-box .cmd-bar--prompt {
+  background: var(--bg);
+}
+
 .home-bridge {
   font-size: 1.08rem;
   line-height: 1.6;
@@ -704,6 +754,248 @@ h3 code {
   color: var(--text-body);
 }
 
+/* Agent Benchmark Q&A Story (/agents & /benchmarks) */
+.eval-story {
+  display: grid;
+  gap: 2.35rem;
+  margin-top: 1.75rem;
+}
+
+.eval-block {
+  padding-top: 1.65rem;
+  border-top: 1.5px solid var(--rule-strong);
+}
+
+.eval-block:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.eval-q {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin-bottom: 0.55rem;
+}
+
+.eval-num {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-q h3 {
+  margin: 0;
+  font-size: clamp(1.22rem, 1.9vw, 1.48rem);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.eval-lead {
+  margin: 0 0 1.2rem;
+  max-width: 54rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.eval-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.eval-card {
+  padding: 1.15rem 1.3rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+}
+
+.eval-card--sage {
+  background: var(--bg-secondary);
+}
+
+.eval-card--accent {
+  border-left: 3px solid var(--accent);
+}
+
+.eval-card-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-secondary);
+  margin-bottom: 0.35rem;
+}
+
+.eval-card h4 {
+  margin: 0 0 0.4rem;
+  font-size: 1.06rem;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.eval-card p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.56;
+  color: var(--text-body);
+}
+
+.eval-card p + p {
+  margin-top: 0.65rem;
+}
+
+.eval-rule {
+  margin-top: 1.2rem;
+  padding: 1.05rem 1.25rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: 4px;
+  font-size: 0.96rem;
+  line-height: 1.56;
+  color: var(--text-body);
+}
+
+.eval-rule--sage {
+  background: var(--bg-secondary);
+}
+
+.eval-rule strong {
+  color: var(--text);
+}
+
+/* AI-Developer Concrete Trace & Honest Fit Grid (/agents) */
+.trace-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem;
+  margin-top: 1.5rem;
+}
+
+.trace-card {
+  border: 1px solid var(--text);
+  background: var(--bg-code);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.trace-card--good {
+  border-top: 3px solid var(--accent);
+}
+
+.trace-head {
+  padding: 0.72rem 1rem;
+  background: var(--bg-code-bar);
+  border-bottom: 1px solid var(--rule-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.trace-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.trace-card--good .trace-tag {
+  color: var(--accent-secondary);
+}
+
+.trace-body {
+  padding: 1rem 1.15rem;
+  flex: 1;
+}
+
+.trace-body pre {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.58;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.trace-foot {
+  padding: 0.75rem 1.15rem;
+  border-top: 1px solid var(--rule);
+  background: var(--bg-secondary);
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: var(--text-body);
+}
+
+.fit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem;
+  margin-top: 1.5rem;
+}
+
+.fit-box {
+  padding: 1.25rem 1.35rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+}
+
+.fit-box--use {
+  background: var(--bg-secondary);
+  border-left: 4px solid var(--accent);
+}
+
+.fit-box h3 {
+  margin: 0 0 0.65rem;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.fit-box ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.94rem;
+  line-height: 1.52;
+  color: var(--text-body);
+}
+
+.trust-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.trust-item strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+}
+
+.trust-item span {
+  display: block;
+  font-size: 0.86rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
 /* Standalone Warm-Ivory Code Window (#f7f7ea Surface + #0b0b0b Text) */
 .code-window {
   border: 1px solid var(--text);
@@ -894,6 +1186,12 @@ h3 code {
   color: var(--text);
   overflow-x: auto;
   white-space: nowrap;
+}
+
+.cmd-bar.cmd-bar--prompt code {
+  white-space: normal;
+  overflow-x: visible;
+  line-height: 1.42;
 }
 
 .cmd-prompt {
@@ -1459,8 +1757,15 @@ h3 code {
   .pillar-grid,
   .compare-pair,
   .proof-grid--3,
-  .step-grid {
+  .step-grid,
+  .eval-grid-2,
+  .trace-grid,
+  .fit-grid,
+  .home-install-box {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .trust-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .proof-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1533,7 +1838,8 @@ h3 code {
   .hero-proof,
   .kpi-strip,
   .proof-grid,
-  .stat-inline {
+  .stat-inline,
+  .trust-strip {
     grid-template-columns: minmax(0, 1fr);
   }
   .hero-proof-item,
