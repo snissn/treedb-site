@@ -555,7 +555,7 @@ Turn 3 (if compacting): memory_handoff(namespace="incident:412", linked_paths=[.
             <span class="pillar-num">03</span>
             <h3>Memory that warns you when linked code moves</h3>
           </div>
-          <p class="pillar-summary">Store architectural decisions and gotchas repo-wide, and scope active debugging or context-compaction handoffs (<code>memory_handoff</code> → <code>memory_pack</code>) to the current issue or branch (<code>namespace="incident:&lt;id&gt;"</code>) so separate bugs never bleed into each other. A built-in secret scanner blocks API keys and tokens before anything is saved.</p>
+          <p class="pillar-summary">Store architectural decisions and gotchas repo-wide, and scope active debugging or context-compaction handoffs (<code>memory_handoff</code> → <code>memory_pack</code>) to the current issue or branch (<code>namespace="incident:&lt;id&gt;"</code>) so separate bugs never bleed into each other. A built-in secret scanner blocks API keys and tokens before anything is saved, and the daemon's embedded <a class="link-action" href="/docs#dashboard">Web Dashboard &amp; Memory Explorer</a> lets you inspect, verify, consolidate, or invalidate memories in your browser at <code>http://127.0.0.1:7337/dashboard</code>.</p>
           <div class="compare-pair">
             <div class="compare-box">
               <div class="compare-label">Without TreeDB</div>
@@ -1496,8 +1496,9 @@ function buildDocsPage() {
         <a href="#multirepo">2. Multi-Repo Daemon</a>
         <a href="#commit-pinning">3. Commit-Pinned Queries</a>
         <a href="#agent-memory">4. Code-Linked Memory</a>
-        <a href="#pi-extension">5. Pi Extension</a>
-        <a href="#engine-quickstart">6. Go Engine &amp; Profiles</a>
+        <a href="#dashboard">5. Web Dashboard (<code>/dashboard</code>)</a>
+        <a href="#pi-extension">6. Pi Extension</a>
+        <a href="#engine-quickstart">7. Go Engine &amp; Profiles</a>
       </aside>
 
       <article class="docs-article">
@@ -1548,14 +1549,33 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
           </ul>
         </section>
 
+        <section id="dashboard">
+          <h2>5. Web Dashboard &amp; Memory Explorer (<code>/dashboard</code>)</h2>
+          <p>The web dashboard is compiled directly into the single <code>treedb-repo-mcp</code> binary (no separate frontend or analytics server to install). Creating a new registry with <code>treedb-repo-mcp repo add</code> writes <code>http_addr = "127.0.0.1:7337"</code> into <code>~/.config/treedb-mcp/repos.toml</code> automatically (pass <code>--no-http</code> to disable), so your auto-started local daemon serves the UI immediately at <code>http://127.0.0.1:7337/dashboard</code>:</p>
+<pre><code># Local machine (auto-enabled on new registries via http_addr = "127.0.0.1:7337"):
+open http://127.0.0.1:7337/dashboard
+
+# Or run a shared LAN / workstation daemon exposing /dashboard and /mcp:
+treedb-repo-mcp daemon \
+  --config ~/.config/treedb-mcp/repos.toml \
+  --http 0.0.0.0:7337
+# Open http://&lt;server-ip&gt;:7337/dashboard  (root "/" redirects to /dashboard)</code></pre>
+          <ul>
+            <li><strong>Memory &amp; Drift Explorer:</strong> Browse and filter <code>agent_memories</code> across every repository and the <code>global</code> namespace, inspect live <code>[STALE CODE]</code> git-drift warnings, and verify (<code>owner_confirmed</code>), consolidate, or invalidate memories directly in the browser (or via <code>/api/memories*</code>).</li>
+            <li><strong>Repository Health &amp; Controls:</strong> Monitor commit lag, indexed files/symbols, disk footprint, embedding backfill progress, and watcher status — plus 1-click repo pin, sync, and registration via <code>/api/repos*</code>.</li>
+            <li><strong>Agent Activity &amp; Telemetry:</strong> Inspect active coding-agent sessions, recent <code>register_turn</code> summaries, and query telemetry via <code>/api/dashboard</code>, <code>/api/turns</code>, and <code>/api/events</code>.</li>
+          </ul>
+          <p class="note-line">Upgrading an existing <code>repos.toml</code> that predates auto-HTTP? Add <code>http_addr = "127.0.0.1:7337"</code> at the top of <code>~/.config/treedb-mcp/repos.toml</code> and restart the daemon (if port <code>7337</code> is busy during stdio auto-start, MCP continues normally on its Unix socket).</p>
+        </section>
+
         <section id="pi-extension">
-          <h2>5. Pi Extension (<code>@snissn/pi-treedb</code>)</h2>
+          <h2>6. Pi Extension (<code>@snissn/pi-treedb</code>)</h2>
           <p>Install the native Pi package from npm for workspace-scoped auto-<code>HEAD</code> pinning, first-turn memory recall, <code>[STALE CODE]</code> prefix badges, <code>/treedb-stats</code>, and OpenTelemetry spans:</p>
 <pre><code>pi install npm:@snissn/pi-treedb</code></pre>
         </section>
 
         <section id="engine-quickstart" style="border-bottom:0; margin-bottom:0; padding-bottom:0;">
-          <h2>6. Go Storage Engine &amp; Durability Profiles</h2>
+          <h2>7. Go Storage Engine &amp; Durability Profiles</h2>
           <p><code>treedb.dev</code> already serves vanity <code>go-import</code> metadata pointing to <code>github.com/snissn/treedb</code> ahead of the standalone root-module cutover (<a class="link-action" href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>). Until cutover completes, import <code>github.com/snissn/gomap/TreeDB</code>:</p>
 <pre><code>opts := treedb.OptionsFor(treedb.ProfileCommandWALDurable, "./data")
 db, err := treedb.Open(opts)
@@ -1828,13 +1848,16 @@ Pass \`ref="HEAD"\` (or any commit SHA, branch, or tag) to \`search\`, \`search_
 ## 4. Code-Linked Agent Memory (\`agent_memories\`)
 Tools: \`memory_pack\`, \`memory_handoff\`, \`memory_retain\`, \`memory_recall\`, \`memory_link\`, \`memory_graph\`, \`memory_consolidate\`, \`memory_invalidate\`. Links notes to \`linked_paths\` / \`linked_symbols\` / \`linked_commit_sha\`, flags \`stale_code_warning: true\` when linked files change, and rejects secrets before persistence. Scope task-specific handoffs with \`namespace="incident:<id>"\` (or \`branch\`) and reserve global \`memory_retain\` for timeless repo invariants.
 
-## 5. Pi Extension
+## 5. Web Dashboard & Memory Explorer (\`/dashboard\`)
+Built directly into the \`treedb-repo-mcp\` binary (no separate server to install). Creating a new registry via \`treedb-repo-mcp repo add\` writes \`http_addr = "127.0.0.1:7337"\` into \`~/.config/treedb-mcp/repos.toml\` automatically (pass \`--no-http\` to disable), serving the Owner Activity Dashboard and Memory & Drift Explorer at \`http://127.0.0.1:7337/dashboard\` (\`/\` redirects to \`/dashboard\`). For a shared LAN/workstation server, bind \`--http 0.0.0.0:7337\` and open \`http://<server-ip>:7337/dashboard\`. Includes \`/api/dashboard\`, \`/api/memories\`, \`/api/memories/verify\`, \`/api/memories/consolidate\`, \`/api/memories/invalidate\`, \`/api/turns\`, \`/api/events\`, and \`/api/repos*\`.
+
+## 6. Pi Extension
 \`\`\`sh
 treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
 pi install npm:@snissn/pi-treedb
 \`\`\`
 
-## 6. Go Engine Quickstart
+## 7. Go Engine Quickstart
 Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in \`snissn/gomap#5972\`). Profiles: \`ProfileCommandWALDurable\`, \`ProfileCommandWALRelaxed\`, \`ProfileNoWALFast\`.
 `;
 

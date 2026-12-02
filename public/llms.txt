@@ -70,9 +70,12 @@ treedb-repo-mcp repos status --json
 # Initial sync across all registered repos (--config defaults to ~/.config/treedb-mcp/repos.toml)
 treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
 
-# Optional: run a shared Streamable HTTP daemon + /dashboard UI.
-# (Stdio MCP mode auto-starts a local Unix-socket daemon automatically, so you
-# only need to run `daemon` manually if you want HTTP / shared team access / /dashboard.)
+# Web Dashboard & Memory Explorer (/dashboard) is embedded in the same binary.
+# Creating a new repos.toml with `repo add` sets `http_addr = "127.0.0.1:7337"`
+# automatically (pass --no-http to disable), so once the daemon is running open:
+#   http://127.0.0.1:7337/dashboard   (or http://<server-ip>:7337/dashboard with --http 0.0.0.0:7337)
+# Features: Memory & Drift Explorer (inspect/verify/consolidate/invalidate agent_memories),
+# live repo lag/disk/embedding status, and agent turn telemetry (/api/dashboard, /api/memories*).
 treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337
 ```
 
