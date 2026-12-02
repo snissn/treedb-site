@@ -145,8 +145,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "missing locked statement band on /",
   );
   assert.ok(
-    indexHtml.includes("How TreeDB MCP works with your coding agent in 3 steps."),
-    "missing 3-step MCP section on /",
+    indexHtml.includes("Start with TreeDB-powered Code Search and Memory for your agents."),
+    "missing agents intro section on /",
   );
   assert.doesNotMatch(
     indexHtml,
