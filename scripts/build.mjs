@@ -555,7 +555,7 @@ Turn 3 (if compacting): memory_handoff(namespace="incident:412", linked_paths=[.
             <span class="pillar-num">03</span>
             <h3>Memory that warns you when linked code moves</h3>
           </div>
-          <p class="pillar-summary">Store architectural decisions and gotchas repo-wide, and scope active debugging or context-compaction handoffs (<code>memory_handoff</code> → <code>memory_pack</code>) to the current issue or branch (<code>namespace="incident:&lt;id&gt;"</code>) so separate bugs never bleed into each other. A built-in secret scanner blocks API keys and tokens before anything is saved, and the daemon's embedded <a class="link-action" href="/docs#dashboard">Web Dashboard &amp; Memory Explorer</a> lets you inspect, verify, consolidate, or invalidate memories in your browser at <code>http://127.0.0.1:7337/dashboard</code>.</p>
+          <p class="pillar-summary">Store architectural decisions and gotchas repo-wide, scope active debugging or context-compaction handoffs (<code>memory_handoff</code> → <code>memory_pack</code>) to the current issue or branch (<code>namespace="incident:&lt;id&gt;"</code>), and coordinate parallel agents via <code>agent_activity</code>, <code>agent_message</code> (direct or <code>*</code> broadcasts), and optional cooperative heartbeat leases (<code>agent_lease</code> with path-overlap checks and audited overrides). A built-in secret scanner blocks API keys and tokens before anything is saved, and the daemon's embedded <a class="link-action" href="/docs#dashboard">Web Dashboard &amp; Memory Explorer</a> lets you inspect and manage memories, leases, and messages in your browser at <code>http://127.0.0.1:7337/dashboard</code>.</p>
           <div class="compare-pair">
             <div class="compare-box">
               <div class="compare-label">Without TreeDB</div>
@@ -1540,21 +1540,27 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
         </section>
 
         <section id="agent-memory">
-          <h2>4. Code-Linked Agent Memory (<code>agent_memories</code>)</h2>
-          <p>Store architectural facts, decisions, gotchas, and per-branch session handoffs directly inside TreeDB with <code>memory_pack</code>, <code>memory_retain</code>, <code>memory_recall</code>, <code>memory_handoff</code>, <code>memory_link</code>, <code>memory_graph</code>, <code>memory_consolidate</code>, and <code>memory_invalidate</code>:</p>
+          <h2>4. Code-Linked Agent Memory &amp; Multi-Agent Coordination</h2>
+          <p>Store architectural facts, decisions, gotchas, and per-branch session handoffs directly inside TreeDB with <code>memory_pack</code>, <code>memory_retain</code>, <code>memory_recall</code>, <code>memory_handoff</code>, <code>memory_link</code>, <code>memory_graph</code>, <code>memory_consolidate</code>, and <code>memory_invalidate</code> — and coordinate parallel agents using <code>agent_activity</code>, <code>agent_message</code>, and <code>agent_lease</code> (available in both full <code>treedb-repo-mcp</code> and standalone <code>memory-serve</code>):</p>
           <ul>
             <li><strong>Automatic code-drift detection:</strong> Memories linked via <code>linked_paths</code> and <code>linked_commit_sha</code> are checked against <code>ref</code> on recall and surface <code>stale_code_warning: true</code> + <code>changed_paths</code> whenever those files move.</li>
             <li><strong>Incident/issue namespace scoping:</strong> Scope task-specific handoffs with <code>namespace="incident:&lt;id&gt;"</code> (or a feature <code>branch</code>) and keep global <code>memory_retain</code> strictly for timeless repo invariants—preventing cross-incident noise while cutting repeat investigation tokens.</li>
-            <li><strong>Secret-scanning gate:</strong> Rejects AWS keys, GitHub tokens, JWTs, PEM private keys, and high-entropy credentials before persistence.</li>
+            <li><strong>Cross-agent messaging &amp; activity discovery:</strong> Call <code>agent_activity</code> for one-shot visibility into active sessions, recent <code>register_turn</code> updates, active/stale leases, and unread inbox count; use <code>agent_message</code> (<code>send</code>, <code>inbox</code>, <code>ack</code>) for direct agent messages or <code>*</code> broadcasts.</li>
+            <li><strong>Optional cooperative heartbeat leases (<code>agent_lease</code>):</strong> Claim shared work (e.g. <code>resource="pr:3848"</code> + <code>owned_paths</code>) with <code>acquire</code>, renew with <code>heartbeat</code> before <code>ttl_sec</code> expires to <code>stale</code>, <code>release</code> on completion, or run an audited <code>override</code> (requires <code>force=true</code> + <code>reason</code> for active leases, increments monotonic <code>fence_token</code>, and automatically sends an urgent notification to the displaced holder).</li>
+            <li><strong>Secret-scanning gate:</strong> Rejects AWS keys, GitHub tokens, JWTs, PEM private keys, and high-entropy credentials before persistence across memories, messages, leases, and turns.</li>
           </ul>
         </section>
 
         <section id="dashboard">
           <h2>5. Web Dashboard &amp; Memory Explorer (<code>/dashboard</code>)</h2>
-          <p>The web dashboard is compiled directly into the single <code>treedb-repo-mcp</code> binary (no separate frontend or analytics server to install). By default, stdio MCP listens only on a private <code>0600</code> Unix socket; opt into the local web UI anytime via <code>--http 127.0.0.1:7337</code> (persisted in <code>~/.config/treedb-mcp/repos.toml</code> so auto-started daemons serve it automatically) or on a shared LAN/workstation daemon with <code>--http 0.0.0.0:7337</code>:</p>
+          <p>The web dashboard is compiled directly into the single <code>treedb-repo-mcp</code> binary (no separate frontend or analytics server to install) and works in both multi-repo <code>daemon --http</code> and standalone <code>memory-serve --http</code>. By default, stdio MCP listens only on a private <code>0600</code> Unix socket; opt into the local web UI anytime via <code>--http 127.0.0.1:7337</code> (persisted in <code>~/.config/treedb-mcp/repos.toml</code> so auto-started daemons serve it automatically) or on a shared LAN/workstation daemon with <code>--http 0.0.0.0:7337</code>:</p>
 <pre><code># Opt in on your local machine (persists http_addr = "127.0.0.1:7337" in repos.toml):
 treedb-repo-mcp repo add "$(pwd)" --http 127.0.0.1:7337
 # Open http://127.0.0.1:7337/dashboard once the daemon is running
+
+# Or run standalone memory + coordination server with embedded web UI:
+treedb-repo-mcp memory-serve --http 127.0.0.1:7338
+# Open http://127.0.0.1:7338/dashboard
 
 # Or run a shared LAN / workstation daemon exposing /dashboard and /mcp:
 treedb-repo-mcp daemon \
@@ -1562,9 +1568,11 @@ treedb-repo-mcp daemon \
   --http 0.0.0.0:7337
 # Open http://&lt;server-ip&gt;:7337/dashboard  (root "/" redirects to /dashboard)</code></pre>
           <ul>
+            <li><strong>Cooperative Leases &amp; Heartbeats:</strong> Monitor active and stale leases, monotonic <code>fence_token</code>s, owned paths, TTL countdowns, and override audit trails — with interactive <strong>Override</strong> and <strong>Retire</strong> actions backed by <code>/api/leases</code>, <code>/api/leases/override</code>, and <code>/api/leases/release</code>.</li>
+            <li><strong>Agent Messages &amp; Broadcasts:</strong> View direct and broadcast (<code>*</code>) messages with priority badges and ack counts, acknowledge items in one click, and compose/broadcast messages directly from the browser via <code>/api/messages</code> and <code>/api/messages/ack</code>.</li>
             <li><strong>Memory &amp; Drift Explorer:</strong> Browse and filter <code>agent_memories</code> across every repository and the <code>global</code> namespace, inspect live <code>[STALE CODE]</code> git-drift warnings, and verify (<code>owner_confirmed</code>), consolidate, or invalidate memories directly in the browser (or via <code>/api/memories*</code>).</li>
             <li><strong>Repository Health &amp; Controls:</strong> Monitor commit lag, indexed files/symbols, disk footprint, embedding backfill progress, and watcher status — plus 1-click repo pin, sync, and registration via <code>/api/repos*</code>.</li>
-            <li><strong>Agent Activity &amp; Telemetry:</strong> Inspect active coding-agent sessions, recent <code>register_turn</code> summaries, and query telemetry via <code>/api/dashboard</code>, <code>/api/turns</code>, and <code>/api/events</code>.</li>
+            <li><strong>Agent Activity &amp; Telemetry:</strong> Inspect active coding-agent sessions, recent <code>register_turn</code> summaries, unified activity, and query telemetry via <code>/api/dashboard</code>, <code>/api/activity</code>, <code>/api/turns</code>, and <code>/api/events</code>.</li>
           </ul>
           <p class="note-line">Security note: the HTTP listener is unauthenticated, so it stays opt-in to preserve per-user <code>0600</code> Unix-socket isolation on shared hosts (pass <code>--no-http</code> to clear <code>http_addr</code>). When enabled in <code>repos.toml</code>, stdio auto-start uses <code>--http-best-effort</code> so a busy port never breaks MCP.</p>
         </section>
@@ -1846,11 +1854,12 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
 ## 3. Commit-Pinned Queries (\`ref\`)
 Pass \`ref="HEAD"\` (or any commit SHA, branch, or tag) to \`search\`, \`search_code\`, \`phrase_search\`, \`find_symbol\`, \`code_graph\`, or \`get_file_context\`. Zero-cost base fast path when clean base == \`ref\`; in-memory \`git diff-tree\` + \`git cat-file\` overlay otherwise; fail-closed above 500 changed files or 32 MiB.
 
-## 4. Code-Linked Agent Memory (\`agent_memories\`)
-Tools: \`memory_pack\`, \`memory_handoff\`, \`memory_retain\`, \`memory_recall\`, \`memory_link\`, \`memory_graph\`, \`memory_consolidate\`, \`memory_invalidate\`. Links notes to \`linked_paths\` / \`linked_symbols\` / \`linked_commit_sha\`, flags \`stale_code_warning: true\` when linked files change, and rejects secrets before persistence. Scope task-specific handoffs with \`namespace="incident:<id>"\` (or \`branch\`) and reserve global \`memory_retain\` for timeless repo invariants.
+## 4. Code-Linked Agent Memory & Multi-Agent Coordination
+Memory tools: \`memory_pack\`, \`memory_handoff\`, \`memory_retain\`, \`memory_recall\`, \`memory_link\`, \`memory_graph\`, \`memory_consolidate\`, \`memory_invalidate\`. Links notes to \`linked_paths\` / \`linked_symbols\` / \`linked_commit_sha\`, flags \`stale_code_warning: true\` when linked files change, and rejects secrets before persistence. Scope task-specific handoffs with \`namespace="incident:<id>"\` (or \`branch\`) and reserve global \`memory_retain\` for timeless repo invariants.
+Coordination tools (in both full \`treedb-repo-mcp\` and standalone \`memory-serve\`): \`agent_activity\` (active sessions, recent \`register_turn\` updates, active/stale leases, unread inbox), \`agent_message\` (\`send\`/\`inbox\`/\`ack\` direct or \`*\` broadcasts), and optional cooperative heartbeat leases via \`agent_lease\` (\`acquire\`/\`heartbeat\`/\`release\`/\`override\`/\`inspect\`/\`list\` with TTL staleness, \`owned_paths\` overlap checks, monotonic \`fence_token\`, and audited overrides that notify the displaced holder).
 
 ## 5. Web Dashboard & Memory Explorer (\`/dashboard\`)
-Built directly into the \`treedb-repo-mcp\` binary (no separate server to install). Default stdio mode uses a private \`0600\` Unix socket; opt into the embedded Owner Activity Dashboard and Memory & Drift Explorer via \`treedb-repo-mcp repo add "$(pwd)" --http 127.0.0.1:7337\` (persists \`http_addr\` in \`~/.config/treedb-mcp/repos.toml\` for auto-started daemons; pass \`--no-http\` to clear) or \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 0.0.0.0:7337\` on a trusted LAN/workstation host, then open \`http://<host>:7337/dashboard\` (\`/\` redirects to \`/dashboard\`). Includes \`/api/dashboard\`, \`/api/memories\`, \`/api/memories/verify\`, \`/api/memories/consolidate\`, \`/api/memories/invalidate\`, \`/api/turns\`, \`/api/events\`, and \`/api/repos*\`.
+Built directly into the \`treedb-repo-mcp\` binary (no separate server to install; available in both multi-repo \`daemon --http\` and standalone \`memory-serve --http\`). Default stdio mode uses a private \`0600\` Unix socket; opt into the embedded Owner Activity Dashboard, Leases & Heartbeats, Agent Messages, and Memory & Drift Explorer via \`treedb-repo-mcp repo add "$(pwd)" --http 127.0.0.1:7337\` (persists \`http_addr\` in \`~/.config/treedb-mcp/repos.toml\` for auto-started daemons; pass \`--no-http\` to clear), \`treedb-repo-mcp memory-serve --http 127.0.0.1:7338\`, or \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 0.0.0.0:7337\` on a trusted LAN/workstation host, then open \`http://<host>:7337/dashboard\` (\`/\` redirects to \`/dashboard\`). Includes \`/api/dashboard\`, \`/api/activity\`, \`/api/leases\`, \`/api/leases/override\`, \`/api/leases/release\`, \`/api/messages\`, \`/api/messages/ack\`, \`/api/memories*\`, \`/api/turns\`, \`/api/events\`, and \`/api/repos*\`.
 
 ## 6. Pi Extension
 \`\`\`sh
