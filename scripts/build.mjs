@@ -335,7 +335,7 @@ function buildHomePage() {
           </div>
         </div>
         <div>
-          <div class="home-install-label">Or let your coding agent install it</div>
+          <div class="home-install-label">Install Prompt</div>
           <div class="cmd-bar cmd-bar--compact cmd-bar--prompt">
             <code>${AGENT_PROMPT}</code>
             <button class="copy-btn" type="button" data-copy-text="${AGENT_PROMPT}">Copy prompt</button>
