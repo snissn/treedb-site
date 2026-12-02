@@ -23,7 +23,7 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/analytics`, `/benchmar
 
 - **Max Width & Rhythm:** `1220px` max container width (`--gutter: clamp(1.25rem, 4vw, 3rem)`), natural content-driven hero height (no forced `100svh` voids or background photography).
 - **Hero Composition:** Balanced two-column grid (`1.2fr` copy + CTAs on left; `0.8fr` `#e8e8c2` structured summary card on right) above a 4-column `#e8e8c2` headline benchmark bar.
-- **Code Surfaces:** White `#ffffff` body with `#0b0b0b` black code text, `#e8e8c2` tab/header bar, `#0b0b0b` border, and `#35b434` active tab underline.
+- **Code Surfaces:** Warm ivory `#f7f7ea` body with `#0b0b0b` black code text, `#e8e8c2` tab/header bar, `#0b0b0b` border, and `#35b434` active tab underline.
 - **Zero-Motion Baseline:** No CSS `@keyframes`, transitions, hover transforms, smooth scrolling, or scroll-reveal observers.
 
 ## 4. Content Guardrails

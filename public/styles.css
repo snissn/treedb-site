@@ -33,7 +33,7 @@
 :root {
   --bg: #f7f7ea;
   --bg-secondary: #e8e8c2;
-  --bg-code: #ffffff;
+  --bg-code: #f7f7ea;
   --bg-code-bar: #e8e8c2;
   --text: #0b0b0b;
   --text-body: #171718;
@@ -557,7 +557,7 @@ h3 code {
   color: var(--text-body);
 }
 
-/* Standalone Light Code Window (White Surface + Black Text) */
+/* Standalone Warm-Ivory Code Window (#f7f7ea Surface + #0b0b0b Text) */
 .code-window {
   border: 1px solid var(--text);
   background: var(--bg-code);
@@ -727,7 +727,7 @@ h3 code {
   border-bottom-color: var(--accent);
 }
 
-/* Copyable Command Line Strip (White Surface + Black Text) */
+/* Copyable Command Line Strip (Warm Ivory #f7f7ea Surface + Black Text) */
 .cmd-bar {
   display: flex;
   align-items: center;
@@ -761,16 +761,26 @@ h3 code {
   font-size: 0.76rem;
   font-weight: 600;
   padding: 0.36rem 0.68rem;
-  background: var(--bg);
+  background: var(--bg-secondary);
   color: var(--text);
   border: 1px solid var(--rule-strong);
   border-radius: 2px;
   cursor: pointer;
 }
 
+.workbench-tabs .copy-btn,
+.code-head .copy-btn {
+  background: var(--bg);
+}
+
 .copy-btn:hover {
   border-color: var(--text);
   color: var(--text);
+  background: var(--bg);
+}
+
+.workbench-tabs .copy-btn:hover,
+.code-head .copy-btn:hover {
   background: var(--bg-secondary);
 }
 
@@ -905,7 +915,7 @@ h3 code {
   min-width: 0;
 }
 
-/* Interactive Tabbed Workbench (White #ffffff Surface + Black #0b0b0b Text) */
+/* Interactive Tabbed Workbench (Warm Ivory #f7f7ea Surface + Black #0b0b0b Text) */
 .workbench {
   border: 1px solid var(--text);
   background: var(--bg-code);
