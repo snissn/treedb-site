@@ -261,6 +261,7 @@ h3 code {
   line-height: 1.25;
   font-weight: 700;
   color: var(--accent);
+  text-align: center;
 }
 
 .statement-band-lead a {
