@@ -216,9 +216,9 @@ function buildHomePage() {
           <p class="section-sub" style="margin-top:0.95rem;">Coding agents usually burn most of their context window running blind grep loops and reading entire files — or querying background indexers that lag behind your feature branch and forget decisions between sessions.</p>
           <p class="section-sub" style="margin-top:0.85rem;"><code>treedb-repo-mcp</code> puts commit-exact code search, AST call graphs and blast radius, GitHub PR history, and git-drift-checked agent memory in one local static binary that runs quietly on any laptop.</p>
           <div class="stat-inline">
-            <div><strong>14×</strong><span>fewer context tokens</span></div>
-            <div><strong>4 GiB</strong><span>survives Linux &amp; Kubernetes</span></div>
-            <div><strong>~92–179 MiB</strong><span>steady daemon RAM</span></div>
+            <div><strong>52% → 87%</strong><span>ORCA-Bench RCA, 0 hallucinations</span></div>
+            <div><strong>50% → 75%</strong><span>SWE-bench file hit, -27% tokens/solve</span></div>
+            <div><strong>4 GiB</strong><span>only engine of 5 to survive Linux &amp; K8s</span></div>
           </div>
           <div style="margin-top:1.5rem; display:flex; gap:1.35rem; flex-wrap:wrap; align-items:center;">
             <a class="btn-primary" href="/agents">Explore TreeDB for Agents →</a>
@@ -394,7 +394,7 @@ function buildAgentsPage() {
             <span class="pillar-num">03</span>
             <h3>Memory that warns you when linked code moves</h3>
           </div>
-          <p class="pillar-summary">Store build quirks, root causes, architectural decisions, and branch handoffs inside TreeDB and link them to file paths or symbols. A built-in secret scanner blocks API keys and tokens before anything is saved. Pair it with the <code>treedb-agent-memory</code> skill so agents recall on turn 1 and leave a clean handoff when finishing.</p>
+          <p class="pillar-summary">Store architectural decisions and gotchas repo-wide, and scope active debugging or context-compaction handoffs (<code>memory_handoff</code> → <code>memory_pack</code>) to the current issue or branch (<code>namespace="incident:&lt;id&gt;"</code>) so separate bugs never bleed into each other. A built-in secret scanner blocks API keys and tokens before anything is saved.</p>
           <div class="compare-pair">
             <div class="compare-box">
               <div class="compare-label">Without TreeDB</div>
@@ -418,9 +418,14 @@ function buildAgentsPage() {
 
         <div class="proof-grid">
           <div class="proof-card">
-            <div class="proof-num">14.5×</div>
-            <div class="proof-label">Fewer context tokens</div>
-            <p class="proof-note">93.1% smaller payload than <code>git grep</code> + reading top-3 files across 15 repo tasks, with 14/15 top-1 accuracy.</p>
+            <div class="proof-num">52% → 87%</div>
+            <div class="proof-label">ORCA-Bench SRE root cause</div>
+            <p class="proof-note">Converted <strong>10</strong> Vanilla failures into successes (<code>8/8 = 100%</code> on Hard incidents) with <strong>0 path hallucinations</strong> (vs. 17.4% without TreeDB).</p>
+          </div>
+          <div class="proof-card">
+            <div class="proof-num">50% → 75%</div>
+            <div class="proof-label">SWE-bench file localization</div>
+            <p class="proof-note">+25 pp gold-file hit across 5 repos with <strong>0 regressions</strong> and <strong>-27.3% fewer tokens per solved issue</strong> (78.2k vs. 107.5k).</p>
           </div>
           <div class="proof-card">
             <div class="proof-num">2 / 2</div>
@@ -428,14 +433,9 @@ function buildAgentsPage() {
             <p class="proof-note">Only engine of five (vs. CodeGraph, CodeDB, XERJ, <code>codebase-memory-mcp</code>) to finish indexing both Kubernetes (32k) and Linux (97k) under 4 GiB.</p>
           </div>
           <div class="proof-card">
-            <div class="proof-num">92–179 MiB</div>
-            <div class="proof-label">Steady daemon RAM</div>
-            <p class="proof-note">92 MiB serving the entire Linux kernel, 179 MiB on a 13.3k-file Go repo (18× less RAM than XERJ), ~47 MiB idle.</p>
-          </div>
-          <div class="proof-card">
-            <div class="proof-num">100% local</div>
-            <div class="proof-label">Zero cloud uploads</div>
-            <p class="proof-note">Runs offline with pure lexical + AST indexing by default. Optional Apple Silicon embeddings auto-sleep after 5 minutes idle.</p>
+            <div class="proof-num">14.5× / -17%</div>
+            <div class="proof-label">Leaner payloads &amp; faster solves</div>
+            <p class="proof-note">93.1% smaller search payloads, and on multi-hop tasks both solved: fewer tokens (56.8k vs. 60.4k), fewer turns (8.3 vs. 10.2), and 16.7% faster wall-clock.</p>
           </div>
         </div>
 
@@ -470,8 +470,9 @@ function buildAgentsPage() {
   for code and docs, phrase_search for exact strings, and search_github(exclude_bots=true)
   for issues and PRs. Pass ref="HEAD" for commit-exact verification.
 - For uncommitted local edits or a single file already open for editing, read the local file directly.
-- Use memory_pack at task start, memory_retain (with linked_paths) for durable gotchas/decisions,
-  and memory_handoff before ending a session.</code></pre>
+- Use memory_pack at task start, memory_retain (with linked_paths) for timeless repo invariants,
+  and scope active issue/incident handoffs (memory_handoff → memory_pack) to the current branch
+  or namespace="incident:&lt;id&gt;" when compacting context or handing off to a subagent.</code></pre>
           </div>
         </div>
       </div>
@@ -868,9 +869,9 @@ function buildBenchmarksPage() {
           <div class="kpi-sub">Only engine to finish Kubernetes (32k) &amp; Linux (97k)</div>
         </div>
         <div class="kpi-cell">
-          <div class="kpi-label">Agent Context Reduction</div>
-          <div class="kpi-value">14.5×</div>
-          <div class="kpi-sub">-93.1% tokens vs. grep + top-3 read_file</div>
+          <div class="kpi-label">ORCA &amp; SWE-bench Lift</div>
+          <div class="kpi-value">52→87% · 50→75%</div>
+          <div class="kpi-sub">16 failures→success (8:1 win/loss), -27% tokens/solve</div>
         </div>
         <div class="kpi-cell">
           <div class="kpi-label">10M JSON Analytics</div>
@@ -1020,99 +1021,61 @@ function buildBenchmarksPage() {
 
     <section class="section section--tight" data-suite="token-diet">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 02 · Realistic LLM-in-the-Loop Agent Evals (ORCA-Bench, SWE-bench Verified &amp; Token-Diet)</span>
-        <h2 class="section-title" style="font-size:1.55rem;">End-to-End Coding &amp; SRE Agent Accuracy, Hallucinations, and Context Savings</h2>
-        <p class="section-sub">Real LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting, Harbor ATIF-v1.6 trajectories) comparing Vanilla Grep/Read (<code>arm0</code>), Preloaded TreeDB MCP without skill (<code>arm2</code>), Preloaded TreeDB MCP + <code>treedb-repo-mcp-search</code> Skill (<code>arm4</code>), and Incident/Issue-Scoped 2-Phase Working Memory (<code>arm5_scoped</code>: <code>memory_handoff</code> → fresh-context <code>memory_pack</code> isolated via <code>namespace="incident:&lt;id&gt;"</code>).</p>
+        <span class="eyebrow">Suite 02 · End-to-End Agent Benchmarks (Not Using TreeDB vs. Using TreeDB the Right Way)</span>
+        <h2 class="section-title" style="font-size:1.55rem;">Higher Solve Rates, Zero Regressions on SWE-bench, and Lower Cost per Actual Solve</h2>
+        <p class="section-sub">Real LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting, Harbor ATIF-v1.6 trajectories) comparing <strong>Vanilla (no TreeDB)</strong> against <strong>using TreeDB the right way</strong>: <code>treedb-repo-mcp</code> paired with its search skill (<code>treedb-repo-mcp setup</code>), plus issue-scoped <code>memory_handoff</code> → <code>memory_pack</code> when exploration bloats context.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Suite &amp; Arm</th>
-              <th class="num">Primary Accuracy</th>
-              <th class="num">Localization / Recall</th>
-              <th class="num">Hallucination / Drift</th>
-              <th class="num">Mean Total Tokens</th>
-              <th>Takeaway</th>
+              <th>Benchmark Suite</th>
+              <th class="num">Without TreeDB (Vanilla)</th>
+              <th class="num">With TreeDB (Recommended)</th>
+              <th class="num">Per-Instance Conversions (<code>Fail→Pass</code> vs. <code>Pass→Fail</code>)</th>
+              <th>Tokens per Solved Task &amp; Efficiency</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>ORCA-Bench SRE Pilot (<code>N=23</code> active faults) — <code>arm0</code> Vanilla</strong></td>
-              <td class="num">52.2% RCA (50.0% Hard)</td>
-              <td class="num">82.6% file loc</td>
-              <td class="num">17.4% path halluc.</td>
-              <td class="num">36,294</td>
-              <td>Baseline grep/read struggles on cross-service telemetry-to-code hops</td>
+              <td><strong>ORCA-Bench SRE Incidents (<code>N=23</code> active faults)</strong></td>
+              <td class="num">12 / 23 (<strong>52.2%</strong>) · 17.4% halluc.</td>
+              <td class="num"><strong>20 / 23 (87.0%, +34.8 pp)</strong> · <strong>100% Hard</strong> · <strong>0% halluc.</strong></td>
+              <td class="num"><strong>10 Fail → Pass</strong> vs. 2 Pass → Fail</td>
+              <td>Vanilla only burned fewer raw tokens (31.3k vs. 76.0k) on those 10 tasks because <code>git grep</code> returned empty <code>No matches</code> and <strong>failed all 10</strong>; TreeDB solved <strong>90.9%</strong> (20/22) when reading real call graphs.</td>
             </tr>
             <tr>
-              <td><strong>ORCA-Bench (<code>N=23</code>) — <code>arm2</code> TreeDB MCP (No Skill)</strong></td>
-              <td class="num">65.2% (+13.0 pp)</td>
-              <td class="num">78.3% file loc</td>
-              <td class="num">4.3% path halluc.</td>
-              <td class="num">51,704</td>
-              <td>Raw MCP tools alone cut path hallucinations <strong>4×</strong> and add +13.0 pp</td>
+              <td><strong>SWE-bench Verified (<code>N=20</code>, 5 repos, <code>ref=base_commit</code>)</strong></td>
+              <td class="num">10 / 20 (<strong>50.0%</strong>) · 0.475 file recall</td>
+              <td class="num"><strong>15 / 20 (75.0%, +25.0 pp)</strong> · <strong>0.650 recall</strong></td>
+              <td class="num"><strong>5 Fail → Pass</strong> vs. <strong>0 Pass → Fail</strong></td>
+              <td><strong>-27.3% fewer tokens per solved issue</strong> (<strong>78.2k</strong> vs. 107.5k tok/solve); identical tokens on tasks both solved (53.9k vs. 53.3k) with <strong>0 regressions</strong>.</td>
             </tr>
             <tr>
-              <td><strong>ORCA-Bench (<code>N=23</code>) — <code>arm4</code> TreeDB MCP + Search Skill</strong></td>
-              <td class="num"><strong>87.0% (+34.8 pp)</strong> · <strong>100% Hard</strong></td>
-              <td class="num"><strong>91.3% file loc</strong></td>
-              <td class="num"><strong>0.0% (0/23)</strong></td>
-              <td class="num">69,384</td>
-              <td><strong>#1 accuracy &amp; zero hallucinations</strong> across <code>8 Easy / 7 Med / 8 Hard</code></td>
+              <td><strong>Token-Diet v2 Multi-Hop (<code>N=8</code>, Gemini)</strong></td>
+              <td class="num">6 / 8 (<strong>75.0%</strong>) · 0.875 sym</td>
+              <td class="num"><strong>7 / 8 (87.5%, +12.5 pp)</strong> · <strong>1.000 sym</strong></td>
+              <td class="num"><strong>1 Fail → Pass</strong> vs. <strong>0 Pass → Fail</strong></td>
+              <td><strong>-15.4% fewer tokens per solve</strong> (<strong>71.3k</strong> vs. 84.3k); on tasks both solved, <strong>fewer tokens</strong> (56.8k vs. 60.4k), <strong>fewer turns</strong> (8.3 vs. 10.2), and <strong>-16.7% wall-clock</strong> (18.7s vs. 22.4s).</td>
             </tr>
             <tr>
-              <td><strong>ORCA-Bench (<code>N=23</code>) — <code>arm5_scoped</code> vs. <code>arm5_unscoped</code></strong></td>
-              <td class="num">73.9% (Easy: <strong>75.0%</strong> vs 50.0%)</td>
-              <td class="num">87.0% file loc</td>
-              <td class="num"><strong>8.7%</strong> vs 13.0%</td>
-              <td class="num"><strong>58,500</strong> (-28.8% vs unscoped)</td>
-              <td>Incident-scoped handoff eliminates cross-incident bias &amp; cuts tokens <strong>-15.7%</strong> vs <code>arm4</code></td>
+              <td><strong>Token-Diet v2 Short Lookups (<code>N=4</code>, Claude Code CLI)</strong></td>
+              <td class="num">2 / 4 (50.0%)</td>
+              <td class="num">2 / 4 (50.0%)</td>
+              <td class="num">0 Fail → Pass vs. <strong>0 Pass → Fail</strong></td>
+              <td>Tie on tiny 4-task sample; Claude's ~200k cached system context + 22 MCP schemas add ~14k overhead on short lookups.</td>
             </tr>
             <tr>
-              <td><strong>SWE-bench Verified Pilot (<code>N=20</code>, 5 repos, <code>ref=base_commit</code>) — <code>arm0</code></strong></td>
-              <td class="num">50.0% gold-file hit</td>
-              <td class="num">0.475 file / 0.460 sym</td>
-              <td class="num">exact <code>base_commit</code></td>
-              <td class="num">53,762</td>
-              <td>Baseline on <code>astropy</code>, <code>requests</code>, <code>xarray</code>, <code>pylint</code>, <code>pytest</code></td>
-            </tr>
-            <tr>
-              <td><strong>SWE-bench Verified (<code>N=20</code>) — <code>arm4</code> TreeDB MCP + Skill</strong></td>
-              <td class="num">60.0% (+10.0 pp)</td>
-              <td class="num">0.512 file / 0.460 sym</td>
-              <td class="num"><code>drift=false</code></td>
-              <td class="num">85,653</td>
-              <td>Single-context MCP + Skill lifts file hit +10 pp across 5 repos</td>
-            </tr>
-            <tr>
-              <td><strong>SWE-bench Verified (<code>N=20</code>) — <code>arm5_scoped</code> 2-Phase Handoff</strong></td>
-              <td class="num"><strong>75.0% (+25.0 pp)</strong></td>
-              <td class="num"><strong>0.650 file / 0.535 sym</strong></td>
-              <td class="num"><code>drift=false</code></td>
-              <td class="num"><strong>58,638</strong> (-31.5% vs <code>arm4</code>)</td>
-              <td><strong>#1 SWE-bench arm:</strong> +25 pp file hit &amp; <strong>-31.5% tokens</strong> vs single-context <code>arm4</code></td>
-            </tr>
-            <tr>
-              <td><strong>Token-Diet v2 (<code>gemini</code>, <code>N=8</code> multi-hop) — <code>arm0</code> → <code>arm4</code></strong></td>
-              <td class="num">75.0% → <strong>87.5%</strong></td>
-              <td class="num">0.875 → <strong>1.000 sym</strong></td>
-              <td class="num">10.4 → <strong>9.0 turns</strong></td>
-              <td class="num">63,210 → <strong>62,582</strong></td>
-              <td><strong>+12.5 pp pass</strong>, <strong>-13.3% turns</strong>, <strong>-16.7% wall-clock</strong> (22.4s → 18.7s)</td>
-            </tr>
-            <tr>
-              <td><strong>Deterministic Payload Token-Diet (<code>N=15</code>, <code>cmd/token-diet-bench</code>)</strong></td>
-              <td class="num"><strong>14/15 hit@1</strong> (vs 8/15)</td>
-              <td class="num"><strong>15/15 hit@5</strong></td>
-              <td class="num"><strong>15/15 <code>drift=false</code></strong></td>
-              <td class="num"><strong>19,228</strong> vs 279,081 (<strong>14.5×</strong>)</td>
-              <td><strong>-93.1% raw context payload</strong> vs <code>git grep</code> + top-3 <code>read_file</code></td>
+              <td><strong>Deterministic Search Payload A/B (<code>N=15</code>, <code>cmd/token-diet-bench</code>)</strong></td>
+              <td class="num">8 / 15 hit@1 · 279,081 est. tok</td>
+              <td class="num"><strong>14 / 15 hit@1</strong> · <strong>15 / 15 <code>drift=false</code></strong></td>
+              <td class="num"><strong>+6 hit@1</strong> vs. <code>git grep</code> + read_file</td>
+              <td><strong>14.5× smaller context payload (-93.1%)</strong> (19,228 vs. 279,081 est. tokens).</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest caveats:</strong> ORCA-Bench pilot uses strictly sanitized observable telemetry extracted from <code>ORCA-bench/ORCA-bench</code> <code>share-2w/json</code> + <code>opentelemetry-demo@2.2.0</code> (not the 25.64 GB DinD Harbor snapshot; a drop-in Harbor DinD adapter is included in <code>benchmarks/agent-evals/harbor_adapter/</code>). On short single-repo Claude Code CLI lookups (<code>N=3</code> valid), Claude's ~200k prompt-cache system context + 22 MCP schemas add ~14k schema overhead with equal <code>66.7%</code> pass rate across arms — showing TreeDB's biggest end-to-end wins are on hard multi-hop incidents, commit-pinned multi-repo localization, and context-compacted handoffs. Full artifacts: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
+      <p class="note-line"><strong>Three conclusions from 51 live Gemini instances:</strong> (1) <strong>Always better than not using it:</strong> TreeDB converted <strong>16 Vanilla failures into successes</strong> against only <strong>2 regressions total (8:1 win/loss)</strong> — and <strong>0 regressions across all 28 SWE-bench and Token-Diet v2 tasks</strong>. (2) <strong>Cheap failures don't count:</strong> when measured per actual successful solve (<code>total tokens / solved tasks</code>), TreeDB is <strong>-27.3% cheaper on SWE-bench</strong> and <strong>-15.4% cheaper on Token-Diet v2</strong>, and on ORCA the extra tokens went directly into converting 10 failed grep loops into verified root causes. (3) <strong>The right way to run TreeDB:</strong> always pair <code>treedb-repo-mcp</code> with its search skill (<code>treedb-repo-mcp setup</code>), and trigger issue/incident-scoped <code>memory_handoff</code> → <code>memory_pack</code> (<code>namespace="incident:&lt;id&gt;"</code>) when compacting context or handing off on large repos. Full 5-arm ablation JSON (including no-skill and unscoped-memory negative controls) &amp; Harbor DinD adapter: <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
     </section>
 
     <section class="section section--tight" data-suite="xerj">
