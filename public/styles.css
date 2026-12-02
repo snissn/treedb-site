@@ -220,6 +220,45 @@ h3 code {
   min-width: 0;
 }
 
+.hero-single {
+  max-width: 49rem;
+}
+
+.agent-prompt-box {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+}
+
+.agent-prompt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.84rem;
+  color: var(--text-body);
+}
+
+.agent-prompt-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+.agent-prompt-line code {
+  background: none;
+  padding: 0;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
 .hero-eyebrow {
   display: inline-block;
   font-size: 0.78rem;

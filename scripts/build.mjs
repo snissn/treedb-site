@@ -194,47 +194,27 @@ function buildHomePage() {
   const bodyHtml = `
     <section class="hero">
       <div class="hero-inner">
-        <div class="hero-grid">
-          <div class="hero-column">
-            <span class="hero-eyebrow">TreeDB · Next-Generation B+Tree Engine</span>
-            <h1 class="hero-title">Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency.</h1>
-            <p class="hero-lead hero-lead--top">The TreeDB compression engine gets more out of every machine. Documents, key-value data, and secondary, natural language text, and HNSW vector indexes are highly compressed, stretching capacity and making the most of your I/O bandwidth.</p>
-            <p class="hero-lead">Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.</p>
-            <div class="hero-actions">
-              <a class="btn-primary" href="/agents">Use with Coding Agents →</a>
-              <a class="link-action" href="/engine">How the Engine Works</a>
-              <a class="link-action" href="/benchmarks">Benchmarks</a>
-            </div>
+        <div class="hero-single">
+          <span class="hero-eyebrow">TreeDB · Next-Generation B+Tree Engine</span>
+          <h1 class="hero-title">Compressed copy-on-write B+Tree engine built for speed, durability, and RAM and disk efficiency.</h1>
+          <p class="hero-lead hero-lead--top">The TreeDB compression engine gets more out of every machine. Documents, key-value data, and secondary, natural language text, and HNSW vector indexes are highly compressed, stretching capacity and making the most of your I/O bandwidth.</p>
+          <p class="hero-lead">Set TreeDB up as a multi-node Raft cluster, a Mongo-compatible gateway, a faster native wire API, or an embedded Go engine.</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="/engine">How the Engine Works →</a>
+            <a class="link-action" href="#mcp-agents">MCP for Coding Agents ↓</a>
+            <a class="link-action" href="/benchmarks">Benchmarks</a>
           </div>
-
-          <aside class="hero-panel" aria-label="TreeDB for coding agents quickstart">
-            <div class="hero-panel-kicker">Ready to Use · Coding Agents</div>
-            <h2 class="hero-panel-title">Give your coding agent fast local search, call graphs, and memory.</h2>
-            <ul class="clean-list">
-              <li>Always matches your current git branch — never stale <code>main</code>.</li>
-              <li>Runs locally in roughly 100 MiB of RAM, even on massive repos.</li>
-              <li>Works with Claude Code, Codex, Cursor, Pi, and Antigravity.</li>
-            </ul>
-            <div class="cmd-bar cmd-bar--compact">
-              <code><span class="cmd-prompt">$</span>${INSTALL_CMD}</code>
-              <button class="copy-btn" type="button" data-copy-text="${INSTALL_CMD}">Copy</button>
-            </div>
-            <div class="hero-panel-foot">
-              <a class="link-action" href="/agents">Full agent guide →</a>
-              <a class="link-action" href="/llms.txt">Give your agent llms.txt</a>
-            </div>
-          </aside>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="mcp-agents">
       <div class="split">
         <div>
-          <div class="eyebrow">TreeDB for Coding Agents</div>
-          <h2 class="section-title" style="margin-top:0.5rem;">Keep your coding agent fast, accurate, and grounded in your current branch.</h2>
-          <p class="section-sub" style="margin-top:0.95rem;">Coding agents usually waste most of their context window running blind grep loops and reading entire files. Background indexers try to help, but they lag behind active branches, choke on large repos, and forget everything between sessions.</p>
-          <p class="section-sub" style="margin-top:0.85rem;"><code>treedb-repo-mcp</code> fixes all three in one local static binary: commit-exact code search, AST call graphs and blast radius, GitHub PR history, and project memory that automatically flags when linked files change in git.</p>
+          <div class="eyebrow">Built on TreeDB · Local MCP Server &amp; CLI</div>
+          <h2 class="section-title" style="margin-top:0.5rem;">TreeDB's MCP for code search and agent memory.</h2>
+          <p class="section-sub" style="margin-top:0.95rem;">Coding agents usually burn most of their context window running blind grep loops and reading entire files — or querying background indexers that lag behind your feature branch and forget decisions between sessions.</p>
+          <p class="section-sub" style="margin-top:0.85rem;"><code>treedb-repo-mcp</code> puts commit-exact code search, AST call graphs and blast radius, GitHub PR history, and git-drift-checked agent memory in one local static binary that runs quietly on any laptop.</p>
           <div class="stat-inline">
             <div><strong>14×</strong><span>fewer context tokens</span></div>
             <div><strong>4 GiB</strong><span>survives Linux &amp; Kubernetes</span></div>
@@ -248,34 +228,30 @@ function buildHomePage() {
 
         <div>
           ${renderClientWorkbench("home")}
-          <p class="note-line">Or paste one line into your agent and let it wire everything up: <button class="inline-copy" type="button" data-copy-text="${AGENT_PROMPT}">Copy agent setup prompt</button></p>
+          <div class="agent-prompt-box">
+            <div class="agent-prompt-head">
+              <strong>Or let your coding agent install it for you</strong>
+              <a class="link-action" href="/llms.txt" style="font-size:0.84rem;">Read llms.txt →</a>
+            </div>
+            <div class="agent-prompt-line">
+              <code>${AGENT_PROMPT}</code>
+              <button class="copy-btn" type="button" data-copy-text="${AGENT_PROMPT}">Copy prompt</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="section">
       <div class="section-head">
-        <span class="eyebrow">Where TreeDB Fits</span>
-        <h2 class="section-title">One compressed storage engine across four workloads.</h2>
-        <p class="section-sub">Because TreeDB compresses documents, indexes, text, and vectors inside one copy-on-write B+Tree, the same core scales from a laptop MCP daemon to a clustered server.</p>
+        <span class="eyebrow">More Engine Workloads</span>
+        <h2 class="section-title">What else runs on the same compressed B+Tree.</h2>
       </div>
 
       <div class="usecase-list">
         <div class="usecase-row">
           <div class="usecase-meta">
             <span class="usecase-num">01</span>
-            <span class="status-tag status-tag--ready">Ready now</span>
-          </div>
-          <div>
-            <h3 class="usecase-title">Local Code Intelligence &amp; Agent Memory</h3>
-            <p class="usecase-desc">Index dozens of local repos, trace callers and blast radius in under a millisecond, search GitHub PRs without bot noise, and store git-aware memories that warn when code changes.</p>
-          </div>
-          <div class="usecase-link"><a class="link-action" href="/agents">TreeDB for Agents →</a></div>
-        </div>
-
-        <div class="usecase-row">
-          <div class="usecase-meta">
-            <span class="usecase-num">02</span>
             <span class="status-tag">Pre-alpha</span>
           </div>
           <div>
@@ -287,7 +263,7 @@ function buildHomePage() {
 
         <div class="usecase-row">
           <div class="usecase-meta">
-            <span class="usecase-num">03</span>
+            <span class="usecase-num">02</span>
             <span class="status-tag">Pre-alpha</span>
           </div>
           <div>
@@ -299,7 +275,7 @@ function buildHomePage() {
 
         <div class="usecase-row">
           <div class="usecase-meta">
-            <span class="usecase-num">04</span>
+            <span class="usecase-num">03</span>
             <span class="status-tag">Verified</span>
           </div>
           <div>
