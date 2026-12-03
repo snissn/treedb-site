@@ -885,6 +885,112 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
       </div>
     </section>
 
+    <section class="kit-section kit-section--ruled" id="live-aws-s3">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Live AWS Cloud Measurement · EC2 <code>c7i.xlarge</code> → S3 Standard <code>us-east-1</code></span>
+        <h2 class="kit-section-title">Real S3 Range, persistent disk block cache &amp; remote vector search.</h2>
+        <p class="kit-section-lead">Measured live on AWS EC2 <code>c7i.xlarge</code> (<code>us-east-1a</code>) querying same-region AWS S3 Standard (raw 128 KiB <code>Range</code> RTT: <code>25.14 ms</code> p50 / <code>38.49 ms</code> p95). Includes cold S3 Range, fresh-process warm disk block cache restart (<code>0</code> S3 requests), and hot in-memory repeats across both lexical/graph and remote <code>column_assets/</code> HNSW vector packs.</p>
+      </div>
+
+      <div class="tactile-card tactile-card--flush" style="margin-bottom:1.5rem;">
+        <div class="tactile-table-wrap">
+          <table class="tactile-table">
+            <thead>
+              <tr>
+                <th><code>snissn/gomap</code> Lexical + AST + Graph (<code>211.6 MB</code> DB · <code>0</code> local <code>.log</code>)</th>
+                <th class="num">Cold S3 Range</th>
+                <th class="num">Cold Reqs / Bytes</th>
+                <th class="num">Warm Disk Restart (0 S3 reqs)</th>
+                <th class="num">Warm RAM p50 (0 S3 reqs)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-highlight">
+                <td><strong><code>find_symbol("OpenBackend")</code></strong></td>
+                <td class="num">288.8 ms</td>
+                <td class="num">4 / 473 KiB</td>
+                <td class="num"><strong>0.91 ms</strong> (318× faster)</td>
+                <td class="num"><strong>0.017 ms</strong> (17 µs)</td>
+              </tr>
+              <tr>
+                <td><strong><code>code_graph(callers, "OpenBackend")</code></strong></td>
+                <td class="num">317.4 ms</td>
+                <td class="num">3 / 384 KiB</td>
+                <td class="num"><strong>1.95 ms</strong> (163× faster)</td>
+                <td class="num"><strong>0.071 ms</strong> (71 µs)</td>
+              </tr>
+              <tr>
+                <td><strong><code>search_code</code> (BM25 lexical)</strong></td>
+                <td class="num">1,432.2 ms</td>
+                <td class="num">37 / 4.49 MiB</td>
+                <td class="num"><strong>31.64 ms</strong> (45× faster)</td>
+                <td class="num"><strong>4.35 ms</strong></td>
+              </tr>
+              <tr>
+                <td><strong><code>phrase_search</code></strong></td>
+                <td class="num">840.5 ms</td>
+                <td class="num">26 / 3.25 MiB</td>
+                <td class="num"><strong>50.57 ms</strong> (16.6× faster)</td>
+                <td class="num"><strong>3.19 ms</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tactile-card-foot">
+          <strong>Live S3 Bootstrap &amp; Cost:</strong> Cold S3 bootstrap completed in <code>274.8 ms</code> (<code>7.07 MiB</code> local <code>index.db</code> + metadata, <code>1.59 MiB</code> compressed meta-archive, <strong>0 local <code>.log</code> files</strong>). Total cold S3 traffic across all 4 queries was <code>71</code> Range GETs / <code>8.60 MiB</code> (<strong><code>4.42%</code></strong> of the <code>194.7 MiB</code> remote segments). At AWS S3 Standard pricing (<code>$0.023/GB-mo</code>, <code>$0.0004</code> per 1,000 GETs, <code>$0</code> same-region EC2 transfer), storing this DB costs <strong>~$0.005/month</strong> and 10,000 cold symbol lookups cost <strong>$0.016</strong> (warm disk/RAM repeats cost <strong>$0.00</strong>).
+        </div>
+      </div>
+
+      <div class="tactile-card tactile-card--flush">
+        <div class="tactile-table-wrap">
+          <table class="tactile-table">
+            <thead>
+              <tr>
+                <th><code>snissn/treedb-repo-mcp</code> Vector + Hybrid (384d <code>column_assets/</code> · <code>0</code> local <code>.log</code>/<code>.tca</code>)</th>
+                <th class="num">Cold S3 Range</th>
+                <th class="num">Cold Reqs / Bytes</th>
+                <th class="num">Warm Disk Restart (0 S3 reqs)</th>
+                <th class="num">Warm RAM p50 (0 S3 reqs)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>find_symbol("NewHTTPRangeReaderAt")</code></strong></td>
+                <td class="num">95.8 ms</td>
+                <td class="num">3 / 310 KiB</td>
+                <td class="num"><strong>0.92 ms</strong></td>
+                <td class="num"><strong>0.022 ms</strong> (22 µs)</td>
+              </tr>
+              <tr>
+                <td><strong><code>code_graph(callers, "FetchRemoteRange")</code></strong></td>
+                <td class="num">37.6 ms</td>
+                <td class="num">2 / 256 KiB</td>
+                <td class="num"><strong>0.70 ms</strong></td>
+                <td class="num"><strong>0.018 ms</strong> (18 µs)</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong><code>search_code(mode="vector")</code></strong> (ANN + <code>quantized_rerank</code>)</td>
+                <td class="num">1,356.6 ms</td>
+                <td class="num">117 / 13.6 MiB</td>
+                <td class="num"><strong>45.03 ms</strong></td>
+                <td class="num"><strong>5.40 ms</strong></td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong><code>search_code(mode="hybrid")</code></strong> (BM25 + ANN)</td>
+                <td class="num">245.2 ms</td>
+                <td class="num">8 / 833 KiB</td>
+                <td class="num"><strong>12.05 ms</strong></td>
+                <td class="num"><strong>7.50 ms</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tactile-card-foot">
+          <strong>Remote Vector &amp; Column Packs:</strong> Cold S3 bootstrap completed in <code>471.0 ms</code> (<code>779 KiB</code> local cache, <code>85.5 KiB</code> compressed meta-archive, <strong>0 local <code>.log</code> files and 0 local <code>column_assets/</code> files</strong>), streaming <code>10</code> value/leaf logs and <code>13</code> typed-column / HNSW <code>.tca</code> packs directly from S3 with parallel multi-block Range prefetch and CRC32C-verified disk caching.
+        </div>
+      </div>
+    </section>
+
     <section class="kit-section kit-section--ruled" id="landscape">
       <div class="kit-section-head kit-section-head--center">
         <span class="eyebrow">Object-Storage Landscape Control Matrix</span>
@@ -1992,6 +2098,24 @@ Corpus: \`209.5 MB\` TreeDB database, \`7,677\` files, \`53,367\` chunks, \`81,8
 - **\`search_code\`:** cold \`51\` Range requests (\`6.38 MiB\`); warm \`11.67 ms\` (\`0\` requests).
 - **\`code_graph(callers)\`:** cold \`93\` Range requests (\`11.55 MiB\`); warm \`21.66 ms\` (\`0\` requests).
 - **Total across all 5 queries + warm repeats:** \`19.44 MiB\` (\`10.35%\` of \`187.78 MiB\` remote segments).
+
+## Live AWS Cloud Measurement (EC2 \`c7i.xlarge\` -> S3 Standard \`us-east-1\`)
+
+Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AWS S3 Standard (raw 128 KiB \`Range\` RTT: \`25.14 ms\` p50 / \`38.49 ms\` p95):
+
+- **\`snissn/gomap\` Lexical + AST + Call Graph (\`211.6 MB\` DB, \`0\` local \`.log\` files):**
+  - Cold S3 bootstrap: \`274.8 ms\` (\`7.07 MiB\` local cache, \`1.59 MiB\` compressed meta-archive). Total cold S3 traffic across all 4 queries: \`71\` Range GETs / \`8.60 MiB\` (**\`4.42%\`** of \`194.7 MiB\` remote segments).
+  - \`find_symbol("OpenBackend")\`: \`288.8 ms\` cold (\`4\` reqs / \`473 KiB\`) -> **\`0.91 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`0.017 ms\`** warm RAM.
+  - \`code_graph(callers, "OpenBackend")\`: \`317.4 ms\` cold (\`3\` reqs / \`384 KiB\`) -> **\`1.95 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`0.071 ms\`** warm RAM.
+  - \`search_code\` (BM25 lexical): \`1,432.2 ms\` cold (\`37\` reqs / \`4.49 MiB\`) -> **\`31.64 ms\`** warm disk restart -> **\`4.35 ms\`** warm RAM.
+  - \`phrase_search\`: \`840.5 ms\` cold (\`26\` reqs / \`3.25 MiB\`) -> **\`50.57 ms\`** warm disk restart -> **\`3.19 ms\`** warm RAM.
+- **\`snissn/treedb-repo-mcp\` Vector + Hybrid (384-dim \`column_assets/\` HNSW + \`quantized_rerank\`, \`0\` local \`.log\` and \`0\` local \`.tca\` files):**
+  - Cold S3 bootstrap: \`471.0 ms\` (\`779 KiB\` local cache, \`85.5 KiB\` compressed meta-archive, streaming \`10\` \`.log\` + \`13\` \`.tca\` packs).
+  - \`find_symbol\`: \`95.8 ms\` cold -> **\`0.92 ms\`** warm disk restart -> **\`0.022 ms\`** warm RAM.
+  - \`code_graph(callers)\`: \`37.6 ms\` cold -> **\`0.70 ms\`** warm disk restart -> **\`0.018 ms\`** warm RAM.
+  - \`search_code(mode="vector")\` (ANN + \`quantized_rerank\`): \`1,356.6 ms\` cold (\`117\` reqs / \`13.6 MiB\`) -> **\`45.03 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`5.40 ms\`** warm RAM.
+  - \`search_code(mode="hybrid")\` (BM25 + ANN): \`245.2 ms\` cold (\`8\` reqs / \`833 KiB\`) -> **\`12.05 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`7.50 ms\`** warm RAM.
+- **S3 Economics (\`us-east-1\`, \`$0.023/GB-mo\`, \`$0.0004\`/1k GETs, \`$0\` same-region EC2 transfer):** Storing the \`211.6 MB\` DB costs \`~$0.005/month\`; 10,000 cold symbol lookups cost \`$0.016\`; warm disk/RAM repeats cost \`$0.00\`.
 
 ## Object-Storage Landscape Control Matrix
 
