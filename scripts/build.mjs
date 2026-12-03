@@ -688,7 +688,7 @@ function buildObjectStoragePage() {
         <div>
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>One Format · Three Tiers</div>
           <h2 class="agents-title">Keep the routing tree local. Stream immutable logs on demand.</h2>
-          <p class="agents-lead">Because TreeDB outer leaves and large values already live in immutable append-only value-log segments referenced by <code>index.db</code>, cold clients only download the tiny compressed metadata archive (<code>1.53 MiB</code> for <code>snissn/gomap</code>, with <strong>0 <code>.log</code> files</strong>) and fault in exact byte ranges on demand via HTTP <code>Range</code> — with <code>$0</code> compute servers and <code>$0</code> per-query fees.</p>
+          <p class="agents-lead">Because TreeDB outer leaves and large values already live in immutable append-only value-log segments referenced by <code>index.db</code>, cold clients only download the tiny compressed metadata archive (<code>1.53 MiB</code> for <code>snissn/gomap</code>, with <strong>0 <code>.log</code> files</strong>) and fault in exact byte ranges on demand via HTTP <code>Range</code> — with <code>$0</code> compute servers and <code>$0</code> TreeDB query fees (standard storage-provider request/transfer pricing may apply; <code>$0</code> request and egress fees on Latitude.sh Storage or public GitHub Releases).</p>
           <div class="stat-tray stat-tray--3" aria-label="Object-storage mode headline metrics">
             <div class="stat-tray-item">
               <strong>1.53 MiB</strong>
@@ -700,7 +700,7 @@ function buildObjectStoragePage() {
             </div>
             <div class="stat-tray-item">
               <strong>$0</strong>
-              <span>Compute &amp; per-query fees</span>
+              <span>Compute &amp; TreeDB query fees</span>
             </div>
           </div>
         </div>
@@ -718,19 +718,23 @@ function buildObjectStoragePage() {
 
           <div class="tactile-codebox">
             <div class="tab-panel is-active" id="obj-bucket" role="tabpanel" aria-labelledby="tab-obj-bucket">
-<pre><code># Query a published TreeDB directly over S3, Cloudflare R2, Latitude.sh, or any HTTP Range host
+<pre><code># Requires treedb-repo-mcp from main (next release after v0.9.0):
+go install github.com/snissn/treedb-repo-mcp/cmd/treedb-repo-mcp@main
+
+# Query a published TreeDB directly over S3, Cloudflare R2, Latitude.sh, or any HTTP Range host
 treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/</code></pre>
             </div>
 
             <div class="tab-panel" id="obj-gh-release" role="tabpanel" aria-labelledby="tab-obj-gh-release">
-<pre><code># Bootstrap from a public or private GitHub Release with zero local .log download
+<pre><code># Requires treedb-repo-mcp from main + a release published with publish-remote-range: "true"
+go install github.com/snissn/treedb-repo-mcp/cmd/treedb-repo-mcp@main
 treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code></pre>
             </div>
 
             <div class="tab-panel" id="obj-gh-actions" role="tabpanel" aria-labelledby="tab-obj-gh-actions">
 <pre><code># .github/workflows/treedb-index.yml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp/.github/actions/publish-pack@main
+  uses: snissn/treedb-repo-mcp@main
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"</code></pre>
@@ -775,7 +779,7 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
             </div>
             <div class="stat-tray-item">
               <strong>$0</strong>
-              <span>Compute &amp; query fees</span>
+              <span>Compute &amp; TreeDB query fees</span>
             </div>
           </div>
         </article>
@@ -906,7 +910,7 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
                 <td><strong>Measured TreeDB</strong></td>
                 <td>Open-source MIT multi-model B+Tree (KV, AST symbols, call graphs, BM25F text, vectors); index-local, immutable <code>.log</code> segments over HTTP <code>Range</code></td>
                 <td class="num"><strong>9.8 ms</strong> (0 ms RTT) / <strong>211.9 ms</strong> (25 ms RTT) cold · <strong>0.31 ms</strong> warm (<code>find_symbol</code>)</td>
-                <td><strong>$0 compute · $0 per-query fees</strong> (raw object storage only)</td>
+                <td><strong>$0 compute · $0 TreeDB query fees</strong> (storage-provider request/transfer rates may apply; $0 req/egress on Latitude.sh or public GitHub Releases)</td>
               </tr>
               <tr>
                 <td><strong>AWS S3 Vectors</strong></td>
@@ -962,7 +966,7 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
   return renderShell({
     title: "Zero-Server Object-Storage Mode (Index-Local, Log-Remote) — TreeDB",
     description:
-      "Run the exact same TreeDB database directly over S3, Cloudflare R2, Latitude.sh, or GitHub Releases via HTTP Range — 1.53 MiB bootstrap (122x smaller), 0.31 ms warm queries, $0 compute, and $0 per-query fees.",
+      "Run the exact same TreeDB database directly over S3, Cloudflare R2, Latitude.sh, or GitHub Releases via HTTP Range — 1.53 MiB bootstrap (122x smaller), 0.31 ms warm queries, $0 compute, and $0 TreeDB query fees.",
     canonicalPath: "/object-storage",
     markdownPath: "/object-storage.md",
     currentNav: "object-storage",
@@ -1906,7 +1910,7 @@ treedb-repo-mcp sync
 
 - [TreeDB for Agents](https://treedb.dev/agents) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
 - [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
-- [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` per-query fees).
+- [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees).
 - [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine (microsecond \`_id\` point reads + 6/6 wins vs. ClickHouse 26.11 on 10M Bluesky events).
 - [Benchmarks](https://treedb.dev/benchmarks) (\`/benchmarks.md\`): Full bare-metal numbers and honest caveats across all suites.
 - [Docs](https://treedb.dev/docs) (\`/docs.md\`): Install, \`repos.toml\`, \`ref\` overlays, \`agent_memories\`, Pi extension, and Go engine profiles.
@@ -1977,7 +1981,7 @@ Full tables & caveats: https://treedb.dev/benchmarks.md
 
   const objectStorageMd = `# Zero-Server Object-Storage Mode (Index-Local, Log-Remote)
 
-> Run the exact same TreeDB database across 3 tiers — Embedded Local (\`0 ms\`), Zero-Server HTTP \`Range\` (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` per-query fees), and Hot Cluster — by keeping the tiny B+Tree internal index (\`index.db\`) local while faulting in immutable \`leaf_vlog/*.log\` and \`value_vlog/*.log\` segments on demand.
+> Run the exact same TreeDB database across 3 tiers — Embedded Local (\`0 ms\`), Zero-Server HTTP \`Range\` (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees; storage-provider request/transfer rates may apply), and Hot Cluster — by keeping the tiny B+Tree internal index (\`index.db\`) local while faulting in immutable \`leaf_vlog/*.log\` and \`value_vlog/*.log\` segments on demand.
 
 ## Verified Live \`snissn/gomap\` Measurement (Measured TreeDB)
 
@@ -1993,7 +1997,7 @@ Corpus: \`209.5 MB\` TreeDB database, \`7,677\` files, \`53,367\` chunks, \`81,8
 
 > Note: Competitor numbers below are **published vendor claims** (not live head-to-head benchmarks executed by us). TreeDB numbers are **Measured TreeDB** runs on \`snissn/gomap\`.
 
-- **TreeDB Object-Storage Mode (Measured TreeDB):** Multi-model B+Tree + immutable \`.log\` segments over HTTP \`Range\`; \`1.53 MiB\` bootstrap, \`9.8 ms\` (\`0 ms\` RTT) / \`211.9 ms\` (\`25 ms\` RTT) cold \`find_symbol\`, \`0.31 ms\` warm (\`0\` reqs); \`$0\` compute + \`$0\` per-query fees.
+- **TreeDB Object-Storage Mode (Measured TreeDB):** Multi-model B+Tree + immutable \`.log\` segments over HTTP \`Range\`; \`1.53 MiB\` bootstrap, \`9.8 ms\` (\`0 ms\` RTT) / \`211.9 ms\` (\`25 ms\` RTT) cold \`find_symbol\`, \`0.31 ms\` warm (\`0\` reqs); \`$0\` compute + \`$0\` TreeDB query fees (storage-provider request/transfer rates may apply; \`$0\` req/egress on Latitude.sh or public GitHub Releases).
 - **AWS S3 Vectors (Published vendor claim):** Vectors-only; sub-second cold, \`60-100 ms\` warm; \`$0.06/GB-mo\` + \`$2.50/1M\` queries + per-TB scan.
 - **turbopuffer (Published vendor claim):** Closed SaaS on S3/GCS; \`~316-874 ms\` cold / \`~13-14 ms\` warm; \`$16-$4,096+/mo\` + per-PB queried.
 - **Kosha (Published vendor claim):** OSS Rust S3+NVMe search cluster; \`13.8 ms\` warm p50 BM25 on 10M MS MARCO; search cluster only.
@@ -2002,13 +2006,16 @@ Corpus: \`209.5 MB\` TreeDB database, \`7,677\` files, \`53,367\` chunks, \`81,8
 
 ## Quickstart Snippets
 
+> Prerequisite: \`--pack\` and \`--remote-range\` require \`treedb-repo-mcp\` built from \`main\` (the next release after \`v0.9.0\`):
+> \`go install github.com/snissn/treedb-repo-mcp/cmd/treedb-repo-mcp@main\`
+
 Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket:
 
 \`\`\`sh
 treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/
 \`\`\`
 
-GitHub Releases:
+GitHub Releases (requires a release published with \`publish-remote-range: "true"\`):
 
 \`\`\`sh
 treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range
@@ -2018,7 +2025,7 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
 
 \`\`\`yaml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp/.github/actions/publish-pack@main
+  uses: snissn/treedb-repo-mcp@main
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"

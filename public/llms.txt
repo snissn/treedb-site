@@ -152,17 +152,20 @@ treedb-repo-mcp memory-serve --data-dir ~/.local/share/treedb-memory --http 127.
 
 ### Zero-Server Object-Storage Mode (`--pack` / `--remote-range`)
 
-Query a published TreeDB index directly over S3, Cloudflare R2, Latitude.sh, GitHub Releases, or any HTTP `Range` host — downloading only the tiny compressed B+Tree metadata archive (`1.53 MiB` for `snissn/gomap`, `0` local `.log` files) and faulting in immutable `leaf_vlog/*.log` and `value_vlog/*.log` byte ranges on demand with `$0` compute and `$0` per-query fees:
+Query a published TreeDB index directly over S3, Cloudflare R2, Latitude.sh, GitHub Releases, or any HTTP `Range` host — downloading only the tiny compressed B+Tree metadata archive (`1.53 MiB` for `snissn/gomap`, `0` local `.log` files) and faulting in immutable `leaf_vlog/*.log` and `value_vlog/*.log` byte ranges on demand with `$0` compute servers and `$0` TreeDB query fees (standard object-storage provider request/transfer pricing may apply; `$0` request and egress fees on Latitude.sh Storage or public GitHub Releases):
 
 ```sh
+# Requires treedb-repo-mcp from main (next release after v0.9.0):
+go install github.com/snissn/treedb-repo-mcp/cmd/treedb-repo-mcp@main
+
 # Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket
 treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/
 
-# GitHub Releases (index-local, log-remote)
+# GitHub Releases (requires a release published with publish-remote-range: "true")
 treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range
 ```
 
-In GitHub Actions CI, set `publish-remote-range: "true"` on the publish-pack workflow step. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
+In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@main` with `publish-remote-range: "true"`. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
 
 ## Recommended Agent Directive (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`)
 
