@@ -1316,14 +1316,14 @@ function buildBenchmarksPage() {
               <td>1,000,000 BSON docs (~1.0 KB, idx=0..2) + 106k–250k adaptive producer sweep (idx=0..32)</td>
               <td class="num"><strong>84.5k–88.5k</strong> _id r16 · <strong>104.8k–107.9k</strong> age r16 · <strong>77.0k–84.8k</strong> updateOne w32 (relaxed)</td>
               <td class="num">33.2k–33.6k _id · 23.9k–24.7k age · 31.8k–33.0k updateOne (MongoDB 9.0.8)</td>
-              <td>2.54×–2.63× _id (up to 89.9k r32), 2.25×–2.67× email (up to 80.4k r32), 4.25×–4.46× age range, 3.05×–3.36× durable w16 vs. w:1,j:true; ping c=64 245k–295k (3.12×–3.47×); <strong>119/119</strong> producer scaling wins (peak 1.56M/s fast, 7.47×)</td>
+              <td>2.54×–2.63× _id (up to 89.9k r32), 2.25×–2.67× email (up to 80.3k r32), 4.25×–4.46× age range, 3.05×–3.36× durable w16 vs. w:1,j:true; ping c=64 245k–295k (3.12×–3.47×); <strong>119/119</strong> producer scaling wins (peak 1.56M/s fast, 7.47×)</td>
             </tr>
             <tr>
               <td>YCSB Loopback Mongo BSON API</td>
               <td>100k records, 16 workers, 95% read / 5% update</td>
               <td class="num"><strong>74,649 relaxed / 35,471 durable ops/s</strong></td>
               <td class="num">27,333 relaxed / 21,382 durable ops/s (MongoDB 8.2.7)</td>
-              <td>2.73× relaxed (<code>w:1</code>) and 1.66× durable (<code>command_wal_durable</code> vs. <code>w:1,j:true</code>)</td>
+              <td>Paired ratio: 2.74× relaxed (<code>w:1</code>) and 1.78× durable (<code>command_wal_durable</code> vs. <code>w:1,j:true</code>)</td>
             </tr>
             <tr>
               <td>Indexed Collection Insert &amp; Density (1M)</td>
@@ -1352,6 +1352,13 @@ function buildBenchmarksPage() {
               <td class="num"><strong>1,041 (1c) / 2,522 (6c) QPS</strong> @ 97.50%</td>
               <td class="num">874 (1c) / 2,197 (6c) QPS @ 95.55% (Qdrant 1.19 gRPC)</td>
               <td>End-to-end Python clients across 36 counterbalanced warm windows; Cohere 1M c6i.8xlarge hits 16,532 QPS @ .9809</td>
+            </tr>
+            <tr>
+              <td>Persisted Vector Search vs. In-Memory USearch</td>
+              <td>10k × 64d exact FP32, M=16, efSearch=128, topK=10 (8 CPUs)</td>
+              <td class="num"><strong>98,357 ops/s</strong> (8c) · 15,296 (1c) · <strong>0 B/op</strong></td>
+              <td class="num">84,610 ops/s (8c) · 12,503 (1c) · 136 B/op (USearch v2.25.2)</td>
+              <td>Warmed persisted <code>column_graph</code> vs. pure in-memory USearch; Hybrid <code>text-v2</code> + scalar filter reaches 17,673 ops/s (0 docs fetched)</td>
             </tr>
           </tbody>
         </table>
