@@ -93,11 +93,12 @@ pre {
 }
 
 :not(pre) > code {
-  font-size: 0.88em;
-  background: var(--bg-secondary);
+  font-size: 0.9em;
+  font-weight: 600;
+  background: rgba(232, 232, 194, 0.48);
   color: var(--text);
-  padding: 0.1em 0.36em;
-  border-radius: 3px;
+  padding: 0.08em 0.34em;
+  border-radius: 4px;
 }
 
 .cmd-bar code,
@@ -2116,5 +2117,582 @@ h3 code {
 @media (max-width: 820px) {
   .agents-card {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Shared Tactile Design Kit (Reused from / across all subpages)
+   ========================================================================== */
+.page-hero {
+  width: min(var(--max-w), calc(100% - 2 * var(--gutter)));
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5vw, 4rem) 0 clamp(1.75rem, 3vw, 2.5rem);
+  text-align: center;
+}
+
+.page-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent-secondary);
+}
+
+.page-hero-title {
+  margin: 0.65rem auto 0;
+  max-width: 22ch;
+  font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  color: var(--text);
+}
+
+.page-hero-lead {
+  margin: 0.95rem auto 0;
+  max-width: 44rem;
+  font-size: clamp(1.02rem, 1.35vw, 1.14rem);
+  line-height: 1.56;
+  color: var(--text-body);
+}
+
+.page-hero-actions {
+  margin-top: 1.45rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.7rem 0.85rem;
+}
+
+.kit-section {
+  width: min(var(--max-w), calc(100% - 2 * var(--gutter)));
+  margin: 0 auto;
+  padding: clamp(2rem, 4vw, 3rem) 0;
+}
+
+.kit-section--narrow {
+  width: min(60rem, calc(100% - 2 * var(--gutter)));
+}
+
+.kit-section--ruled {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.kit-section-head {
+  margin-bottom: 1.5rem;
+}
+
+.kit-section-head--center {
+  text-align: center;
+}
+
+.kit-section-head--center .kit-section-lead {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.kit-section-title {
+  margin: 0.4rem 0 0;
+  font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.022em;
+  color: var(--text);
+}
+
+.kit-section-lead {
+  margin: 0.55rem 0 0;
+  max-width: 46rem;
+  font-size: 0.98rem;
+  line-height: 1.56;
+  color: var(--text-body);
+}
+
+/* Tactile White Card */
+.tactile-card {
+  background: #ffffff;
+  border: 2px solid var(--text);
+  border-radius: 16px;
+  box-shadow: 6px 6px 0 0 var(--text);
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.tactile-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tactile-card--split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(1.5rem, 3vw, 2.25rem);
+  align-items: center;
+}
+
+.tactile-card--ivory {
+  background: var(--bg);
+}
+
+.tactile-card + .tactile-card {
+  margin-top: 1.75rem;
+}
+
+.tactile-card-title {
+  margin: 0.45rem 0 0;
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+  color: var(--text);
+}
+
+.tactile-card-sub {
+  margin: 0.45rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text-body);
+}
+
+.tactile-card-head {
+  padding: 1.25rem clamp(1.4rem, 2.8vw, 2rem);
+  border-bottom: 1.5px solid var(--text);
+  background: #ffffff;
+}
+
+.tactile-card-foot {
+  padding: 1rem clamp(1.4rem, 2.8vw, 2rem);
+  border-top: 1.5px solid var(--rule-strong);
+  background: var(--bg);
+  font-size: 0.88rem;
+  line-height: 1.52;
+  color: var(--text-body);
+}
+
+.tactile-card-foot strong {
+  color: var(--text);
+}
+
+/* Card Grids */
+.tactile-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.tactile-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.tactile-grid-2 .tactile-card + .tactile-card,
+.tactile-grid-3 .tactile-card + .tactile-card {
+  margin-top: 0;
+}
+
+.tactile-grid-2 .tactile-card,
+.tactile-grid-3 .tactile-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Recessed Ivory Stat Tray */
+.stat-tray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 1.35rem;
+  padding: 0.95rem 0;
+  background: var(--bg);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.stat-tray--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stat-tray--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.stat-tray--top {
+  margin-top: 0;
+}
+
+.stat-tray--plain {
+  margin-top: 0;
+  padding: 0.25rem 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.stat-tray-item {
+  padding: 0.1rem 0.85rem;
+}
+
+.stat-tray-item + .stat-tray-item {
+  border-left: 1px solid var(--rule-strong);
+}
+
+.stat-tray-item strong {
+  display: block;
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tray-item span {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Tactile Buttons & Filter Chips */
+.tactile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.64rem 1.25rem;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border: 2px solid var(--text);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 0 var(--text);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tactile-btn--primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.tactile-btn--primary:hover {
+  background: var(--accent-hover);
+}
+
+.tactile-btn--secondary {
+  background: #ffffff;
+  color: var(--text);
+}
+
+.tactile-btn--secondary:hover {
+  background: var(--bg);
+}
+
+.tactile-btn--sm {
+  padding: 0.36rem 0.82rem;
+  font-size: 0.82rem;
+  border-radius: 7px;
+  box-shadow: 2px 2px 0 0 var(--text);
+}
+
+.tactile-btn--full {
+  width: 100%;
+}
+
+.tactile-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.tactile-btn.is-copied {
+  background: var(--text);
+  color: #ffffff;
+}
+
+/* Recessed Code / Workbench Panel */
+.tactile-panel {
+  background: var(--bg);
+  border: 1.5px solid var(--text);
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.tactile-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.tactile-panel-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-secondary);
+}
+
+.tactile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.tactile-tab {
+  background: #ffffff;
+  color: var(--text);
+  border: 1.5px solid var(--text);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tactile-tab[aria-selected="true"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.tactile-codebox {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  background: #ffffff;
+  border: 1.5px solid var(--text);
+  border-radius: 8px;
+  font-size: 0.87rem;
+  line-height: 1.52;
+  color: var(--text);
+  overflow-x: auto;
+}
+
+.tactile-codebox pre,
+.tactile-codebox .tab-panel pre {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: inherit;
+  line-height: inherit;
+  color: var(--text);
+}
+
+.tactile-grid-3 .stat-tray-item strong {
+  font-size: clamp(1.18rem, 1.45vw, 1.38rem);
+  white-space: nowrap;
+}
+
+.tactile-codebox code {
+  background: none;
+  padding: 0;
+  font-weight: 400;
+}
+
+/* Clean Tactile Data Table */
+.tactile-table-wrap {
+  overflow-x: auto;
+}
+
+.tactile-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tactile-table th {
+  text-align: left;
+  padding: 0.72rem 1rem;
+  background: var(--bg-secondary);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-bottom: 1.5px solid var(--text);
+}
+
+.tactile-table td {
+  padding: 0.78rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+  color: var(--text-body);
+}
+
+.tactile-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tactile-table th.num,
+.tactile-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tactile-table tr.is-highlight td {
+  background: rgba(247, 247, 234, 0.75);
+}
+
+/* Tactile List */
+.tactile-list {
+  margin: 0.75rem 0 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+/* Clean Docs Layout */
+.docs-shell {
+  width: min(var(--max-w), calc(100% - 2 * var(--gutter)));
+  margin: 0 auto;
+  padding: 1rem 0 3.5rem;
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.docs-toc {
+  position: sticky;
+  top: 4.8rem;
+  background: #ffffff;
+  border: 2px solid var(--text);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 0 var(--text);
+  padding: 1rem 1.1rem;
+}
+
+.docs-toc-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-secondary);
+  margin-bottom: 0.55rem;
+}
+
+.docs-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.docs-toc-list a {
+  padding: 0.32rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.docs-toc-list a:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.docs-stack {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.docs-stack .tactile-card + .tactile-card {
+  margin-top: 0;
+}
+
+/* Benchmark Suite Metadata Line */
+.suite-meta {
+  margin: 0.3rem 0 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+/* Tactile Upgrade for Benchmark Tables & Eval Cards */
+[data-suite] .table-wrap {
+  background: #ffffff;
+  border: 2px solid var(--text);
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 0 var(--text);
+  overflow-x: auto;
+}
+
+[data-suite] .data-table th {
+  border-bottom: 1.5px solid var(--text);
+}
+
+[data-suite] .eval-card {
+  background: #ffffff;
+  border: 2px solid var(--text);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 0 var(--text);
+}
+
+[data-suite] .eval-rule {
+  background: #ffffff;
+  border: 1.5px solid var(--text);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+}
+
+@media (max-width: 960px) {
+  .tactile-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stat-tray--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat-tray--4 .stat-tray-item:nth-child(3) {
+    border-left: 0;
+    border-top: 1px solid var(--rule-strong);
+    padding-top: 0.75rem;
+    margin-top: 0.6rem;
+  }
+  .stat-tray--4 .stat-tray-item:nth-child(4) {
+    border-top: 1px solid var(--rule-strong);
+    padding-top: 0.75rem;
+    margin-top: 0.6rem;
+  }
+  .docs-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs-toc {
+    position: static;
+  }
+  .docs-toc-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+  }
+}
+
+@media (max-width: 820px) {
+  .tactile-card--split,
+  .tactile-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stat-tray--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stat-tray--3 .stat-tray-item + .stat-tray-item {
+    border-left: 0;
+    border-top: 1px solid var(--rule-strong);
+    padding-top: 0.7rem;
+    margin-top: 0.6rem;
   }
 }
