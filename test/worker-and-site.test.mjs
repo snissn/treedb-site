@@ -176,9 +176,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
   const appJs = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
   assert.ok(appJs.includes("hashchange") && appJs.includes("replaceState"), "app.js must support deep-linkable tab hashes");
-  for (const layout of ["Row Store", "Hybrid Row + Column Sidecars", "Lossless Column Store"]) {
-    assert.ok(benchHtml.includes(layout), `missing ${layout} on /benchmarks`);
-  }
+  assert.ok(benchHtml.includes("Lossless Column Store"), "missing Lossless Column Store on /benchmarks");
 
   const analyticsHtml = fs.readFileSync(path.join(DIST, "analytics/index.html"), "utf-8");
   for (const layout of ["Row Store", "Hybrid Row + Column Sidecars", "Lossless Column Store"]) {
