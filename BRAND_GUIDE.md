@@ -10,7 +10,7 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/analytics`, `/benchmar
 | **Secondary Background** | `--bg-secondary` | `#e8e8c2` | Recessed cards, hero summary & proof strips, KPI bands, table headers, inline `<code>` pills |
 | **Primary Text** | `--text` | `#0b0b0b` | Headings (`h1`–`h4`), brand wordmark, primary numbers, strong emphasis (`18.2:1` on `--bg`) |
 | **Body Text** | `--text-body` | `#171718` | Running prose, table cells, descriptions (`16.6:1` on `--bg`) |
-| **Primary Accent** | `--accent` | `#35b434` | Primary CTA buttons (paired with `#0b0b0b` text at `7.2:1`), brand mark leaves, active nav & tab underlines |
+| **Primary Accent** | `--accent` | `#2d9e2c` | Primary CTA buttons (paired with `#ffffff` text), brand mark leaves, active nav & tab underlines (hover `#35b434`) |
 | **Secondary Accent** | `--accent-secondary` | `#3435b4` | Eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings (`8.4:1` on `--bg`) |
 
 ## 2. Logo & Typography
@@ -22,7 +22,7 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/analytics`, `/benchmar
 ## 3. Layout, Surfaces & Motion
 
 - **Max Width & Rhythm:** `1220px` flush alignment rail (`width: min(var(--max-w), calc(100% - 2 * var(--gutter)))` with zero extra horizontal padding on desktop so header, hero, statement band, floating sheets, sections, and footer align flush), natural content-driven hero height (no forced `100svh` voids or background photography).
-- **Hero Composition:** Full-width bold H1 on warm ivory (`#f7f7ea`) above a compact full-bleed `#e8e8c2` statement band with bold `--accent` (`#35b434`) text and bold black underlined `benchmarks` link, followed by the floating `3rem` rounded green-bordered white Agents card (`.surface-card.surface-card--green`) with dual equal-height `#ffffff` install bars and a separate grounded `#f7f7ea` 3-column engine overview (`#under-the-hood`).
+- **Hero Composition:** Full-width centered bold H1 on warm ivory (`#f7f7ea`) above a compact full-bleed `#e8e8c2` statement band with bold `--accent` (`#2d9e2c`) text and bold black underlined `benchmarks` link, followed by the tactile 2-column Agents spotlight card (`.agents-spotlight` / `.agents-card` with `2px solid #0b0b0b` border, `6px 6px 0 #0b0b0b` hard offset shadow, recessed ivory stat tray `.agents-stat-tray`, and right-hand one-paste install panel) and a separate grounded `#f7f7ea` 3-column engine overview (`#under-the-hood`).
 - **Reusable Surface Component Classes (`public/styles.css`):**
   - `.surface-card.surface-card--green` — **Twin Green Card:** standalone `1220px` `#ffffff` floating sheet (`border: 2px solid #35b434`, `border-radius: 3rem`, symmetric `clamp(1.5rem, 3.6vw, 3rem)` padding, soft paper shadow) for primary focal sections.
   - `.surface-card.surface-card--subtle` — **Subtle White Card:** standalone `1220px` `#ffffff` floating sheet (`border: 1px solid var(--rule-strong)`, `border-radius: 3rem`, symmetric padding) for secondary floating sections.
@@ -32,5 +32,5 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/analytics`, `/benchmar
 
 ## 4. Content Guardrails
 
-- **Locked `/` Copy:** Preserve the approved H1 (`TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.`), full-bleed statement band (`TreeDB has insane performance. Check out our benchmarks.`), and coding-agent intro headline (`Start with TreeDB-powered Code Search and Memory for your agents.`) verbatim.
+- **Locked `/` Copy:** Preserve the approved H1 (`TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.`), full-bleed statement band (`TreeDB has insane performance. Check out our benchmarks.`), and coding-agent spotlight headline (`TreeDB-powered Code Search and Memory for your agents`) verbatim.
 - **Comparators:** ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ, and `git grep + read_file` (never PebbleDB), always paired with explicit durability/topology scope and honest caveats.

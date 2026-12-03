@@ -279,28 +279,28 @@ function buildHomePage() {
       </div>
     </div>
 
-    <section class="section surface-card surface-card--green" id="mcp-agents">
-      <div class="home-mcp-intro">
-        <h2 class="section-title">Start with TreeDB-powered Code Search and Memory for your agents.</h2>
-        <p>On SWE-bench Verified, TreeDB lifts pass rate from <strong>10/20 to 15/20</strong> with <strong>-27.3% fewer tokens per solved issue</strong> (78.2k vs. 107.5k). On ORCA-Bench SRE incidents, root-cause accuracy jumps from <strong>52% to 87%</strong> with <strong>0 hallucinations</strong>.</p>
-        <p>Install the TreeDB Skill and MCP Server to index your repos locally and keep persistent, git-checked memory across tasks — for Claude Code, Codex, Cursor, Pi, and Antigravity, without sending code to the cloud.</p>
-        <p>TreeDB automatically stays synchronized with GitHub code, issues, and pull requests. Compared to self-hosted alternatives, TreeDB uses the lowest RAM and disk, is the only engine that indexes the Linux kernel inside 4 GiB RAM, and delivers sub-millisecond warm queries.</p>
-      </div>
-
-      <div class="home-install-box">
+    <section class="agents-spotlight" id="mcp-agents">
+      <div class="agents-card">
         <div>
-          <div class="home-install-label">Install locally</div>
-          <div class="cmd-bar cmd-bar--compact">
-            <code><span class="cmd-prompt">$</span>${INSTALL_CMD}</code>
-            <button class="copy-btn" type="button" data-copy-text="${INSTALL_CMD}">Copy</button>
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>TreeDB for Coding Agents · 100% Local</div>
+          <h2 class="agents-title">TreeDB-powered Code Search and Memory for your agents</h2>
+          <p class="agents-lead">Faster completion times and higher coding success rates for Claude Code, Codex, Cursor, Pi, and Antigravity. Code indexing runs locally on your development environment and uses fewer resources than competitors.</p>
+          <div class="agents-stat-tray" aria-label="Measured improvements">
+            <div class="agents-stat">
+              <strong>+25%</strong>
+              <span>More tasks solved</span>
+            </div>
+            <div class="agents-stat">
+              <strong>-27%</strong>
+              <span>Fewer tokens</span>
+            </div>
           </div>
         </div>
-        <div>
-          <div class="home-install-label">Install Prompt</div>
-          <div class="cmd-bar cmd-bar--compact cmd-bar--prompt">
-            <code>${AGENT_PROMPT}</code>
-            <button class="copy-btn" type="button" data-copy-text="${AGENT_PROMPT}">Copy prompt</button>
-          </div>
+        <div class="agents-install-panel">
+          <div class="agents-prompt-label">Paste into your coding agent</div>
+          <p class="agents-prompt-box">${AGENT_PROMPT}</p>
+          <button class="agents-btn agents-btn--primary" type="button" data-copy-text="${AGENT_PROMPT}">Copy install prompt</button>
+          <a class="agents-btn agents-btn--secondary" href="/agents">Learn more →</a>
         </div>
       </div>
     </section>

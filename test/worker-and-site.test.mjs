@@ -148,7 +148,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "missing locked statement band on /",
   );
   assert.ok(
-    indexHtml.includes("Start with TreeDB-powered Code Search and Memory for your agents."),
+    indexHtml.includes("TreeDB-powered Code Search and Memory for your agents"),
     "missing agents intro section on /",
   );
   assert.doesNotMatch(
