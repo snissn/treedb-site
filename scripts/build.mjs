@@ -160,6 +160,7 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
       <nav class="site-nav" aria-label="Primary">
         ${navLink("/agents", "Agents", "agents")}
         ${navLink("/engine", "Engine", "engine")}
+        ${navLink("/object-storage", "Object Storage", "object-storage")}
         ${navLink("/analytics", "Analytics", "analytics")}
         ${navLink("/benchmarks", "Benchmarks", "benchmarks")}
         ${navLink("/docs", "Docs", "docs")}
@@ -177,6 +178,7 @@ ${bodyHtml}
     <div class="footer-links">
       <a href="/agents">Agents</a>
       <a href="/engine">Engine</a>
+      <a href="/object-storage">Object Storage</a>
       <a href="/analytics">Analytics</a>
       <a href="/benchmarks">Benchmarks</a>
       <a href="/docs">Docs</a>
@@ -483,8 +485,9 @@ function buildAgentsPage() {
         </article>
       </div>
 
-      <div style="margin-top:1.5rem; text-align:center;">
+      <div style="margin-top:1.5rem; text-align:center; display:flex; flex-wrap:wrap; justify-content:center; gap:0.75rem;">
         <a class="tactile-btn tactile-btn--secondary" href="/benchmarks">Benchmark Suite Results →</a>
+        <a class="tactile-btn tactile-btn--secondary" href="/object-storage">Zero-Server Object Storage Mode →</a>
       </div>
     </section>
 
@@ -644,7 +647,7 @@ val, _ := db.Get([]byte("user:42"))</code></pre>
 
     <div class="statement-band">
       <div class="statement-band-inner">
-        <p class="statement-band-lead">Need real-time JSON aggregations too? See <a href="/analytics">Real-Time JSON Analytics</a> or <a href="/benchmarks#core-engine">Core Engine Benchmarks</a>.</p>
+        <p class="statement-band-lead">Run the same TreeDB database directly over S3, R2, Latitude.sh, or GitHub Releases with <a href="/object-storage">Zero-Server Object-Storage Mode</a>, or explore <a href="/analytics">Real-Time JSON Analytics</a> and <a href="/benchmarks#core-engine">Core Engine Benchmarks</a>.</p>
       </div>
     </div>
   `;
@@ -663,6 +666,313 @@ val, _ := db.Get([]byte("user:42"))</code></pre>
       url: "https://treedb.dev/engine",
       description:
         "Architecture and deployment overview of the TreeDB compressed copy-on-write B+Tree storage engine.",
+    },
+    bodyHtml,
+  });
+}
+
+function buildObjectStoragePage() {
+  const bodyHtml = `
+    <section class="page-hero">
+      <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Index-Local, Log-Remote · Zero Compute Servers</div>
+      <h1 class="page-hero-title">Zero-Server Object-Storage Mode (Index-Local, Log-Remote)</h1>
+      <p class="page-hero-lead">TreeDB natively separates its tiny B+Tree internal index (<code>index.db</code>) from immutable append-only <code>leaf_vlog/*.log</code> and <code>value_vlog/*.log</code> segments — so the exact same database runs embedded locally, directly over S3/R2/Latitude.sh/GitHub Releases via HTTP <code>Range</code>, or in a hot cluster.</p>
+      <div class="page-hero-actions">
+        <a class="tactile-btn tactile-btn--primary" href="#quickstart">Quickstart Snippets →</a>
+        <a class="tactile-btn tactile-btn--secondary" href="#live-measurement">Live <code>snissn/gomap</code> Measurement</a>
+      </div>
+    </section>
+
+    <section class="kit-section kit-section--narrow" style="padding-top:0;">
+      <div class="tactile-card tactile-card--split">
+        <div>
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>One Format · Three Tiers</div>
+          <h2 class="agents-title">Keep the routing tree local. Stream immutable logs on demand.</h2>
+          <p class="agents-lead">Because TreeDB outer leaves and large values already live in immutable append-only value-log segments referenced by <code>index.db</code>, cold clients only download the tiny compressed metadata archive (<code>1.53 MiB</code> for <code>snissn/gomap</code>, with <strong>0 <code>.log</code> files</strong>) and fault in exact byte ranges on demand via HTTP <code>Range</code> — with <code>$0</code> compute servers and <code>$0</code> per-query fees.</p>
+          <div class="stat-tray stat-tray--3" aria-label="Object-storage mode headline metrics">
+            <div class="stat-tray-item">
+              <strong>1.53 MiB</strong>
+              <span>Initial download (122× smaller)</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>0.31 ms</strong>
+              <span>Warm <code>find_symbol</code> (0 reqs)</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>$0</strong>
+              <span>Compute &amp; per-query fees</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tactile-panel" id="quickstart" data-workbench>
+          <div class="tactile-panel-head">
+            <span class="tactile-panel-label">Copy-Paste Quickstart</span>
+            <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-copy-active>Copy</button>
+          </div>
+          <div class="tactile-tabs" role="tablist" aria-label="Object-storage quickstart modes">
+            <button class="tactile-tab" role="tab" aria-selected="true" aria-controls="obj-bucket" id="tab-obj-bucket">S3 / R2 / HTTP Bucket</button>
+            <button class="tactile-tab" role="tab" aria-selected="false" aria-controls="obj-gh-release" id="tab-obj-gh-release">GitHub Releases</button>
+            <button class="tactile-tab" role="tab" aria-selected="false" aria-controls="obj-gh-actions" id="tab-obj-gh-actions">GitHub Actions CI</button>
+          </div>
+
+          <div class="tactile-codebox">
+            <div class="tab-panel is-active" id="obj-bucket" role="tabpanel" aria-labelledby="tab-obj-bucket">
+<pre><code># Query a published TreeDB directly over S3, Cloudflare R2, Latitude.sh, or any HTTP Range host
+treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/</code></pre>
+            </div>
+
+            <div class="tab-panel" id="obj-gh-release" role="tabpanel" aria-labelledby="tab-obj-gh-release">
+<pre><code># Bootstrap from a public or private GitHub Release with zero local .log download
+treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code></pre>
+            </div>
+
+            <div class="tab-panel" id="obj-gh-actions" role="tabpanel" aria-labelledby="tab-obj-gh-actions">
+<pre><code># .github/workflows/treedb-index.yml
+- name: Publish TreeDB remote-range pack
+  uses: snissn/treedb-repo-mcp/.github/actions/publish-pack@main
+  with:
+    release-tag: treedb-index-latest
+    publish-remote-range: "true"</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kit-section kit-section--ruled" id="three-tiers">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Architecture Funnel</span>
+        <h2 class="kit-section-title">Exact same TreeDB database across three deployment tiers.</h2>
+        <p class="kit-section-lead">Start with zero infrastructure on a laptop or static bucket, and promote the identical on-disk format to a shared daemon or Raft cluster without re-indexing or migrating schemas.</p>
+      </div>
+
+      <div class="tactile-grid-3">
+        <article class="tactile-card">
+          <div class="agents-kicker">Tier 01 · Embedded Local</div>
+          <h3 class="tactile-card-title">Local NVMe / SSD</h3>
+          <p class="tactile-card-sub">Full read/write <code>index.db</code> + local <code>leaf_vlog/*.log</code> and <code>value_vlog/*.log</code> in-process or via local stdio MCP daemon. Zero network hops and branch-exact git overlays.</p>
+          <div class="stat-tray" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>0 ms</strong>
+              <span>Network RTT</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>R/W</strong>
+              <span>Full local writes</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Tier 02 · Zero-Server HTTP Range</div>
+          <h3 class="tactile-card-title">Index-Local, Log-Remote</h3>
+          <p class="tactile-card-sub">Download only the compressed B+Tree metadata archive and fault in immutable <code>.log</code> byte ranges on demand from S3, Cloudflare R2, Latitude.sh, or GitHub Releases into a local block cache.</p>
+          <div class="stat-tray" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>1.53 MiB</strong>
+              <span>Bootstrap pack</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>$0</strong>
+              <span>Compute &amp; query fees</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker">Tier 03 · Hot Cluster</div>
+          <h3 class="tactile-card-title">Shared Daemon &amp; Raft</h3>
+          <p class="tactile-card-sub">Run the same TreeDB format behind a shared Streamable HTTP daemon, MongoDB-compatible gateway, native TCP server, or multi-node Raft cluster for fleet-wide live writes and low-latency serving.</p>
+          <div class="stat-tray" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>&lt; 1 ms</strong>
+              <span>Warm RPC</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>Raft</strong>
+              <span>Multi-node HA</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="kit-section kit-section--ruled" id="live-measurement">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Verified Live Measurement · <code>snissn/gomap</code></span>
+        <h2 class="kit-section-title">1.12 GB working tree → 1.53 MiB cold bootstrap.</h2>
+        <p class="kit-section-lead">Measured end-to-end on the live <code>snissn/gomap</code> TreeDB index (<code>209.5 MB</code> DB, <code>7,677</code> files, <code>53,367</code> chunks, <code>81,819</code> AST symbols, <code>743,127</code> call-graph edges).</p>
+      </div>
+
+      <div class="tactile-card" style="padding:1.15rem 1.25rem; margin-bottom:1.5rem;">
+        <div class="stat-tray stat-tray--4 stat-tray--plain" aria-label="Bootstrap funnel metrics">
+          <div class="stat-tray-item">
+            <strong>1.12 GB</strong>
+            <span>Repo working tree</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>187.0 MiB</strong>
+            <span>Full <code>.tar.zst</code> pack</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>1.53 MiB</strong>
+            <span>Meta-archive (99.2% / 122× smaller)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>12.05 MiB</strong>
+            <span>Unpacked local cache (0 <code>.log</code> files)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tactile-card tactile-card--flush">
+        <div class="tactile-table-wrap">
+          <table class="tactile-table">
+            <thead>
+              <tr>
+                <th>Measured Query (<code>snissn/gomap</code>)</th>
+                <th class="num">Cold HTTP <code>Range</code> Reqs</th>
+                <th class="num">Cold Bytes Fetched</th>
+                <th class="num">Cold Latency</th>
+                <th class="num">Warm Reqs</th>
+                <th class="num">Warm Latency</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-highlight">
+                <td><strong><code>find_symbol</code></strong></td>
+                <td class="num"><strong>7</strong></td>
+                <td class="num"><strong>896 KiB</strong></td>
+                <td class="num"><strong>9.8 ms</strong> (0 ms RTT) / <strong>211.9 ms</strong> (25 ms S3/CDN RTT)</td>
+                <td class="num"><strong>0</strong></td>
+                <td class="num"><strong>0.31 ms</strong></td>
+              </tr>
+              <tr>
+                <td><strong><code>search_code</code></strong></td>
+                <td class="num">51</td>
+                <td class="num">6.38 MiB</td>
+                <td class="num">On-demand page fault</td>
+                <td class="num"><strong>0</strong></td>
+                <td class="num"><strong>11.67 ms</strong></td>
+              </tr>
+              <tr>
+                <td><strong><code>code_graph(callers)</code></strong></td>
+                <td class="num">93</td>
+                <td class="num">11.55 MiB</td>
+                <td class="num">On-demand page fault</td>
+                <td class="num"><strong>0</strong></td>
+                <td class="num"><strong>21.66 ms</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Total (all 5 queries + warm repeats)</strong></td>
+                <td class="num">On-demand</td>
+                <td class="num"><strong>19.44 MiB</strong> (10.35% of 187.78 MiB)</td>
+                <td class="num">89.65% of segments untouched</td>
+                <td class="num"><strong>0</strong></td>
+                <td class="num">Served from local block cache</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tactile-card-foot">
+          <strong>Measurement basis (Measured TreeDB):</strong> Live <code>snissn/gomap</code> index (<code>209.5 MB</code> DB, <code>187.78 MiB</code> total remote <code>leaf_vlog/*.log</code> + <code>value_vlog/*.log</code> segments). Initial download is <code>1.53 MiB</code> compressed (<code>99.2%</code> / <code>122×</code> smaller than the <code>187.0 MiB</code> full <code>.tar.zst</code> pack), unpacking to a <code>12.05 MiB</code> local cache with <strong>0 <code>.log</code> files</strong>. Across all 5 queries plus warm repeats, total remote transfer was <code>19.44 MiB</code> (<code>10.35%</code> of remote segments).
+        </div>
+      </div>
+    </section>
+
+    <section class="kit-section kit-section--ruled" id="landscape">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Object-Storage Landscape Control Matrix</span>
+        <h2 class="kit-section-title">Measured TreeDB vs. published vendor claims.</h2>
+        <p class="kit-section-lead">Every competitor row below cites <strong>published vendor claims</strong> (not live head-to-head runs). TreeDB numbers are live measurements on <code>snissn/gomap</code>.</p>
+      </div>
+
+      <div class="tactile-card tactile-card--flush">
+        <div class="tactile-table-wrap">
+          <table class="tactile-table">
+            <thead>
+              <tr>
+                <th>System / Substrate</th>
+                <th>Evidence Basis</th>
+                <th>Scope &amp; Architecture</th>
+                <th class="num">Cold / Warm Latency</th>
+                <th>Pricing &amp; Compute Model</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-highlight">
+                <td><strong>TreeDB Object-Storage Mode</strong></td>
+                <td><strong>Measured TreeDB</strong></td>
+                <td>Open-source MIT multi-model B+Tree (KV, AST symbols, call graphs, BM25F text, vectors); index-local, immutable <code>.log</code> segments over HTTP <code>Range</code></td>
+                <td class="num"><strong>9.8 ms</strong> (0 ms RTT) / <strong>211.9 ms</strong> (25 ms RTT) cold · <strong>0.31 ms</strong> warm (<code>find_symbol</code>)</td>
+                <td><strong>$0 compute · $0 per-query fees</strong> (raw object storage only)</td>
+              </tr>
+              <tr>
+                <td><strong>AWS S3 Vectors</strong></td>
+                <td>Published vendor claim</td>
+                <td>Managed vectors-only index on S3</td>
+                <td class="num">Sub-second cold · 60–100 ms warm</td>
+                <td>$0.06/GB-mo + $2.50/1M queries + per-TB scan</td>
+              </tr>
+              <tr>
+                <td><strong>turbopuffer</strong></td>
+                <td>Published vendor claim</td>
+                <td>Closed SaaS vector + full-text engine on S3/GCS</td>
+                <td class="num">~316–874 ms cold · ~13–14 ms warm</td>
+                <td>$16–$4,096+/mo + per-PB queried</td>
+              </tr>
+              <tr>
+                <td><strong>Kosha</strong></td>
+                <td>Published vendor claim</td>
+                <td>OSS Rust S3 + NVMe search cluster (search cluster only)</td>
+                <td class="num">13.8 ms warm p50 BM25 (10M MS MARCO)</td>
+                <td>Self-hosted NVMe search cluster compute + S3</td>
+              </tr>
+              <tr>
+                <td><strong>Zilliz Cloud</strong></td>
+                <td>Published vendor claim</td>
+                <td>Managed Milvus vector cluster</td>
+                <td class="num">2–7 ms warm p99</td>
+                <td>Provisioned / tiered cloud compute</td>
+              </tr>
+              <tr>
+                <td><strong>Latitude.sh Storage / Cloudflare R2 / GitHub Releases</strong></td>
+                <td>Published storage substrates</td>
+                <td>S3-compatible NVMe object storage &amp; static release hosts — pair directly with TreeDB HTTP <code>Range</code></td>
+                <td class="num">Substrate RTT (pairs with TreeDB local cache)</td>
+                <td>Latitude.sh: <strong>$0.0085–$0.024/GB-mo</strong> ($0 request fees, $0 egress) · R2: $0 egress · GitHub Releases: <strong>$0</strong> public repos</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tactile-card-foot">
+          <strong>Honest comparison policy:</strong> Competitor metrics above are <strong>published vendor claims</strong> gathered from public documentation and pricing pages, not live head-to-head benchmarks executed by us. They are provided as architectural and pricing context alongside our live <strong>Measured TreeDB</strong> numbers on <code>snissn/gomap</code>.
+        </div>
+      </div>
+    </section>
+
+    <div class="statement-band">
+      <div class="statement-band-inner">
+        <p class="statement-band-lead">Ready to try it? Wire <a href="/agents">TreeDB for Agents</a> locally or inspect the <a href="/engine">TreeDB Storage Engine</a> and <a href="/benchmarks">Benchmarks</a>.</p>
+      </div>
+    </div>
+  `;
+
+  return renderShell({
+    title: "Zero-Server Object-Storage Mode (Index-Local, Log-Remote) — TreeDB",
+    description:
+      "Run the exact same TreeDB database directly over S3, Cloudflare R2, Latitude.sh, or GitHub Releases via HTTP Range — 1.53 MiB bootstrap (122x smaller), 0.31 ms warm queries, $0 compute, and $0 per-query fees.",
+    canonicalPath: "/object-storage",
+    markdownPath: "/object-storage.md",
+    currentNav: "object-storage",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: "Zero-Server Object-Storage Mode (Index-Local, Log-Remote)",
+      url: "https://treedb.dev/object-storage",
+      description:
+        "How TreeDB separates its B+Tree internal index from immutable value-log segments to serve queries directly over HTTP Range from S3, R2, Latitude.sh, or GitHub Releases with zero compute servers.",
     },
     bodyHtml,
   });
@@ -1554,6 +1864,7 @@ function buildNotFoundPage() {
         <a class="btn-primary" href="/agents">TreeDB for Agents →</a>
         <a class="link-action" href="/">Home</a>
         <a class="link-action" href="/engine">Engine</a>
+        <a class="link-action" href="/object-storage">Object Storage</a>
         <a class="link-action" href="/docs">Docs</a>
       </div>
     </section>
@@ -1595,6 +1906,7 @@ treedb-repo-mcp sync
 
 - [TreeDB for Agents](https://treedb.dev/agents) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
 - [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
+- [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` per-query fees).
 - [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine (microsecond \`_id\` point reads + 6/6 wins vs. ClickHouse 26.11 on 10M Bluesky events).
 - [Benchmarks](https://treedb.dev/benchmarks) (\`/benchmarks.md\`): Full bare-metal numbers and honest caveats across all suites.
 - [Docs](https://treedb.dev/docs) (\`/docs.md\`): Install, \`repos.toml\`, \`ref\` overlays, \`agent_memories\`, Pi extension, and Go engine profiles.
@@ -1661,6 +1973,56 @@ Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool s
 - **vs. Milvus & Qdrant:** 10,853 QPS / 4.87 ms p95 on 100k x 128d (4.8x Milvus QPS at higher recall); 2,522 QPS @ 97.50% recall on 500k x 768d (+14.8% 6c / +19.1% 1c vs. Qdrant 1.19 gRPC).
 
 Full tables & caveats: https://treedb.dev/benchmarks.md
+`;
+
+  const objectStorageMd = `# Zero-Server Object-Storage Mode (Index-Local, Log-Remote)
+
+> Run the exact same TreeDB database across 3 tiers — Embedded Local (\`0 ms\`), Zero-Server HTTP \`Range\` (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` per-query fees), and Hot Cluster — by keeping the tiny B+Tree internal index (\`index.db\`) local while faulting in immutable \`leaf_vlog/*.log\` and \`value_vlog/*.log\` segments on demand.
+
+## Verified Live \`snissn/gomap\` Measurement (Measured TreeDB)
+
+Corpus: \`209.5 MB\` TreeDB database, \`7,677\` files, \`53,367\` chunks, \`81,819\` AST symbols, \`743,127\` call-graph edges.
+
+- **Bootstrap funnel:** \`1.12 GB\` repo working tree -> \`187.0 MiB\` full \`.tar.zst\` pack -> **\`1.53 MiB\`** compressed meta-archive (**\`99.2%\` / \`122x\` smaller initial download**, \`12.05 MiB\` unpacked local cache with **0 \`.log\` files**).
+- **\`find_symbol\`:** cold \`7\` HTTP \`Range\` requests (\`896 KiB\`), \`9.8 ms\` (\`0 ms\` RTT) / \`211.9 ms\` (\`25 ms\` S3/CDN RTT); warm \`0\` requests, \`0.31 ms\`.
+- **\`search_code\`:** cold \`51\` Range requests (\`6.38 MiB\`); warm \`11.67 ms\` (\`0\` requests).
+- **\`code_graph(callers)\`:** cold \`93\` Range requests (\`11.55 MiB\`); warm \`21.66 ms\` (\`0\` requests).
+- **Total across all 5 queries + warm repeats:** \`19.44 MiB\` (\`10.35%\` of \`187.78 MiB\` remote segments).
+
+## Object-Storage Landscape Control Matrix
+
+> Note: Competitor numbers below are **published vendor claims** (not live head-to-head benchmarks executed by us). TreeDB numbers are **Measured TreeDB** runs on \`snissn/gomap\`.
+
+- **TreeDB Object-Storage Mode (Measured TreeDB):** Multi-model B+Tree + immutable \`.log\` segments over HTTP \`Range\`; \`1.53 MiB\` bootstrap, \`9.8 ms\` (\`0 ms\` RTT) / \`211.9 ms\` (\`25 ms\` RTT) cold \`find_symbol\`, \`0.31 ms\` warm (\`0\` reqs); \`$0\` compute + \`$0\` per-query fees.
+- **AWS S3 Vectors (Published vendor claim):** Vectors-only; sub-second cold, \`60-100 ms\` warm; \`$0.06/GB-mo\` + \`$2.50/1M\` queries + per-TB scan.
+- **turbopuffer (Published vendor claim):** Closed SaaS on S3/GCS; \`~316-874 ms\` cold / \`~13-14 ms\` warm; \`$16-$4,096+/mo\` + per-PB queried.
+- **Kosha (Published vendor claim):** OSS Rust S3+NVMe search cluster; \`13.8 ms\` warm p50 BM25 on 10M MS MARCO; search cluster only.
+- **Zilliz Cloud (Published vendor claim):** Managed Milvus cluster; \`2-7 ms\` warm p99; provisioned/tiered cloud compute.
+- **Latitude.sh Storage / Cloudflare R2 / GitHub Releases (Published storage substrates):** Latitude.sh \`$0.0085-$0.024/GB-mo\` NVMe S3-compatible with \`$0\` request fees and \`$0\` egress; Cloudflare R2 \`$0\` egress; GitHub Releases \`$0\` for public repos — pairing directly with TreeDB HTTP \`Range\` for \`$0\` per-query fees.
+
+## Quickstart Snippets
+
+Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket:
+
+\`\`\`sh
+treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/
+\`\`\`
+
+GitHub Releases:
+
+\`\`\`sh
+treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range
+\`\`\`
+
+GitHub Actions CI (\`publish-remote-range: "true"\`):
+
+\`\`\`yaml
+- name: Publish TreeDB remote-range pack
+  uses: snissn/treedb-repo-mcp/.github/actions/publish-pack@main
+  with:
+    release-tag: treedb-index-latest
+    publish-remote-range: "true"
+\`\`\`
 `;
 
   const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
@@ -1794,7 +2156,7 @@ Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in 
     "# TreeDB & TreeDB for Agents — Complete Machine Reference (llms-full.txt)",
     "",
     "Canonical site: https://treedb.dev · Agentic page: https://treedb.dev/agents · Concise index: https://treedb.dev/llms.txt",
-    "All pages also support `Accept: text/markdown` content negotiation and direct `.md` URLs (`/index.md`, `/agents.md`, `/engine.md`, `/analytics.md`, `/benchmarks.md`, `/docs.md`).",
+    "All pages also support `Accept: text/markdown` content negotiation and direct `.md` URLs (`/index.md`, `/agents.md`, `/engine.md`, `/object-storage.md`, `/analytics.md`, `/benchmarks.md`, `/docs.md`).",
     "",
     "---",
     "",
@@ -1803,6 +2165,10 @@ Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in 
     "---",
     "",
     engineMd.trim(),
+    "",
+    "---",
+    "",
+    objectStorageMd.trim(),
     "",
     "---",
     "",
@@ -1822,6 +2188,7 @@ Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in 
     ["index.md", indexMd],
     ["agents.md", agentsMd],
     ["engine.md", engineMd],
+    ["object-storage.md", objectStorageMd],
     ["analytics.md", analyticsMd],
     ["benchmarks.md", benchmarksMd],
     ["docs.md", docsMd],
@@ -1838,6 +2205,7 @@ function main() {
     ["index.html", buildHomePage()],
     ["agents/index.html", buildAgentsPage()],
     ["engine/index.html", buildEnginePage()],
+    ["object-storage/index.html", buildObjectStoragePage()],
     ["analytics/index.html", buildAnalyticsPage()],
     ["benchmarks/index.html", buildBenchmarksPage()],
     ["docs/index.html", buildDocsPage()],

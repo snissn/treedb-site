@@ -66,6 +66,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "index.html",
     "agents/index.html",
     "engine/index.html",
+    "object-storage/index.html",
     "analytics/index.html",
     "benchmarks/index.html",
     "docs/index.html",
@@ -73,6 +74,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "index.md",
     "agents.md",
     "engine.md",
+    "object-storage.md",
     "analytics.md",
     "benchmarks.md",
     "docs.md",
@@ -120,6 +122,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "index.html",
     "agents/index.html",
     "engine/index.html",
+    "object-storage/index.html",
     "analytics/index.html",
     "benchmarks/index.html",
     "docs/index.html",
@@ -185,15 +188,33 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     assert.ok(analyticsHtml.includes(layout), `missing ${layout} on /analytics`);
   }
 
+  const objectStorageHtml = fs.readFileSync(path.join(DIST, "object-storage/index.html"), "utf-8");
+  for (const snippet of [
+    "Zero-Server Object-Storage Mode (Index-Local, Log-Remote)",
+    "1.53 MiB",
+    "Measured TreeDB",
+    "Published vendor claim",
+    "publish-remote-range",
+    "AWS S3 Vectors",
+    "turbopuffer",
+    "Kosha",
+    "Zilliz Cloud",
+    "Latitude.sh",
+  ]) {
+    assert.ok(objectStorageHtml.includes(snippet), `missing ${snippet} on /object-storage`);
+  }
+
   const semanticGuardFiles = [
     "index.html",
     "agents/index.html",
     "engine/index.html",
+    "object-storage/index.html",
     "analytics/index.html",
     "benchmarks/index.html",
     "docs/index.html",
     "index.md",
     "engine.md",
+    "object-storage.md",
     "analytics.md",
     "benchmarks.md",
     "llms.txt",
@@ -292,6 +313,26 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(agentsRes.headers.get("X-Frame-Options"), "DENY");
   assert.equal(agentsRes.headers.get("Vary"), "Accept");
   assert.match(await agentsRes.text(), /TreeDB for Agents/);
+
+  const objRes = await worker.handleRequest(new Request("https://treedb.dev/object-storage"), env);
+  assert.equal(objRes.status, 200);
+  assert.equal(objRes.headers.get("X-Frame-Options"), "DENY");
+  assert.equal(objRes.headers.get("Vary"), "Accept");
+  assert.match(await objRes.text(), /Zero-Server Object-Storage Mode \(Index-Local, Log-Remote\)/);
+
+  const objMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/object-storage.md"), env);
+  assert.equal(objMdDirectRes.status, 200);
+  assert.equal(objMdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.match(await objMdDirectRes.text(), /^# Zero-Server Object-Storage Mode/);
+
+  const objMdNegRes = await worker.handleRequest(
+    new Request("https://treedb.dev/object-storage", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
+    env,
+  );
+  assert.equal(objMdNegRes.status, 200);
+  assert.equal(objMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(objMdNegRes.headers.get("Vary"), "Accept");
+  assert.match(await objMdNegRes.text(), /^# Zero-Server Object-Storage Mode/);
 
   const llmsFullRes = await worker.handleRequest(new Request("https://treedb.dev/llms-full.txt"), env);
   assert.equal(llmsFullRes.status, 200);

@@ -7,6 +7,7 @@ const MARKDOWN_ALTERNATES: Record<string, string> = {
   "/": "/index.md",
   "/agents": "/agents.md",
   "/engine": "/engine.md",
+  "/object-storage": "/object-storage.md",
   "/analytics": "/analytics.md",
   "/benchmarks": "/benchmarks.md",
   "/docs": "/docs.md",

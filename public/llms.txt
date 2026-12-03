@@ -150,6 +150,20 @@ treedb-repo-mcp memory-serve --data-dir ~/.local/share/treedb-memory
 treedb-repo-mcp memory-serve --data-dir ~/.local/share/treedb-memory --http 127.0.0.1:7338
 ```
 
+### Zero-Server Object-Storage Mode (`--pack` / `--remote-range`)
+
+Query a published TreeDB index directly over S3, Cloudflare R2, Latitude.sh, GitHub Releases, or any HTTP `Range` host — downloading only the tiny compressed B+Tree metadata archive (`1.53 MiB` for `snissn/gomap`, `0` local `.log` files) and faulting in immutable `leaf_vlog/*.log` and `value_vlog/*.log` byte ranges on demand with `$0` compute and `$0` per-query fees:
+
+```sh
+# Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket
+treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/
+
+# GitHub Releases (index-local, log-remote)
+treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range
+```
+
+In GitHub Actions CI, set `publish-remote-range: "true"` on the publish-pack workflow step. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
+
 ## Recommended Agent Directive (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`)
 
 `treedb-repo-mcp` automatically sends MCP protocol `instructions` during `initialize`. To make sure agents proactively choose TreeDB over slow recursive `grep`/`rg` scans or GitHub API pagination from turn 1, add this short block to your global or repo `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`:
@@ -211,6 +225,7 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 
 - Website: https://treedb.dev
 - TreeDB for Agents: https://treedb.dev/agents
+- Zero-Server Object-Storage Mode: https://treedb.dev/object-storage
 - Benchmarks Hub: https://treedb.dev/benchmarks
 - Documentation: https://treedb.dev/docs
 - Agent MCP Repository: https://github.com/snissn/treedb-repo-mcp
