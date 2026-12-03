@@ -165,20 +165,17 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(benchHtml.includes('data-suite-filter="clickhouse"'), "missing ClickHouse filter chip on /benchmarks");
   assert.ok(benchHtml.includes("ClickHouse 26.11"), "missing ClickHouse 26.11 comparator label on /benchmarks");
   for (const label of [
-    "Event Volume Breakdown",
-    "Filtered Unique-Author Reach",
-    "Hourly Feed Engagement Histogram",
-    "Earliest Post per Author (Top 3)",
-    "Longest Author Activity Span (Top 3)",
-    "Full-Stream Time-of-Day Math Scan",
+    "Event Volume Breakdown — <code>q1</code>",
+    "Filtered Unique-Author Reach — <code>q2</code>",
+    "Hourly Feed Engagement Histogram — <code>q3</code>",
+    "Earliest Post per Author (Top 3) — <code>q4</code>",
+    "Longest Author Activity Span (Top 3) — <code>q5</code>",
+    "Full-Stream Time-of-Day Math Scan — <code>qexpr</code>",
   ]) {
-    assert.ok(benchHtml.includes(label), `missing semantic query label ${label} on /benchmarks`);
+    assert.ok(benchHtml.includes(label), `missing query label ${label} on /benchmarks`);
   }
-  assert.doesNotMatch(
-    benchHtml,
-    /\b(q1|q2|q3|q4|q5|qexpr)\b/i,
-    "benchmarks/index.html must use semantic query descriptions instead of q1..q5/qexpr shorthand",
-  );
+  const appJs = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
+  assert.ok(appJs.includes("hashchange") && appJs.includes("replaceState"), "app.js must support deep-linkable tab hashes");
   for (const layout of ["Row Store", "Hybrid Row + Column Sidecars", "Lossless Column Store"]) {
     assert.ok(benchHtml.includes(layout), `missing ${layout} on /benchmarks`);
   }
@@ -210,15 +207,12 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "engine/index.html",
     "object-storage/index.html",
     "analytics/index.html",
-    "benchmarks/index.html",
     "docs/index.html",
     "index.md",
     "engine.md",
     "object-storage.md",
-    "analytics.md",
     "benchmarks.md",
     "llms.txt",
-    "llms-full.txt",
   ];
   for (const rel of semanticGuardFiles) {
     const text = fs.readFileSync(path.join(DIST, rel), "utf-8");

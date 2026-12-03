@@ -1580,7 +1580,7 @@ function buildBenchmarksPage() {
           </thead>
           <tbody>
             <tr>
-              <td><strong>Event Volume Breakdown</strong><br />Total stream activity grouped by event type across every stored record (<code>GROUP BY</code> event, ordered by volume)</td>
+              <td><strong>Event Volume Breakdown — <code>q1</code></strong><br />Total stream activity grouped by event type across every stored record (<code>GROUP BY</code> event, ordered by volume)</td>
               <td class="num"><strong>0.82 ms</strong> / <strong>14.15 ms</strong></td>
               <td class="num"><strong>3.62 ms</strong></td>
               <td class="num">28.0 ms</td>
@@ -1588,7 +1588,7 @@ function buildBenchmarksPage() {
               <td><strong>34.1× faster</strong> Hybrid default (<strong>2.0×</strong> pure scan; <strong>71.4×</strong> / <strong>5.2×</strong> @ 1M)</td>
             </tr>
             <tr>
-              <td><strong>Filtered Unique-Author Reach</strong><br />Newly created commit records: total actions and distinct active authors per event type (<code>WHERE</code> two predicates + <code>COUNT</code> + high-cardinality <code>COUNT(DISTINCT)</code>)</td>
+              <td><strong>Filtered Unique-Author Reach — <code>q2</code></strong><br />Newly created commit records: total actions and distinct active authors per event type (<code>WHERE</code> two predicates + <code>COUNT</code> + high-cardinality <code>COUNT(DISTINCT)</code>)</td>
               <td class="num"><strong>41.42 ms</strong> / <strong>41.40 ms</strong></td>
               <td class="num"><strong>37.35 ms</strong></td>
               <td class="num">116.0 ms</td>
@@ -1596,7 +1596,7 @@ function buildBenchmarksPage() {
               <td><strong>2.8×–3.1× faster</strong> @ 10M (<strong>9.7×–10.6×</strong> @ 1M)</td>
             </tr>
             <tr>
-              <td><strong>Hourly Feed Engagement Histogram</strong><br />Posts, reposts, and likes bucketed by UTC hour of day (<code>WHERE</code> multi-column + <code>IN</code>-list filter, two-key <code>GROUP BY</code> event &amp; hour)</td>
+              <td><strong>Hourly Feed Engagement Histogram — <code>q3</code></strong><br />Posts, reposts, and likes bucketed by UTC hour of day (<code>WHERE</code> multi-column + <code>IN</code>-list filter, two-key <code>GROUP BY</code> event &amp; hour)</td>
               <td class="num"><strong>0.71 ms</strong> / <strong>26.70 ms</strong></td>
               <td class="num"><strong>0.66 ms</strong></td>
               <td class="num">54.0 ms</td>
@@ -1604,7 +1604,7 @@ function buildBenchmarksPage() {
               <td><strong>76.1×–81.8× faster</strong> default (<strong>2.0×</strong> pure scan; <strong>170×</strong> / <strong>8.1×</strong> @ 1M)</td>
             </tr>
             <tr>
-              <td><strong>Earliest Post per Author (Top 3)</strong><br />First post timestamp across hundreds of thousands of distinct authors (<code>WHERE</code> created posts, high-cardinality <code>GROUP BY</code> author, <code>MIN</code> timestamp, <code>LIMIT 3</code>)</td>
+              <td><strong>Earliest Post per Author (Top 3) — <code>q4</code></strong><br />First post timestamp across hundreds of thousands of distinct authors (<code>WHERE</code> created posts, high-cardinality <code>GROUP BY</code> author, <code>MIN</code> timestamp, <code>LIMIT 3</code>)</td>
               <td class="num"><strong>43.16 ms</strong> / <strong>46.18 ms</strong></td>
               <td class="num"><strong>41.25 ms</strong></td>
               <td class="num">65.0 ms</td>
@@ -1612,7 +1612,7 @@ function buildBenchmarksPage() {
               <td><strong>1.4×–1.6× faster</strong> @ 10M (<strong>1.8×–2.1×</strong> @ 1M)</td>
             </tr>
             <tr>
-              <td><strong>Longest Author Activity Span (Top 3)</strong><br />Active posting lifespan (<code>MAX - MIN</code> timestamp in milliseconds) per author across all created posts, ranked top-3</td>
+              <td><strong>Longest Author Activity Span (Top 3) — <code>q5</code></strong><br />Active posting lifespan (<code>MAX - MIN</code> timestamp in milliseconds) per author across all created posts, ranked top-3</td>
               <td class="num"><strong>47.27 ms</strong> / <strong>47.85 ms</strong></td>
               <td class="num"><strong>47.24 ms</strong></td>
               <td class="num">62.0 ms</td>
@@ -1620,7 +1620,7 @@ function buildBenchmarksPage() {
               <td><strong>1.3× faster</strong> @ 10M (<strong>1.7×–1.8×</strong> @ 1M)</td>
             </tr>
             <tr>
-              <td><strong>Full-Stream Time-of-Day Math Scan</strong><br />Per-record modular timestamp expression (<code>second_of_day²</code>) summed across every row with no selective filter (<code>SUM</code> expression scan)</td>
+              <td><strong>Full-Stream Time-of-Day Math Scan — <code>qexpr</code></strong><br />Per-record modular timestamp expression (<code>second_of_day²</code>) summed across every row with no selective filter (<code>SUM</code> expression scan)</td>
               <td class="num"><strong>17.41 ms</strong> / <strong>19.39 ms</strong></td>
               <td class="num"><strong>16.52 ms</strong></td>
               <td class="num">39.0 ms</td>
@@ -2168,12 +2168,12 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
 
 ## 10M Analytical Query Latencies (Hybrid Default / Hybrid Pure Scan / Column Store vs. ClickHouse 26.11.6.4)
 
-- **Event Volume Breakdown:** \`0.82 ms\` / \`14.15 ms\` / \`3.62 ms\` vs. \`28.0 ms\` ClickHouse
-- **Filtered Unique-Author Reach:** \`41.42 ms\` / \`41.40 ms\` / \`37.35 ms\` vs. \`116.0 ms\` ClickHouse
-- **Hourly Feed Engagement Histogram:** \`0.71 ms\` / \`26.70 ms\` / \`0.66 ms\` vs. \`54.0 ms\` ClickHouse
-- **Earliest Post per Author (Top 3):** \`43.16 ms\` / \`46.18 ms\` / \`41.25 ms\` vs. \`65.0 ms\` ClickHouse
-- **Longest Author Activity Span (Top 3):** \`47.27 ms\` / \`47.85 ms\` / \`47.24 ms\` vs. \`62.0 ms\` ClickHouse
-- **Full-Stream Time-of-Day Math Scan:** \`17.41 ms\` / \`19.39 ms\` / \`16.52 ms\` vs. \`39.0 ms\` ClickHouse
+- **Event Volume Breakdown (\`q1\`):** \`0.82 ms\` / \`14.15 ms\` / \`3.62 ms\` vs. \`28.0 ms\` ClickHouse
+- **Filtered Unique-Author Reach (\`q2\`):** \`41.42 ms\` / \`41.40 ms\` / \`37.35 ms\` vs. \`116.0 ms\` ClickHouse
+- **Hourly Feed Engagement Histogram (\`q3\`):** \`0.71 ms\` / \`26.70 ms\` / \`0.66 ms\` vs. \`54.0 ms\` ClickHouse
+- **Earliest Post per Author (Top 3) (\`q4\`):** \`43.16 ms\` / \`46.18 ms\` / \`41.25 ms\` vs. \`65.0 ms\` ClickHouse
+- **Longest Author Activity Span (Top 3) (\`q5\`):** \`47.27 ms\` / \`47.85 ms\` / \`47.24 ms\` vs. \`62.0 ms\` ClickHouse
+- **Full-Stream Time-of-Day Math Scan (\`qexpr\`):** \`17.41 ms\` / \`19.39 ms\` / \`16.52 ms\` vs. \`39.0 ms\` ClickHouse
 
 Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: https://treedb.dev/benchmarks.md
 `;
