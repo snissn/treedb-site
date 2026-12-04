@@ -177,6 +177,12 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const appJs = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
   assert.ok(appJs.includes("hashchange") && appJs.includes("replaceState"), "app.js must support deep-linkable tab hashes");
   assert.ok(benchHtml.includes("Lossless Column Store"), "missing Lossless Column Store on /benchmarks");
+  assert.ok(benchHtml.includes('data-suite="postgres"'), "missing PostgreSQL 17 benchmark suite on /benchmarks");
+  assert.ok(benchHtml.includes('data-suite-filter="postgres"'), "missing PostgreSQL 17 filter chip on /benchmarks");
+  assert.ok(benchHtml.includes("PostgreSQL 17.5 Heap"), "missing PostgreSQL 17.5 Heap comparator label on /benchmarks");
+  assert.ok(benchHtml.includes("14.57 ms"), "missing PostgreSQL 17 settled GROUP BY ORDER BY result on /benchmarks");
+  const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
+  assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
 
   const analyticsHtml = fs.readFileSync(path.join(DIST, "analytics/index.html"), "utf-8");
   for (const layout of ["Row Store", "Hybrid Row + Column Sidecars", "Lossless Column Store"]) {

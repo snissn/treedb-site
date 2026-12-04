@@ -324,7 +324,7 @@ function buildHomePage() {
         </div>
         <div class="step-item step-item--soft">
           <h3>Benchmarks &amp; Caveats</h3>
-          <p>All 5-way coding agent, ORCA &amp; SWE-bench, 4 GiB survival, ClickHouse, MongoDB 9, SQLite, and vector results.</p>
+          <p>All 5-way coding agent, ORCA &amp; SWE-bench, 4 GiB survival, ClickHouse, PostgreSQL 17, MongoDB 9, SQLite, and vector results.</p>
           <a class="link-action" href="/benchmarks">Explore /benchmarks →</a>
         </div>
       </div>
@@ -1245,6 +1245,7 @@ function buildBenchmarksPage() {
         <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="codegraph" aria-pressed="false">5-Way &amp; 4 GiB Survival</button>
         <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="xerj" aria-pressed="false">vs. XERJ</button>
         <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="clickhouse" aria-pressed="false">vs. ClickHouse (10M JSON)</button>
+        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="postgres" aria-pressed="false">vs. PostgreSQL 17</button>
         <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine</button>
       </div>
     </section>
@@ -1625,9 +1626,121 @@ function buildBenchmarksPage() {
       <p class="note-line"><strong>Honest caveats &amp; storage basis:</strong> TreeDB durable storage excludes the fixed <code>4.00 MiB</code> command WAL (<code>wal/</code>); at 10M rows (<code>9,999,994</code> valid records + 6 malformed lines skipped identically via <code>--allow-errors</code>), TreeDB Column Store preserves lossless per-document JSON reconstruction. ClickHouse loads 10M NDJSON in a single <code>24.21 s</code> command, while TreeDB runs parallel ingest (<code>23.68 s</code>), compaction, and a <code>2.06 s</code> streaming column generation build inside a <code>1 GiB</code> RAM cap. Even with rollup summaries disabled, TreeDB pure column scans still beat ClickHouse across all 6 queries. Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
     </section>
 
+    <section class="section section--tight" id="postgres-fdw" data-suite="postgres">
+      <div class="section-head" style="margin-bottom:1.5rem;">
+        <span class="eyebrow">Suite 05 · PostgreSQL 17 Foreign Data Wrapper (2.0 GiB Heavy Corpus)</span>
+        <h2 class="section-title" style="font-size:1.55rem;">TreeDB Pooled FDW vs. PostgreSQL 17.5 Heap</h2>
+        <p class="suite-meta">500,000 × 4 KiB Incompressible Payloads (2.0 GiB Raw, 50 Buckets × 10,000 Rows) · Shared Native-Wire Owner over <code>AF_UNIX</code> · <code>fsync=on</code> / <code>ProfileCommandWALDurable</code></p>
+        <p class="section-sub">Measured on bare-metal Linux NVMe (Intel i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.5, Go 1.26.3, <code>snissn/gomap@14f005079</code> &amp; <code>e4d2770f9</code>). Kernel <code>strace -f</code> verified apples-to-apples commit durability: <code>1.05 fdatasync/commit</code> for TreeDB (<code>CommitSync()</code> in <code>XACT_EVENT_PRE_COMMIT</code>, <code>0</code> syncs on reads) vs. <code>1.00 fdatasync/commit</code> for PostgreSQL 17.5 Heap (<code>fsync=on</code>, <code>synchronous_commit=on</code>, <code>full_page_writes=on</code>).</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th><code>GROUP BY</code> Pushdown &amp; Ingest (500k × 4 KiB Incompressible)</th>
+              <th class="num">TreeDB FDW (Pushdown)</th>
+              <th class="num">PostgreSQL 17.5 Heap</th>
+              <th class="num">TreeDB Pre-Pushdown</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Bulk Ingest (<code>COPY</code>, 500k × 4 KiB synced)</strong></td>
+              <td class="num"><strong>29,285 rows/s</strong> (17.1 s)</td>
+              <td class="num">18,773 rows/s (26.6 s)</td>
+              <td class="num">—</td>
+              <td><strong>1.56× faster</strong> durable ingest</td>
+            </tr>
+            <tr>
+              <td><strong>On-Disk Footprint (2.0 GiB raw random bytes)</strong></td>
+              <td class="num"><strong>2.02 GiB</strong> (2,168.9 MB)</td>
+              <td class="num">2.63 GiB rel+TOAST+idx<br />(3.63 GiB incl. <code>pg_wal</code>)</td>
+              <td class="num">—</td>
+              <td><strong>23% smaller</strong> table/index (<strong>44% smaller</strong> incl. WAL)</td>
+            </tr>
+            <tr>
+              <td><strong>Settled 1c · <code>GROUP BY bucket</code></strong><br /><code>SELECT bucket, count(*), sum(id) ... GROUP BY bucket</code></td>
+              <td class="num"><strong>15.30 ms</strong> (52.85 QPS)</td>
+              <td class="num">39.83 ms (20.59 QPS)</td>
+              <td class="num">146.01 ms (5.57 QPS)</td>
+              <td><strong>2.60× faster</strong> vs. PG Heap · <strong>9.5×</strong> vs. pre-pushdown</td>
+            </tr>
+            <tr>
+              <td><strong>Settled 1c · <code>GROUP BY bucket ORDER BY bucket</code></strong><br />Sort-eliminated via ascending <code>bucket</code> <code>pathkeys</code></td>
+              <td class="num"><strong>14.57 ms</strong> (54.24 QPS)</td>
+              <td class="num">39.94 ms (20.50 QPS)</td>
+              <td class="num">160.60 ms (5.17 QPS)</td>
+              <td><strong>2.74× faster</strong> vs. PG Heap · <strong>11.0×</strong> vs. pre-pushdown</td>
+            </tr>
+            <tr>
+              <td><strong>Settled 4c · <code>GROUP BY bucket</code> / <code>ORDER BY bucket</code></strong><br />Sharded 16-stripe <code>cowReadGate</code> + <code>ForEachKey</code></td>
+              <td class="num"><strong>50.26 ms</strong> / <strong>57.26 ms</strong><br />(57.99 / 52.20 QPS)</td>
+              <td class="num">72.13 ms / 87.40 ms<br />(38.52 / 34.45 QPS)</td>
+              <td class="num">~531 ms (4c)</td>
+              <td><strong>1.44×–1.53× faster</strong> vs. PG Heap (zero 4c oversubscription)</td>
+            </tr>
+            <tr>
+              <td><strong>Unsettled 1c · <code>GROUP BY bucket</code> / <code>ORDER BY bucket</code></strong><br />Immediately after 2.0 GiB <code>COPY</code> (active memtable)</td>
+              <td class="num"><strong>26.06 ms</strong> / <strong>13.52 ms</strong><br />(30.99 / 58.05 QPS)</td>
+              <td class="num">38.17 ms / 33.65 ms<br />(21.59 / 23.87 QPS)</td>
+              <td class="num">181.97 ms / 147.89 ms</td>
+              <td><strong>1.46×–2.49× faster</strong> vs. PG Heap · <strong>7.0×–10.9×</strong> vs. pre-pushdown</td>
+            </tr>
+            <tr>
+              <td><strong>Unsettled 4c · <code>GROUP BY bucket</code> / <code>ORDER BY bucket</code></strong><br />4 concurrent PostgreSQL clients on unsettled DB</td>
+              <td class="num"><strong>40.81 ms</strong> / <strong>44.73 ms</strong><br />(71.44 / 65.79 QPS)</td>
+              <td class="num">71.87 ms / 73.63 ms<br />(40.60 / 37.74 QPS)</td>
+              <td class="num">~526 ms (4c)</td>
+              <td><strong>1.65×–1.76× faster</strong> vs. PG Heap</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap" style="margin-top:1.5rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Heavy 2.0 GiB Operational OLTP &amp; Range Scans (Same Corpus)</th>
+              <th class="num">TreeDB FDW (1c / 4c)</th>
+              <th class="num">PostgreSQL 17.5 Heap (1c / 4c)</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Synced Indexed Update (500 × 4 KiB + 500 bucket moves)</strong><br />Unsettled (active write buffer) · 4c disjoint concurrent writers</td>
+              <td class="num"><strong>21.1 ms</strong> (1c) · <strong>47.8 ms</strong> (4c, 20/20 ok)</td>
+              <td class="num">37.2 ms (1c) · 52.6 ms (4c)</td>
+              <td><strong>1.77× faster</strong> (1c) · <strong>1.10× faster</strong> (4c unsettled; settled 4c 50.2 vs. 47.3 ms parity)</td>
+            </tr>
+            <tr>
+              <td><strong>Primary Range Scan (10,000 × 4 KiB = 40 MiB)</strong></td>
+              <td class="num"><strong>92.8 ms</strong> (1c) · <strong>137.3–148.8 ms</strong> (4c)</td>
+              <td class="num">114.9–142.2 ms (1c) · 158.1–185.1 ms (4c)</td>
+              <td><strong>1.24×–1.53× faster</strong> (1c) · <strong>1.15×–1.24× faster</strong> (4c)</td>
+            </tr>
+            <tr>
+              <td><strong>Scattered Secondary Index Range (10,000 × 4 KiB = 40 MiB)</strong></td>
+              <td class="num"><strong>111.9–123.9 ms</strong> (1c) · <strong>178.3 ms</strong> (4c uns.)</td>
+              <td class="num">155.1–179.5 ms (1c) · 188.6 ms (4c uns.)</td>
+              <td><strong>1.39×–1.45× faster</strong> (1c) · <strong>1.06× faster</strong> (4c unsettled)</td>
+            </tr>
+            <tr>
+              <td><strong>512-Key Random Point-Lookup Burst (4 KiB rows)</strong></td>
+              <td class="num">66.0 ms (1c) · <strong>93.3 ms</strong> (4c uns.)</td>
+              <td class="num"><strong>62.3–71.7 ms</strong> (1c) · 117.6 ms (4c uns.)</td>
+              <td>1c parity vs. PG Heap · <strong>1.26× faster</strong> at 4c unsettled</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Honest caveats &amp; scope:</strong> <code>examples/postgres_fdw</code> (<code>treedb_ipc</code> PostgreSQL 17 extension + shared Go owner daemon) is an experimental prototype for the benchmark <code>(id bigint, bucket bigint, payload bytea)</code> table with full ACID RYW, pinned snapshots, optimistic conflict checks, and crash recovery. <code>GetForeignUpperPaths</code> aggregate pushdown handles <code>GROUP BY bucket</code> and ungrouped <code>COUNT</code>/<code>SUM</code>/<code>MIN</code>/<code>MAX</code> over <code>id</code>/<code>bucket</code> (including 128-bit exact <code>numeric</code> sums and automatic 2 MiB cursor pagination tested up to 250k distinct buckets) and fails closed to standard PostgreSQL execution for joins, <code>HAVING</code>, <code>DISTINCT</code>, <code>FILTER</code>, <code>GROUPING SETS</code>, or payload expressions. Memory: TreeDB runs one shared owner process across all PG backends (<code>578–839 MiB</code> RSS, of which <code>~512 MiB</code> is mmap'd sealed value-log page cache and <code>~90–120 MiB</code> is Go heap) vs. PostgreSQL's <code>128–256 MiB</code> <code>shared_buffers</code> plus <code>18–151 MiB</code>/backend. At 1c point bursts (<code>66.0</code> vs. <code>62.3 ms</code> settled PG) and 4c settled 500-row updates (<code>50.2</code> vs. <code>47.3 ms</code>), Unix-socket IPC puts TreeDB at parity with native PG Heap. Code &amp; harness: <a class="link-action" href="https://github.com/snissn/gomap/tree/main/examples/postgres_fdw" target="_blank" rel="noopener">snissn/gomap/examples/postgres_fdw</a> (<a class="link-action" href="https://github.com/snissn/gomap/pull/6117" target="_blank" rel="noopener">PR #6117</a> &amp; <a class="link-action" href="https://github.com/snissn/gomap/pull/6152" target="_blank" rel="noopener">PR #6152</a>).</p>
+    </section>
+
     <section class="section section--tight" id="core-engine" data-suite="engine">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 05 · Core Storage Engine</span>
+        <span class="eyebrow">Suite 06 · Core Storage Engine</span>
         <h2 class="section-title" style="font-size:1.55rem;">TreeDB vs. MongoDB 9, SQLite, Milvus, Qdrant &amp; pgvector</h2>
         <p class="section-sub">Engine benchmarks across wire gateways, indexed document collections, and networked + in-process HNSW vector search.</p>
       </div>
@@ -1709,7 +1822,7 @@ function buildBenchmarksPage() {
   return renderShell({
     title: "Benchmarks — TreeDB & TreeDB for Agents",
     description:
-      "Bare-metal benchmarks for TreeDB and treedb-repo-mcp against CodeGraph, CodeDB, XERJ, ClickHouse 26.11, MongoDB 9, SQLite, Milvus, Qdrant, and pgvector.",
+      "Bare-metal benchmarks for TreeDB and treedb-repo-mcp against CodeGraph, CodeDB, XERJ, ClickHouse 26.11, PostgreSQL 17.5, MongoDB 9, SQLite, Milvus, Qdrant, and pgvector.",
     canonicalPath: "/benchmarks",
     markdownPath: "/benchmarks.md",
     currentNav: "benchmarks",
@@ -2151,7 +2264,20 @@ Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native
 - **Lossless Column Store (6/6 wins vs. ClickHouse):** \`0.66-47.24 ms\` @ 10M (\`0.17-7.30 ms\` @ 1M) at \`1,070.6 MiB\` (\`1.05 GiB\`) WAL-excluded disk (\`1.08x\` ClickHouse \`988.3 MiB\`) while preserving lossless per-\`_id\` JSON reconstruction (\`38.4 ms\` p50 point read).
 - **Row Store (Zero-schema, zero columnar prep):** Slotted \`template-v1\` hits \`8.9 us\` p50 \`_id\` point reads, \`562.1-1,373.5 ms\` 10M scans (\`48.6-111.5 ms\` @ 1M), and \`1.99 GiB\` WAL-excluded disk; raw \`json\` hits \`9.6 us\` p50 and \`775.2-1,599.5 ms\` @ 10M (\`2.08 GiB\`). Packed value-log micro-blocks cut 1M point-read p50 to \`1.9-2.1 us\`.
 
-## 5. Core Storage Engine (1M Scale)
+## 5. PostgreSQL 17 Foreign Data Wrapper (2.0 GiB Heavy Corpus: 500k x 4 KiB Incompressible, 50 Buckets)
+Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, Go 1.26.3, \`snissn/gomap@14f005079\` & \`e4d2770f9\`, shared native-wire owner over \`AF_UNIX\`). Kernel \`strace -f\` verified commit-durability parity: \`1.05 fdatasync/commit\` (\`ProfileCommandWALDurable\`) vs. \`1.00 fdatasync/commit\` (PostgreSQL \`fsync=on\`, \`synchronous_commit=on\`, \`full_page_writes=on\`).
+- **Bulk Ingest (\`COPY\`) & Disk Footprint:** \`29,285 rows/s\` vs. \`18,773 rows/s\` PG Heap (\`1.56x\` faster); \`2.02 GiB\` on disk vs. \`2.63 GiB\` PG rel+TOAST+indexes (\`-23%\`, or \`-44%\` vs. \`3.63 GiB\` incl. \`pg_wal\`).
+- **\`GROUP BY bucket\` Aggregate Pushdown (\`GetForeignUpperPaths\`, \`0 allocs/row\` + 16-stripe sharded \`cowReadGate\` + chunked \`ForEachKey\`):**
+  - Settled 1c: \`15.30 ms\` (\`2.60x\` vs. PG \`39.83 ms\`, \`9.5x\` vs. pre-pushdown \`146.01 ms\`); with \`ORDER BY bucket\` (sort-eliminated via \`pathkeys\`): \`14.57 ms\` (\`2.74x\` vs. PG \`39.94 ms\`, \`11.0x\` vs. pre-pushdown \`160.60 ms\`).
+  - Settled 4c: \`50.26 ms\` / \`57.26 ms\` vs. PG \`72.13 ms\` / \`87.40 ms\` (\`1.44x-1.53x\` faster).
+  - Unsettled 1c / 4c: \`26.06 ms\` / \`40.81 ms\` (\`GROUP BY\`, \`1.46x\` / \`1.76x\` vs. PG \`38.17\` / \`71.87 ms\`); \`13.52 ms\` / \`44.73 ms\` (\`GROUP BY ... ORDER BY\`, \`2.49x\` / \`1.65x\` vs. PG \`33.65\` / \`73.63 ms\`).
+- **Heavy 2.0 GiB Operational OLTP & Range Scans:**
+  - Synced indexed update (500 x 4 KiB + 500 bucket moves, unsettled): \`21.1 ms\` (1c, \`1.77x\` vs. PG \`37.2 ms\`), \`47.8 ms\` (4c, \`20/20\` ok, \`1.10x\` vs. PG \`52.6 ms\`; settled 4c \`50.2\` vs. \`47.3 ms\` parity).
+  - Primary 40 MiB range (10k x 4 KiB): \`92.8 ms\` 1c (\`1.24x-1.53x\` vs. PG \`114.9-142.2 ms\`), \`137.3-148.8 ms\` 4c (\`1.15x-1.24x\` vs. PG \`158.1-185.1 ms\`).
+  - Scattered secondary 40 MiB range: \`111.9-123.9 ms\` 1c (\`1.39x-1.45x\` vs. PG \`155.1-179.5 ms\`), \`178.3 ms\` 4c unsettled (\`1.06x\` vs. PG \`188.6 ms\`).
+  - 512-key random point burst: \`66.0 ms\` 1c (parity vs. PG \`62.3-71.7 ms\`), \`93.3 ms\` 4c unsettled (\`1.26x\` vs. PG \`117.6 ms\`).
+
+## 6. Core Storage Engine (1M Scale)
 - MongoDB 9.0.8 (1M BSON, 0..32 idx): \`42/42\` fg & settled wins (\`1.61x-3.43x\` fg), \`0.27x-0.35x\` disk \`du\`, \`119/119\` producer scaling wins.
 - SQLite WAL (1M docs, 2 idx): \`1,237,317 docs/s\` (\`3.49x\`), \`12.1 B/doc\` compacted (\`12.9x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
 - Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
@@ -2160,6 +2286,7 @@ Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native
 - CodeDB (Zig) has the fastest cold indexer (\`0.20 s\` / \`5.33 s\` / \`11.03 s\` / \`105.47 s\`) and fastest warm in-RAM phrase search (\`0.90-5.0 ms\`) when the repo fits comfortably in RAM.
 - XERJ ingests small lexical-only BEIR JSONL corpora faster (\`1.1-2.8 s\`) and leads warm HTTP BM25 search on \`treedb-repo-mcp\`/\`gomap\` (\`1.60 / 6.39 ms\`) when AST call graph is not needed.
 - ClickHouse loads 10M NDJSON in one \`24.21 s\` command (vs. TreeDB ingest + compaction + \`2.07 s\` columnar prep).
+- PostgreSQL 17 FDW (\`examples/postgres_fdw\`) is an experimental prototype for the 3-column \`(id, bucket, payload)\` schema; aggregate pushdown covers \`GROUP BY bucket\` and ungrouped \`COUNT/SUM/MIN/MAX\` over \`id/bucket\` (with 2 MiB pagination and fail-closed fallback to PostgreSQL for joins, \`HAVING\`, \`DISTINCT\`, \`FILTER\`, or payload expressions); 1c point bursts (\`66.0\` vs. \`62.3 ms\` settled PG) and 4c settled 500-row updates (\`50.2\` vs. \`47.3 ms\`) are at parity with native PG Heap.
 `;
 
   const docsMd = `# TreeDB & TreeDB for Agents — Documentation
