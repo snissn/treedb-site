@@ -199,8 +199,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "182.34 GiB",
     "0.27×–0.35×",
     "1.53 MiB",
-    "~104 MiB",
-    "4.03 ms",
+    "150.9 MiB",
+    "17,612 docs/s",
+    "1,018 MiB",
+    "78× faster",
   ]) {
     assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
   }
@@ -231,8 +233,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "p50=0.89 ms",
     "examples/pr-review-demo/",
     "182.34 GiB",
-    "~104 MiB",
-    "4.03 ms",
+    "150.9 MiB",
+    "17,612 docs/s",
+    "1,018 MiB",
+    "78x",
   ]) {
     assert.ok(useCasesMd.includes(snippet), `missing ${snippet} in use-cases.md`);
   }
@@ -558,5 +562,22 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(ucMdNegRes.status, 200);
   assert.equal(ucMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.equal(ucMdNegRes.headers.get("Vary"), "Accept");
-  assert.match(await ucMdNegRes.text(), /^# TreeDB Use Cases/);
+  const ucMdText = await ucMdNegRes.text();
+  assert.match(ucMdText, /^# TreeDB Use Cases/);
+  assert.match(ucMdText, /17,612 docs\/s/);
+  assert.match(ucMdText, /78x.*point lookup/);
+
+  const benchRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks"), env);
+  assert.equal(benchRes.status, 200);
+  const benchHtml = await benchRes.text();
+  assert.match(benchHtml, /id="compat-adapters"/);
+  assert.match(benchHtml, /17,612 docs\/s/);
+  assert.match(benchHtml, /1,018 MiB/);
+  assert.match(benchHtml, /TIMEOUT \(&gt;90 s\)/);
+
+  const benchMdRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks.md"), env);
+  assert.equal(benchMdRes.status, 200);
+  const benchMdText = await benchMdRes.text();
+  assert.match(benchMdText, /Drop-In Compatibility Adapters/);
+  assert.match(benchMdText, /17,612 docs\/s/);
 });
