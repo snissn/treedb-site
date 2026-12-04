@@ -534,7 +534,7 @@ function buildAgentsPage() {
         <article class="tactile-card">
           <div class="agents-kicker">03 · Portable &amp; Remote-Range Packs</div>
           <h3 class="tactile-card-title">Ship corpora as static packs or S3/R2 HTTP <code>Range</code></h3>
-          <p class="tactile-card-sub">Pack a multi-paper corpus into a <code>2.69 MiB</code> verified <code>.tar.zst</code> snapshot — or emit a static HTTP <code>Range</code> layout (<code>--emit-remote-layout=true</code>) so agents download only the tiny metadata archive and fault in blocks on demand.</p>
+          <p class="tactile-card-sub">Pack a multi-paper corpus into a verified <code>.tar.zst</code> snapshot — or query pre-built public HTTP <code>Range</code> packs (<code>treedb-pack-ietf-rfcs</code> <code>52.6 KiB</code> meta, <code>treedb-pack-arxiv-classics</code> <code>24.7 KiB</code> meta) with <code>0</code> local segment files and <code>0</code> warm repeats.</p>
           <div class="stat-tray" style="margin-top:auto;">
             <div class="stat-tray-item">
               <strong>0 local</strong>
@@ -2215,7 +2215,7 @@ pi install npm:@snissn/pi-treedb
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code).
 2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM.
-3. **Local PDF & rich-document corpora + citation graphs (\`--dir\`, \`--profile=docs\`, \`doc_graph\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), and \`2.69 MiB\` portable or zero-server HTTP \`Range\` doc packs.
+3. **Local PDF & rich-document corpora, citation graphs & public HTTP \`Range\` packs (\`--dir\`, \`--profile=docs\`, \`doc_graph\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), pre-built zero-clone public HTTP \`Range\` packs (\`snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs\` and \`@treedb-pack-arxiv-classics\`), version-aware dependency pack resolution (\`treedb-repo-mcp resolve\`), and pure-Go structured facts (\`--facts\` / \`query_facts\` over CSV/TSV/JSONL/XLSX/SQL dumps).
 4. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` (or PDF/doc SHA-256 anchors \`paper.pdf#p4\`) and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\` / \`[STALE_DOC_DRIFT]\`) and blocks secrets before persistence.
 
 ## Agent Benchmarks
@@ -2223,6 +2223,7 @@ pi install npm:@snissn/pi-treedb
 - **ORCA-Bench (N=23 SRE incidents):** \`20/23 (87.0%)\` vs. \`12/23 (52.2%)\` Vanilla (\`8/8 = 100%\` on Hard; \`0\` hallucinations vs. \`4\` Vanilla).
 - **SWE-bench Verified (N=20 GitHub issues):** \`15/20 (75.0%)\` vs. \`10/20 (50.0%)\` Vanilla (\`0\` regressions; \`-27.3%\` tokens per solved issue: \`78,184\` vs. \`107,524\`).
 - **Token-Diet v2 (N=8 multi-hop, Gemini):** \`7/8 (87.5%)\` vs. \`6/8 (75.0%)\` Vanilla (\`-15.4%\` tokens/solve; on the 6 tasks both solved: \`8.3\` vs. \`10.2\` turns, \`18.7 s\` vs. \`22.4 s\`).
+- **Mixed-Format Document Retrieval (\`benchmarks/doc-retrieval/RESULTS.md\`, 22 docs across PDF/DOCX/XLSX/PPTX/HTML/EPUB/MD/TEX):** \`20/20\` Recall@1 (\`1.0000\`, \`1.06 ms\` p50), \`4/4\` PDF page ground truth, \`3/3\` caption ground truth, \`2/2\` O(1) outline captions (\`0.80 ms\`), \`4/4\` \`doc_graph\` (\`0.26 ms\`), \`0\` local \`.log\`/\`.tca\` segments and \`0\` warm Range GETs.
 - **Infrastructure & laptop survival:** \`14.5x\` smaller search payloads (\`-93.1%\`), the only engine of five (vs. CodeGraph, CodeDB, XERJ, codebase-memory-mcp) to finish indexing both \`kubernetes/kubernetes\` (32k files) and \`torvalds/linux\` (97k files) inside a strict \`4 GiB\` no-swap cap, #1 smallest disk (\`331.73 MiB\`), #1 lowest peak RAM (\`1,106.8 MiB\`), and \`0.48 ms\` / \`0.40 ms\` warm symbol/callers RPC on \`snissn/gomap\`.
 
 Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool spec: https://treedb.dev/llms-full.txt

@@ -173,6 +173,15 @@ treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remot
 
 # GitHub Releases (requires a release published with publish-remote-range: "true")
 treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range
+
+# Pre-built public zero-server HTTP Range document packs (zero clone, 0 local .log/.tca files):
+treedb-repo-mcp query --pack snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs --remote-range "HTTP conditional validator If-Range 206 Partial Content"
+treedb-repo-mcp query --pack snissn/treedb-repo-mcp@treedb-pack-arxiv-classics --remote-range "scaled dot-product attention multi-head transformer"
+treedb-repo-mcp mcp --pack snissn/treedb-repo-mcp@treedb-pack-arxiv-classics --remote-range --profile=docs
+
+# Version-aware dependency pack resolution (Go, npm/pnpm/Yarn, Cargo, PyPI/uv/Poetry) & structured facts (--facts):
+treedb-repo-mcp resolve --dir "$(pwd)" --fetch --remote-range
+treedb-repo-mcp sync --repo "$(pwd)" --facts ./data/metrics.csv --facts ./data/schema.sql
 ```
 
 In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@v0.10.0` with `publish-remote-range: "true"`. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
@@ -223,6 +232,7 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 | `find_symbol` | Pure-Go AST symbol-definition lookup (`go/parser` + `gotreesitter`) | `name`, `repo`/`repos`, `ref`, `kind`, `lang`, `top_dir`, `defs_only`, `include_body`, `top_k` |
 | `code_graph` | AST call-graph traversal: callers, callees, blast-radius/impact, call paths, one-shot summary | `symbol`, `target`, `repo`, `ref`, `path`, `mode`, `depth`, `include_body`, `include_tests`, `top_k` |
 | `doc_graph` | TreeDB-native document citation & cross-doc graph (arXiv/DOI/RFC/relative paths) | `mode` (`summary`/`citations`/`cited_by`/`path`), `path`, `target`, `target_path`, `depth`, `top_k`, `repo` |
+| `query_facts` | TreeDB-native structured facts query (CSV/TSV/JSONL/XLSX/SQL dumps ingested via `--facts`, `full` profile) | `query`, `namespace`, `source`, `subject_id`, `attr`, `value`, `min_num`, `max_num`, `top_k`, `repo` |
 | `get_file_context` | Fetch indexed chunks, exact `ref` lines, O(1) doc outline/captions, page slices, or page PNG | `path`, `repo`, `ref`, `chunk_ordinal`, `start_line`, `end_line`, `outline`, `start_page`, `end_page`, `include_image` |
 | `get_github_thread` | Reconstruct an issue/PR body and chronological comments/reviews | `number`, `repo`, `exclude_bots`, `offset`, `limit` |
 | `memory_pack` | Cold-start token-budgeted active handoff + hybrid memories + 1-hop graph | `query`, `repo`, `branch`, `max_tokens`, `ref` |
