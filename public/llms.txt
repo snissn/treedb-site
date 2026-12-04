@@ -255,6 +255,7 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 - TreeDB for Agents: https://treedb.dev/agents
 - Zero-Server Object-Storage Mode: https://treedb.dev/object-storage
 - Benchmarks Hub: https://treedb.dev/benchmarks
+- ClickBench 43/43 SQL Milestone: https://treedb.dev/clickbench
 - Documentation: https://treedb.dev/docs
 - Agent MCP Repository: https://github.com/snissn/treedb-repo-mcp
 - Core Storage Engine Repository: https://github.com/snissn/gomap (standalone `snissn/treedb` tracked in `snissn/gomap#5972`)

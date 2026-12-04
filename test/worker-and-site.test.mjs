@@ -69,6 +69,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "object-storage/index.html",
     "analytics/index.html",
     "benchmarks/index.html",
+    "clickbench/index.html",
     "docs/index.html",
     "404.html",
     "index.md",
@@ -77,6 +78,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "object-storage.md",
     "analytics.md",
     "benchmarks.md",
+    "clickbench.md",
     "docs.md",
     "llms.txt",
     "llms-full.txt",
@@ -125,6 +127,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "object-storage/index.html",
     "analytics/index.html",
     "benchmarks/index.html",
+    "clickbench/index.html",
     "docs/index.html",
     "404.html",
   ];
@@ -182,12 +185,43 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(benchHtml.includes("268.84 s"), "missing 100M ClickHouse load time on /benchmarks");
   assert.ok(benchHtml.includes('id="json-analytics-1000m"'), "missing 1000M ClickHouse benchmark section on /benchmarks");
   assert.ok(benchHtml.includes("107.30 GiB"), "missing 1000M TreeDB disk footprint on /benchmarks");
+  assert.ok(benchHtml.includes('id="json-analytics-10m"'), "missing 10M ClickHouse benchmark section on /benchmarks");
+  const pos1b = benchHtml.indexOf('id="json-analytics-1000m"');
+  const pos100m = benchHtml.indexOf('id="json-analytics-100m"');
+  const pos10m = benchHtml.indexOf('id="json-analytics-10m"');
+  assert.ok(pos1b > 0 && pos1b < pos100m && pos100m < pos10m, "JSON Analytics suites on /benchmarks must be ordered 1B (04A) -> 100M (04B) -> 10M (04C)");
+  assert.ok(benchHtml.includes("Suite 04A · 1,000M"), "missing Suite 04A label for 1,000M");
+  assert.ok(benchHtml.includes("Suite 04B · 100M"), "missing Suite 04B label for 100M");
+  assert.ok(benchHtml.includes("Suite 04C · 10M"), "missing Suite 04C label for 10M");
   assert.ok(benchHtml.includes('data-suite="postgres"'), "missing PostgreSQL 17 benchmark suite on /benchmarks");
   assert.ok(benchHtml.includes('data-suite-filter="postgres"'), "missing PostgreSQL 17 filter chip on /benchmarks");
   assert.ok(benchHtml.includes("PostgreSQL 17.5 Heap"), "missing PostgreSQL 17.5 Heap comparator label on /benchmarks");
   assert.ok(benchHtml.includes("14.57 ms"), "missing PostgreSQL 17 settled GROUP BY ORDER BY result on /benchmarks");
   const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
   assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
+  const md1b = benchMd.indexOf("1,000M (1 Billion Row) Bluesky");
+  const md100m = benchMd.indexOf("100M Bluesky Lossless Column Store");
+  const md10m = benchMd.indexOf("10M Bluesky Lossless Column Store");
+  assert.ok(md1b > 0 && md1b < md100m && md100m < md10m, "benchmarks.md JSON Analytics must be ordered 1B -> 100M -> 10M");
+
+  const clickbenchHtml = fs.readFileSync(path.join(DIST, "clickbench/index.html"), "utf-8");
+  for (const snippet of [
+    "ClickBench 43 / 43 (100%) SQL",
+    "DocumentFormatTemplateV1",
+    "845.41 ms",
+    "11,243.36 ms",
+    "251.06 ms",
+    "60,940 rows/s",
+    "Q00",
+    "Q18",
+    "Q28",
+    "Q42",
+  ]) {
+    assert.ok(clickbenchHtml.includes(snippet), `missing ${snippet} on /clickbench`);
+  }
+  const clickbenchMd = fs.readFileSync(path.join(DIST, "clickbench.md"), "utf-8");
+  assert.ok(clickbenchMd.includes("43 / 43 (100%)"), "missing 43/43 pass rate in clickbench.md");
+  assert.ok(clickbenchMd.includes("11,243.36 ms"), "missing 1M sum in clickbench.md");
 
   const analyticsHtml = fs.readFileSync(path.join(DIST, "analytics/index.html"), "utf-8");
   for (const layout of ["Row Store", "Hybrid Row + Column Sidecars", "Lossless Column Store"]) {
@@ -216,11 +250,13 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "engine/index.html",
     "object-storage/index.html",
     "analytics/index.html",
+    "clickbench/index.html",
     "docs/index.html",
     "index.md",
     "engine.md",
     "object-storage.md",
     "benchmarks.md",
+    "clickbench.md",
     "llms.txt",
   ];
   for (const rel of semanticGuardFiles) {
@@ -367,4 +403,24 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   const aiFullRedirect = await worker.handleRequest(new Request("https://treedb.ai/llms-full.txt"), env);
   assert.equal(aiFullRedirect.status, 301);
   assert.equal(aiFullRedirect.headers.get("Location"), "https://treedb.dev/llms-full.txt");
+
+  const cbRes = await worker.handleRequest(new Request("https://treedb.dev/clickbench"), env);
+  assert.equal(cbRes.status, 200);
+  assert.equal(cbRes.headers.get("X-Frame-Options"), "DENY");
+  assert.equal(cbRes.headers.get("Vary"), "Accept");
+  assert.match(await cbRes.text(), /ClickBench 43 \/ 43 \(100%\) SQL/);
+
+  const cbMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/clickbench.md"), env);
+  assert.equal(cbMdDirectRes.status, 200);
+  assert.equal(cbMdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.match(await cbMdDirectRes.text(), /^# ClickBench 43\/43/);
+
+  const cbMdNegRes = await worker.handleRequest(
+    new Request("https://treedb.dev/clickbench", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
+    env,
+  );
+  assert.equal(cbMdNegRes.status, 200);
+  assert.equal(cbMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(cbMdNegRes.headers.get("Vary"), "Accept");
+  assert.match(await cbMdNegRes.text(), /^# ClickBench 43\/43/);
 });
