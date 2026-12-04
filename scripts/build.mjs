@@ -159,6 +159,7 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
       </a>
       <nav class="site-nav" aria-label="Primary">
         ${navLink("/agents", "Agents", "agents")}
+        ${navLink("/use-cases", "Use Cases", "use-cases")}
         ${navLink("/engine", "Engine", "engine")}
         ${navLink("/object-storage", "Object Storage", "object-storage")}
         ${navLink("/analytics", "Analytics", "analytics")}
@@ -177,6 +178,7 @@ ${bodyHtml}
     <div>TreeDB · MIT Licensed · Compressed B+Tree Storage &amp; Local Agent Indexing</div>
     <div class="footer-links">
       <a href="/agents">Agents</a>
+      <a href="/use-cases">Use Cases</a>
       <a href="/engine">Engine</a>
       <a href="/object-storage">Object Storage</a>
       <a href="/analytics">Analytics</a>
@@ -328,6 +330,10 @@ function buildHomePage() {
           <p>All 5-way coding agent, ORCA &amp; SWE-bench, 4 GiB survival, ClickHouse, PostgreSQL 17, MongoDB 9, SQLite, and vector results.</p>
           <a class="link-action" href="/benchmarks">Explore /benchmarks →</a>
         </div>
+      </div>
+      <div style="margin-top:1.5rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; padding-top:1.15rem; border-top:1px solid var(--rule-strong);">
+        <p style="margin:0; font-size:0.95rem; color:var(--text-body);"><strong>One engine, six workloads:</strong> Column Store HTAP, MongoDB-compatible documents, embedded KV, code &amp; docs MCP, scoped agent memory, and enterprise RAG.</p>
+        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="/use-cases">Explore Use Cases →</a>
       </div>
     </section>
   `;
@@ -550,6 +556,87 @@ function buildAgentsPage() {
       </div>
     </section>
 
+    <section class="kit-section kit-section--ruled" id="multi-agent-coordination">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Multi-Agent Coordination &amp; Human Legibility</span>
+        <h2 class="kit-section-title">Peer Overlap Handshake Protocol &amp; live <code>/dashboard</code> fleet view.</h2>
+        <p class="kit-section-lead">When multiple coding agents work concurrently across shared repositories, TreeDB MCP keeps every active agent's exact mission, owned paths, and peer-confirmed non-overlap boundaries visible to humans and peers at a glance.</p>
+      </div>
+
+      <div class="handshake-steps" aria-label="Peer Overlap Handshake steps">
+        <article class="handshake-step">
+          <span class="handshake-step-num">1</span>
+          <h3>Check <code>agent_activity</code></h3>
+          <p>Inspect active peer sessions, recent turns, unread messages, and live path leases before touching files.</p>
+        </article>
+        <article class="handshake-step">
+          <span class="handshake-step-num">2</span>
+          <h3>Confirm non-overlap via <code>agent_message</code></h3>
+          <p>Verify path boundaries with active peers and gather quick plan feedback over scoped direct or broadcast threads.</p>
+        </article>
+        <article class="handshake-step">
+          <span class="handshake-step-num">3</span>
+          <h3>Acquire scoped <code>agent_lease</code></h3>
+          <p>Claim an advisory heartbeat lease on <code>owned_paths</code> with TTL staleness checks, overlap detection, and monotonic fence tokens.</p>
+        </article>
+        <article class="handshake-step">
+          <span class="handshake-step-num">4</span>
+          <h3>Broadcast structured <code>register_turn</code></h3>
+          <p>Publish concise <code>Goal | Repos | Owned Paths | Non-Overlap</code> updates so humans and peers see live progress immediately.</p>
+        </article>
+      </div>
+
+      <div class="dashboard-mock" aria-label="Live /dashboard active agent fleet example">
+        <div class="dashboard-mock-bar">
+          <span class="dashboard-mock-title">Embedded <code>/dashboard</code> · Active Agent Fleet &amp; Leases</span>
+          <div class="dashboard-mock-badges">
+            <span class="dashboard-pill dashboard-pill--ok"><span class="dashboard-pill-dot" aria-hidden="true"></span>3 active leases</span>
+            <span class="dashboard-pill">0 path conflicts</span>
+            <span class="dashboard-pill">Goal | Repos | Owned Paths | Non-Overlap</span>
+          </div>
+        </div>
+        <div class="dashboard-mock-table-wrap">
+          <table class="tactile-table">
+            <thead>
+              <tr>
+                <th>Agent &amp; Lease</th>
+                <th>Goal</th>
+                <th>Repos</th>
+                <th>Owned Paths</th>
+                <th>Non-Overlap</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>agent-engine</code></strong><br /><span class="dashboard-pill dashboard-pill--ok"><span class="dashboard-pill-dot" aria-hidden="true"></span>heartbeat 14s ago</span></td>
+                <td>Add slotted field-patch fast path &amp; unit benchmarks</td>
+                <td><code>snissn/gomap</code></td>
+                <td><code>TreeDB/collections/patch*</code></td>
+                <td>Peer-confirmed disjoint from <code>TreeDB/sql/**</code> &amp; <code>TreeDB/mongo_gateway/**</code></td>
+              </tr>
+              <tr>
+                <td><strong><code>agent-mcp</code></strong><br /><span class="dashboard-pill dashboard-pill--ok"><span class="dashboard-pill-dot" aria-hidden="true"></span>heartbeat 22s ago</span></td>
+                <td>Wire ontology grounding &amp; PR blast-radius kit</td>
+                <td><code>snissn/treedb-repo-mcp</code></td>
+                <td><code>examples/pr-review-bot/**</code>, <code>internal/ontology/**</code></td>
+                <td>Peer-confirmed disjoint from <code>internal/dashboard/**</code></td>
+              </tr>
+              <tr>
+                <td><strong><code>agent-site</code></strong><br /><span class="dashboard-pill dashboard-pill--ok"><span class="dashboard-pill-dot" aria-hidden="true"></span>heartbeat 8s ago</span></td>
+                <td>Publish 6-workload showcase &amp; coordination docs</td>
+                <td><code>snissn/treedb-site</code></td>
+                <td><code>scripts/build.mjs</code>, <code>public/llms.txt</code></td>
+                <td>Isolated worktree; zero overlap with backend repos</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="dashboard-mock-foot">
+          <strong>Human-legible by design:</strong> Open <code>http://127.0.0.1:7337/dashboard</code> to inspect every active agent's exact mission, owned paths, heartbeat TTL, peer-confirmed non-overlap boundaries, and code-linked <code>agent_memories</code> in real time — or override/release stale leases with an automatic notification to the displaced holder.
+        </div>
+      </div>
+    </section>
+
     <section class="kit-section kit-section--narrow" id="search-skill">
       <div class="tactile-card tactile-card--split">
         <div>
@@ -591,6 +678,244 @@ function buildAgentsPage() {
       downloadUrl: "https://treedb.dev/install.sh",
       description:
         "Local MCP server and CLI providing commit-exact code search, AST call-graph traversal, GitHub issue/PR search, and code-linked agent memory with automatic stale-code drift detection.",
+    },
+    bodyHtml,
+  });
+}
+
+function buildUseCasesPage() {
+  const bodyHtml = `
+    <section class="page-hero">
+      <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>One Engine · Six Production Workloads</div>
+      <h1 class="page-hero-title">What you can build on TreeDB.</h1>
+      <p class="page-hero-lead">From 1-billion-row lossless JSON analytics and MongoDB-compatible operational collections to commit-exact code &amp; document MCP servers, scoped agent memory, and ontology-grounded enterprise RAG — all on one single-binary Go storage engine.</p>
+      <div class="usecase-jump-bar" aria-label="Jump to workload">
+        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#column-store">01 · Column Store / HTAP</a>
+        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#document-db">02 · Document / MongoDB</a>
+        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#embedded-kv">03 · Embedded KV</a>
+        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#code-docs-mcp">04 · Code &amp; Docs MCP</a>
+        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#agent-memory">05 · Agent Memory &amp; Fleet</a>
+        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#enterprise-rag-pr-bot">06 · Enterprise RAG &amp; PR Bot</a>
+      </div>
+    </section>
+
+    <section class="kit-section" style="padding-top:0;">
+      <div class="tactile-grid-2">
+        <article class="tactile-card" id="column-store">
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>01 · Column Store / HTAP Analytics</div>
+          <h2 class="tactile-card-title">1B-row lossless JSON analytics &amp; 43/43 ClickBench SQL</h2>
+          <p class="tactile-card-sub">Store full lossless JSON documents alongside compressed analytical columns and a primary <code>_id</code> B+Tree in one durable process — no separate OLAP cluster or ETL pipeline.</p>
+          <ul class="tactile-list">
+            <li><strong>1B Bluesky JSONBench (<code>m6i.8xlarge</code>, 999,999,245 rows, durable):</strong> <strong>95.76 GiB</strong> (<code>102.83 B/row</code>) WAL-excluded disk (<strong>1.90× smaller</strong> than ClickHouse official <code>182.34 GiB</code>) and <strong>51m 33s</strong> durable load (<code>323.3k rows/s</code>, <strong>1.90× faster</strong> than ClickHouse <code>5,868 s</code>).</li>
+            <li><strong>Strict pure-scan (<code>no_aggregate_metadata</code>) at 1B:</strong> Event Volume Breakdown <strong>325.3 ms</strong> warm / <strong>326.3 ms</strong> cold (<strong>9.68× / 19.0×</strong> vs. same-box ClickHouse); Hourly Feed Engagement Histogram <strong>559.8 ms</strong> warm / <strong>710.6 ms</strong> cold (<strong>11.3× / 11.6×</strong> vs. same-box ClickHouse; <strong>1.97× faster</strong> than official ClickHouse server <code>1,101 ms</code>).</li>
+            <li><strong>100M Bluesky (<code>host111</code>):</strong> <strong>9.63 GiB</strong> (<code>103.42 B/row</code>), <strong>6/6 sub-100 ms</strong> in strict pure-scan mode (Event Volume Breakdown <strong>31.39 ms</strong>, Hourly Feed Engagement Histogram <strong>74.76 ms</strong>).</li>
+            <li><strong>ClickBench SQL:</strong> <strong>43/43</strong> official analytical SQL parity in pure Go (<code>TreeDB/sql</code> → <code>TreeDB/query</code>).</li>
+          </ul>
+          <div class="stat-tray stat-tray--3" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>95.76 GiB</strong>
+              <span>1B WAL-excl. disk</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>6 / 6</strong>
+              <span>100M sub-100ms</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>43 / 43</strong>
+              <span>ClickBench SQL</span>
+            </div>
+          </div>
+          <div class="usecase-card-actions">
+            <a class="link-action" href="/analytics">Analytics layouts →</a>
+            <a class="link-action" href="/benchmarks#json-analytics-1000m">1B JSONBench →</a>
+            <a class="link-action" href="/clickbench">ClickBench 43/43 →</a>
+          </div>
+        </article>
+
+        <article class="tactile-card" id="document-db">
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>02 · Document / MongoDB-Compatible Database</div>
+          <h2 class="tactile-card-title">Zero-allocation document filtering, byte-splice patches &amp; Raft</h2>
+          <p class="tactile-card-sub">Run standard BSON/MongoDB workloads directly on TreeDB's slotted <code>template-v1</code> (<code>TD1D</code>) document engine with secondary indexes, MVCC multi-document transactions, change streams, and routed Raft clusters.</p>
+          <ul class="tactile-list">
+            <li><strong>Index &amp; filter pushdown:</strong> Anchored <code>$regex</code> prefix pushdown hits <strong>23,619 ops/s</strong> (<strong>3.71×</strong> MongoDB v8.0, <strong>30.6×</strong> over unindexed); <code>$or</code> union-index hits <strong>7,217–8,039 ops/s</strong> (<strong>1.50×–1.68×</strong> MongoDB v8.0); <code>template-v1</code> (<code>TD1D</code>) zero-materialization filtering runs at <strong>0 B/op · 0 allocs/op</strong>.</li>
+            <li><strong>In-place byte-splice &amp; aggregation:</strong> Slotted <code>TD1D</code> byte-splice field patching runs in <strong>155.6 ns/op, 0 B/op, 0 allocs/op</strong> (<strong>218.3×</strong> vs. decode/re-encode); Late-Materialized Top-N + parallel <code>$group</code> (100k docs) finishes in <strong>3.26 ms/op</strong> (<strong>34.2× faster</strong>).</li>
+            <li><strong>Transactions, streams &amp; clustering:</strong> MVCC multi-doc transactions in <strong>~159 µs/op</strong>; Command-WAL <code>$changeStream</code> with <strong>0.36 ns/op · 0 B/op</strong> inactive overhead; Raft routed-cluster catalog validation in <strong>149–182 ns/op · 0 B/op</strong>.</li>
+          </ul>
+          <div class="stat-tray stat-tray--3" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>23,619/s</strong>
+              <span>Anchored <code>$regex</code></span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>155.6 ns</strong>
+              <span><code>TD1D</code> patch · 0 B</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>3.26 ms</strong>
+              <span>100k Top-N <code>$group</code></span>
+            </div>
+          </div>
+          <div class="usecase-card-actions">
+            <a class="link-action" href="/engine">Engine &amp; gateway →</a>
+            <a class="link-action" href="/benchmarks">MongoDB benchmarks →</a>
+          </div>
+        </article>
+
+        <article class="tactile-card" id="embedded-kv">
+          <div class="agents-kicker">03 · Embedded Key-Value Engine</div>
+          <h2 class="tactile-card-title">Single-binary COW B+Tree powering every workload</h2>
+          <p class="tactile-card-sub">Embed TreeDB directly inside any Go application with zero JVM, zero C/C++ CGO toolchain, and zero external daemon to manage.</p>
+          <ul class="tactile-list">
+            <li><strong>Hybrid LSM + COW B+Tree core:</strong> Checksummed segmented Command WAL + arena-allocated Memtable absorb burst writes sequentially and flush into a copy-on-write B+Tree with lock-free point-in-time snapshots.</li>
+            <li><strong>Dictionary-ZSTD outer leaves &amp; persistent value log:</strong> Compact outer leaf pages and a persistent value log with online reachability GC keep disk and RAM footprints tiny without multi-level SSTable compaction storms.</li>
+            <li><strong>One storage engine underneath:</strong> Secondary indexes, Block-Max WAND lexical search, SQ8/HNSW vectors, columnar analytics, MongoDB wire collections, and MCP indexes all share the exact same single-binary engine.</li>
+          </ul>
+          <div class="stat-tray stat-tray--3" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>CGO=0</strong>
+              <span>Zero JVM / CGO</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>COW B+Tree</strong>
+              <span>Lock-free snapshots</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>Dict-ZSTD</strong>
+              <span>Outer leaves + vlog</span>
+            </div>
+          </div>
+          <div class="usecase-card-actions">
+            <a class="link-action" href="/engine">Architecture deep dive →</a>
+            <a class="link-action" href="/docs">Go engine profiles →</a>
+          </div>
+        </article>
+
+        <article class="tactile-card" id="code-docs-mcp">
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>04 · Multi-Repo Code, Docs &amp; Dependency MCP</div>
+          <h2 class="tactile-card-title">Commit-exact code search, PDF/Office corpora &amp; Range packs</h2>
+          <p class="tactile-card-sub">Give coding agents and developer workflows one local static binary (<code>treedb-repo-mcp</code>) that indexes codebases, AST call graphs, PDF/Office document folders, and remote dependency packs.</p>
+          <ul class="tactile-list">
+            <li><strong>Commit-exact code &amp; call graphs:</strong> Pass <code>ref="HEAD"</code> or any PR SHA for lexical, semantic vector, AST symbol (<code>find_symbol</code>), and call-graph (<code>code_graph</code>) queries with fail-closed in-memory git diff overlays.</li>
+            <li><strong>Pure-Go PDF / DOCX / XLSX corpora:</strong> Navigate long documents token-cheaply via <code>get_file_context(outline=true)</code> → <code>doc_graph</code> citation traversal → targeted page ranges with zero cloud uploads.</li>
+            <li><strong>Zero-server HTTP <code>Range</code> packs &amp; ES-compat HTTP:</strong> Resolve versioned dependency packs from S3/R2/GitHub Releases (<code>resolve</code> + federated catalog) and optionally expose an Elasticsearch-compatible <code>/_search</code> &amp; <code>/_bulk</code> subset via <code>--enable-es-compat</code>.</li>
+          </ul>
+          <div class="stat-tray stat-tray--3" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>ref="HEAD"</strong>
+              <span>Commit-exact</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>0 local</strong>
+              <span>Remote-Range logs</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>/_search</strong>
+              <span>Opt-in ES-compat</span>
+            </div>
+          </div>
+          <div class="usecase-card-actions">
+            <a class="link-action" href="/agents">TreeDB for Agents →</a>
+            <a class="link-action" href="/object-storage">Object-Storage Mode →</a>
+          </div>
+        </article>
+
+        <article class="tactile-card" id="agent-memory">
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>05 · Scoped Agentic Memory &amp; Multi-Agent Coordination</div>
+          <h2 class="tactile-card-title">Drift-checked memory graph, drop-in adapters &amp; fleet handshake</h2>
+          <p class="tactile-card-sub">Persist architectural decisions and branch handoffs inside TreeDB with automatic git drift detection, sub-millisecond graph recall, and human-readable multi-agent coordination.</p>
+          <ul class="tactile-list">
+            <li><strong>Bi-temporal memory &amp; <code>&lt; 1 ms</code> graph:</strong> Store code-linked <code>agent_memories</code> and traverse <code>memory_edges</code> in under 1 ms; recall automatically emits git <code>[STALE CODE]</code> drift warnings when linked files change, while <code>memory_pack</code> + <code>memory_handoff</code> assemble token-budgeted cold-start context.</li>
+            <li><strong>Drop-in compatibility adapters:</strong> Run <code>--compat=server-memory</code> (<code>@modelcontextprotocol/server-memory</code>) or the <code>mem0</code> adapter directly on top of TreeDB without changing client prompts.</li>
+            <li><strong>Live <code>/dashboard</code> &amp; Peer Overlap Handshake Protocol:</strong> Coordinate parallel agents with heartbeat <code>agent_lease</code>, scoped <code>agent_message</code> feedback, and structured <code>register_turn</code> updates visible at a glance on <code>/dashboard</code>.</li>
+          </ul>
+          <div class="stat-tray stat-tray--3" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>&lt; 1 ms</strong>
+              <span><code>memory_edges</code> graph</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>[STALE CODE]</strong>
+              <span>Auto git drift check</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>2 adapters</strong>
+              <span>server-memory &amp; mem0</span>
+            </div>
+          </div>
+          <div class="usecase-card-actions">
+            <a class="link-action" href="/agents#multi-agent-coordination">Peer Overlap Handshake →</a>
+            <a class="link-action" href="/docs#memory">Memory &amp; coordination docs →</a>
+          </div>
+        </article>
+
+        <article class="tactile-card" id="enterprise-rag-pr-bot">
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>06 · Ontology-Grounded Enterprise RAG &amp; PR Review Bot</div>
+          <h2 class="tactile-card-title">Turnkey single-binary demo kits for RAG &amp; automated PR review</h2>
+          <p class="tactile-card-sub">Combine structured SQL facts, rich document corpora, explicit domain ontologies, and commit-pinned AST impact analysis in reproducible single-binary workflows.</p>
+          <ul class="tactile-list">
+            <li><strong>Enterprise / Sales RAG Demo Kit:</strong> Pair an explicit <code>ontology.json</code> and canonical entity alias table with Tier-1 deterministic grounding (typed edges &amp; provenance) plus an optional Tier-2 constrained-JSON-schema LLM hook (<code>--llm-url</code>) — unifying Postgres/SQL facts (<code>--facts</code> / <code>query_facts</code>) with PDF/DOCX/XLSX corpora in one single-binary MCP server.</li>
+            <li><strong>PR Review Bot Demo Kit:</strong> Vendor-neutral automated pull-request review using <code>ref=&lt;pr_sha&gt;</code> AST blast-radius analysis (<code>find_symbol</code> + <code>code_graph</code>) and <code>[STALE CODE]</code> architectural drift alerts (<code>memory_pack</code>) over Streamable HTTP or CI workflows.</li>
+          </ul>
+          <div class="stat-tray stat-tray--2" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>Tier-1 + Tier-2</strong>
+              <span>Ontology + JSON-schema hook</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>ref=&lt;pr_sha&gt;</strong>
+              <span>AST blast radius + drift</span>
+            </div>
+          </div>
+          <div class="usecase-card-actions">
+            <a class="link-action" href="/agents">Install treedb-repo-mcp →</a>
+            <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">Explore demo kits on GitHub ↗</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="kit-section kit-section--narrow kit-section--ruled">
+      <div class="tactile-card tactile-card--split">
+        <div>
+          <span class="eyebrow">Get Started</span>
+          <h2 class="tactile-card-title">Try TreeDB locally in 30 seconds.</h2>
+          <p class="tactile-card-sub">Install the single static binary for local code/docs MCP and multi-agent memory, or inspect the bare-metal benchmark suite across all workloads.</p>
+          <div style="margin-top:1.25rem; display:flex; flex-wrap:wrap; gap:0.7rem;">
+            <a class="tactile-btn tactile-btn--primary" href="/agents">Start with Agents →</a>
+            <a class="tactile-btn tactile-btn--secondary" href="/benchmarks">View Benchmarks →</a>
+            <a class="tactile-btn tactile-btn--secondary" href="/use-cases.md">Markdown Mirror</a>
+          </div>
+        </div>
+        <div class="tactile-panel">
+          <div class="tactile-panel-head">
+            <span class="tactile-panel-label">Quick Install</span>
+            <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-copy-text="${INSTALL_CMD}">Copy</button>
+          </div>
+          <div class="tactile-codebox">
+<pre><code>curl -fsSL https://treedb.dev/install.sh | sh
+treedb-repo-mcp setup
+treedb-repo-mcp repo add "$(pwd)"
+treedb-repo-mcp sync</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+
+  return renderShell({
+    title: "TreeDB Use Cases — Six Production Workloads on One Storage Engine",
+    description:
+      "Explore all 6 TreeDB workloads: 1B-row lossless JSON Column Store / HTAP, MongoDB-compatible Document DB, Embedded KV, Multi-Repo Code & Docs MCP, Scoped Agentic Memory, and Ontology-Grounded Enterprise RAG & PR Review Bot.",
+    canonicalPath: "/use-cases",
+    markdownPath: "/use-cases.md",
+    currentNav: "use-cases",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "TreeDB Use Cases",
+      url: "https://treedb.dev/use-cases",
+      description:
+        "Six production workloads powered by TreeDB: Column Store / HTAP Analytics, Document / MongoDB-Compatible Database, Embedded Key-Value Engine, Multi-Repo Code & Docs MCP, Scoped Agentic Memory & Multi-Agent Coordination, and Ontology-Grounded Enterprise RAG & PR Review Bot.",
     },
     bodyHtml,
   });
@@ -2581,6 +2906,7 @@ treedb-repo-mcp sync
 ## Site Pages
 
 - [TreeDB for Agents](https://treedb.dev/agents) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
+- [Use Cases](https://treedb.dev/use-cases) (\`/use-cases.md\`): All 6 TreeDB workloads — 1B-row Column Store / HTAP, MongoDB-compatible Document DB, Embedded KV, Multi-Repo Code & Docs MCP, Scoped Agentic Memory, and Enterprise RAG & PR Review Bot.
 - [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
 - [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees).
 - [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine (microsecond \`_id\` point reads + 6/6 wins vs. ClickHouse on 1B, 100M & 10M Bluesky events).
@@ -2624,7 +2950,66 @@ pi install npm:@snissn/pi-treedb
 - **Mixed-Format Document Retrieval (\`benchmarks/doc-retrieval/RESULTS.md\`, 22 docs across PDF/DOCX/XLSX/PPTX/HTML/EPUB/MD/TEX):** \`20/20\` Recall@1 (\`1.0000\`, \`1.06 ms\` p50), \`4/4\` PDF page ground truth, \`3/3\` caption ground truth, \`2/2\` O(1) outline captions (\`0.80 ms\`), \`4/4\` \`doc_graph\` (\`0.26 ms\`), \`0\` local \`.log\`/\`.tca\` segments and \`0\` warm Range GETs.
 - **Infrastructure & laptop survival:** \`14.5x\` smaller search payloads (\`-93.1%\`), the only engine of five (vs. CodeGraph, CodeDB, XERJ, codebase-memory-mcp) to finish indexing both \`kubernetes/kubernetes\` (32k files) and \`torvalds/linux\` (97k files) inside a strict \`4 GiB\` no-swap cap, #1 smallest disk (\`331.73 MiB\`), #1 lowest peak RAM (\`1,106.8 MiB\`), and \`0.48 ms\` / \`0.40 ms\` warm symbol/callers RPC on \`snissn/gomap\`.
 
+## Multi-Agent Coordination & Peer Overlap Handshake
+
+Coordinate parallel coding agents with human-legible live status on \`/dashboard\` (\`Goal | Repos | Owned Paths | Non-Overlap\`):
+
+1. Check \`agent_activity\` to inspect active peer sessions, recent turns, and path leases.
+2. Confirm non-overlap and gather quick plan feedback via \`agent_message\`.
+3. Acquire a scoped heartbeat \`agent_lease\` on \`owned_paths\` (with TTL staleness checks and monotonic fence tokens).
+4. Broadcast structured \`register_turn\` updates (\`Goal | Repos | Owned Paths | Non-Overlap\`) visible at a glance on \`/dashboard\`.
+
 Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool spec: https://treedb.dev/llms-full.txt
+`;
+
+  const useCasesMd = `# TreeDB Use Cases — Six Production Workloads on One Engine
+
+> Six production workloads powered by one single-binary Go storage engine: Column Store / HTAP Analytics, Document / MongoDB-Compatible Database, Embedded Key-Value Engine, Multi-Repo Code & Docs MCP, Scoped Agentic Memory & Multi-Agent Coordination, and Ontology-Grounded Enterprise RAG & PR Review Bot.
+
+## 1. Column Store / HTAP Analytics
+
+Store full lossless JSON documents alongside compressed analytical columns and a primary \`_id\` B+Tree in one durable process.
+
+- **1B Bluesky JSONBench (\`m6i.8xlarge\`, 999,999,245 rows, durable):** \`95.76 GiB\` (\`102.83 B/row\`) WAL-excluded (\`1.90x\` smaller than ClickHouse official \`182.34 GiB\`), \`51m 33s\` durable load (\`323.3k rows/s\`, \`1.90x\` faster than ClickHouse \`5,868 s\`).
+- **Strict pure-scan (\`no_aggregate_metadata\`) at 1B:** Event Volume Breakdown \`325.3 ms\` warm / \`326.3 ms\` cold (\`9.68x\` / \`19.0x\` vs. same-box ClickHouse); Hourly Feed Engagement Histogram \`559.8 ms\` warm / \`710.6 ms\` cold (\`11.3x\` / \`11.6x\` vs. same-box ClickHouse; \`1.97x\` faster than official ClickHouse server \`1,101 ms\`).
+- **100M Bluesky (\`host111\`):** \`9.63 GiB\` (\`103.42 B/row\`), \`6/6\` sub-100ms in strict pure-scan mode (Event Volume Breakdown \`31.39 ms\`, Hourly Feed Engagement Histogram \`74.76 ms\`).
+- **ClickBench:** \`43/43\` SQL parity in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`).
+- Links: https://treedb.dev/analytics · https://treedb.dev/benchmarks · https://treedb.dev/clickbench
+
+## 2. Document / MongoDB-Compatible Database
+
+Run BSON/MongoDB-compatible document workloads on slotted \`template-v1\` (\`TD1D\`) storage with secondary indexes, MVCC transactions, change streams, and routed Raft clusters.
+
+- **Index & filter pushdown:** Anchored \`$regex\` prefix pushdown \`23,619 ops/s\` (\`3.71x\` MongoDB v8.0, \`30.6x\` over unindexed); \`$or\` union-index \`7,217-8,039 ops/s\` (\`1.50x-1.68x\` MongoDB v8.0); \`template-v1\` (\`TD1D\`) zero-materialization filtering \`0 B/op · 0 allocs/op\`.
+- **In-place patching & aggregation:** Slotted \`TD1D\` byte-splice field patching \`155.6 ns/op, 0 B/op, 0 allocs/op\` (\`218.3x\` vs. decode/re-encode); Late-Materialized Top-N + parallel \`$group\` (100k docs) \`3.26 ms/op\` (\`34.2x\` faster).
+- **Transactions, streams & Raft:** MVCC multi-doc transactions \`~159 us/op\`; Command-WAL \`$changeStream\` \`0.36 ns/op · 0 B/op\` inactive overhead; Raft routed-cluster catalog validation \`149-182 ns/op · 0 B/op\`.
+- Links: https://treedb.dev/engine · https://treedb.dev/benchmarks
+
+## 3. Embedded Key-Value Engine
+
+Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves + persistent value log; zero JVM/CGO runtime overhead (\`CGO_ENABLED=0\`); powers every workload above on one storage engine.
+
+- Links: https://treedb.dev/engine · https://treedb.dev/docs
+
+## 4. Multi-Repo Code, Docs & Dependency MCP (\`treedb-repo-mcp\`)
+
+- **Commit-exact code & call graphs:** \`ref="HEAD"\` or PR SHA lexical + AST symbol + call-graph (\`find_symbol\`, \`code_graph\`) + semantic vector search.
+- **Pure-Go PDF/DOCX/XLSX corpora:** \`get_file_context(outline=true)\` -> \`doc_graph\` -> targeted pages.
+- **Zero-server HTTP Range release packs & ES-compat HTTP:** \`resolve\` + federated catalog over S3/R2/GitHub Releases, plus opt-in ES-compatible \`/_search\` & \`/_bulk\` subset (\`--enable-es-compat\`).
+- Links: https://treedb.dev/agents · https://treedb.dev/object-storage
+
+## 5. Scoped Agentic Memory & Multi-Agent Coordination
+
+- **Bi-temporal memory & graph:** \`agent_memories\` + \`<1 ms\` \`memory_edges\` graph, git \`[STALE CODE]\` drift detection, token-budgeted \`memory_pack\` + \`memory_handoff\`.
+- **Drop-in adapters:** \`--compat=server-memory\` (\`@modelcontextprotocol/server-memory\`) and \`mem0\` adapters.
+- **Live fleet coordination:** Embedded \`/dashboard\` fleet view (\`Goal | Repos | Owned Paths | Non-Overlap\`), heartbeat \`agent_lease\`, and the **Peer Overlap Handshake Protocol** (\`agent_activity\` -> \`agent_message\` -> \`agent_lease\` -> \`register_turn\`).
+- Links: https://treedb.dev/agents#multi-agent-coordination · https://treedb.dev/docs
+
+## 6. Ontology-Grounded Enterprise RAG & PR Review Bot
+
+- **Enterprise / Sales RAG Demo Kit:** Explicit \`ontology.json\` + canonical entity alias table + Tier-1 deterministic grounding (typed edges & provenance) + optional Tier-2 constrained-JSON-schema LLM hook (\`--llm-url\`), combining Postgres/SQL facts (\`--facts\` / \`query_facts\`) with PDF/DOCX/XLSX corpora in one single-binary MCP server.
+- **PR Review Bot Demo Kit:** Vendor-neutral \`ref=<pr_sha>\` AST blast-radius (\`find_symbol\` + \`code_graph\`) + \`[STALE CODE]\` architectural drift alerts (\`memory_pack\`) over Streamable HTTP or CI workflows.
+- Links: https://treedb.dev/agents · https://github.com/snissn/treedb-repo-mcp
 `;
 
   const engineMd = `# TreeDB Storage Engine
@@ -2916,11 +3301,15 @@ Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in 
     "# TreeDB & TreeDB for Agents — Complete Machine Reference (llms-full.txt)",
     "",
     "Canonical site: https://treedb.dev · Agentic page: https://treedb.dev/agents · Concise index: https://treedb.dev/llms.txt",
-    "All pages also support `Accept: text/markdown` content negotiation and direct `.md` URLs (`/index.md`, `/agents.md`, `/engine.md`, `/object-storage.md`, `/analytics.md`, `/benchmarks.md`, `/clickbench.md`, `/docs.md`).",
+    "All pages also support `Accept: text/markdown` content negotiation and direct `.md` URLs (`/index.md`, `/agents.md`, `/use-cases.md`, `/engine.md`, `/object-storage.md`, `/analytics.md`, `/benchmarks.md`, `/clickbench.md`, `/docs.md`).",
     "",
     "---",
     "",
     agentsMd.trim(),
+    "",
+    "---",
+    "",
+    useCasesMd.trim(),
     "",
     "---",
     "",
@@ -2951,6 +3340,7 @@ Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in 
   return [
     ["index.md", indexMd],
     ["agents.md", agentsMd],
+    ["use-cases.md", useCasesMd],
     ["engine.md", engineMd],
     ["object-storage.md", objectStorageMd],
     ["analytics.md", analyticsMd],
@@ -2969,6 +3359,7 @@ function main() {
   const htmlPages = [
     ["index.html", buildHomePage()],
     ["agents/index.html", buildAgentsPage()],
+    ["use-cases/index.html", buildUseCasesPage()],
     ["engine/index.html", buildEnginePage()],
     ["object-storage/index.html", buildObjectStoragePage()],
     ["analytics/index.html", buildAnalyticsPage()],
