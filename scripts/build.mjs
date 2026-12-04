@@ -1763,6 +1763,78 @@ function buildBenchmarksPage() {
       <p class="note-line"><strong>Honest caveats &amp; methodology at 100M:</strong> Both systems report median of 3 attempts (TreeDB cold-reopen runs with <code>ColumnAssetReadIntegrity: SkipChecksums</code> matching <code>q1</code>/<code>q3</code>: <code>q1 9.13 / 8.85 / 8.86 ms</code>, <code>q2 96.59 / 96.82 / 97.47 ms</code>, <code>q3 3.90 / 4.04 / 4.01 ms</code>, <code>q4 82.55 / 85.03 / 81.27 ms</code>, <code>q5 91.50 / 92.51 / 93.46 ms</code>, <code>qexpr 31.23 / 33.60 / 32.92 ms</code>; ClickHouse best: <code>q1 59 ms</code>, <code>q2 627 ms</code>, <code>q3 177 ms</code>, <code>q4 172 ms</code>, <code>q5 193 ms</code>, <code>qexpr 155 ms</code>). Even with full 128-bit XXH3 payload verification on every cold open, TreeDB still beats ClickHouse 6/6 (<code>8.45 / 196.98 / 4.61 / 134.27 / 153.02 / 83.00 ms</code>). TreeDB loads 100M rows faster (<code>220.69 s</code> vs. <code>268.84 s</code>) while keeping full lossless JSON + <code>_id</code> B+Tree, then runs post-load compaction and a <code>QRBG v5</code> query-ready build. Both systems skipped the same 32 malformed input lines via <code>--allow-errors</code> (<code>99,999,968</code> valid rows).</p>
     </section>
 
+    <section class="section section--tight" id="json-analytics-1000m" data-suite="clickhouse">
+      <div class="section-head" style="margin-bottom:1.5rem;">
+        <span class="eyebrow">Suite 04C · 1,000M (1 Billion Row) JSON Analytics on AWS EC2 m6i.8xlarge</span>
+        <h2 class="section-title" style="font-size:1.55rem;">1,000M (1 Billion Row) JSON Analytics vs. ClickHouse 26.12</h2>
+        <p class="suite-meta">Bluesky 1,000M Event Stream (JSONBench, 1,000 × <code>.json.gz</code>, <code>125 GiB</code> compressed) · AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3)</p>
+        <p class="section-sub">Measured on the exact same AWS EC2 <code>m6i.8xlarge</code> instance (<code>snissn/gomap@40f01936</code>, <code>command_wal_durable</code> + 1-billion-key <code>_id</code> B+Tree vs. <code>ClickHouse 26.12.1.1635</code> MergeTree). At 1 billion events, TreeDB sweeps all 6 of 6 analytical queries on both warm-session median (<strong>6.2×–81.6× faster</strong>) and cold reopen (<strong>1.22×–78.9× faster</strong>), uses <strong>3.09 GiB less disk</strong> than ClickHouse (<code>107.30 GiB</code> vs. <code>110.39 GiB</code>), and loads at <strong>8×–10× lower RAM</strong> (<code>6.7–8.7 GiB</code> vs. <code>66.4 GiB</code>).</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>JSONBench Workload (1,000M Rows, EC2 <code>m6i.8xlarge</code>)</th>
+              <th class="num">TreeDB (Warm Med / Cold)</th>
+              <th class="num">ClickHouse 26.12 (Warm Med / Cold)</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Event Volume Breakdown — <code>q1</code></strong><br />Total stream activity grouped by event type across 1B records</td>
+              <td class="num"><strong>161.9 ms</strong> / 590.4 ms</td>
+              <td class="num">3,149 ms / 6,206 ms</td>
+              <td><strong>19.5× faster warm</strong> (10.5× cold)</td>
+            </tr>
+            <tr>
+              <td><strong>Filtered Unique-Author Reach — <code>q2</code></strong><br />Filtered <code>COUNT</code> + 10.26M-cardinality <code>COUNT(DISTINCT did)</code></td>
+              <td class="num"><strong>1,140.1 ms</strong> / 7,322.7 ms</td>
+              <td class="num">12,827 ms / 13,183 ms</td>
+              <td><strong>11.3× faster warm</strong> (1.8× cold)</td>
+            </tr>
+            <tr>
+              <td><strong>Hourly Feed Engagement Histogram — <code>q3</code></strong><br />Multi-column + <code>IN</code>-list filter, two-key <code>GROUP BY</code> event &amp; UTC hour</td>
+              <td class="num"><strong>77.5 ms</strong> / 104.5 ms</td>
+              <td class="num">6,322 ms / 8,242 ms</td>
+              <td><strong>81.6× faster warm</strong> (78.9× cold)</td>
+            </tr>
+            <tr>
+              <td><strong>Earliest Post per Author (Top 3) — <code>q4</code></strong><br />10.26M-group <code>GROUP BY did</code>, <code>MIN(time_us)</code>, <code>LIMIT 3</code></td>
+              <td class="num"><strong>426.1 ms</strong> / 5,594.2 ms</td>
+              <td class="num">2,918 ms / 6,846 ms</td>
+              <td><strong>6.85× faster warm</strong> (1.22× cold)</td>
+            </tr>
+            <tr>
+              <td><strong>Longest Author Activity Span (Top 3) — <code>q5</code></strong><br />10.26M-group <code>GROUP BY did</code>, <code>MAX - MIN</code> span, <code>LIMIT 3</code></td>
+              <td class="num"><strong>497.8 ms</strong> / 793.9 ms</td>
+              <td class="num">3,093 ms / 6,877 ms</td>
+              <td><strong>6.21× faster warm</strong> (8.66× cold)</td>
+            </tr>
+            <tr>
+              <td><strong>Full-Stream Time-of-Day Math Scan — <code>qexpr</code></strong><br />Unfiltered <code>SUM(second_of_day²)</code> across all 1B records</td>
+              <td class="num"><strong>169.7 ms</strong> / 350.1 ms</td>
+              <td class="num">2,861 ms / 8,028 ms</td>
+              <td><strong>16.9× faster warm</strong> (22.9× cold)</td>
+            </tr>
+            <tr>
+              <td><strong>Durable Disk Footprint (WAL-Excluded)</strong><br /><code>value_vlog</code> <code>88.45 GiB</code> + <code>column_assets</code> <code>11.25 GiB</code> + <code>leaf_vlog</code> <code>7.23 GiB</code> + <code>index.db</code> <code>0.37 GiB</code> (<code>115.22 B/row</code>)</td>
+              <td class="num"><strong>107.30 GiB</strong></td>
+              <td class="num">110.39 GiB (587 parts)</td>
+              <td><strong>3.09 GiB smaller</strong> (lossless JSON + 1B <code>_id</code> index)</td>
+            </tr>
+            <tr>
+              <td><strong>Load Peak RSS</strong><br />Durable ingest memory footprint across 1,000 × <code>.json.gz</code></td>
+              <td class="num"><strong>6.7–8.7 GiB</strong></td>
+              <td class="num">66.4 GiB</td>
+              <td><strong>7.6×–10× lower RAM</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Honest caveats &amp; ClickHouse strengths at 1,000M:</strong> ClickHouse loads 1B rows faster on 32 vCPUs (<code>1,093.3 s</code> / <code>914.6k rows/s</code> using 31 cores and <code>66.4 GiB</code> peak RSS) because TreeDB's current single-writer durable <code>InsertBatch</code> path uses ~3.3 cores (~<code>115 min</code> at <code>6.7–8.7 GiB</code> RSS) and per-window post-load compaction is being batched in a follow-up. TreeDB query timings above were measured on the uncompacted 1B DB (<code>999,999,245</code> valid rows; ClickHouse loaded <code>999,999,258</code> valid rows; exact result parity verified across all shared top rows) with <code>QRBG v5</code> built in-place. TreeDB warm-session attempts (<code>tries=3</code>): <code>q1 161.9 / 243.6 / 138.9 ms</code>, <code>q2 913.7 / 7,283.4 / 1,140.1 ms</code>, <code>q3 72.1 / 79.5 / 77.5 ms</code>, <code>q4 392.2 / 6,097.1 / 426.1 ms</code>, <code>q5 497.8 / 550.0 / 495.7 ms</code>, <code>qexpr 160.7 / 169.7 / 170.9 ms</code>.</p>
+    </section>
+
     <section class="section section--tight" id="postgres-fdw" data-suite="postgres">
       <div class="section-head" style="margin-bottom:1.5rem;">
         <span class="eyebrow">Suite 05 · PostgreSQL 17 Foreign Data Wrapper (2.0 GiB Heavy Corpus)</span>
@@ -2399,7 +2471,11 @@ Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native
 - Linux v6.12: \`2.3 ms\` / \`25.4 ms\` exact phrase vs. \`454 ms\` / \`12.2 s\` (\`200x-479x\` faster); XERJ hybrid DNF at \`6-8 GiB\` cap.
 - Home Turf (1.06 GiB repo + 500 PRs): \`37.9 s\` vs. \`234.6 s\` ingest (\`6.19x\`), \`153 MiB\` vs. \`2.73 GiB\` RSS (\`18.3x\`), \`0%\` vs. \`20.8%\` bot leaks.
 
-## 4. Real-Time JSON Analytics & Three Storage Layouts (100M, 10M & 1M Bluesky vs. ClickHouse 26.11.6.4)
+## 4. Real-Time JSON Analytics & Three Storage Layouts (1,000M, 100M, 10M & 1M Bluesky vs. ClickHouse)
+- **1,000M (1 Billion Row) Bluesky Lossless Column Store vs. ClickHouse 26.12.1 (AWS EC2 \`m6i.8xlarge\`, 32 vCPU, 128 GiB RAM, \`snissn/gomap@40f01936\`, \`command_wal_durable\` + 1B \`_id\` B+Tree, 6/6 warm & cold wins + smaller disk):**
+  - **Durable Disk (WAL-Excluded):** TreeDB \`107.30 GiB\` (\`115.22 B/row\`) vs. ClickHouse \`110.39 GiB\` (\`118.53 B/row\`, 587 parts) — **\`3.09 GiB\` smaller** while keeping lossless JSON + 1B-key \`_id\` B+Tree; load RSS \`6.7-8.7 GiB\` vs. ClickHouse \`66.4 GiB\` (\`7.6x-10x\` lower RAM).
+  - **1,000M Warm-Session Median (vs. ClickHouse warm median / cold try 1):** Event Volume Breakdown \`161.9 ms\` vs. \`3,149 ms\` (\`19.5x\`), Filtered Unique-Author Reach \`1,140.1 ms\` vs. \`12,827 ms\` (\`11.3x\`), Hourly Feed Engagement Histogram \`77.5 ms\` vs. \`6,322 ms\` (\`81.6x\`), Earliest Post per Author \`426.1 ms\` vs. \`2,918 ms\` (\`6.85x\`), Longest Author Activity Span \`497.8 ms\` vs. \`3,093 ms\` (\`6.21x\`), Full-Stream Time-of-Day Math Scan \`169.7 ms\` vs. \`2,861 ms\` (\`16.9x\`); TreeDB also beats ClickHouse 6/6 on cold reopen (\`590.4 / 7,322.7 / 104.5 / 5,594.2 / 793.9 / 350.1 ms\` vs. \`6,206 / 13,183 / 8,242 / 6,846 / 6,877 / 8,028 ms\`).
+  - **Honest caveat:** ClickHouse loads 1B rows faster on 32 vCPUs (\`1,093.3 s\` / \`914.6k rows/s\`) while TreeDB's single-writer durable \`InsertBatch\` uses ~3.3 cores.
 - **100M Bluesky Lossless Column Store vs. ClickHouse 26.11.6.4 (\`host111\`, Ryzen 7 9700X, 29 GiB RAM, \`snissn/gomap@ef66f5dd\`, \`command_wal_durable\` + \`_id\` B+Tree, 6/6 sub-100ms cold query wins + 1.22x faster load):**
   - **100M Bulk Load:** TreeDB \`220.69 s\` (\`453.1k rows/s\`) vs. ClickHouse \`268.84 s\` (\`372.0k rows/s\`, \`4.64 GiB\` peak RSS) — **\`1.22x\` faster durable load**.
   - **Compacted WAL-Excluded Disk:** TreeDB \`9.95 GiB\` (\`10,188.9 MiB\`, \`106.84 B/row\`) vs. ClickHouse \`9.34 GiB\` (\`9,568.2 MiB\`) — \`1.06x\` ClickHouse while preserving lossless JSON + \`_id\` B+Tree.

@@ -180,6 +180,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(benchHtml.includes('id="json-analytics-100m"'), "missing 100M ClickHouse benchmark section on /benchmarks");
   assert.ok(benchHtml.includes("220.69 s"), "missing 100M TreeDB load time on /benchmarks");
   assert.ok(benchHtml.includes("268.84 s"), "missing 100M ClickHouse load time on /benchmarks");
+  assert.ok(benchHtml.includes('id="json-analytics-1000m"'), "missing 1000M ClickHouse benchmark section on /benchmarks");
+  assert.ok(benchHtml.includes("107.30 GiB"), "missing 1000M TreeDB disk footprint on /benchmarks");
   assert.ok(benchHtml.includes('data-suite="postgres"'), "missing PostgreSQL 17 benchmark suite on /benchmarks");
   assert.ok(benchHtml.includes('data-suite-filter="postgres"'), "missing PostgreSQL 17 filter chip on /benchmarks");
   assert.ok(benchHtml.includes("PostgreSQL 17.5 Heap"), "missing PostgreSQL 17.5 Heap comparator label on /benchmarks");
