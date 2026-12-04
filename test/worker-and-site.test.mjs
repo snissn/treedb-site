@@ -181,10 +181,12 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(appJs.includes("hashchange") && appJs.includes("replaceState"), "app.js must support deep-linkable tab hashes");
   assert.ok(benchHtml.includes("Lossless Column Store"), "missing Lossless Column Store on /benchmarks");
   assert.ok(benchHtml.includes('id="json-analytics-100m"'), "missing 100M ClickHouse benchmark section on /benchmarks");
-  assert.ok(benchHtml.includes("220.69 s"), "missing 100M TreeDB load time on /benchmarks");
+  assert.ok(benchHtml.includes("232.38 s"), "missing 100M TreeDB load time on /benchmarks");
   assert.ok(benchHtml.includes("268.84 s"), "missing 100M ClickHouse load time on /benchmarks");
   assert.ok(benchHtml.includes('id="json-analytics-1000m"'), "missing 1000M ClickHouse benchmark section on /benchmarks");
-  assert.ok(benchHtml.includes("107.30 GiB"), "missing 1000M TreeDB disk footprint on /benchmarks");
+  assert.ok(benchHtml.includes("95.76 GiB"), "missing 1000M TreeDB disk footprint on /benchmarks");
+  assert.ok(benchHtml.includes("9.63 GiB"), "missing 100M TreeDB disk footprint on /benchmarks");
+  assert.ok(benchHtml.includes("no_aggregate_metadata"), "missing JSONBench-aligned pure-column-scan mode on /benchmarks");
   assert.ok(benchHtml.includes('id="json-analytics-10m"'), "missing 10M ClickHouse benchmark section on /benchmarks");
   const pos1b = benchHtml.indexOf('id="json-analytics-1000m"');
   const pos100m = benchHtml.indexOf('id="json-analytics-100m"');
