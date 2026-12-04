@@ -796,7 +796,7 @@ function buildUseCasesPage() {
           <p class="tactile-card-sub">Give coding agents and developer workflows one local static binary (<code>treedb-repo-mcp</code>) that indexes codebases, AST call graphs, PDF/Office document folders, and remote dependency packs.</p>
           <ul class="tactile-list">
             <li><strong>Commit-exact code &amp; call graphs:</strong> Pass <code>ref="HEAD"</code> or any PR SHA for lexical, semantic vector, AST symbol (<code>find_symbol</code>), and call-graph (<code>code_graph</code>) queries with fail-closed in-memory git diff overlays.</li>
-            <li><strong>Pure-Go PDF / DOCX / XLSX corpora:</strong> Navigate long documents token-cheaply via <code>get_file_context(outline=true)</code> → <code>doc_graph</code> citation traversal → targeted page ranges with zero cloud uploads.</li>
+            <li><strong>PDF &amp; pure-Go Office corpora:</strong> Extract PDFs with LiteParse + selective GPU OCR and ingest DOCX/XLSX in pure Go; navigate long documents token-cheaply via <code>get_file_context(outline=true)</code> → <code>doc_graph</code> citation traversal → targeted page ranges with zero cloud uploads.</li>
             <li><strong>Zero-server HTTP <code>Range</code> packs &amp; ES-compat HTTP:</strong> Resolve versioned dependency packs from S3/R2/GitHub Releases (<code>resolve</code> + federated catalog) and optionally expose an Elasticsearch-compatible <code>/_search</code> &amp; <code>/_bulk</code> subset via <code>--enable-es-compat</code>.</li>
           </ul>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
@@ -844,7 +844,7 @@ function buildUseCasesPage() {
           </div>
           <div class="usecase-card-actions">
             <a class="link-action" href="/agents#multi-agent-coordination">Peer Overlap Handshake →</a>
-            <a class="link-action" href="/docs#memory">Memory &amp; coordination docs →</a>
+            <a class="link-action" href="/docs#agent-memory">Memory &amp; coordination docs →</a>
           </div>
         </article>
 
@@ -2994,7 +2994,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 ## 4. Multi-Repo Code, Docs & Dependency MCP (\`treedb-repo-mcp\`)
 
 - **Commit-exact code & call graphs:** \`ref="HEAD"\` or PR SHA lexical + AST symbol + call-graph (\`find_symbol\`, \`code_graph\`) + semantic vector search.
-- **Pure-Go PDF/DOCX/XLSX corpora:** \`get_file_context(outline=true)\` -> \`doc_graph\` -> targeted pages.
+- **PDF & pure-Go Office corpora:** PDF extraction via LiteParse + selective GPU OCR and pure-Go DOCX/XLSX ingestion, navigated via \`get_file_context(outline=true)\` -> \`doc_graph\` -> targeted pages.
 - **Zero-server HTTP Range release packs & ES-compat HTTP:** \`resolve\` + federated catalog over S3/R2/GitHub Releases, plus opt-in ES-compatible \`/_search\` & \`/_bulk\` subset (\`--enable-es-compat\`).
 - Links: https://treedb.dev/agents · https://treedb.dev/object-storage
 
