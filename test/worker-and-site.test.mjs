@@ -177,6 +177,9 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const appJs = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
   assert.ok(appJs.includes("hashchange") && appJs.includes("replaceState"), "app.js must support deep-linkable tab hashes");
   assert.ok(benchHtml.includes("Lossless Column Store"), "missing Lossless Column Store on /benchmarks");
+  assert.ok(benchHtml.includes('id="json-analytics-100m"'), "missing 100M ClickHouse benchmark section on /benchmarks");
+  assert.ok(benchHtml.includes("227.45 s"), "missing 100M TreeDB load time on /benchmarks");
+  assert.ok(benchHtml.includes("268.84 s"), "missing 100M ClickHouse load time on /benchmarks");
   assert.ok(benchHtml.includes('data-suite="postgres"'), "missing PostgreSQL 17 benchmark suite on /benchmarks");
   assert.ok(benchHtml.includes('data-suite-filter="postgres"'), "missing PostgreSQL 17 filter chip on /benchmarks");
   assert.ok(benchHtml.includes("PostgreSQL 17.5 Heap"), "missing PostgreSQL 17.5 Heap comparator label on /benchmarks");
