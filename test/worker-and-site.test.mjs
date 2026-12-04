@@ -171,12 +171,36 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "Scoped Agentic Memory &amp; Multi-Agent Coordination",
     "Ontology-Grounded Enterprise RAG &amp; PR Review Bot",
     "95.76 GiB",
-    "23,619 ops/s",
+    "3,614 MB/s",
+    "dict-LUT",
+    "snissn/gomap@a22e04dca",
+    "MongoDB v9.0.8",
+    "tier2_elem_match",
+    "tier2_or_negation",
+    "tier2_regex_anchored",
+    "28,955 ops/s",
+    "21,010 ops/s",
+    "tier1_count_filtered",
     "155.6 ns/op",
     "3.26 ms/op",
+    "v0.13.0",
+    "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
+    "setup --emit-templates",
+    "memory-serve --compat=server-memory",
+    "integrations/mem0-treedb/",
     "Peer Overlap Handshake Protocol",
     "ontology.json",
-    "PR Review Bot Demo Kit",
+    "examples/customer-rag-demo/",
+    "14/14",
+    "p50=0.89 ms",
+    "examples/pr-review-demo/",
+    'id="footprint-tco"',
+    "Footprint &amp; TCO Comparison",
+    "182.34 GiB",
+    "0.27×–0.35×",
+    "1.53 MiB",
+    "~104 MiB",
+    "4.03 ms",
   ]) {
     assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
   }
@@ -186,18 +210,42 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "## 1. Column Store / HTAP Analytics",
     "## 2. Document / MongoDB-Compatible Database",
     "## 3. Embedded Key-Value Engine",
-    "## 4. Multi-Repo Code, Docs & Dependency MCP",
+    "## 4. Multi-Repo Code, Docs & Dependency MCP (`treedb-repo-mcp v0.13.0`)",
     "## 5. Scoped Agentic Memory & Multi-Agent Coordination",
     "## 6. Ontology-Grounded Enterprise RAG & PR Review Bot",
+    "## Footprint & TCO Comparison",
     "95.76 GiB",
-    "23,619 ops/s",
+    "3,614 MB/s",
+    "dict-LUT",
+    "snissn/gomap@a22e04dca",
+    "MongoDB v9.0.8",
+    "28,955 ops/s",
+    "21,010 ops/s",
     "155.6 ns/op",
+    "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
+    "setup --emit-templates",
+    "memory-serve --compat=server-memory",
+    "integrations/mem0-treedb/",
+    "examples/customer-rag-demo/",
+    "14/14",
+    "p50=0.89 ms",
+    "examples/pr-review-demo/",
+    "182.34 GiB",
+    "~104 MiB",
+    "4.03 ms",
   ]) {
     assert.ok(useCasesMd.includes(snippet), `missing ${snippet} in use-cases.md`);
   }
 
   const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
   for (const snippet of [
+    "v0.13.0",
+    "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
+    "setup --emit-templates",
+    "memory-serve --compat=server-memory",
+    "integrations/mem0-treedb/",
+    "examples/customer-rag-demo/",
+    "examples/pr-review-demo/",
     'id="multi-agent-coordination"',
     "Peer Overlap Handshake Protocol",
     "Goal | Repos | Owned Paths | Non-Overlap",
@@ -210,6 +258,14 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const llmsTxt = fs.readFileSync(path.join(DIST, "llms.txt"), "utf-8");
+  assert.ok(llmsTxt.includes("`v0.13.0`"), "missing v0.13.0 in llms.txt");
+  assert.ok(!llmsTxt.includes("v0.11.0"), "stale v0.11.0 found in llms.txt");
+  assert.ok(llmsTxt.includes("https://snissn.github.io/treedb-repo-mcp/v1/registry.json"), "missing live registry URL in llms.txt");
+  assert.ok(llmsTxt.includes("setup --emit-templates"), "missing setup --emit-templates in llms.txt");
+  assert.ok(llmsTxt.includes("--compat=server-memory"), "missing --compat=server-memory in llms.txt");
+  assert.ok(llmsTxt.includes("integrations/mem0-treedb/"), "missing integrations/mem0-treedb/ in llms.txt");
+  assert.ok(llmsTxt.includes("examples/pr-review-demo/"), "missing examples/pr-review-demo/ in llms.txt");
+  assert.ok(llmsTxt.includes("examples/customer-rag-demo/"), "missing examples/customer-rag-demo/ in llms.txt");
   assert.ok(llmsTxt.includes("https://treedb.dev/use-cases"), "missing /use-cases in llms.txt");
   assert.ok(llmsTxt.includes("https://treedb.dev/use-cases.md"), "missing /use-cases.md in llms.txt");
   assert.doesNotMatch(
