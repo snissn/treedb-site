@@ -491,6 +491,64 @@ function buildAgentsPage() {
       </div>
     </section>
 
+    <section class="kit-section kit-section--ruled" id="document-corpora">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">New in v0.10.0 · Local Document Corpora</span>
+        <h2 class="kit-section-title">Index PDFs, Office docs &amp; citation graphs with zero cloud uploads.</h2>
+        <p class="kit-section-lead">Point <code>--dir</code> at any folder of PDFs, <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.html</code>, and <code>.epub</code> files — served through the lean <code>&lt; 6 KB</code> <code>--profile=docs</code> MCP surface or streamed over HTTP <code>Range</code>.</p>
+      </div>
+
+      <div class="tactile-grid-3">
+        <article class="tactile-card">
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>01 · Selective GPU OCR &amp; Pure-Go Docs</div>
+          <h3 class="tactile-card-title">LiteParse + LightOnOCR-3-0.8B + pure-Go rich docs</h3>
+          <p class="tactile-card-sub">Fast native text extraction triages complex/scanned PDF pages to local GPU <code>LightOnOCR-3-0.8B</code> (<code>~1.19 GiB</code> peak VRAM, auto-sleeping to <code>0 MB</code> after 5m idle), while pure-Go extractors parse DOCX, XLSX, PPTX, HTML, and EPUB with zero external deps.</p>
+          <div class="stat-tray" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>0 MB</strong>
+              <span>Idle GPU VRAM</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>6 formats</strong>
+              <span>PDF + Office/Web</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker">02 · Caption Anchors &amp; Citation Graph</div>
+          <h3 class="tactile-card-title">O(1) outlines &amp; TreeDB-native <code>doc_graph</code></h3>
+          <p class="tactile-card-sub">Figure &amp; table captions index directly into <code>doc_outlines</code> for O(1) outline reads (<code>172.8 µs</code> on 200-page PDFs), and <code>doc_graph</code> traverses arXiv, DOI, RFC, and relative-path citations directly from TreeDB B-Tree indexes in <code>54.8 µs/op</code>.</p>
+          <div class="stat-tray" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>54.8 µs</strong>
+              <span><code>doc_graph</code> cited_by</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>&lt; 6 KB</strong>
+              <span><code>--profile=docs</code></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker">03 · Portable &amp; Remote-Range Packs</div>
+          <h3 class="tactile-card-title">Ship corpora as static packs or S3/R2 HTTP <code>Range</code></h3>
+          <p class="tactile-card-sub">Pack a multi-paper corpus into a <code>2.69 MiB</code> verified <code>.tar.zst</code> snapshot — or emit a static HTTP <code>Range</code> layout (<code>--emit-remote-layout=true</code>) so agents download only the tiny metadata archive and fault in blocks on demand.</p>
+          <div class="stat-tray" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>0 local</strong>
+              <span><code>.log</code> / <code>.tca</code> files</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>0 reqs</strong>
+              <span>Warm repeats</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="kit-section kit-section--narrow" id="search-skill">
       <div class="tactile-card tactile-card--split">
         <div>
@@ -718,23 +776,24 @@ function buildObjectStoragePage() {
 
           <div class="tactile-codebox">
             <div class="tab-panel is-active" id="obj-bucket" role="tabpanel" aria-labelledby="tab-obj-bucket">
-<pre><code># Requires treedb-repo-mcp from main (next release after v0.9.0):
-go install github.com/snissn/treedb-repo-mcp/cmd/treedb-repo-mcp@main
+<pre><code># Available in treedb-repo-mcp v0.10.0+:
+curl -fsSL https://treedb.dev/install.sh | sh
 
-# Query a published TreeDB directly over S3, Cloudflare R2, Latitude.sh, or any HTTP Range host
-treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/</code></pre>
+# Query a published code or PDF/doc TreeDB pack directly over S3, R2, Latitude.sh, or any HTTP Range host
+treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/ --remote-range
+treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remote-range --profile=docs</code></pre>
             </div>
 
             <div class="tab-panel" id="obj-gh-release" role="tabpanel" aria-labelledby="tab-obj-gh-release">
-<pre><code># Requires treedb-repo-mcp from main + a release published with publish-remote-range: "true"
-go install github.com/snissn/treedb-repo-mcp/cmd/treedb-repo-mcp@main
+<pre><code># Available in treedb-repo-mcp v0.10.0+ with a release published via publish-remote-range: "true"
+curl -fsSL https://treedb.dev/install.sh | sh
 treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code></pre>
             </div>
 
             <div class="tab-panel" id="obj-gh-actions" role="tabpanel" aria-labelledby="tab-obj-gh-actions">
 <pre><code># .github/workflows/treedb-index.yml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@main
+  uses: snissn/treedb-repo-mcp@v0.10.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"</code></pre>
@@ -2152,11 +2211,12 @@ treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
 pi install npm:@snissn/pi-treedb
 \`\`\`
 
-## Three Core Capabilities
+## Four Core Capabilities (\`v0.10.0\`)
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code).
 2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM.
-3. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes in git, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\`) and blocks secrets before persistence.
+3. **Local PDF & rich-document corpora + citation graphs (\`--dir\`, \`--profile=docs\`, \`doc_graph\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), and \`2.69 MiB\` portable or zero-server HTTP \`Range\` doc packs.
+4. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` (or PDF/doc SHA-256 anchors \`paper.pdf#p4\`) and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\` / \`[STALE_DOC_DRIFT]\`) and blocks secrets before persistence.
 
 ## Agent Benchmarks
 
@@ -2240,13 +2300,14 @@ Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AW
 
 ## Quickstart Snippets
 
-> Prerequisite: \`--pack\` and \`--remote-range\` require \`treedb-repo-mcp\` built from \`main\` (the next release after \`v0.9.0\`):
-> \`go install github.com/snissn/treedb-repo-mcp/cmd/treedb-repo-mcp@main\`
+> Available in \`treedb-repo-mcp\` \`v0.10.0+\`:
+> \`curl -fsSL https://treedb.dev/install.sh | sh\`
 
-Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket:
+Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or PDF/rich-doc corpora):
 
 \`\`\`sh
-treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/
+treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/ --remote-range
+treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remote-range --profile=docs
 \`\`\`
 
 GitHub Releases (requires a release published with \`publish-remote-range: "true"\`):
@@ -2259,7 +2320,7 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
 
 \`\`\`yaml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@main
+  uses: snissn/treedb-repo-mcp@v0.10.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"
