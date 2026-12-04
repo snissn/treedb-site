@@ -65,6 +65,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const required = [
     "index.html",
     "agents/index.html",
+    "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
     "analytics/index.html",
@@ -74,6 +75,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "404.html",
     "index.md",
     "agents.md",
+    "use-cases.md",
     "engine.md",
     "object-storage.md",
     "analytics.md",
@@ -123,6 +125,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const htmlPages = [
     "index.html",
     "agents/index.html",
+    "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
     "analytics/index.html",
@@ -157,6 +160,58 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     indexHtml.includes("TreeDB-powered Code Search and Memory for your agents"),
     "missing agents intro section on /",
   );
+  assert.ok(indexHtml.includes('href="/use-cases"'), "missing /use-cases link on /");
+
+  const useCasesHtml = fs.readFileSync(path.join(DIST, "use-cases/index.html"), "utf-8");
+  for (const snippet of [
+    "Column Store / HTAP Analytics",
+    "Document / MongoDB-Compatible Database",
+    "Embedded Key-Value Engine",
+    "Multi-Repo Code, Docs &amp; Dependency MCP",
+    "Scoped Agentic Memory &amp; Multi-Agent Coordination",
+    "Ontology-Grounded Enterprise RAG &amp; PR Review Bot",
+    "95.76 GiB",
+    "23,619 ops/s",
+    "155.6 ns/op",
+    "3.26 ms/op",
+    "Peer Overlap Handshake Protocol",
+    "ontology.json",
+    "PR Review Bot Demo Kit",
+  ]) {
+    assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
+  }
+
+  const useCasesMd = fs.readFileSync(path.join(DIST, "use-cases.md"), "utf-8");
+  for (const snippet of [
+    "## 1. Column Store / HTAP Analytics",
+    "## 2. Document / MongoDB-Compatible Database",
+    "## 3. Embedded Key-Value Engine",
+    "## 4. Multi-Repo Code, Docs & Dependency MCP",
+    "## 5. Scoped Agentic Memory & Multi-Agent Coordination",
+    "## 6. Ontology-Grounded Enterprise RAG & PR Review Bot",
+    "95.76 GiB",
+    "23,619 ops/s",
+    "155.6 ns/op",
+  ]) {
+    assert.ok(useCasesMd.includes(snippet), `missing ${snippet} in use-cases.md`);
+  }
+
+  const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
+  for (const snippet of [
+    'id="multi-agent-coordination"',
+    "Peer Overlap Handshake Protocol",
+    "Goal | Repos | Owned Paths | Non-Overlap",
+    "Check <code>agent_activity</code>",
+    "Confirm non-overlap via <code>agent_message</code>",
+    "Acquire scoped <code>agent_lease</code>",
+    "Broadcast structured <code>register_turn</code>",
+  ]) {
+    assert.ok(agentsHtml.includes(snippet), `missing ${snippet} on /agents`);
+  }
+
+  const llmsTxt = fs.readFileSync(path.join(DIST, "llms.txt"), "utf-8");
+  assert.ok(llmsTxt.includes("https://treedb.dev/use-cases"), "missing /use-cases in llms.txt");
+  assert.ok(llmsTxt.includes("https://treedb.dev/use-cases.md"), "missing /use-cases.md in llms.txt");
   assert.doesNotMatch(
     indexHtml,
     /\b(q1|q2|q3|q4|q5|qexpr)\b/i,
@@ -250,12 +305,14 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const semanticGuardFiles = [
     "index.html",
     "agents/index.html",
+    "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
     "analytics/index.html",
     "clickbench/index.html",
     "docs/index.html",
     "index.md",
+    "use-cases.md",
     "engine.md",
     "object-storage.md",
     "benchmarks.md",
@@ -426,4 +483,24 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(cbMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.equal(cbMdNegRes.headers.get("Vary"), "Accept");
   assert.match(await cbMdNegRes.text(), /^# ClickBench 43\/43/);
+
+  const ucRes = await worker.handleRequest(new Request("https://treedb.dev/use-cases"), env);
+  assert.equal(ucRes.status, 200);
+  assert.equal(ucRes.headers.get("X-Frame-Options"), "DENY");
+  assert.equal(ucRes.headers.get("Vary"), "Accept");
+  assert.match(await ucRes.text(), /What you can build on TreeDB\./);
+
+  const ucMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/use-cases.md"), env);
+  assert.equal(ucMdDirectRes.status, 200);
+  assert.equal(ucMdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.match(await ucMdDirectRes.text(), /^# TreeDB Use Cases/);
+
+  const ucMdNegRes = await worker.handleRequest(
+    new Request("https://treedb.dev/use-cases", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
+    env,
+  );
+  assert.equal(ucMdNegRes.status, 200);
+  assert.equal(ucMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(ucMdNegRes.headers.get("Vary"), "Accept");
+  assert.match(await ucMdNegRes.text(), /^# TreeDB Use Cases/);
 });

@@ -6,6 +6,7 @@ const SAFE_GO_SUBPATH_RE = /^\/[A-Za-z0-9._/-]*$/;
 const MARKDOWN_ALTERNATES: Record<string, string> = {
   "/": "/index.md",
   "/agents": "/agents.md",
+  "/use-cases": "/use-cases.md",
   "/engine": "/engine.md",
   "/object-storage": "/object-storage.md",
   "/analytics": "/analytics.md",

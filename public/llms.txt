@@ -1,6 +1,6 @@
 # TreeDB & TreeDB for Agents (treedb.dev)
 
-> Compressed copy-on-write B+Tree engine (Memtable + Command WAL + Dictionary-ZSTD outer leaves + compressed secondary, lexical text, and HNSW vector indexes + multi-node Raft + Mongo gateway) and commit-exact Model Context Protocol (MCP) server (`v0.10.0`) for multi-repository code search, local PDF & rich-document corpora, AST call & citation graphs, GitHub history, and scoped code-linked agent memory.
+> Compressed copy-on-write B+Tree engine (Memtable + Command WAL + Dictionary-ZSTD outer leaves + compressed secondary, lexical text, and HNSW vector indexes + multi-node Raft + Mongo gateway) and commit-exact Model Context Protocol (MCP) server (`v0.11.0`) for multi-repository code search, local PDF & rich-document corpora, AST call & citation graphs, GitHub history, and scoped code-linked agent memory.
 
 ## Quick Install
 
@@ -164,7 +164,7 @@ treedb-repo-mcp mcp --dir /path/to/docs --data-dir ~/.local/share/treedb-docs --
 Query a published code or document-corpus TreeDB index directly over S3, Cloudflare R2, Latitude.sh, GitHub Releases, or any HTTP `Range` host — downloading only the tiny compressed B+Tree metadata archive (`1.53 MiB` for `snissn/gomap`, `0` local `.log`/`.tca` files) and faulting in immutable segments on demand with `$0` compute servers and `$0` TreeDB query fees (standard object-storage provider request/transfer pricing may apply; `$0` request and egress fees on Latitude.sh Storage or public GitHub Releases):
 
 ```sh
-# Available in treedb-repo-mcp v0.10.0+:
+# Available in treedb-repo-mcp v0.11.0+:
 curl -fsSL https://treedb.dev/install.sh | sh
 
 # Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or document corpora)
@@ -184,7 +184,7 @@ treedb-repo-mcp resolve --dir "$(pwd)" --fetch --remote-range
 treedb-repo-mcp sync --repo "$(pwd)" --facts ./data/metrics.csv --facts ./data/schema.sql
 ```
 
-In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@v0.10.0` with `publish-remote-range: "true"`. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
+In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@v0.11.0` with `publish-remote-range: "true"`. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
 
 ## Recommended Agent Directive (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`)
 
@@ -252,7 +252,8 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 ## Links
 
 - Website: https://treedb.dev
-- TreeDB for Agents: https://treedb.dev/agents
+- TreeDB for Agents: https://treedb.dev/agents (Markdown: https://treedb.dev/agents.md)
+- Use Cases Showcase: https://treedb.dev/use-cases (Markdown: https://treedb.dev/use-cases.md)
 - Zero-Server Object-Storage Mode: https://treedb.dev/object-storage
 - Benchmarks Hub: https://treedb.dev/benchmarks
 - ClickBench 43/43 SQL Milestone: https://treedb.dev/clickbench
