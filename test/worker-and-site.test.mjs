@@ -185,6 +185,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(benchHtml.includes("268.84 s"), "missing 100M ClickHouse load time on /benchmarks");
   assert.ok(benchHtml.includes('id="json-analytics-1000m"'), "missing 1000M ClickHouse benchmark section on /benchmarks");
   assert.ok(benchHtml.includes("95.76 GiB"), "missing 1000M TreeDB disk footprint on /benchmarks");
+  assert.ok(benchHtml.includes("182.34 GiB"), "missing Official ClickHouse 1000M disk footprint on /benchmarks");
   assert.ok(benchHtml.includes("9.63 GiB"), "missing 100M TreeDB disk footprint on /benchmarks");
   assert.ok(benchHtml.includes("no_aggregate_metadata"), "missing JSONBench-aligned pure-column-scan mode on /benchmarks");
   assert.ok(benchHtml.includes('id="json-analytics-10m"'), "missing 10M ClickHouse benchmark section on /benchmarks");
