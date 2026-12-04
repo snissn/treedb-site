@@ -642,7 +642,7 @@ function buildAgentsPage() {
         <div>
           <span class="eyebrow">Automatic Setup · v0.13.0</span>
           <h2 class="tactile-card-title">One command wires MCP, templates &amp; drop-in memory.</h2>
-          <p class="tactile-card-sub">Running <code>treedb-repo-mcp setup</code> registers the MCP server and bundled Search &amp; Memory skills for Claude Code, Codex, Cursor, and Antigravity. Use <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> in any repo, or run drop-in <code>memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) and pure-stdlib <code>integrations/mem0-treedb/</code>. Turnkey <code>v0.13.0</code> kits include Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>, <strong>14/14</strong> at <code>p50=0.89 ms</code> vs. <code>3/14</code> Naive NER GraphRAG vs. <code>3/14</code> Raw SQLite FTS5) and the vendor-neutral PR Review Bot (<code>examples/pr-review-demo/</code>).</p>
+          <p class="tactile-card-sub">Running <code>treedb-repo-mcp setup</code> registers the MCP server and bundled Search &amp; Memory skills for Claude Code, Codex, Cursor, and Antigravity. Use <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> in any repo, or run drop-in <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) and pure-stdlib <code>integrations/mem0-treedb/</code>. Turnkey <code>v0.13.0</code> kits include Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>, <strong>14/14</strong> at <code>p50=0.89 ms</code> vs. <code>3/14</code> Naive NER GraphRAG vs. <code>3/14</code> Raw SQLite FTS5) and the vendor-neutral PR Review Bot (<code>examples/pr-review-demo/</code>).</p>
           <div style="margin-top:1.25rem; display:flex; flex-wrap:wrap; gap:0.7rem;">
             <a class="tactile-btn tactile-btn--primary" href="/docs">Read Docs →</a>
             <a class="tactile-btn tactile-btn--secondary" href="/use-cases">Use Cases &amp; Kits →</a>
@@ -827,7 +827,7 @@ function buildUseCasesPage() {
           <p class="tactile-card-sub">Persist architectural decisions and branch handoffs inside TreeDB with automatic git drift detection, sub-millisecond graph recall, and human-readable multi-agent coordination.</p>
           <ul class="tactile-list">
             <li><strong>Bi-temporal memory &amp; <code>&lt; 1 ms</code> graph:</strong> Store code-linked <code>agent_memories</code> and traverse <code>memory_edges</code> in under 1 ms; recall automatically emits git <code>[STALE CODE]</code> drift warnings when linked files change, while <code>memory_pack</code> + <code>memory_handoff</code> assemble token-budgeted cold-start context.</li>
-            <li><strong>Drop-in compatibility adapters:</strong> Run <code>memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) or the pure-stdlib <code>integrations/mem0-treedb/</code> adapter directly on top of TreeDB without changing client prompts.</li>
+            <li><strong>Drop-in compatibility adapters:</strong> Run <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) or the pure-stdlib <code>integrations/mem0-treedb/</code> adapter directly on top of TreeDB without changing client prompts.</li>
             <li><strong>Live <code>/dashboard</code> &amp; Peer Overlap Handshake Protocol:</strong> Coordinate parallel agents with heartbeat <code>agent_lease</code>, scoped <code>agent_message</code> feedback, and structured <code>register_turn</code> updates visible at a glance on <code>/dashboard</code>.</li>
           </ul>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
@@ -915,9 +915,9 @@ function buildUseCasesPage() {
               </tr>
               <tr>
                 <td><strong>ES-Compatible HTTP Search</strong><br /><code>--enable-es-compat</code></td>
-                <td><strong>~104 MiB</strong> process RSS · <strong>4.03 ms</strong> p50 exact <code>&gt;2^53</code> range</td>
-                <td>Multi-GiB JVM heap search cluster</td>
-                <td><strong>10×+ lower RAM</strong> &amp; exact 64-bit integer range</td>
+                <td><strong>~104 MiB</strong> measured process RSS · <strong>4.03 ms</strong> p50 exact <code>&gt;2^53</code> range</td>
+                <td>Configured multi-GiB JVM heap (typical single-node ES/OpenSearch)</td>
+                <td><strong>Zero-JVM static binary</strong> &amp; exact 64-bit integer range</td>
               </tr>
             </tbody>
           </table>
@@ -2827,7 +2827,7 @@ treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1
             <li><strong>Automatic drift detection:</strong> Memories linked to file paths are checked against git on recall and surface a stale-code warning whenever those files change.</li>
             <li><strong>Scoped handoffs:</strong> Keep global memory for timeless repo facts and scope active debugging handoffs to the current branch or incident namespace.</li>
             <li><strong>Multi-agent messaging &amp; leases:</strong> Coordinate parallel agents with <code>agent_activity</code>, direct/broadcast <code>agent_message</code>, and cooperative heartbeat leases via <code>agent_lease</code>.</li>
-            <li><strong>Drop-in compatibility:</strong> Run <code>memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) or pure-stdlib <code>integrations/mem0-treedb/</code>.</li>
+            <li><strong>Drop-in compatibility:</strong> Run <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) or pure-stdlib <code>integrations/mem0-treedb/</code>.</li>
             <li><strong>Built-in secret scanner:</strong> Blocks API keys, GitHub tokens, JWTs, and PEM private keys before writing.</li>
           </ul>
         </section>
@@ -2992,7 +2992,7 @@ pi install npm:@snissn/pi-treedb
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code). Scaffold repo directives with \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
 2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM — powering the vendor-neutral PR Review Bot (\`examples/pr-review-demo/\`, \`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift).
 3. **Local PDF & rich-document corpora, citation graphs, live Federated Pack Catalog & ES-compat HTTP (\`--dir\`, \`--profile=docs\`, \`doc_graph\`, \`--enable-es-compat\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), pre-built zero-clone public HTTP \`Range\` packs (\`snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs\` and \`@treedb-pack-arxiv-classics\`), the live GitHub Pages Federated Pack Catalog (\`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`, \`treedb-repo-mcp hub\`, \`resolve --registry\`), pure-Go structured facts (\`--facts\` / \`query_facts\` over CSV/TSV/JSONL/XLSX/SQL dumps), opt-in zero-dependency Elasticsearch-compatible \`/_search\` & \`/_bulk\` (\`--enable-es-compat\`, \`--enable-es-write\`), and the Ontology-Grounded Sales RAG demo kit (\`examples/customer-rag-demo/\`: Postgres SQL + DOCX/XLSX/PDF/MD -> TreeDB tenant MCP, **\`14/14\` (\`p50=0.89 ms\`) vs. \`3/14\` Naive NER GraphRAG vs. \`3/14\` Raw SQLite FTS5**).
-4. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` (or PDF/doc SHA-256 anchors \`paper.pdf#p4\`) and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\` / \`[STALE_DOC_DRIFT]\`) and blocks secrets before persistence. Includes drop-in \`memory-serve --compat=server-memory\` (all 9 \`@modelcontextprotocol/server-memory\` tools) and pure-stdlib \`integrations/mem0-treedb/\`.
+4. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` (or PDF/doc SHA-256 anchors \`paper.pdf#p4\`) and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\` / \`[STALE_DOC_DRIFT]\`) and blocks secrets before persistence. Includes drop-in \`treedb-repo-mcp memory-serve --compat=server-memory\` (all 9 \`@modelcontextprotocol/server-memory\` tools) and pure-stdlib \`integrations/mem0-treedb/\`.
 
 ## Agent Benchmarks
 
@@ -3057,7 +3057,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 ## 5. Scoped Agentic Memory & Multi-Agent Coordination
 
 - **Bi-temporal memory & graph:** \`agent_memories\` + \`<1 ms\` \`memory_edges\` graph, git \`[STALE CODE]\` drift detection, token-budgeted \`memory_pack\` + \`memory_handoff\`.
-- **Drop-in adapters:** \`memory-serve --compat=server-memory\` (all 9 \`@modelcontextprotocol/server-memory\` tools) and pure-stdlib \`integrations/mem0-treedb/\`.
+- **Drop-in adapters:** \`treedb-repo-mcp memory-serve --compat=server-memory\` (all 9 \`@modelcontextprotocol/server-memory\` tools) and pure-stdlib \`integrations/mem0-treedb/\`.
 - **Live fleet coordination:** Embedded \`/dashboard\` fleet view (\`Goal | Repos | Owned Paths | Non-Overlap\`), heartbeat \`agent_lease\`, and the **Peer Overlap Handshake Protocol** (\`agent_activity\` -> \`agent_message\` -> \`agent_lease\` -> \`register_turn\`).
 - Links: https://treedb.dev/agents#multi-agent-coordination · https://treedb.dev/docs
 
@@ -3074,7 +3074,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 | Analytics / Column Store (1B Bluesky) | \`95.76 GiB\` WAL-excl (\`51m 33s\` load) | ClickHouse official \`182.34 GiB\` (\`5,868 s\` load) | \`1.90x\` smaller disk & \`1.90x\` faster load |
 | High-Index Document DB (1M docs, 0-32 indexes) | \`0.27x-0.35x\` physical disk, zero-alloc \`template-v1\` filtering (\`0 B/op\`) | MongoDB v9.0.8 (\`2.8x-3.7x\` larger disk) | \`65%-73%\` less disk & 0-alloc filter path |
 | Zero-Server Search / Dependency Packs | \`1.53 MiB\` bootstrap vs. \`187 MiB\` full pack, \`$0\` compute on S3/R2/GitHub Releases | Provisioned search/vector cluster (always-on compute + query fees) | \`99.2%\` smaller bootstrap & \`$0\` query compute |
-| ES-Compatible HTTP Search (\`--enable-es-compat\`) | \`~104 MiB\` process RSS, \`4.03 ms\` p50 exact \`>2^53\` range | Multi-GiB JVM heap search cluster | \`10x+\` lower RAM & exact 64-bit integer range |
+| ES-Compatible HTTP Search (\`--enable-es-compat\`) | \`~104 MiB\` measured process RSS, \`4.03 ms\` p50 exact \`>2^53\` range | Configured multi-GiB JVM heap (typical single-node ES/OpenSearch) | Zero-JVM static binary & exact 64-bit integer range |
 `;
 
   const engineMd = `# TreeDB Storage Engine
