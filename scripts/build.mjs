@@ -494,7 +494,7 @@ function buildAgentsPage() {
 
     <section class="kit-section kit-section--ruled" id="document-corpora">
       <div class="kit-section-head kit-section-head--center">
-        <span class="eyebrow">New in v0.10.0 · Local Document Corpora</span>
+        <span class="eyebrow">New in v0.11.0 · Local Document Corpora</span>
         <h2 class="kit-section-title">Index PDFs, Office docs &amp; citation graphs with zero cloud uploads.</h2>
         <p class="kit-section-lead">Point <code>--dir</code> at any folder of PDFs, <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.html</code>, and <code>.epub</code> files — served through the lean <code>&lt; 6 KB</code> <code>--profile=docs</code> MCP surface or streamed over HTTP <code>Range</code>.</p>
       </div>
@@ -777,7 +777,7 @@ function buildObjectStoragePage() {
 
           <div class="tactile-codebox">
             <div class="tab-panel is-active" id="obj-bucket" role="tabpanel" aria-labelledby="tab-obj-bucket">
-<pre><code># Available in treedb-repo-mcp v0.10.0+:
+<pre><code># Available in treedb-repo-mcp v0.11.0+:
 curl -fsSL https://treedb.dev/install.sh | sh
 
 # Query a published code or PDF/doc TreeDB pack directly over S3, R2, Latitude.sh, or any HTTP Range host
@@ -786,7 +786,7 @@ treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remot
             </div>
 
             <div class="tab-panel" id="obj-gh-release" role="tabpanel" aria-labelledby="tab-obj-gh-release">
-<pre><code># Available in treedb-repo-mcp v0.10.0+ with a release published via publish-remote-range: "true"
+<pre><code># Available in treedb-repo-mcp v0.11.0+ with a release published via publish-remote-range: "true"
 curl -fsSL https://treedb.dev/install.sh | sh
 treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code></pre>
             </div>
@@ -794,7 +794,7 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
             <div class="tab-panel" id="obj-gh-actions" role="tabpanel" aria-labelledby="tab-obj-gh-actions">
 <pre><code># .github/workflows/treedb-index.yml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@v0.10.0
+  uses: snissn/treedb-repo-mcp@v0.11.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"</code></pre>
@@ -2567,11 +2567,11 @@ treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
 pi install npm:@snissn/pi-treedb
 \`\`\`
 
-## Four Core Capabilities (\`v0.10.0\`)
+## Four Core Capabilities (\`v0.11.0\`)
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code).
 2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM.
-3. **Local PDF & rich-document corpora, citation graphs & public HTTP \`Range\` packs (\`--dir\`, \`--profile=docs\`, \`doc_graph\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), pre-built zero-clone public HTTP \`Range\` packs (\`snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs\` and \`@treedb-pack-arxiv-classics\`), version-aware dependency pack resolution (\`treedb-repo-mcp resolve\`), and pure-Go structured facts (\`--facts\` / \`query_facts\` over CSV/TSV/JSONL/XLSX/SQL dumps).
+3. **Local PDF & rich-document corpora, citation graphs, federated pack hub & ES-compat HTTP (\`--dir\`, \`--profile=docs\`, \`doc_graph\`, \`--enable-es-compat\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), pre-built zero-clone public HTTP \`Range\` packs (\`snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs\` and \`@treedb-pack-arxiv-classics\`), zero-hosting federated pack catalog (\`treedb-repo-mcp hub\`, \`resolve --registry\`), pure-Go structured facts (\`--facts\` / \`query_facts\` over CSV/TSV/JSONL/XLSX/SQL dumps), opt-in zero-dependency Elasticsearch-compatible \`/_search\` & \`/_bulk\` (\`--enable-es-compat\`, \`--enable-es-write\`), and a 1-command Sales/Customer RAG demo kit (\`examples/customer-rag-demo/\`: Postgres SQL + DOCX/XLSX/PDF/MD -> TreeDB tenant MCP, \`10/10\` PASS \`p50=1.67 ms\` vs. \`3/10\` raw-text SQLite FTS5).
 4. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` (or PDF/doc SHA-256 anchors \`paper.pdf#p4\`) and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\` / \`[STALE_DOC_DRIFT]\`) and blocks secrets before persistence.
 
 ## Agent Benchmarks
@@ -2657,7 +2657,7 @@ Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AW
 
 ## Quickstart Snippets
 
-> Available in \`treedb-repo-mcp\` \`v0.10.0+\`:
+> Available in \`treedb-repo-mcp\` \`v0.11.0+\`:
 > \`curl -fsSL https://treedb.dev/install.sh | sh\`
 
 Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or PDF/rich-doc corpora):
@@ -2677,7 +2677,7 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
 
 \`\`\`yaml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@v0.10.0
+  uses: snissn/treedb-repo-mcp@v0.11.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"
