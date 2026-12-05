@@ -184,7 +184,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "tier1_count_filtered",
     "155.6 ns/op",
     "3.26 ms/op",
-    "v0.13.0",
+    "v0.14.0",
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
@@ -204,7 +204,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "14,847 docs/s",
     "1,077.2 MiB",
     "0.52 ms",
-    "78× faster",
+    "259× faster",
+    "457.64 MiB",
     'id="llm-observability"',
     "LLM Traces &amp; Agent Observability",
     "1 Binary vs. 5 Services",
@@ -223,7 +224,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "## 1. Column Store / HTAP Analytics",
     "## 2. Document / MongoDB-Compatible Database",
     "## 3. Embedded Key-Value Engine",
-    "## 4. Multi-Repo Code, Docs & Dependency MCP (`treedb-repo-mcp v0.13.0`)",
+    "## 4. Multi-Repo Code, Docs & Dependency MCP (`treedb-repo-mcp v0.14.0`)",
     "## 5. Scoped Agentic Memory & Multi-Agent Coordination",
     "## 6. Ontology-Grounded Enterprise RAG & PR Review Bot",
     "## Footprint & TCO Comparison",
@@ -248,7 +249,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "14,847 docs/s",
     "1,077.2 MiB",
     "0.52 ms",
-    "78x",
+    "259x",
+    "457.64 MiB",
     "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
     "23.81 ms",
     "0.589 ms",
@@ -260,7 +262,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
   for (const snippet of [
-    "v0.13.0",
+    "v0.14.0",
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
@@ -279,7 +281,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const llmsTxt = fs.readFileSync(path.join(DIST, "llms.txt"), "utf-8");
-  assert.ok(llmsTxt.includes("`v0.13.0`"), "missing v0.13.0 in llms.txt");
+  assert.ok(llmsTxt.includes("`v0.14.0`"), "missing v0.14.0 in llms.txt");
+  assert.ok(!llmsTxt.includes("v0.13.0"), "stale v0.13.0 found in llms.txt");
   assert.ok(!llmsTxt.includes("v0.11.0"), "stale v0.11.0 found in llms.txt");
   assert.ok(llmsTxt.includes("https://snissn.github.io/treedb-repo-mcp/v1/registry.json"), "missing live registry URL in llms.txt");
   assert.ok(llmsTxt.includes("setup --emit-templates"), "missing setup --emit-templates in llms.txt");
@@ -582,7 +585,8 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   const ucMdText = await ucMdNegRes.text();
   assert.match(ucMdText, /^# TreeDB Use Cases/);
   assert.match(ucMdText, /14,847 docs\/s/);
-  assert.match(ucMdText, /78x.*point lookup/);
+  assert.match(ucMdText, /259x.*open_nodes/);
+  assert.match(ucMdText, /457\.64 MiB/);
 
   const benchRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks"), env);
   assert.equal(benchRes.status, 200);
@@ -593,7 +597,16 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchHtml, /0\.52 \/ 0\.74 ms/);
   assert.match(benchHtml, /14\.56 \/ 20\.28 ms/);
   assert.match(benchHtml, /be58e6b1/);
-  assert.match(benchHtml, /TIMEOUT \(&gt;90 s\)/);
+  assert.match(benchHtml, /69947dc7/);
+  assert.match(benchHtml, /9\.63 s/);
+  assert.match(benchHtml, /7\.73 \/ 23\.43 ms/);
+  assert.match(benchHtml, /5\.52 \/ 7\.24 ms/);
+  assert.match(benchHtml, /0\.15 \/ 0\.16 ms/);
+  assert.match(benchHtml, /514\.2.*457\.64 MiB/);
+  assert.match(benchHtml, /PASS \(50\/50, 50\/50\)/);
+  assert.match(benchHtml, /FAIL \(0\/50, 0\/50\)/);
+  assert.match(benchHtml, /TextAnalyzerTrigram/);
+  assert.match(benchHtml, /ProfileCommandWALDurable/);
   assert.match(benchHtml, /id="llm-observability"/);
   assert.match(benchHtml, /data-suite="observability"/);
   assert.match(benchHtml, /data-suite-filter="observability"/);
@@ -612,6 +625,12 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchMdText, /0\.52 \/ 0\.74 ms/);
   assert.match(benchMdText, /14\.56 \/ 20\.28 ms/);
   assert.match(benchMdText, /be58e6b1/);
+  assert.match(benchMdText, /69947dc7/);
+  assert.match(benchMdText, /7\.73 \/ 23\.43 ms/);
+  assert.match(benchMdText, /5\.52 \/ 7\.24 ms/);
+  assert.match(benchMdText, /457\.64 MiB/);
+  assert.match(benchMdText, /TextAnalyzerTrigram/);
+  assert.match(benchMdText, /ProfileCommandWALDurable/);
   assert.match(benchMdText, /LLM Traces & Agent Observability/);
   assert.match(benchMdText, /23\.81 ms/);
   assert.match(benchMdText, /0\.589 ms/);

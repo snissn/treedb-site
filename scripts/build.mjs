@@ -500,7 +500,7 @@ function buildAgentsPage() {
 
     <section class="kit-section kit-section--ruled" id="document-corpora">
       <div class="kit-section-head kit-section-head--center">
-        <span class="eyebrow">v0.13.0 · Local Document Corpora, Packs &amp; Demo Kits</span>
+        <span class="eyebrow">v0.14.0 · Local Document Corpora, Packs &amp; Demo Kits</span>
         <h2 class="kit-section-title">Index PDFs, Office docs &amp; citation graphs with zero cloud uploads.</h2>
         <p class="kit-section-lead">Point <code>--dir</code> at any folder of PDFs, <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.html</code>, and <code>.epub</code> files — served through the lean <code>&lt; 6 KB</code> <code>--profile=docs</code> MCP surface or streamed over HTTP <code>Range</code> from the live Federated Pack Catalog.</p>
       </div>
@@ -640,9 +640,9 @@ function buildAgentsPage() {
     <section class="kit-section kit-section--narrow" id="search-skill">
       <div class="tactile-card tactile-card--split">
         <div>
-          <span class="eyebrow">Automatic Setup · v0.13.0</span>
+          <span class="eyebrow">Automatic Setup · v0.14.0</span>
           <h2 class="tactile-card-title">One command wires MCP, templates &amp; drop-in memory.</h2>
-          <p class="tactile-card-sub">Running <code>treedb-repo-mcp setup</code> registers the MCP server and bundled Search &amp; Memory skills for Claude Code, Codex, Cursor, and Antigravity. Use <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> in any repo, or run drop-in <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) and pure-stdlib <code>integrations/mem0-treedb/</code>. Turnkey <code>v0.13.0</code> kits include Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>, <strong>14/14</strong> at <code>p50=0.89 ms</code> vs. <code>3/14</code> Naive NER GraphRAG vs. <code>3/14</code> Raw SQLite FTS5) and the vendor-neutral PR Review Bot (<code>examples/pr-review-demo/</code>).</p>
+          <p class="tactile-card-sub">Running <code>treedb-repo-mcp setup</code> registers the MCP server and bundled Search &amp; Memory skills for Claude Code, Codex, Cursor, and Antigravity. Use <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> in any repo, or run drop-in <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) and pure-stdlib <code>integrations/mem0-treedb/</code>. Turnkey <code>v0.14.0</code> kits include Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>, <strong>14/14</strong> at <code>p50=0.89 ms</code> vs. <code>3/14</code> Naive NER GraphRAG vs. <code>3/14</code> Raw SQLite FTS5) and the vendor-neutral PR Review Bot (<code>examples/pr-review-demo/</code>).</p>
           <div style="margin-top:1.25rem; display:flex; flex-wrap:wrap; gap:0.7rem;">
             <a class="tactile-btn tactile-btn--primary" href="/docs">Read Docs →</a>
             <a class="tactile-btn tactile-btn--secondary" href="/use-cases">Use Cases &amp; Kits →</a>
@@ -796,7 +796,7 @@ function buildUseCasesPage() {
         <article class="tactile-card" id="code-docs-mcp">
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>04 · Multi-Repo Code, Docs &amp; Dependency MCP</div>
           <h2 class="tactile-card-title">Commit-exact code search, PDF/Office corpora &amp; Range packs</h2>
-          <p class="tactile-card-sub">Give coding agents and developer workflows one local static binary (<code>treedb-repo-mcp v0.13.0</code>) that indexes codebases, AST call graphs, PDF/Office document folders, and remote dependency packs.</p>
+          <p class="tactile-card-sub">Give coding agents and developer workflows one local static binary (<code>treedb-repo-mcp v0.14.0</code>) that indexes codebases, AST call graphs, PDF/Office document folders, and remote dependency packs.</p>
           <ul class="tactile-list">
             <li><strong>Commit-exact code &amp; call graphs:</strong> Pass <code>ref="HEAD"</code> or any PR SHA for lexical, semantic vector, AST symbol (<code>find_symbol</code>), and call-graph (<code>code_graph</code>) queries with fail-closed in-memory git diff overlays, plus <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code>.</li>
             <li><strong>PDF &amp; pure-Go Office corpora:</strong> Extract PDFs with LiteParse + selective GPU OCR and ingest DOCX/XLSX in pure Go; navigate long documents token-cheaply via <code>get_file_context(outline=true)</code> → <code>doc_graph</code> citation traversal → targeted page ranges with zero cloud uploads.</li>
@@ -976,10 +976,10 @@ treedb-repo-mcp trace-tail</code></pre>
                 <td><strong>6.0× lower RAM</strong> · <strong>6.2× faster</strong> <code>bigint_range</code> · <strong>1.1× faster</strong> ingest &amp; text+filter (OpenSearch leads <code>array_range</code> <code>2.78 ms</code> vs. <code>14.56 ms</code>)</td>
               </tr>
               <tr>
-                <td><strong>Drop-In Agent Memory MCP</strong><br /><code>memory-serve --compat=server-memory</code></td>
-                <td><strong>0.31 ms</strong> <code>open_nodes</code> &amp; <strong>23.89 ms</strong> durable <code>add_observations</code> @ 10k · completes 25k in <strong>16.45 s</strong> (<code>0.16 ms</code> open)</td>
-                <td><code>@modelcontextprotocol/server-memory</code> JSON file: <code>24.23 ms</code> open &amp; <code>41.90 ms</code> add @ 10k · <strong>TIMEOUT (&gt;90 s)</strong> @ 25k</td>
-                <td><strong>78× faster</strong> point lookup @ 10k · scales past 25k with crash durability</td>
+                <td><strong>Drop-In Agent Memory MCP</strong><br /><code>memory-serve --compat=server-memory</code> (25k)</td>
+                <td><strong>514.2 MiB</strong> RSS · <strong>457.64 MiB</strong> disk · <strong>9.63 s</strong> bulk · <strong>0.15 ms</strong> <code>open_nodes</code> · <strong>5.52 ms</strong> <code>search_nodes</code> · <strong>7.73 ms</strong> WAL-durable <code>add_observations</code> (<strong>PASS 50/50</strong>)</td>
+                <td><code>@modelcontextprotocol/server-memory</code> v2.2.2 JSON file @ 25k: <code>838.4 MiB</code> RSS · <code>7.58 MiB</code> disk · <code>18.28 s</code> bulk · <code>38.92 ms</code> open · <code>42.32 ms</code> search · <code>58.84 ms</code> add (<code>FAIL 0/50</code>)</td>
+                <td><strong>259× faster</strong> <code>open_nodes</code> · <strong>7.7× faster</strong> <code>search_nodes</code> · <strong>7.6× faster</strong> durable writes · <strong>1.9× faster</strong> bulk · <strong>1.6× lower</strong> RSS (larger on-disk index footprint vs. flat JSON)</td>
               </tr>
               <tr class="is-highlight">
                 <td><strong>LLM Traces &amp; Agent Observability</strong><br /><code>--otlp-http</code> + <code>traces-db</code> (50k spans)</td>
@@ -1221,7 +1221,7 @@ function buildObjectStoragePage() {
 
           <div class="tactile-codebox">
             <div class="tab-panel is-active" id="obj-bucket" role="tabpanel" aria-labelledby="tab-obj-bucket">
-<pre><code># Available in treedb-repo-mcp v0.13.0+:
+<pre><code># Available in treedb-repo-mcp v0.14.0+:
 curl -fsSL https://treedb.dev/install.sh | sh
 
 # Query a published code or PDF/doc TreeDB pack directly over S3, R2, Latitude.sh, or any HTTP Range host
@@ -1230,7 +1230,7 @@ treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remot
             </div>
 
             <div class="tab-panel" id="obj-gh-release" role="tabpanel" aria-labelledby="tab-obj-gh-release">
-<pre><code># Available in treedb-repo-mcp v0.13.0+ with a release published via publish-remote-range: "true"
+<pre><code># Available in treedb-repo-mcp v0.14.0+ with a release published via publish-remote-range: "true"
 curl -fsSL https://treedb.dev/install.sh | sh
 treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code></pre>
             </div>
@@ -1238,7 +1238,7 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
             <div class="tab-panel" id="obj-gh-actions" role="tabpanel" aria-labelledby="tab-obj-gh-actions">
 <pre><code># .github/workflows/treedb-index.yml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@v0.13.0
+  uses: snissn/treedb-repo-mcp@v0.14.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"</code></pre>
@@ -2531,7 +2531,7 @@ function buildBenchmarksPage() {
       <div class="kit-section-head">
         <span class="eyebrow">07 · Drop-In Compatibility Adapters</span>
         <h2 class="kit-section-title">OpenSearch 2.19.0 &amp; <code>@modelcontextprotocol/server-memory</code> head-to-head.</h2>
-        <p class="kit-section-lead">Reproducible single-binary bake-offs comparing TreeDB's opt-in <code>--enable-es-compat</code> HTTP subset against single-node OpenSearch 2.19.0 (10,000 docs on <code>host185</code>) and <code>memory-serve --compat=server-memory</code> against the official JSON-file reference server (1k–25k entities, 100% TreeDB-native with zero sidecar indexes and crash-durable <code>SyncDurable()</code> checkpoints).</p>
+        <p class="kit-section-lead">Reproducible single-binary bake-offs comparing TreeDB's opt-in <code>--enable-es-compat</code> HTTP subset against single-node OpenSearch 2.19.0 (10,000 docs on <code>host185</code>) and <code>memory-serve --compat=server-memory</code> against the official JSON-file reference server (1k–25k entities, 100% TreeDB-native with zero sidecar indexes, WAL crash-durable <code>ProfileCommandWALDurable</code> writes, and native <code>TextAnalyzerTrigram</code> indexing).</p>
       </div>
 
       <h3 style="margin:0 0 0.75rem; font-size:1.05rem;">7a. ES-Compatible HTTP (<code>--enable-es-compat</code>) vs. Single-Node OpenSearch 2.19.0 (10,000 docs, 200 iters × 3 patterns, identical <code>PUT /&lt;index&gt;</code> mappings)</h3>
@@ -2587,7 +2587,7 @@ function buildBenchmarksPage() {
       </div>
       <p class="note-line">Measured on <code>host185</code> (<code>linux/amd64</code>, Go 1.26.3, <code>snissn/treedb-repo-mcp@be58e6b1</code>, PR <code>#303</code>) across 10,000 docs and 200 iterations per query pattern with identical <code>PUT /&lt;index&gt;</code> numeric/keyword mappings against ephemeral <code>opensearchproject/opensearch:2.19.0</code> (<code>DISABLE_SECURITY_PLUGIN=true</code>, <code>-Xms512m -Xmx512m</code>).</p>
 
-      <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">7b. Drop-In <code>memory-serve --compat=server-memory</code> vs. <code>@modelcontextprotocol/server-memory</code> (1k / 10k / 25k Entities + Relations)</h3>
+      <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">7b. Drop-In <code>memory-serve --compat=server-memory</code> vs. <code>@modelcontextprotocol/server-memory</code> v2.2.2 (1k / 10k / 25k Entities + Relations)</h3>
       <div class="tactile-table-wrap">
         <table class="tactile-table">
           <thead>
@@ -2599,67 +2599,74 @@ function buildBenchmarksPage() {
               <th class="num"><code>search_nodes</code> p50 / p95</th>
               <th class="num"><code>open_nodes</code> p50 / p95</th>
               <th class="num">RSS / Disk</th>
+              <th>Correctness</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>1,000</td>
               <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num">0.34 s</td>
-              <td class="num">22.80 / 28.66 ms</td>
-              <td class="num"><strong>1.74 / 4.11 ms</strong></td>
-              <td class="num"><strong>0.15 / 0.21 ms</strong></td>
-              <td class="num">133.9 / 8.09 MiB</td>
+              <td class="num">0.30 s</td>
+              <td class="num">7.83 / 21.85 ms</td>
+              <td class="num"><strong>0.56 / 0.99 ms</strong></td>
+              <td class="num"><strong>0.14 / 0.16 ms</strong></td>
+              <td class="num"><strong>223.5</strong> / 43.14 MiB</td>
+              <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
               <td>1,000</td>
               <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num">0.27 s</td>
-              <td class="num">3.21 / 4.47 ms</td>
-              <td class="num">2.21 / 3.10 ms</td>
-              <td class="num">1.88 / 3.00 ms</td>
-              <td class="num">210.6 / 0.30 MiB</td>
+              <td class="num"><strong>0.24 s</strong></td>
+              <td class="num"><strong>3.17 / 4.59 ms</strong></td>
+              <td class="num">1.88 / 2.04 ms</td>
+              <td class="num">1.75 / 1.83 ms</td>
+              <td class="num">270.3 / <strong>0.30 MiB</strong></td>
+              <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
               <td>10,000</td>
               <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num">7.70 s</td>
-              <td class="num"><strong>23.89 / 38.22 ms</strong></td>
-              <td class="num"><strong>17.27 / 21.02 ms</strong></td>
-              <td class="num"><strong>0.31 / 0.74 ms</strong></td>
-              <td class="num">435.2 / 77.41 MiB</td>
+              <td class="num"><strong>3.56 s</strong></td>
+              <td class="num"><strong>6.93 / 15.47 ms</strong></td>
+              <td class="num"><strong>2.48 / 3.42 ms</strong></td>
+              <td class="num"><strong>0.15 / 0.18 ms</strong></td>
+              <td class="num"><strong>438.0</strong> / 154.61 MiB</td>
+              <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
               <td>10,000</td>
               <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num">5.26 s</td>
-              <td class="num">41.90 / 103.49 ms</td>
-              <td class="num">21.48 / 41.62 ms</td>
-              <td class="num">24.23 / 50.42 ms</td>
-              <td class="num">242.4 / 3.03 MiB</td>
+              <td class="num">4.16 s</td>
+              <td class="num">25.34 / 28.00 ms</td>
+              <td class="num">17.21 / 31.91 ms</td>
+              <td class="num">15.23 / 15.71 ms</td>
+              <td class="num">507.4 / <strong>3.03 MiB</strong></td>
+              <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
               <td>25,000</td>
               <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num"><strong>16.45 s</strong></td>
-              <td class="num"><strong>24.64 / 34.32 ms</strong></td>
-              <td class="num"><strong>45.66 / 54.70 ms</strong></td>
-              <td class="num"><strong>0.16 / 0.18 ms</strong></td>
-              <td class="num">736.5 / 287.46 MiB</td>
+              <td class="num"><strong>9.63 s</strong></td>
+              <td class="num"><strong>7.73 / 23.43 ms</strong></td>
+              <td class="num"><strong>5.52 / 7.24 ms</strong></td>
+              <td class="num"><strong>0.15 / 0.16 ms</strong></td>
+              <td class="num"><strong>514.2</strong> / 457.64 MiB</td>
+              <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
               <td>25,000</td>
               <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num"><strong>TIMEOUT (&gt;90 s)</strong></td>
-              <td class="num">—</td>
-              <td class="num">—</td>
-              <td class="num">—</td>
-              <td class="num">—</td>
+              <td class="num">18.28 s</td>
+              <td class="num">58.84 / 65.08 ms</td>
+              <td class="num">42.32 / 45.22 ms</td>
+              <td class="num">38.92 / 40.97 ms</td>
+              <td class="num">838.4 / <strong>7.58 MiB</strong></td>
+              <td>FAIL (0/50, 0/50)</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest trade-off:</strong> TreeDB runs 100% natively on persistent B+Tree + secondary edge (<code>src_entity</code>) + text indexes with crash-durable <code>SyncDurable()</code> checkpoints and zero Go-heap sidecar indexes, trading larger initial disk/RAM footprint vs. a flat JSON file for <strong>78× faster</strong> <code>open_nodes</code> at 10k, flat O(1) durable writes, and scaling past 25k where the JSON-file reference server times out. Harness: <code>examples/server-memory-bench/run_server_memory_bench.sh</code> (100% 50/50 correctness on all passing scales).</p>
+      <p class="note-line"><strong>Honest trade-off:</strong> Measured on <code>darwin/arm64</code> (Go <code>1.26.3</code>, Node <code>v25.2.1</code>, <code>@modelcontextprotocol/server-memory</code> <code>v2.2.2</code>, <code>snissn/treedb-repo-mcp@69947dc7</code> / PR <code>#305</code>, <code>--scales 1000,10000,25000 --batch-size 250 --ops 50</code>). TreeDB runs 100% natively on persistent B+Tree + secondary edge (<code>src_entity</code>) + native <code>TextAnalyzerTrigram</code> (<code>sm_trigrams</code>) indexes with WAL crash-durable <code>ProfileCommandWALDurable</code> writes and zero Go-heap sidecar indexes — delivering <strong>259× faster</strong> <code>open_nodes</code>, <strong>7.7× faster</strong> <code>search_nodes</code>, <strong>7.6× faster</strong> durable <code>add_observations</code>, <strong>1.9× faster</strong> bulk populate, <strong>1.6× lower</strong> RSS (<code>514.2</code> vs. <code>838.4 MiB</code>), and <strong>PASS (50/50, 50/50)</strong> correctness at 25k, while trading a larger on-disk footprint (<code>43.14</code> / <code>154.61</code> / <code>457.64 MiB</code> vs. <code>0.30</code> / <code>3.03</code> / <code>7.58 MiB</code> flat JSON) and slower 1k writes (<code>7.83</code> vs. <code>3.17 ms</code>) for persistent trigram/edge indexes and WAL durability. Harness: <code>examples/server-memory-bench/run_server_memory_bench.sh</code>.</p>
     </section>
 
     <section class="kit-section kit-section--ruled" id="llm-observability" data-suite="observability">
@@ -3118,7 +3125,7 @@ function buildDocsPage() {
         <section class="tactile-card" id="install">
           <div class="agents-kicker">01 · Quickstart</div>
           <h2 class="tactile-card-title">Install &amp; Binary Verification</h2>
-          <p class="tactile-card-sub">Prebuilt static binaries (<code>v0.13.0</code>) are published for macOS and Linux (arm64 and amd64). The installer verifies SHA-256 checksums before placing the binary in <code>~/.local/bin</code>, <code>treedb-repo-mcp setup</code> wires MCP config and skills for Claude Code, Codex, Cursor, and Antigravity, and <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> emits project-local <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> templates.</p>
+          <p class="tactile-card-sub">Prebuilt static binaries (<code>v0.14.0</code>) are published for macOS and Linux (arm64 and amd64). The installer verifies SHA-256 checksums before placing the binary in <code>~/.local/bin</code>, <code>treedb-repo-mcp setup</code> wires MCP config and skills for Claude Code, Codex, Cursor, and Antigravity, and <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> emits project-local <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> templates.</p>
           <div class="tactile-panel" style="margin-top:1.1rem;">
             <div class="tactile-panel-head">
               <span class="tactile-panel-label">Install &amp; Index Current Repo</span>
@@ -3331,7 +3338,7 @@ treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
 pi install npm:@snissn/pi-treedb
 \`\`\`
 
-## Four Core Capabilities (\`v0.13.0\`)
+## Four Core Capabilities (\`v0.14.0\`)
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code). Scaffold repo directives with \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
 2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM — powering the vendor-neutral PR Review Bot (\`examples/pr-review-demo/\`, \`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift).
@@ -3391,7 +3398,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 
 - Links: https://treedb.dev/engine · https://treedb.dev/docs
 
-## 4. Multi-Repo Code, Docs & Dependency MCP (\`treedb-repo-mcp v0.13.0\`)
+## 4. Multi-Repo Code, Docs & Dependency MCP (\`treedb-repo-mcp v0.14.0\`)
 
 - **Commit-exact code & call graphs:** \`ref="HEAD"\` or PR SHA lexical + AST symbol + call-graph (\`find_symbol\`, \`code_graph\`) + semantic vector search, plus \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
 - **PDF & pure-Go Office corpora:** PDF extraction via LiteParse + selective GPU OCR and pure-Go DOCX/XLSX ingestion, navigated via \`get_file_context(outline=true)\` -> \`doc_graph\` -> targeted pages.
@@ -3429,7 +3436,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 | High-Index Document DB (1M docs, 0-32 indexes) | \`0.27x-0.35x\` physical disk, zero-alloc \`template-v1\` filtering (\`0 B/op\`) | MongoDB v9.0.8 (\`2.8x-3.7x\` larger disk) | \`65%-73%\` less disk & 0-alloc filter path |
 | Zero-Server Search / Dependency Packs | \`1.53 MiB\` bootstrap vs. \`187 MiB\` full pack, \`$0\` compute on S3/R2/GitHub Releases | Provisioned search/vector cluster (always-on compute + query fees) | \`99.2%\` smaller bootstrap & \`$0\` query compute |
 | ES-Compatible HTTP Search (\`--enable-es-compat\`, 10k docs) | \`178.8 MiB\` RSS, \`5.16 MiB\` disk, \`14,847 docs/s\` \`/_bulk\`, \`0.52 ms\` \`bigint_range\` p50, \`3.64 ms\` \`match_filter\` p50 | OpenSearch 2.19.0 Docker (512m heap): \`1,077.2 MiB\` RAM, \`0.86 MiB\` disk, \`13,490 docs/s\`, \`3.20 ms\` \`bigint_range\`, \`4.09 ms\` \`match_filter\` | \`6.0x\` lower RAM, \`6.2x\` faster \`bigint_range\`, \`1.1x\` faster ingest & text+filter (OpenSearch leads \`array_range\` \`2.78 ms\` vs. \`14.56 ms\`) |
-| Drop-In Agent Memory MCP (\`memory-serve --compat=server-memory\`) | \`0.31 ms\` \`open_nodes\` & \`23.89 ms\` durable \`add_observations\` @ 10k; completes 25k in \`16.45 s\` (\`0.16 ms\` open) | \`@modelcontextprotocol/server-memory\` JSON file: \`24.23 ms\` open & \`41.90 ms\` add @ 10k; \`TIMEOUT (>90 s)\` @ 25k | \`78x\` faster point lookup @ 10k; scales past 25k with crash durability |
+| Drop-In Agent Memory MCP (\`memory-serve --compat=server-memory\`, 25k) | \`514.2 MiB\` RSS, \`457.64 MiB\` disk, \`9.63 s\` bulk, \`0.15 ms\` \`open_nodes\`, \`5.52 ms\` \`search_nodes\`, \`7.73 ms\` WAL-durable \`add_observations\` (\`PASS 50/50\`) | \`@modelcontextprotocol/server-memory\` v2.2.2 JSON file @ 25k: \`838.4 MiB\` RSS, \`7.58 MiB\` disk, \`18.28 s\` bulk, \`38.92 ms\` open, \`42.32 ms\` search, \`58.84 ms\` add (\`FAIL 0/50\`) | \`259x\` faster \`open_nodes\`, \`7.7x\` faster \`search_nodes\`, \`7.6x\` faster durable writes, \`1.9x\` faster bulk, \`1.6x\` lower RSS (larger disk footprint vs. flat JSON) |
 | LLM Traces & Agent Observability (\`--otlp-http\` + \`traces-db\`, 50k spans) | 1 binary (\`0\` external services), \`19.12 MiB\` WAL-excl (\`columnar_bm25\`, \`>6.5x\`), \`23.81 ms\` 30d rollups, \`0.589 ms\` BM25 | *Architectural reference (not a live same-host run):* 5-service stack (ClickHouse + Postgres + Redis + S3 + Worker) | \`14.5x\` faster 30d rollups, \`867x-1,013x\` faster BM25 search, \`0\` external daemons |
 `;
 
@@ -3505,7 +3512,7 @@ Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AW
 
 ## Quickstart Snippets
 
-> Available in \`treedb-repo-mcp\` \`v0.13.0+\`:
+> Available in \`treedb-repo-mcp\` \`v0.14.0+\`:
 > \`curl -fsSL https://treedb.dev/install.sh | sh\`
 
 Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or PDF/rich-doc corpora):
@@ -3525,7 +3532,7 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
 
 \`\`\`yaml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@v0.13.0
+  uses: snissn/treedb-repo-mcp@v0.14.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"
@@ -3643,10 +3650,10 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
   - \`/_search\` \`bigint_range\` (\`snowflake_id > 2^53\`, \`hits=10, total=26\`): TreeDB \`0.52 / 0.74 ms\` (p50/p95) vs. OpenSearch \`3.20 / 3.88 ms\` — **\`6.2x\` faster p50**, exact hit parity via native \`PUT /<index>\` secondary index mappings.
   - \`/_search\` \`match_filter\` (BM25F + keyword filter, \`hits=10\`): TreeDB \`3.64 / 5.99 ms\` (p50/p95) vs. OpenSearch \`4.09 / 6.35 ms\` — **\`1.1x\` faster p50**.
   - \`/_search\` \`array_range\` (\`latency_ms\` integer array \`[40..60]\`, \`hits=10, total=3950\`): TreeDB \`14.56 / 20.28 ms\` (p50/p95) vs. OpenSearch \`2.78 / 3.70 ms\` — OpenSearch leads \`5.2x\` p50; exact deduplicated hit parity (improved from ~45 ms scan via native \`AllowArrayValuesInIndex\` secondary index).
-- **Drop-In \`memory-serve --compat=server-memory\` vs. \`@modelcontextprotocol/server-memory\` (1k / 10k / 25k entities + relations, 100% TreeDB-native, zero sidecar index, crash-durable \`SyncDurable()\`):**
-  - \`1,000\` entities: TreeDB \`0.34 s\` bulk, \`1.74 ms\` search, \`0.15 ms\` open (\`133.9 MiB\` RSS) vs. official \`0.27 s\` bulk, \`2.21 ms\` search, \`1.88 ms\` open (\`210.6 MiB\` RSS).
-  - \`10,000\` entities: TreeDB \`23.89 / 38.22 ms\` durable \`add_observations\` (\`1.75x\` faster p50 / \`2.71x\` p95 vs. \`41.90 / 103.49 ms\`), \`17.27 / 21.02 ms\` exact substring \`search_nodes\` (vs. \`21.48 / 41.62 ms\`), and **\`0.31 / 0.74 ms\` \`open_nodes\` (\`78x\` faster vs. \`24.23 / 50.42 ms\`)**.
-  - \`25,000\` entities: TreeDB completes bulk ingest in \`16.45 s\` with \`0.16 ms\` \`open_nodes\` and \`24.64 ms\` crash-durable \`add_observations\`; \`@modelcontextprotocol/server-memory\` hits \`TIMEOUT (>90 s)\`.
+- **Drop-In \`memory-serve --compat=server-memory\` vs. \`@modelcontextprotocol/server-memory\` v2.2.2 (1k / 10k / 25k entities + relations, \`darwin/arm64\`, Go \`1.26.3\`, Node \`v25.2.1\`, \`snissn/treedb-repo-mcp@69947dc7\` / PR \`#305\`, \`--scales 1000,10000,25000 --batch-size 250 --ops 50\`, 100% TreeDB-native with zero sidecar index, WAL crash-durable \`ProfileCommandWALDurable\`, native \`TextAnalyzerTrigram\` \`sm_trigrams\` index):**
+  - \`1,000\` entities: TreeDB \`0.30 s\` bulk, \`7.83 / 21.85 ms\` durable \`add_observations\`, \`0.56 / 0.99 ms\` \`search_nodes\`, \`0.14 / 0.16 ms\` \`open_nodes\`, \`223.5 MiB\` RSS, \`43.14 MiB\` disk (\`PASS 50/50, 50/50\`) vs. official \`0.24 s\` bulk, \`3.17 / 4.59 ms\` add, \`1.88 / 2.04 ms\` search, \`1.75 / 1.83 ms\` open, \`270.3 MiB\` RSS, \`0.30 MiB\` disk (\`FAIL 0/50, 0/50\`).
+  - \`10,000\` entities: TreeDB \`3.56 s\` bulk, \`6.93 / 15.47 ms\` durable \`add_observations\` (\`3.7x\` faster p50 vs. \`25.34 / 28.00 ms\`), \`2.48 / 3.42 ms\` \`search_nodes\` (\`6.9x\` faster p50 vs. \`17.21 / 31.91 ms\`), **\`0.15 / 0.18 ms\` \`open_nodes\` (\`102x\` faster p50 vs. \`15.23 / 15.71 ms\`)**, \`438.0 MiB\` RSS (\`1.16x\` lower vs. \`507.4 MiB\`), \`154.61 MiB\` disk vs. \`3.03 MiB\` (\`PASS 50/50, 50/50\` vs. \`FAIL 0/50, 0/50\`).
+  - \`25,000\` entities: TreeDB \`9.63 s\` bulk (\`1.9x\` faster vs. \`18.28 s\`), **\`7.73 / 23.43 ms\` durable \`add_observations\` (\`7.6x\` faster p50 vs. \`58.84 / 65.08 ms\`)**, **\`5.52 / 7.24 ms\` \`search_nodes\` (\`7.7x\` faster p50 vs. \`42.32 / 45.22 ms\`)**, **\`0.15 / 0.16 ms\` \`open_nodes\` (\`259x\` faster p50 vs. \`38.92 / 40.97 ms\`)**, \`514.2 MiB\` RSS (\`1.6x\` lower vs. \`838.4 MiB\`), \`457.64 MiB\` disk vs. \`7.58 MiB\` (\`PASS 50/50, 50/50\` vs. \`FAIL 0/50, 0/50\`). Honest trade-off: larger on-disk footprint for persistent trigram/edge indexes and WAL durability vs. a flat JSON file.
 
 ## 8. LLM Traces & Agent Observability (\`BenchmarkTracesWedge\`, 50,000 Spans, 4-Axis Scorecard)
 Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#275\`-\`#280\`, \`gomap@9077b2e5fb13\`), 50,000 synthetic spans x ~2.5 KiB payloads (~125 MiB raw JSON) over 30 days, warm median of 3 runs.
@@ -3710,7 +3717,7 @@ Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#2
 
   const docsMd = `# TreeDB & TreeDB for Agents — Documentation
 
-## 1. Install (MCP + Bundled Skills + Client Directives, \`v0.13.0\`)
+## 1. Install (MCP + Bundled Skills + Client Directives, \`v0.14.0\`)
 \`\`\`sh
 curl -fsSL https://treedb.dev/install.sh | sh
 treedb-repo-mcp setup          # wires MCP + treedb-repo-mcp-search & treedb-agent-memory skills + directives
