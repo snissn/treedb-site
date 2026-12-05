@@ -200,10 +200,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "182.34 GiB",
     "0.27×–0.35×",
     "1.53 MiB",
-    "178.8 MiB",
-    "14,847 docs/s",
-    "1,077.2 MiB",
-    "0.52 ms",
+    "166.8 MiB",
+    "37,738 docs/s",
+    "1,094.7 MiB",
+    "0.14 ms",
     "259× faster",
     "457.64 MiB",
     'id="llm-observability"',
@@ -245,10 +245,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "p50=0.89 ms",
     "examples/pr-review-demo/",
     "182.34 GiB",
-    "178.8 MiB",
-    "14,847 docs/s",
-    "1,077.2 MiB",
-    "0.52 ms",
+    "166.8 MiB",
+    "37,738 docs/s",
+    "1,094.7 MiB",
+    "0.14 ms",
     "259x",
     "457.64 MiB",
     "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
@@ -584,7 +584,7 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(ucMdNegRes.headers.get("Vary"), "Accept");
   const ucMdText = await ucMdNegRes.text();
   assert.match(ucMdText, /^# TreeDB Use Cases/);
-  assert.match(ucMdText, /14,847 docs\/s/);
+  assert.match(ucMdText, /37,738 docs\/s/);
   assert.match(ucMdText, /259x.*open_nodes/);
   assert.match(ucMdText, /457\.64 MiB/);
 
@@ -592,11 +592,12 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(benchRes.status, 200);
   const benchHtml = await benchRes.text();
   assert.match(benchHtml, /id="compat-adapters"/);
-  assert.match(benchHtml, /14,847 docs\/s/);
-  assert.match(benchHtml, /1,077\.2 MiB/);
-  assert.match(benchHtml, /0\.52 \/ 0\.74 ms/);
-  assert.match(benchHtml, /14\.56 \/ 20\.28 ms/);
-  assert.match(benchHtml, /be58e6b1/);
+  assert.match(benchHtml, /37,738 docs\/s/);
+  assert.match(benchHtml, /1,094\.7 MiB/);
+  assert.match(benchHtml, /0\.14 \/ 0\.21 ms/);
+  assert.match(benchHtml, /1\.01 \/ 1\.65 ms/);
+  assert.match(benchHtml, /1\.32 \/ 2\.06 ms/);
+  assert.match(benchHtml, /07e19928/);
   assert.match(benchHtml, /69947dc7/);
   assert.match(benchHtml, /9\.63 s/);
   assert.match(benchHtml, /7\.73 \/ 23\.43 ms/);
@@ -621,10 +622,11 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(benchMdRes.status, 200);
   const benchMdText = await benchMdRes.text();
   assert.match(benchMdText, /Drop-In Compatibility Adapters/);
-  assert.match(benchMdText, /14,847 docs\/s/);
-  assert.match(benchMdText, /0\.52 \/ 0\.74 ms/);
-  assert.match(benchMdText, /14\.56 \/ 20\.28 ms/);
-  assert.match(benchMdText, /be58e6b1/);
+  assert.match(benchMdText, /37,738 docs\/s/);
+  assert.match(benchMdText, /0\.14 \/ 0\.21 ms/);
+  assert.match(benchMdText, /1\.01 \/ 1\.65 ms/);
+  assert.match(benchMdText, /1\.32 \/ 2\.06 ms/);
+  assert.match(benchMdText, /07e19928/);
   assert.match(benchMdText, /69947dc7/);
   assert.match(benchMdText, /7\.73 \/ 23\.43 ms/);
   assert.match(benchMdText, /5\.52 \/ 7\.24 ms/);
