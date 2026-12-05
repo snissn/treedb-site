@@ -2438,6 +2438,109 @@ function buildBenchmarksPage() {
         </table>
       </div>
       <p class="note-line"><strong>Honest caveats &amp; scope:</strong> <code>examples/postgres_fdw</code> (<code>treedb_ipc</code> PostgreSQL 17 extension + shared Go owner daemon) is an experimental prototype for the benchmark <code>(id bigint, bucket bigint, payload bytea)</code> table with full ACID RYW, pinned snapshots, optimistic conflict checks, and crash recovery. <code>GetForeignUpperPaths</code> aggregate pushdown handles <code>GROUP BY bucket</code> and ungrouped <code>COUNT</code>/<code>SUM</code>/<code>MIN</code>/<code>MAX</code> over <code>id</code>/<code>bucket</code> (including 128-bit exact <code>numeric</code> sums and automatic 2 MiB cursor pagination tested up to 250k distinct buckets) and fails closed to standard PostgreSQL execution for joins, <code>HAVING</code>, <code>DISTINCT</code>, <code>FILTER</code>, <code>GROUPING SETS</code>, or payload expressions. Memory: TreeDB runs one shared owner process across all PG backends (<code>578–839 MiB</code> RSS, of which <code>~512 MiB</code> is mmap'd sealed value-log page cache and <code>~90–120 MiB</code> is Go heap) vs. PostgreSQL's <code>128–256 MiB</code> <code>shared_buffers</code> plus <code>18–151 MiB</code>/backend. At 1c point bursts (<code>66.0</code> vs. <code>62.3 ms</code> settled PG) and 4c settled 500-row updates (<code>50.2</code> vs. <code>47.3 ms</code>), Unix-socket IPC puts TreeDB at parity with native PG Heap. Code &amp; harness: <a class="link-action" href="https://github.com/snissn/gomap/tree/main/examples/postgres_fdw" target="_blank" rel="noopener">snissn/gomap/examples/postgres_fdw</a> (<a class="link-action" href="https://github.com/snissn/gomap/pull/6117" target="_blank" rel="noopener">PR #6117</a> &amp; <a class="link-action" href="https://github.com/snissn/gomap/pull/6152" target="_blank" rel="noopener">PR #6152</a>).</p>
+
+      <div class="section-head" id="postgres-table-engines" style="margin-top:2.25rem; margin-bottom:1.25rem;">
+        <span class="eyebrow">Suite 05B · First-Class Table Engines (<code>row</code>, <code>column</code>, <code>hybrid</code>, <code>vector</code>)</span>
+        <h3 class="section-title" style="font-size:1.35rem;">Multi-Engine HTAP Analytics, Filtered Vector ANN &amp; Typed Row Store vs. PostgreSQL 17</h3>
+        <p class="suite-meta">Bare-Metal Linux NVMe (Intel i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.5, Go 1.26.3, <code>snissn/gomap@ebfcf331e</code>) · 100% SHA-256 Parity (Matrices 1 &amp; 2) · <code>recall@10 = 0.9940</code> (Matrix 3)</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Matrix 2 · 1,000,000 Event / JSONB Analytics (Settled)</th>
+              <th class="num">TreeDB <code>engine='hybrid'</code></th>
+              <th class="num">TreeDB <code>engine='column'</code></th>
+              <th class="num">PostgreSQL 17.5 Heap<br />(B-tree + GIN)</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Load + Index Ready (1M JSONB events)</strong></td>
+              <td class="num"><strong>13.50 s</strong></td>
+              <td class="num"><strong>11.21 s</strong></td>
+              <td class="num">14.80 s (4.46 s COPY + 10.34 s IDX)</td>
+              <td>Both engines beat PG ingest-to-queryable (<strong>1.32×</strong> column)</td>
+            </tr>
+            <tr>
+              <td><strong>Durable Disk (WAL-excl) / Settled RSS</strong></td>
+              <td class="num">310.0 MiB · <strong>24.1 MiB</strong></td>
+              <td class="num"><strong>195.9 MiB</strong> · <strong>24.2 MiB</strong></td>
+              <td class="num">252.2 MiB · 29.0 MiB</td>
+              <td><code>column</code> <strong>-22.3% disk</strong> · flat ~24 MiB owner RSS</td>
+            </tr>
+            <tr>
+              <td><strong><code>GROUP BY kind COUNT(*)</code> p50</strong></td>
+              <td class="num"><strong>1.69 ms</strong></td>
+              <td class="num"><strong>2.80 ms</strong></td>
+              <td class="num">59.72 ms</td>
+              <td><strong>35.3× faster</strong> (hybrid) · <strong>21.3× faster</strong> (column)</td>
+            </tr>
+            <tr>
+              <td><strong><code>GROUP BY kind MAX(amount)</code> p50</strong></td>
+              <td class="num"><strong>5.97 ms</strong></td>
+              <td class="num"><strong>6.46 ms</strong></td>
+              <td class="num">115.81 ms</td>
+              <td><strong>19.4× faster</strong> (hybrid) · <strong>17.9× faster</strong> (column)</td>
+            </tr>
+            <tr>
+              <td><strong><code>GROUP BY kind SUM(amount)</code> p50</strong></td>
+              <td class="num"><strong>7.06 ms</strong></td>
+              <td class="num"><strong>11.86 ms</strong></td>
+              <td class="num">113.82 ms</td>
+              <td><strong>16.1× faster</strong> (hybrid) · <strong>9.6× faster</strong> (column)</td>
+            </tr>
+            <tr>
+              <td><strong><code>WHERE kind='click' GROUP BY bucket COUNT(*)</code> p50</strong></td>
+              <td class="num"><strong>8.09 ms</strong></td>
+              <td class="num"><strong>9.77 ms</strong></td>
+              <td class="num">90.41 ms</td>
+              <td><strong>11.2× faster</strong> (hybrid) · <strong>9.3× faster</strong> (column)</td>
+            </tr>
+            <tr>
+              <td><strong>Full-JSONB <code>_id</code> Point Lookup (<code>n=2000</code>) p50</strong></td>
+              <td class="num"><strong>0.179 ms</strong></td>
+              <td class="num">N/A (pure columnar)</td>
+              <td class="num">0.118 ms</td>
+              <td>Sub-200 µs JSONB point reads alongside 1.7–8.1 ms columnar aggs</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap" style="margin-top:1.5rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Matrix 3 · 50,000 × 128d Filtered Vector ANN (10 Categories, <code>k=10</code>)</th>
+              <th class="num">TreeDB <code>engine='vector'</code></th>
+              <th class="num">PostgreSQL 17.5 Heap<br />(Exact Brute-Force)</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Filtered ANN Latency p50 / p99</strong></td>
+              <td class="num"><strong>4.96 ms</strong> / <strong>6.83 ms</strong></td>
+              <td class="num">5.34 ms / 8.06 ms</td>
+              <td><strong>1.08× faster p50</strong> · <strong>1.18× faster p99</strong> (<code>collection_vector_filtered_ann</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Throughput / Recall@10 (50 queries × 3 reps)</strong></td>
+              <td class="num"><strong>192.6 QPS</strong> · <strong>0.9940</strong></td>
+              <td class="num">165.6 QPS · 1.0000</td>
+              <td><strong>1.16× higher QPS</strong> at 99.4% recall · <strong>0 timeouts</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Explicit Index Build / Durable Disk / RSS</strong></td>
+              <td class="num">18.98 s · 93.3 MiB · <strong>24.5 MiB</strong></td>
+              <td class="num">0.02 s · 29.6 MiB · 29.1 MiB</td>
+              <td><code>treedb_rebuild_vector_index</code> (-52.9% disk vs prior 198.2 MiB)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Table Engines notes &amp; active optimization campaign:</strong> Matrix 2 uses <code>amount int</code> (<code>F_SUM_INT4</code> → <code>bigint</code>) for <code>SUM(amount)</code> pushdown; <code>F_SUM_INT8</code> (<code>SUM(bigint)</code> → 128-bit <code>numeric</code>) is tracked in <a class="link-action" href="https://github.com/snissn/gomap/issues/6325" target="_blank" rel="noopener">snissn/gomap#6325</a>. On Matrix 1 (<code>500k × 4 KiB</code>), typed <code>engine='row'</code> already cuts WAL-excl disk <strong>-24.7% vs. PG</strong> (<code>2,026.6</code> vs. <code>2,691.9 MiB</code>), beats PG &amp; legacy <code>kv</code> on <code>COPY</code> (<code>37.0 s</code> vs. <code>50.4 s</code> PG), ranged <code>UPDATE 500 × 4 KiB</code> (<code>34.9/53.5 ms</code> vs. <code>42.0/60.3 ms</code> KV), and <code>4c GROUP BY bucket</code> (<code>75.1/77.6 ms</code> vs. <code>75.8/99.9 ms</code> PG); further zero-copy streaming &amp; parallel covering-index optimizations are underway in <a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">snissn/gomap#6322</a>.</p>
     </section>
 
     <section class="section section--tight" id="core-engine" data-suite="engine">
