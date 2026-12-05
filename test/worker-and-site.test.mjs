@@ -200,9 +200,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "182.34 GiB",
     "0.27×–0.35×",
     "1.53 MiB",
-    "150.9 MiB",
-    "17,612 docs/s",
-    "1,018 MiB",
+    "178.8 MiB",
+    "14,847 docs/s",
+    "1,077.2 MiB",
+    "0.52 ms",
     "78× faster",
     'id="llm-observability"',
     "LLM Traces &amp; Agent Observability",
@@ -243,9 +244,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "p50=0.89 ms",
     "examples/pr-review-demo/",
     "182.34 GiB",
-    "150.9 MiB",
-    "17,612 docs/s",
-    "1,018 MiB",
+    "178.8 MiB",
+    "14,847 docs/s",
+    "1,077.2 MiB",
+    "0.52 ms",
     "78x",
     "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
     "23.81 ms",
@@ -579,15 +581,18 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(ucMdNegRes.headers.get("Vary"), "Accept");
   const ucMdText = await ucMdNegRes.text();
   assert.match(ucMdText, /^# TreeDB Use Cases/);
-  assert.match(ucMdText, /17,612 docs\/s/);
+  assert.match(ucMdText, /14,847 docs\/s/);
   assert.match(ucMdText, /78x.*point lookup/);
 
   const benchRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks"), env);
   assert.equal(benchRes.status, 200);
   const benchHtml = await benchRes.text();
   assert.match(benchHtml, /id="compat-adapters"/);
-  assert.match(benchHtml, /17,612 docs\/s/);
-  assert.match(benchHtml, /1,018 MiB/);
+  assert.match(benchHtml, /14,847 docs\/s/);
+  assert.match(benchHtml, /1,077\.2 MiB/);
+  assert.match(benchHtml, /0\.52 \/ 0\.74 ms/);
+  assert.match(benchHtml, /14\.56 \/ 20\.28 ms/);
+  assert.match(benchHtml, /be58e6b1/);
   assert.match(benchHtml, /TIMEOUT \(&gt;90 s\)/);
   assert.match(benchHtml, /id="llm-observability"/);
   assert.match(benchHtml, /data-suite="observability"/);
@@ -603,7 +608,10 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(benchMdRes.status, 200);
   const benchMdText = await benchMdRes.text();
   assert.match(benchMdText, /Drop-In Compatibility Adapters/);
-  assert.match(benchMdText, /17,612 docs\/s/);
+  assert.match(benchMdText, /14,847 docs\/s/);
+  assert.match(benchMdText, /0\.52 \/ 0\.74 ms/);
+  assert.match(benchMdText, /14\.56 \/ 20\.28 ms/);
+  assert.match(benchMdText, /be58e6b1/);
   assert.match(benchMdText, /LLM Traces & Agent Observability/);
   assert.match(benchMdText, /23\.81 ms/);
   assert.match(benchMdText, /0\.589 ms/);
