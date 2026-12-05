@@ -204,8 +204,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "37,738 docs/s",
     "1,094.7 MiB",
     "0.14 ms",
-    "259× faster",
-    "457.64 MiB",
+    "474× faster",
+    "285.45 MiB",
     'id="llm-observability"',
     "LLM Traces &amp; Agent Observability",
     "1 Binary vs. 5 Services",
@@ -249,8 +249,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "37,738 docs/s",
     "1,094.7 MiB",
     "0.14 ms",
-    "259x",
-    "457.64 MiB",
+    "474x",
+    "285.45 MiB",
     "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
     "23.81 ms",
     "0.589 ms",
@@ -585,8 +585,8 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   const ucMdText = await ucMdNegRes.text();
   assert.match(ucMdText, /^# TreeDB Use Cases/);
   assert.match(ucMdText, /37,738 docs\/s/);
-  assert.match(ucMdText, /259x.*open_nodes/);
-  assert.match(ucMdText, /457\.64 MiB/);
+  assert.match(ucMdText, /474x.*open_nodes/);
+  assert.match(ucMdText, /285\.45 MiB/);
 
   const benchRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks"), env);
   assert.equal(benchRes.status, 200);
@@ -598,12 +598,12 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchHtml, /1\.01 \/ 1\.65 ms/);
   assert.match(benchHtml, /1\.32 \/ 2\.06 ms/);
   assert.match(benchHtml, /07e19928/);
-  assert.match(benchHtml, /69947dc7/);
-  assert.match(benchHtml, /9\.63 s/);
-  assert.match(benchHtml, /7\.73 \/ 23\.43 ms/);
-  assert.match(benchHtml, /5\.52 \/ 7\.24 ms/);
-  assert.match(benchHtml, /0\.15 \/ 0\.16 ms/);
-  assert.match(benchHtml, /514\.2.*457\.64 MiB/);
+  assert.match(benchHtml, /b0b88ebb/);
+  assert.match(benchHtml, /4\.64 s/);
+  assert.match(benchHtml, /5\.09 \/ 14\.26 ms/);
+  assert.match(benchHtml, /1\.26 \/ 2\.02 ms/);
+  assert.match(benchHtml, /0\.09 \/ 0\.09 ms/);
+  assert.match(benchHtml, /283\.7.*285\.45 MiB/);
   assert.match(benchHtml, /PASS \(50\/50, 50\/50\)/);
   assert.match(benchHtml, /FAIL \(0\/50, 0\/50\)/);
   assert.match(benchHtml, /TextAnalyzerTrigram/);
@@ -627,10 +627,10 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchMdText, /1\.01 \/ 1\.65 ms/);
   assert.match(benchMdText, /1\.32 \/ 2\.06 ms/);
   assert.match(benchMdText, /07e19928/);
-  assert.match(benchMdText, /69947dc7/);
-  assert.match(benchMdText, /7\.73 \/ 23\.43 ms/);
-  assert.match(benchMdText, /5\.52 \/ 7\.24 ms/);
-  assert.match(benchMdText, /457\.64 MiB/);
+  assert.match(benchMdText, /b0b88ebb/);
+  assert.match(benchMdText, /5\.09 \/ 14\.26 ms/);
+  assert.match(benchMdText, /1\.26 \/ 2\.02 ms/);
+  assert.match(benchMdText, /285\.45 MiB/);
   assert.match(benchMdText, /TextAnalyzerTrigram/);
   assert.match(benchMdText, /ProfileCommandWALDurable/);
   assert.match(benchMdText, /LLM Traces & Agent Observability/);
