@@ -2515,10 +2515,10 @@ function buildBenchmarksPage() {
           <tbody>
             <tr>
               <td><strong>Load + Index Ready (1M JSONB events)</strong></td>
-              <td class="num"><strong>13.50 s</strong></td>
-              <td class="num"><strong>11.21 s</strong></td>
-              <td class="num">14.80 s (4.46 s COPY + 10.34 s IDX)</td>
-              <td>Both engines beat PG ingest-to-queryable (<strong>1.32×</strong> column)</td>
+              <td class="num"><strong>9.12 s</strong></td>
+              <td class="num"><strong>7.75 s</strong></td>
+              <td class="num">9.24 s (2.87 s COPY + 6.36 s IDX)</td>
+              <td>Both engines beat PG ingest-to-queryable (<strong>1.19×</strong> column)</td>
             </tr>
             <tr>
               <td><strong>Durable Disk (WAL-excl) / Settled RSS</strong></td>
@@ -2529,38 +2529,38 @@ function buildBenchmarksPage() {
             </tr>
             <tr>
               <td><strong><code>GROUP BY kind COUNT(*)</code> p50</strong></td>
-              <td class="num"><strong>1.69 ms</strong></td>
-              <td class="num"><strong>2.80 ms</strong></td>
-              <td class="num">59.72 ms</td>
-              <td><strong>35.3× faster</strong> (hybrid) · <strong>21.3× faster</strong> (column)</td>
+              <td class="num"><strong>4.86 ms</strong></td>
+              <td class="num"><strong>5.07 ms</strong></td>
+              <td class="num">78.25 ms</td>
+              <td><strong>16.1× faster</strong> (hybrid) · <strong>15.4× faster</strong> (column)</td>
             </tr>
             <tr>
               <td><strong><code>GROUP BY kind MAX(amount)</code> p50</strong></td>
-              <td class="num"><strong>5.97 ms</strong></td>
-              <td class="num"><strong>6.46 ms</strong></td>
-              <td class="num">115.81 ms</td>
-              <td><strong>19.4× faster</strong> (hybrid) · <strong>17.9× faster</strong> (column)</td>
+              <td class="num"><strong>9.75 ms</strong></td>
+              <td class="num"><strong>8.83 ms</strong></td>
+              <td class="num">79.80 ms</td>
+              <td><strong>8.2× faster</strong> (hybrid) · <strong>9.0× faster</strong> (column)</td>
             </tr>
             <tr>
               <td><strong><code>GROUP BY kind SUM(amount)</code> p50</strong></td>
-              <td class="num"><strong>7.06 ms</strong></td>
-              <td class="num"><strong>11.86 ms</strong></td>
-              <td class="num">113.82 ms</td>
-              <td><strong>16.1× faster</strong> (hybrid) · <strong>9.6× faster</strong> (column)</td>
+              <td class="num"><strong>12.34 ms</strong></td>
+              <td class="num"><strong>12.83 ms</strong></td>
+              <td class="num">80.45 ms</td>
+              <td><strong>6.5× faster</strong> (hybrid) · <strong>6.3× faster</strong> (column)</td>
             </tr>
             <tr>
               <td><strong><code>WHERE kind='click' GROUP BY bucket COUNT(*)</code> p50</strong></td>
-              <td class="num"><strong>8.09 ms</strong></td>
-              <td class="num"><strong>9.77 ms</strong></td>
-              <td class="num">90.41 ms</td>
-              <td><strong>11.2× faster</strong> (hybrid) · <strong>9.3× faster</strong> (column)</td>
+              <td class="num"><strong>3.47 ms</strong></td>
+              <td class="num"><strong>3.50 ms</strong></td>
+              <td class="num">42.49 ms</td>
+              <td><strong>12.2× faster</strong> (hybrid) · <strong>12.1× faster</strong> (column) · sorted granule zone pruning (unindexed!)</td>
             </tr>
             <tr>
-              <td><strong>Full-JSONB <code>_id</code> Point Lookup (<code>n=2000</code>) p50</strong></td>
-              <td class="num"><strong>0.179 ms</strong></td>
+              <td><strong>Full-JSONB <code>_id</code> Point Lookup (<code>n=500</code>) p50</strong></td>
+              <td class="num"><strong>0.122 ms</strong></td>
               <td class="num">N/A (pure columnar)</td>
-              <td class="num">0.118 ms</td>
-              <td>Sub-200 µs JSONB point reads alongside 1.7–8.1 ms columnar aggs</td>
+              <td class="num">0.072 ms</td>
+              <td>122 µs JSONB point reads alongside 3.5 ms filtered columnar aggs</td>
             </tr>
           </tbody>
         </table>
