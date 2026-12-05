@@ -2665,17 +2665,17 @@ function buildBenchmarksPage() {
           <tbody>
             <tr>
               <td>Mongo API 0..32 Secondary Indexes (1M)</td>
-              <td>1,000,000 BSON docs (~1.0 KB, 32 fields), batch 2,500, 8 producers, standalone COW</td>
-              <td class="num"><strong>867,689</strong> @ 0 idx · <strong>433,304</strong> @ 2 idx · <strong>79,993</strong> @ 32 idx (relaxed; <strong>1,040,513</strong> fast @ 0 idx)</td>
-              <td class="num">507,114 @ 0 idx · 233,694 @ 2 idx · 25,052 @ 32 idx (MongoDB 9.0.8)</td>
-              <td>Wins <strong>42/42</strong> fg &amp; settled cells across all 0..32 idx &amp; 3 tiers (1.61×–3.43× fg; 1.11×–2.40× settled); disk 0.41×–0.48× allocated &amp; 0.27×–0.35× physical du (152–284 vs. 558–863 MiB)</td>
+              <td>1,000,000 BSON docs (~1.0 KB, 32 fields), batch 2,500, 8 producers, standalone COW (<code>host111</code> Ryzen 7 9700X NVMe)</td>
+              <td class="num"><strong>1,401,141</strong> @ 0 idx · <strong>1,158,100</strong> @ 2 idx · <strong>149,292</strong> @ 32 idx (relaxed; <strong>1,761,099</strong> fast @ 0 idx)</td>
+              <td class="num">949,310 @ 0 idx · 430,855 @ 2 idx · 38,561 @ 32 idx (MongoDB 9.0.8)</td>
+              <td>Wins <strong>41/42</strong> fg &amp; settled cells (+1 tie at durable idx=0 fg) across 0..32 idx &amp; 3 tiers (1.48×–4.53× relaxed/fast fg; 1.22×–2.58× settled); post-load disk 0.38×–0.47× allocated &amp; 0.27×–0.30× physical du on idx=4..32 (172–258 vs. 611–892 MiB)</td>
             </tr>
             <tr>
               <td>Mongo API 1M Reads, Updates &amp; Scaling</td>
               <td>1,000,000 BSON docs (~1.0 KB, idx=0..2) + 106k–250k adaptive producer sweep (idx=0..32)</td>
-              <td class="num"><strong>84.5k–88.5k</strong> _id r16 · <strong>104.8k–107.9k</strong> age r16 · <strong>77.0k–84.8k</strong> updateOne w32 (relaxed)</td>
-              <td class="num">33.2k–33.6k _id · 23.9k–24.7k age · 31.8k–33.0k updateOne (MongoDB 9.0.8)</td>
-              <td>2.54×–2.63× _id (up to 89.9k r32), 2.25×–2.67× email (up to 80.3k r32), 4.25×–4.46× age range, 3.05×–3.36× durable w16 vs. w:1,j:true; ping c=64 245k–295k (3.12×–3.47×); <strong>119/119</strong> producer scaling wins (peak 1.56M/s fast, 7.47×)</td>
+              <td class="num"><strong>230.0k–231.9k</strong> _id r16 · <strong>238.8k–295.7k</strong> age r16 · <strong>128.0k–163.7k</strong> updateOne w32 (relaxed)</td>
+              <td class="num">68.9k–70.5k _id · 41.8k–43.7k age · 57.9k–60.9k updateOne (MongoDB 9.0.8)</td>
+              <td>3.26×–3.37× _id (up to 244.2k gateway / <strong>594.0k</strong> native BSON r32, 8.18×), 2.76×–2.78× email (up to 325.3k native), 5.47×–6.98× age range (up to 443.5k native, 10.63×), 1.37×–3.15× durable w16 vs. w:1,j:true; ping c=64 714k–922k (3.01×–3.90×); <strong>119/119</strong> fg &amp; settled producer scaling wins (peak <strong>2.42M/s</strong> fast, 7.91×)</td>
             </tr>
             <tr>
               <td>Mongo Tier 1 &amp; Tier 2 Deep Bench (Bare-Metal <code>host111</code>)</td>
@@ -2693,10 +2693,10 @@ function buildBenchmarksPage() {
             </tr>
             <tr>
               <td>Indexed Collection Insert &amp; Density (1M)</td>
-              <td>1,000,000 docs, batch 16k, 2 secondary indexes (relaxed WAL)</td>
-              <td class="num"><strong>1,237,317 docs/s</strong> · 12.1 B/doc compacted</td>
-              <td class="num">354,862 docs/s · 156.4 B/doc (SQLite WAL)</td>
-              <td><code>template-v1</code> (3.49× insert, 12.9× smaller; <code>fast</code> hits <strong>5,265,929/s</strong> @ 0 idx / 1,448,855/s @ 2 idx; <code>durable</code> 663,130/s @ 2 idx; JSON hits 1,052,299/s vs. SQLite JSON 313,873/s / 231.4 B/doc)</td>
+              <td>1,000,000 docs, batch 16k, 2 secondary indexes (relaxed WAL, <code>host111</code>)</td>
+              <td class="num"><strong>1,904,762 docs/s</strong> · 12.7 B/doc compacted</td>
+              <td class="num">652,742 docs/s · 156.4 B/doc (SQLite WAL)</td>
+              <td><code>template-v1</code> (2.92× insert, 12.3× smaller; <code>fast</code> hits <strong>7,082,153/s</strong> @ 0 idx / 2,203,614/s @ 2 idx, JSON <strong>8,077,544/s</strong> @ 0 idx; <code>durable</code> 1,072,846/s @ 2 idx; JSON hits 1,765,848/s vs. SQLite JSON 581,395/s / 231.4 B/doc)</td>
             </tr>
             <tr>
               <td>Collection Reads &amp; Concurrency</td>
@@ -2729,7 +2729,7 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code>. <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s29_deep_bench_refresh_2026-11-30.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
+      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> on bare-metal <code>host111</code> (<code>snissn/gomap@5173a14c0</code>). <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s30_deep_bench_refresh_2026-12-05.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
     </section>
 
     <section class="kit-section kit-section--ruled" id="compat-adapters" data-suite="compat">
@@ -3799,8 +3799,8 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 
 ## Verified Engine Proof Points (1M Scale)
 
-- **vs. MongoDB 9.0.8 (1M BSON docs, 0..32 indexes):** 42/42 foreground & settled wins (1.61x-3.43x fg, up to 1.04M docs/s fast), 0.27x-0.35x physical disk \`du\`, 119/119 producer scaling wins.
-- **vs. SQLite WAL (1M docs, 2 indexes):** 1,237,317 docs/s (3.49x faster) and 12.1 B/doc compacted (12.9x smaller than SQLite VACUUM 156.4 B/doc); 4.94M/s concurrent primary reads.
+- **vs. MongoDB 9.0.8 (1M BSON docs, 0..32 indexes, \`host111\`):** 41/42 foreground & settled wins (+1 tie at durable idx=0 fg; 1.48x-4.53x relaxed/fast fg, up to 1.76M docs/s fast), 0.38x-0.47x post-load allocated disk, 119/119 fg & settled producer scaling wins (peak 2.42M docs/s fast).
+- **vs. SQLite WAL (1M docs, 2 indexes, \`host111\`):** 1,904,762 docs/s (2.92x faster; 7.08M/s template-v1 / 8.08M/s JSON at 0 idx fast) and 12.7 B/doc compacted (12.3x smaller than SQLite VACUUM 156.4 B/doc); 4.94M/s concurrent primary reads.
 - **vs. Milvus & Qdrant:** 10,853 QPS / 4.87 ms p95 on 100k x 128d (4.8x Milvus QPS at higher recall); 2,522 QPS @ 97.50% recall on 500k x 768d (+14.8% 6c / +19.1% 1c vs. Qdrant 1.19 gRPC).
 
 Full tables & caveats: https://treedb.dev/benchmarks.md
@@ -3977,8 +3977,8 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
   - 512-key random point burst: \`66.0 ms\` 1c (parity vs. PG \`62.3-71.7 ms\`), \`93.3 ms\` 4c unsettled (\`1.26x\` vs. PG \`117.6 ms\`).
 
 ## 6. Core Storage Engine (1M Scale)
-- MongoDB 9.0.8 (1M BSON, 0..32 idx): \`42/42\` fg & settled wins (\`1.61x-3.43x\` fg), \`0.27x-0.35x\` disk \`du\`, \`119/119\` producer scaling wins.
-- SQLite WAL (1M docs, 2 idx): \`1,237,317 docs/s\` (\`3.49x\`), \`12.1 B/doc\` compacted (\`12.9x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
+- MongoDB 9.0.8 (1M BSON, 0..32 idx, \`host111\`): \`41/42\` fg & settled wins (+1 tie; \`1.48x-4.53x\` relaxed/fast fg, up to \`1.76M docs/s\` fast), \`0.38x-0.47x\` post-load allocated disk, \`119/119\` fg & settled producer scaling wins (peak \`2.42M docs/s\` fast).
+- SQLite WAL (1M docs, 2 idx, \`host111\`): \`1,904,762 docs/s\` (\`2.92x\`; \`7.08M/s\` template-v1 / \`8.08M/s\` JSON at 0 idx fast), \`12.7 B/doc\` compacted (\`12.3x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
 - Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
 
 ## 7. Drop-In Compatibility Adapters (OpenSearch 2.19.0 & \`@modelcontextprotocol/server-memory\`, 1x / 10x / 100x Scale)
