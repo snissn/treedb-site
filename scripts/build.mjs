@@ -2597,7 +2597,45 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Table Engines campaign complete (<a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">snissn/gomap#6322</a> @ <code>a8a57f19e</code>):</strong> Wave 1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6328" target="_blank" rel="noopener">PR #6328</a>) landed zero-copy <code>RowFieldProjector</code> streaming cursors (<code>PrimaryKeyRangeCursor</code> + <code>CollectionReadView</code>), parallel zero-value covering-index <code>GROUP BY</code>, and autocommit read handle reuse on <code>engine='row'</code>. Wave 2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6332" target="_blank" rel="noopener">PR #6332</a>) landed pre-compiled <code>VectorIndexOrdinalFilter</code> + <code>VectorIndexSearcher.SearchFiltered</code> and a lock-free concurrent searcher pool, cutting 50k × 128d filtered ANN from <code>4.96 ms</code> → <strong><code>0.80 ms</code></strong> (<strong><code>1,219 QPS</code></strong> 1c, <strong><code>2,727 QPS</code></strong> 4c) at <strong><code>recall@10 = 1.0000</code></strong>. Wave 3 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6333" target="_blank" rel="noopener">PR #6333</a>) landed overflow-safe <code>F_SUM_INT8</code> (<code>SUM(bigint)</code> → exact arbitrary-precision <code>numeric</code> via <code>ExactIntSumString</code>), verified at 500k rows with <code>3.77 ms</code> (<code>hybrid</code>) / <code>4.02 ms</code> (<code>column</code>) vs. <code>42.41 ms</code> PG (<strong>11.3× faster</strong>, 100% SHA-256 parity). <strong>Legacy <code>engine='kv'</code> verdict:</strong> <code>engine='row'</code> now matches or beats <code>kv</code> on <code>COPY</code>, disk, indexed bucket scans, and <code>GROUP BY</code> (up to 2.0× faster at 4c), and beats PG across every Matrix 1 scan/ingest/disk metric; <code>engine='kv'</code> is retained only as a minimal raw-KV control/compat path.</p>
+      <div class="table-wrap" style="margin-top:1.5rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Matrix 3B · Quantized + Exact Rerank Vector ANN (<code>scalar_u8</code>, <code>rerank=64</code>, <code>k=10</code>)</th>
+              <th class="num">TreeDB <code>scalar_u8+rerank64</code></th>
+              <th class="num">TreeDB Exact FP32 / PG 17.5</th>
+              <th>Recall@10 &amp; Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>50,000 × 128d Unfiltered (1c / 4c)</strong></td>
+              <td class="num"><strong>0.211 ms</strong> (<strong>4,614 QPS</strong> 1c · <strong>8,114 QPS</strong> 4c)</td>
+              <td class="num">1,449 QPS 4c exact · PG 29.63 ms</td>
+              <td><strong>140× faster than PG</strong> · <strong>5.6× higher 4c QPS vs exact</strong> · <strong><code>0.9950</code></strong> avg recall</td>
+            </tr>
+            <tr>
+              <td><strong>20,000 × 768d Unfiltered (1c / 4c)</strong></td>
+              <td class="num"><strong>0.472 ms</strong> (<strong>2,154 QPS</strong> 1c · <strong>3,959 QPS</strong> 4c)</td>
+              <td class="num">725 QPS 4c exact · PG 115.35 ms</td>
+              <td><strong>244× faster than PG</strong> · <strong>5.5× higher 4c QPS vs exact</strong> · <strong><code>1.0000</code></strong> avg &amp; min recall</td>
+            </tr>
+            <tr>
+              <td><strong>200,000 × 128d Unfiltered (1c / 4c)</strong></td>
+              <td class="num"><strong>0.336 ms</strong> (<strong>2,819 QPS</strong> 1c · <strong>3,714 QPS</strong> 4c)</td>
+              <td class="num">413 QPS 4c exact</td>
+              <td><strong>9.0× higher 4c QPS vs exact</strong> · <strong><code>0.9510</code></strong> avg recall (<code>0.8000</code> min)</td>
+            </tr>
+            <tr>
+              <td><strong>200,000 × 128d Filtered (20k/cat, <code>BitmapGatedHNSW</code>)</strong></td>
+              <td class="num"><strong>3.868 ms</strong> p50 / <strong>5.294 ms</strong> p95 · <strong>708 QPS</strong> 4c</td>
+              <td class="num">42.22 ms p95 exact</td>
+              <td><strong>8.0× better p95 tail vs exact</strong> · <strong><code>1.0000</code></strong> avg &amp; min recall</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Phase 2 Table Engines (<a class="link-action" href="https://github.com/snissn/gomap/issues/6343" target="_blank" rel="noopener">snissn/gomap#6343</a>):</strong> Wave 1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6348" target="_blank" rel="noopener">PR #6348</a> @ <code>b54c48154</code>) wired <code>TypedStorageOwnerColumnPart</code> + granule zone-map pruning on <code>engine='column'</code> / <code>'hybrid'</code>, cutting unindexed filtered <code>GROUP BY</code> on 1M rows from <code>4,157 ms</code> / <code>182 ms</code> → <strong><code>3.47 ms</code></strong> (<strong>12.2× faster than PG</strong>). Wave 2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6355" target="_blank" rel="noopener">PR #6355</a> @ <code>ff9a1c66a</code>) enabled <code>scalar_u8</code> &amp; <code>rabitq_1bit</code> <code>quantized_rerank</code> across <code>VectorIndexSearcher.SearchFiltered</code>, <code>Collection.SearchVectorIndexFiltered</code>, <code>TreeDB/query</code>, and <code>postgres_fdw</code> options/GUCs (up to <strong>8,114 QPS</strong> 4c at <code>0.211 ms</code> on 50k×128d and <strong>244× faster than PG</strong> on 20k×768d at <code>recall@10 = 1.0000</code>). Earlier Phase 1 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">snissn/gomap#6322</a>): PRs #6328, #6332, #6333.</p>
     </section>
 
     <section class="section section--tight" id="core-engine" data-suite="engine">
