@@ -2442,9 +2442,66 @@ function buildBenchmarksPage() {
       <div class="section-head" id="postgres-table-engines" style="margin-top:2.25rem; margin-bottom:1.25rem;">
         <span class="eyebrow">Suite 05B · First-Class Table Engines (<code>row</code>, <code>column</code>, <code>hybrid</code>, <code>vector</code>)</span>
         <h3 class="section-title" style="font-size:1.35rem;">Multi-Engine HTAP Analytics, Filtered Vector ANN &amp; Typed Row Store vs. PostgreSQL 17</h3>
-        <p class="suite-meta">Bare-Metal Linux NVMe (Intel i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.5, Go 1.26.3, <code>snissn/gomap@ebfcf331e</code>) · 100% SHA-256 Parity (Matrices 1 &amp; 2) · <code>recall@10 = 0.9940</code> (Matrix 3)</p>
+        <p class="suite-meta">Bare-Metal Linux NVMe (Intel i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.5/17.12, Go 1.26.3, <code>snissn/gomap@060cbbfd2</code>) · 100% SHA-256 Parity (Matrices 1 &amp; 2) · <code>recall@10 = 0.9940</code> (Matrix 3)</p>
       </div>
       <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Matrix 1 · 500,000 × 4 KiB Typed Row Store (Wave 1, Detoasted 40 MiB)</th>
+              <th class="num">TreeDB <code>engine='row'</code></th>
+              <th class="num">TreeDB Legacy <code>engine='kv'</code></th>
+              <th class="num">PostgreSQL 17.12 Heap<br />(TOAST + B-tree)</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>COPY 500k × 4 KiB</code> Ingest + Index Ready</strong></td>
+              <td class="num"><strong>28.70 s</strong></td>
+              <td class="num">29.62 s</td>
+              <td class="num">46.73 s (46.49 s + 0.24 s IDX)</td>
+              <td><strong>1.63× faster than PG</strong> · beats legacy <code>kv</code></td>
+            </tr>
+            <tr>
+              <td><strong>Durable Disk (WAL-excl, Settled)</strong></td>
+              <td class="num"><strong>2,026.6 MiB</strong></td>
+              <td class="num">2,014.2 MiB</td>
+              <td class="num">2,691.9 MiB</td>
+              <td><strong>-24.7% disk vs. PG</strong> (within 0.6% of raw KV)</td>
+            </tr>
+            <tr>
+              <td><strong><code>GROUP BY bucket COUNT(*)</code> (1c / 4c Settled)</strong></td>
+              <td class="num"><strong>14.16 ms</strong> / <strong>32.09 ms</strong></td>
+              <td class="num">15.48 ms / 68.81 ms</td>
+              <td class="num">69.37 ms / 76.82 ms</td>
+              <td><strong>4.90× faster than PG</strong> (1c) · <strong>2.14× faster than KV</strong> (4c)</td>
+            </tr>
+            <tr>
+              <td><strong>40 MiB PK Range Scan (10k × 4 KiB, Settled)</strong></td>
+              <td class="num"><strong>38.29 ms</strong></td>
+              <td class="num">47.43 ms</td>
+              <td class="num">79.23 ms</td>
+              <td><strong>2.07× faster than PG</strong> · <strong>24% faster than KV</strong> (zero-copy stream)</td>
+            </tr>
+            <tr>
+              <td><strong>40 MiB Indexed Bucket Scan (10k × 4 KiB, Settled)</strong></td>
+              <td class="num"><strong>92.69 ms</strong></td>
+              <td class="num">90.34 ms</td>
+              <td class="num">139.00 ms</td>
+              <td><strong>1.50× faster than PG</strong> · at parity with raw KV</td>
+            </tr>
+            <tr>
+              <td><strong>4 KiB Point Lookup p50 (1c / 4c Settled)</strong></td>
+              <td class="num"><strong>0.158 ms</strong> / <strong>0.199 ms</strong></td>
+              <td class="num">0.202 ms / 0.371 ms</td>
+              <td class="num">0.180 ms / 0.275 ms</td>
+              <td><strong>Beats both PG &amp; KV</strong> (autocommit handle reuse)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap" style="margin-top:1.5rem;">
         <table class="data-table">
           <thead>
             <tr>
@@ -2540,7 +2597,7 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Table Engines notes &amp; active optimization campaign:</strong> Matrix 2 uses <code>amount int</code> (<code>F_SUM_INT4</code> → <code>bigint</code>) for <code>SUM(amount)</code> pushdown; <code>F_SUM_INT8</code> (<code>SUM(bigint)</code> → 128-bit <code>numeric</code>) is tracked in <a class="link-action" href="https://github.com/snissn/gomap/issues/6325" target="_blank" rel="noopener">snissn/gomap#6325</a>. On Matrix 1 (<code>500k × 4 KiB</code>), typed <code>engine='row'</code> already cuts WAL-excl disk <strong>-24.7% vs. PG</strong> (<code>2,026.6</code> vs. <code>2,691.9 MiB</code>), beats PG &amp; legacy <code>kv</code> on <code>COPY</code> (<code>37.0 s</code> vs. <code>50.4 s</code> PG), ranged <code>UPDATE 500 × 4 KiB</code> (<code>34.9/53.5 ms</code> vs. <code>42.0/60.3 ms</code> KV), and <code>4c GROUP BY bucket</code> (<code>75.1/77.6 ms</code> vs. <code>75.8/99.9 ms</code> PG); further zero-copy streaming &amp; parallel covering-index optimizations are underway in <a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">snissn/gomap#6322</a>.</p>
+      <p class="note-line"><strong>Table Engines notes &amp; active optimization campaign:</strong> Wave 1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6328" target="_blank" rel="noopener">PR #6328</a>, <code>060cbbfd2</code>) landed zero-copy <code>RowFieldProjector</code> streaming cursors (<code>PrimaryKeyRangeCursor</code> + <code>CollectionReadView</code> reuse), parallel zero-value covering-index <code>GROUP BY</code>, and autocommit read handle reuse on <code>engine='row'</code>. Matrix 1 range &amp; bucket scans use <code>get_byte(payload, 0) + get_byte(payload, 4095)</code> so PostgreSQL 17.12 detoasts every 4 KiB payload apples-to-apples (avoiding PG's 18-byte inline TOAST-header shortcut on <code>octet_length</code>); PK range settled latency (<code>38.29</code> vs. <code>47.43 ms</code>) is from back-to-back 7-rep verification. Wave 2 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6324" target="_blank" rel="noopener">#6324</a>, pre-compiled ordinal-filtered <code>EngineVector</code> ANN) and Wave 3 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6325" target="_blank" rel="noopener">#6325</a>, <code>F_SUM_INT8</code> 128-bit <code>numeric</code> pushdown) are next in <a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">snissn/gomap#6322</a>.</p>
     </section>
 
     <section class="section section--tight" id="core-engine" data-suite="engine">
