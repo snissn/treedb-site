@@ -2526,11 +2526,18 @@ function buildBenchmarksPage() {
               <td><strong>1.61× faster than PG</strong> (1c) · matches raw KV</td>
             </tr>
             <tr>
-              <td><strong>4 KiB Point Lookup p50 (1c Settled)</strong></td>
-              <td class="num"><strong>0.157 ms</strong></td>
-              <td class="num">0.122 ms</td>
-              <td class="num">0.121 ms</td>
-              <td>Sub-160 µs typed point reads (autocommit handle reuse)</td>
+              <td><strong>4 KiB Point Lookup p50 (1c / 4c Settled)</strong></td>
+              <td class="num"><strong>0.086 ms</strong> / <strong>0.115 ms</strong> (p95 <strong>0.252 ms</strong>)</td>
+              <td class="num">0.095 ms / 0.126 ms (p95 0.261 ms)</td>
+              <td class="num">0.074 ms / 0.091 ms (p95 0.255 ms)</td>
+              <td><strong>Beats raw KV</strong> on 1c &amp; 4c · <strong>beats PG on p95</strong> (zero-<code>TXN_END</code> autocommit RO)</td>
+            </tr>
+            <tr>
+              <td><strong>Settled <code>UPDATE 500 × 4 KiB</code> (Payload-Only)</strong></td>
+              <td class="num"><strong>17.99 ms</strong> (min 16.92 ms)</td>
+              <td class="num">—</td>
+              <td class="num">33.98 ms</td>
+              <td><strong>1.89× faster than PG</strong> (exact <code>updated_mask</code> + single-snapshot <code>TemplateV1</code> batch)</td>
             </tr>
           </tbody>
         </table>
@@ -2669,7 +2676,7 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Phase 2 Table Engines (<a class="link-action" href="https://github.com/snissn/gomap/issues/6343" target="_blank" rel="noopener">snissn/gomap#6343</a>):</strong> Wave 1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6348" target="_blank" rel="noopener">PR #6348</a> @ <code>b54c48154</code>) wired <code>TypedStorageOwnerColumnPart</code> + granule zone-map pruning on <code>engine='column'</code> / <code>'hybrid'</code>, cutting unindexed filtered <code>GROUP BY</code> on 1M rows from <code>4,157 ms</code> / <code>182 ms</code> → <strong><code>3.47 ms</code></strong> (<strong>12.2× faster than PG</strong>). Wave 2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6355" target="_blank" rel="noopener">PR #6355</a> @ <code>ff9a1c66a</code>) enabled <code>scalar_u8</code> &amp; <code>rabitq_1bit</code> <code>quantized_rerank</code> across <code>VectorIndexSearcher.SearchFiltered</code>, <code>Collection.SearchVectorIndexFiltered</code>, <code>TreeDB/query</code>, and <code>postgres_fdw</code> options/GUCs (up to <strong>8,114 QPS</strong> 4c at <code>0.211 ms</code> on 50k×128d and <strong>244× faster than PG</strong> on 20k×768d at <code>recall@10 = 1.0000</code>). Earlier Phase 1 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">snissn/gomap#6322</a>): PRs #6328, #6332, #6333.</p>
+      <p class="note-line"><strong>Phase 2 Table Engines (<a class="link-action" href="https://github.com/snissn/gomap/issues/6343" target="_blank" rel="noopener">snissn/gomap#6343</a>):</strong> Wave 1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6348" target="_blank" rel="noopener">PR #6348</a> @ <code>b54c48154</code>) wired <code>TypedStorageOwnerColumnPart</code> + granule zone-map pruning on <code>engine='column'</code> / <code>'hybrid'</code>, cutting unindexed filtered <code>GROUP BY</code> on 1M rows from <code>4,157 ms</code> / <code>182 ms</code> → <strong><code>3.47 ms</code></strong> (<strong>12.2× faster than PG</strong>). Wave 2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6355" target="_blank" rel="noopener">PR #6355</a> @ <code>ff9a1c66a</code>) enabled <code>scalar_u8</code> &amp; <code>rabitq_1bit</code> <code>quantized_rerank</code> across <code>VectorIndexSearcher.SearchFiltered</code>, <code>Collection.SearchVectorIndexFiltered</code>, <code>TreeDB/query</code>, and <code>postgres_fdw</code> options/GUCs (up to <strong>8,114 QPS</strong> 4c at <code>0.211 ms</code> on 50k×128d and <strong>244× faster than PG</strong> on 20k×768d at <code>recall@10 = 1.0000</code>). Wave 3 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6366" target="_blank" rel="noopener">PR #6366</a> @ <code>9e280a979</code>) landed zero-<code>TXN_END</code> autocommit RO point reads (<code>0.157 → 0.086 ms</code>, beating raw <code>kv</code>), exact <code>ExecGetUpdatedCols</code>+<code>ExecGetExtraUpdatedCols</code> <code>updated_mask</code>, and a rollback-safe single-snapshot <code>TemplateV1</code> batch update path (<code>UPDATE 500 × 4 KiB</code> in <strong><code>17.99 ms</code></strong> vs. <code>33.98 ms</code> PG, <strong>1.89× faster</strong>; <code>COPY 500k × 4 KiB</code> in <code>11.18 s</code> vs. <code>19.41 s</code> PG, <strong>1.74× faster</strong>). Earlier Phase 1 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">snissn/gomap#6322</a>): PRs #6328, #6332, #6333.</p>
     </section>
 
     <section class="section section--tight" id="core-engine" data-suite="engine">
