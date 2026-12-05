@@ -492,6 +492,40 @@ function buildAgentsPage() {
         </article>
       </div>
 
+      <div class="tactile-grid-2" style="margin-top:1.25rem;">
+        <article class="tactile-card">
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>O(1) Blast Radius · Precomputed Depth-3 Reach</div>
+          <h3 class="tactile-card-title">Instant depth-3 impact summaries in <code>9.17 µs</code></h3>
+          <p class="tactile-card-sub">Precomputed depth-3 reach indexes let <code>code_graph(mode="blast_radius", summary_only=true)</code> return compact impact counts and caller files in O(1) — <strong>19.8× faster</strong> than live BFS with a <strong>97.6% smaller payload</strong>.</p>
+          <div class="stat-tray" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>9.17 µs (19.8×)</strong>
+              <span>vs. live BFS</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>-97.6%</strong>
+              <span>Payload size</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker">Cross-Service Graph · Pure Go (<code>CGO_ENABLED=0</code>)</div>
+          <h3 class="tactile-card-title">Pure-Go HTTP API contract detection &amp; bridge matching</h3>
+          <p class="tactile-card-sub">Static server-route and HTTP client-call extraction automatically matches cross-repo REST/HTTP contracts with zero CGO dependencies, bridging frontend, gateway, and backend call graphs inside <code>code_graph</code>.</p>
+          <div class="stat-tray" style="margin-top:auto;">
+            <div class="stat-tray-item">
+              <strong>CGO=0</strong>
+              <span>Pure-Go extractors</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>Cross-repo</strong>
+              <span>API bridge matching</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
       <div style="margin-top:1.5rem; text-align:center; display:flex; flex-wrap:wrap; justify-content:center; gap:0.75rem;">
         <a class="tactile-btn tactile-btn--secondary" href="/benchmarks">Benchmark Suite Results →</a>
         <a class="tactile-btn tactile-btn--secondary" href="/object-storage">Zero-Server Object Storage Mode →</a>
@@ -2723,6 +2757,79 @@ function buildBenchmarksPage() {
         </table>
       </div>
       <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code>. <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s29_deep_bench_refresh_2026-11-30.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
+
+      <div class="tactile-card" id="treedb-inside-gortex" style="margin-top:1.75rem;">
+        <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>TreeDB Inside · Embedded SQLite Replacement</div>
+        <h3 class="tactile-card-title">Replacing <code>modernc.org/sqlite</code> in Gortex (<code>store_treedb</code>)</h3>
+        <p class="tactile-card-sub">Drop-in pure-Go <code>store.Store</code> backend prototype (<code>snissn/gortex@feat/store-treedb-prototype</code>) passing <strong>100% of <code>storetest.RunConformance</code></strong> while eliminating SQLite single-writer contention (zero <code>SQLITE_BUSY</code> stalls) and WAL disk bloat.</p>
+        <div class="stat-tray stat-tray--4 stat-tray--plain" style="margin:1rem 0 1.25rem;" aria-label="Gortex store_treedb highlights">
+          <div class="stat-tray-item">
+            <strong>11.5×</strong>
+            <span>Point <code>GetNode</code></span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>7.79×</strong>
+            <span>Unresolved edge scan</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>3.21×</strong>
+            <span>8R+1W concurrent writes</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>3.06×</strong>
+            <span>Smaller disk (27.1 vs. 83.2 MB)</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Core Store Operation</th>
+                <th class="num"><code>store_treedb</code> vs. <code>modernc.org/sqlite</code></th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Conformance Suite</strong> (<code>storetest.RunConformance</code>)</td>
+                <td class="num"><strong>100% PASS</strong></td>
+                <td>Full drop-in behavioral parity on Gortex's core <code>store.Store</code> contract</td>
+              </tr>
+              <tr>
+                <td><strong>Bulk Ingest</strong></td>
+                <td class="num"><strong>2.19× faster</strong></td>
+                <td>Batched COW B+Tree writes without SQLite WAL single-writer stalls</td>
+              </tr>
+              <tr>
+                <td><strong>Single Point Lookup</strong> (<code>GetNode</code>)</td>
+                <td class="num"><strong>11.5× faster</strong></td>
+                <td>Direct ordered B+Tree lookup</td>
+              </tr>
+              <tr>
+                <td><strong>Batched Point Lookup</strong> (<code>GetNodesByIDs</code>, 64)</td>
+                <td class="num"><strong>4.48× faster</strong></td>
+                <td>Multi-key batch retrieval</td>
+              </tr>
+              <tr>
+                <td><strong>Unresolved Edge Scan</strong> (<code>EdgesWithUnresolvedTarget</code>)</td>
+                <td class="num"><strong>7.79× faster</strong></td>
+                <td>Secondary index scan over unresolved graph edges</td>
+              </tr>
+              <tr>
+                <td><strong>3-Hop Graph Traversal</strong> (BFS)</td>
+                <td class="num"><strong>3.15× faster</strong></td>
+                <td>Adjacency traversal without SQLite statement overhead</td>
+              </tr>
+              <tr>
+                <td><strong>8R + 1W Concurrent Contention</strong></td>
+                <td class="num"><strong>3.21× writes · 3.06× smaller disk</strong></td>
+                <td>Zero <code>SQLITE_BUSY</code> stalls; <code>27.1 MB</code> vs. <code>83.2 MB</code> on disk</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note-line" style="margin-top:0.85rem;"><strong>Honest scope note:</strong> Numbers above measure Gortex's core <code>store.Store</code> benchmark suite; end-to-end <code>bench/perf</code> parity on <code>gin</code> awaits implementing ~6 optional SQLite pushdown interfaces plus low-RSS tuning (in progress on <code>snissn/gortex@feat/store-treedb-prototype</code>).</p>
+      </div>
     </section>
 
     <section class="kit-section kit-section--ruled" id="compat-adapters" data-suite="compat">
@@ -3673,7 +3780,7 @@ pi install npm:@snissn/pi-treedb
 ## Four Core Capabilities (\`v0.15.0\`)
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code). Scaffold repo directives with \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
-2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM — powering the vendor-neutral PR Review Bot (\`examples/pr-review-demo/\`, \`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift).
+2. **AST call graphs, O(1) depth-3 blast radius & pure-Go HTTP API contracts (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM. Precomputed depth-3 reach indexes answer \`blast_radius(summary_only=true)\` in **\`9.17 us\`** (**\`19.8x\` faster** than live BFS, **\`97.6%\` smaller payload**), while pure-Go (\`CGO_ENABLED=0\`) HTTP API contract detection & bridge matching links server routes and client HTTP calls across repositories — powering the vendor-neutral PR Review Bot (\`examples/pr-review-demo/\`, \`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift).
 3. **Local PDF & rich-document corpora, citation graphs, live Federated Pack Catalog & ES-compat HTTP (\`--dir\`, \`--profile=docs\`, \`doc_graph\`, \`--enable-es-compat\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), pre-built zero-clone public HTTP \`Range\` packs (\`snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs\` and \`@treedb-pack-arxiv-classics\`), the live GitHub Pages Federated Pack Catalog (\`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`, \`treedb-repo-mcp hub\`, \`resolve --registry\`), pure-Go structured facts (\`--facts\` / \`query_facts\` over CSV/TSV/JSONL/XLSX/SQL dumps), opt-in zero-dependency Elasticsearch-compatible \`/_search\` & \`/_bulk\` (\`--enable-es-compat\`, \`--enable-es-write\`), and the Ontology-Grounded Sales RAG demo kit (\`examples/customer-rag-demo/\`: Postgres SQL + DOCX/XLSX/PDF/MD -> TreeDB tenant MCP, **\`14/14\` (\`p50=0.89 ms\`) vs. \`3/14\` Naive NER GraphRAG vs. \`3/14\` Raw SQLite FTS5**).
 4. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` (or PDF/doc SHA-256 anchors \`paper.pdf#p4\`) and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\` / \`[STALE_DOC_DRIFT]\`) and blocks secrets before persistence. Includes drop-in \`treedb-repo-mcp memory-serve --compat=server-memory\` (all 9 \`@modelcontextprotocol/server-memory\` tools) and pure-stdlib \`integrations/mem0-treedb/\`.
 
@@ -3973,6 +4080,7 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
 - MongoDB 9.0.8 (1M BSON, 0..32 idx): \`42/42\` fg & settled wins (\`1.61x-3.43x\` fg), \`0.27x-0.35x\` disk \`du\`, \`119/119\` producer scaling wins.
 - SQLite WAL (1M docs, 2 idx): \`1,237,317 docs/s\` (\`3.49x\`), \`12.1 B/doc\` compacted (\`12.9x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
 - Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
+- **TreeDB Inside — Replacing \`modernc.org/sqlite\` in Gortex (\`store_treedb\`, \`snissn/gortex@feat/store-treedb-prototype\`):** \`100%\` \`storetest.RunConformance\` pass; \`2.19x\` faster bulk ingest, \`11.5x\` faster point \`GetNode\`, \`4.48x\` faster batched \`GetNodesByIDs\` (64), \`7.79x\` faster \`EdgesWithUnresolvedTarget\` unresolved scan, \`3.15x\` faster 3-hop BFS, \`3.21x\` faster concurrent 8R+1W write throughput with zero \`SQLITE_BUSY\` stalls, and \`3.06x\` smaller disk (\`27.1\` vs. \`83.2 MB\`). Honest scope note: end-to-end \`bench/perf\` on \`gin\` awaits ~6 optional SQLite pushdown interfaces + low-RSS tuning.
 
 ## 7. Drop-In Compatibility Adapters (OpenSearch 2.19.0 & \`@modelcontextprotocol/server-memory\`, 1x / 10x / 100x Scale)
 - **ES-Compatible HTTP (\`--enable-es-compat\`) vs. OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity, \`track_total_hits: true\`, identical \`PUT /<index>\` mappings, idle \`host111\`, \`linux/amd64\`, AMD Ryzen 7 9700X, Go \`1.26.3\`, \`snissn/treedb-repo-mcp@71afbab8\` + \`snissn/gomap@9ed97158\`, single-node OpenSearch 2.19.0 Docker):**
