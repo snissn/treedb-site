@@ -500,7 +500,7 @@ function buildAgentsPage() {
 
     <section class="kit-section kit-section--ruled" id="document-corpora">
       <div class="kit-section-head kit-section-head--center">
-        <span class="eyebrow">v0.14.0 · Local Document Corpora, Packs &amp; Demo Kits</span>
+        <span class="eyebrow">v0.15.0 · Local Document Corpora, Packs &amp; Demo Kits</span>
         <h2 class="kit-section-title">Index PDFs, Office docs &amp; citation graphs with zero cloud uploads.</h2>
         <p class="kit-section-lead">Point <code>--dir</code> at any folder of PDFs, <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.html</code>, and <code>.epub</code> files — served through the lean <code>&lt; 6 KB</code> <code>--profile=docs</code> MCP surface or streamed over HTTP <code>Range</code> from the live Federated Pack Catalog.</p>
       </div>
@@ -640,9 +640,9 @@ function buildAgentsPage() {
     <section class="kit-section kit-section--narrow" id="search-skill">
       <div class="tactile-card tactile-card--split">
         <div>
-          <span class="eyebrow">Automatic Setup · v0.14.0</span>
+          <span class="eyebrow">Automatic Setup · v0.15.0</span>
           <h2 class="tactile-card-title">One command wires MCP, templates &amp; drop-in memory.</h2>
-          <p class="tactile-card-sub">Running <code>treedb-repo-mcp setup</code> registers the MCP server and bundled Search &amp; Memory skills for Claude Code, Codex, Cursor, and Antigravity. Use <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> in any repo, or run drop-in <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) and pure-stdlib <code>integrations/mem0-treedb/</code>. Turnkey <code>v0.14.0</code> kits include Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>, <strong>14/14</strong> at <code>p50=0.89 ms</code> vs. <code>3/14</code> Naive NER GraphRAG vs. <code>3/14</code> Raw SQLite FTS5) and the vendor-neutral PR Review Bot (<code>examples/pr-review-demo/</code>).</p>
+          <p class="tactile-card-sub">Running <code>treedb-repo-mcp setup</code> registers the MCP server and bundled Search &amp; Memory skills for Claude Code, Codex, Cursor, and Antigravity. Use <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> in any repo, or run drop-in <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) and pure-stdlib <code>integrations/mem0-treedb/</code>. Turnkey <code>v0.15.0</code> kits include Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>, <strong>14/14</strong> at <code>p50=0.89 ms</code> vs. <code>3/14</code> Naive NER GraphRAG vs. <code>3/14</code> Raw SQLite FTS5) and the vendor-neutral PR Review Bot (<code>examples/pr-review-demo/</code>).</p>
           <div style="margin-top:1.25rem; display:flex; flex-wrap:wrap; gap:0.7rem;">
             <a class="tactile-btn tactile-btn--primary" href="/docs">Read Docs →</a>
             <a class="tactile-btn tactile-btn--secondary" href="/use-cases">Use Cases &amp; Kits →</a>
@@ -796,7 +796,7 @@ function buildUseCasesPage() {
         <article class="tactile-card" id="code-docs-mcp">
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>04 · Multi-Repo Code, Docs &amp; Dependency MCP</div>
           <h2 class="tactile-card-title">Commit-exact code search, PDF/Office corpora &amp; Range packs</h2>
-          <p class="tactile-card-sub">Give coding agents and developer workflows one local static binary (<code>treedb-repo-mcp v0.14.0</code>) that indexes codebases, AST call graphs, PDF/Office document folders, and remote dependency packs.</p>
+          <p class="tactile-card-sub">Give coding agents and developer workflows one local static binary (<code>treedb-repo-mcp v0.15.0</code>) that indexes codebases, AST call graphs, PDF/Office document folders, and remote dependency packs.</p>
           <ul class="tactile-list">
             <li><strong>Commit-exact code &amp; call graphs:</strong> Pass <code>ref="HEAD"</code> or any PR SHA for lexical, semantic vector, AST symbol (<code>find_symbol</code>), and call-graph (<code>code_graph</code>) queries with fail-closed in-memory git diff overlays, plus <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code>.</li>
             <li><strong>PDF &amp; pure-Go Office corpora:</strong> Extract PDFs with LiteParse + selective GPU OCR and ingest DOCX/XLSX in pure Go; navigate long documents token-cheaply via <code>get_file_context(outline=true)</code> → <code>doc_graph</code> citation traversal → targeted page ranges with zero cloud uploads.</li>
@@ -971,15 +971,15 @@ treedb-repo-mcp trace-tail</code></pre>
               </tr>
               <tr>
                 <td><strong>ES-Compatible HTTP Search</strong><br /><code>--enable-es-compat</code> (10k / 100k / 1M docs)</td>
-                <td><strong>10k:</strong> <strong>358.0 MiB</strong> RSS · <code>3.41 MiB</code> disk · <code>30,699 docs/s</code> · <strong>0.15 ms</strong> <code>bigint_range</code> · <strong>0.62 ms</strong> <code>match_filter</code> · <strong>0.31 ms</strong> <code>array_range</code><br /><strong>1M:</strong> <strong>690.6 MiB</strong> RSS · <code>289.02 MiB</code> disk · <code>39,697 docs/s</code> · <strong>0.12 ms</strong> <code>bigint_range</code> · <code>16.93 ms</code> <code>match_filter</code> · <code>25.55 ms</code> <code>array_range</code></td>
-                <td>OpenSearch 2.19.0 Docker: <strong>10k:</strong> <code>2,733.1 MiB</code> RAM · <code>0.86 MiB</code> disk · <code>30,711 docs/s</code> · <code>1.00 ms</code> <code>bigint_range</code> · <code>1.56 ms</code> <code>match_filter</code> · <code>0.93 ms</code> <code>array_range</code> · <strong>1M:</strong> <code>4,844.5 MiB</code> RAM · <code>84.34 MiB</code> disk · <code>89,762 docs/s</code> · <code>1.01 ms</code> <code>bigint_range</code> · <code>5.85 ms</code> <code>match_filter</code> · <code>2.57 ms</code> <code>array_range</code></td>
-                <td><strong>4.6×–7.6× lower RAM</strong> (<code>690.6</code> vs. <code>4,844.5 MiB</code> at 1M) · <strong>6.7×–8.4× faster</strong> <code>bigint_range</code> · 100% hit parity across 10k/100k/1M · wins all 3 queries at 10k; OpenSearch leads 100k/1M <code>/_bulk</code>, 1M <code>match_filter</code>/<code>array_range</code> &amp; disk (<code>84.34</code> vs. <code>289.02 MiB</code>)</td>
+                <td><strong>10k:</strong> <strong>251.6 MiB</strong> RSS · <code>3.41 / 3.41 / 3.42 MiB</code> disk (uncomp / WAL-excl / compact) · <strong>33,601 docs/s</strong> · <strong>0.13 ms</strong> <code>bigint_range</code> · <strong>0.58 ms</strong> <code>match_filter</code> · <strong>0.28 ms</strong> <code>array_range</code><br /><strong>1M:</strong> <strong>1,128.0 MiB</strong> RSS · <code>289.06 / 289.06 / 291.31 MiB</code> disk · <code>39,908 docs/s</code> · <strong>0.13 ms</strong> <code>bigint_range</code> · <code>15.97 ms</code> <code>match_filter</code> · <code>25.84 ms</code> <code>array_range</code></td>
+                <td>OpenSearch 2.19.0 Docker: <strong>10k:</strong> <code>2,661.4 MiB</code> RAM · <code>0.86 MiB</code> disk · <code>31,234 docs/s</code> · <code>0.99 ms</code> <code>bigint_range</code> · <code>1.50 ms</code> <code>match_filter</code> · <code>0.87 ms</code> <code>array_range</code> · <strong>1M:</strong> <code>4,918.3 MiB</code> RAM · <code>93.00 MiB</code> disk · <code>91,507 docs/s</code> · <code>1.11 ms</code> <code>bigint_range</code> · <code>5.84 ms</code> <code>match_filter</code> · <code>2.58 ms</code> <code>array_range</code></td>
+                <td><strong>4.1×–10.6× lower RAM</strong> (<code>1,128.0</code> vs. <code>4,918.3 MiB</code> at 1M, <code>3.79 GiB</code> saved) · <strong>7.3×–8.5× faster</strong> <code>bigint_range</code> · 100% hit parity across 10k/100k/1M · sweeps 10k; OpenSearch leads 100k/1M <code>/_bulk</code>, 1M <code>match_filter</code>/<code>array_range</code> &amp; disk (<code>93.00</code> vs. <code>289.06 / 291.31 MiB</code>)</td>
               </tr>
               <tr>
                 <td><strong>Drop-In Agent Memory MCP</strong><br /><code>memory-serve --compat=server-memory</code> (1k → 1M)</td>
-                <td><strong>100k:</strong> <strong>327.7 MiB</strong> RSS · <code>221.83 MiB</code> disk · <strong>12.17 s</strong> bulk · <strong>0.12 ms</strong> <code>open_nodes</code> · <strong>2.19 ms</strong> <code>search_nodes</code> · <strong>4.54 ms</strong> durable <code>add_observations</code> (<strong>PASS 50/50</strong>)<br /><strong>1M:</strong> <strong>519.1 MiB</strong> RSS · <code>1,282.00 MiB</code> disk · <code>153.01 s</code> bulk · <strong>0.12 ms</strong> <code>open_nodes</code> · <code>22.54 ms</code> <code>search_nodes</code> · <code>7.74 ms</code> add (<strong>PASS 50/50</strong>)</td>
-                <td><code>@modelcontextprotocol/server-memory</code> v2.2.2 JSON file: <strong>100k:</strong> <code>573.7 MiB</code> RSS · <code>30.34 MiB</code> disk · <code>137.88 s</code> bulk · <code>161.75 ms</code> open · <code>172.97 ms</code> search · <code>270.81 ms</code> add (<code>FAIL 0/50</code>); <strong>250k+:</strong> <code>TIMEOUT (&gt;240s)</code></td>
-                <td><strong>1,348× faster</strong> <code>open_nodes</code> · <strong>79.0× faster</strong> <code>search_nodes</code> · <strong>59.6× faster</strong> durable writes · <strong>11.3× faster</strong> bulk at 100k · scales to <strong>1M entities + 1M relations</strong> with lower RSS (<code>519.1 MiB</code>) than official uses at 100k (<code>573.7 MiB</code>); larger on-disk index footprint vs. flat JSON</td>
+                <td><strong>100k:</strong> <strong>316.4 MiB</strong> RSS · <strong>19.43 MiB</strong> compacted disk (<code>217.83</code> uncomp / <code>189.80</code> WAL-excl, <code>9.80 s</code>) · <strong>13.54 s</strong> bulk · <strong>0.12 ms</strong> <code>open_nodes</code> · <strong>2.27 ms</strong> <code>search_nodes</code> · <strong>6.16 ms</strong> durable <code>add_observations</code> (<strong>PASS 50/50</strong>)<br /><strong>1M:</strong> <strong>547.1 MiB</strong> RSS · <strong>238.61 MiB</strong> compacted disk (<code>1,281.98</code> uncomp / <code>1,093.91</code> WAL-excl, <code>26.44 s</code>) · <code>144.93 s</code> bulk · <strong>0.12 ms</strong> <code>open_nodes</code> · <code>22.18 ms</code> <code>search_nodes</code> · <code>8.60 ms</code> add (<strong>PASS 50/50</strong>)</td>
+                <td><code>@modelcontextprotocol/server-memory</code> v2.2.2 JSON file: <strong>100k:</strong> <code>575.8 MiB</code> RSS · <code>30.34 MiB</code> unindexed JSONL · <code>122.28 s</code> bulk · <code>165.99 ms</code> open · <code>171.30 ms</code> search · <code>270.63 ms</code> add (<code>FAIL 0/50</code>); <strong>250k+:</strong> <code>TIMEOUT (&gt;240s)</code></td>
+                <td><strong>1,383× faster</strong> <code>open_nodes</code> · <strong>75.5× faster</strong> <code>search_nodes</code> · <strong>43.9× faster</strong> durable writes · <strong>9.0× faster</strong> bulk at 100k · <strong>1.56× smaller compacted disk</strong> than official unindexed JSONL at 100k (<code>19.43</code> vs. <code>30.34 MiB</code>) · scales to <strong>1M entities + 1M relations</strong> in <strong>238.61 MiB</strong> compacted with lower RSS (<code>547.1 MiB</code>) than official uses at 100k (<code>575.8 MiB</code>); higher uncompacted pre-compact disk &amp; 250k–1M p95 flush tail</td>
               </tr>
               <tr class="is-highlight">
                 <td><strong>LLM Traces &amp; Agent Observability</strong><br /><code>--otlp-http</code> + <code>traces-db</code> (50k spans)</td>
@@ -1221,7 +1221,7 @@ function buildObjectStoragePage() {
 
           <div class="tactile-codebox">
             <div class="tab-panel is-active" id="obj-bucket" role="tabpanel" aria-labelledby="tab-obj-bucket">
-<pre><code># Available in treedb-repo-mcp v0.14.0+:
+<pre><code># Available in treedb-repo-mcp v0.15.0+:
 curl -fsSL https://treedb.dev/install.sh | sh
 
 # Query a published code or PDF/doc TreeDB pack directly over S3, R2, Latitude.sh, or any HTTP Range host
@@ -1230,7 +1230,7 @@ treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remot
             </div>
 
             <div class="tab-panel" id="obj-gh-release" role="tabpanel" aria-labelledby="tab-obj-gh-release">
-<pre><code># Available in treedb-repo-mcp v0.14.0+ with a release published via publish-remote-range: "true"
+<pre><code># Available in treedb-repo-mcp v0.15.0+ with a release published via publish-remote-range: "true"
 curl -fsSL https://treedb.dev/install.sh | sh
 treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code></pre>
             </div>
@@ -1238,7 +1238,7 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
             <div class="tab-panel" id="obj-gh-actions" role="tabpanel" aria-labelledby="tab-obj-gh-actions">
 <pre><code># .github/workflows/treedb-index.yml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@v0.14.0
+  uses: snissn/treedb-repo-mcp@v0.15.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"</code></pre>
@@ -2694,7 +2694,7 @@ function buildBenchmarksPage() {
         <p class="kit-section-lead">Reproducible single-binary 1× / 10× / 100× bake-offs on idle <code>host111</code> comparing TreeDB's opt-in <code>--enable-es-compat</code> HTTP subset against single-node OpenSearch 2.19.0 across <strong>10k, 100k, and 1,000,000 docs</strong> (100% hit parity at every scale), and <code>memory-serve --compat=server-memory</code> against the official JSON-file reference server from <strong>1k to 1,000,000 entities + relations</strong> (100% TreeDB-native with zero sidecar indexes, WAL crash-durable <code>ProfileCommandWALDurable</code> writes, and native <code>TextAnalyzerTrigram</code> + <code>text_v2</code> AND block-skip indexing).</p>
       </div>
 
-      <h3 style="margin:0 0 0.75rem; font-size:1.05rem;">7a. ES-Compatible HTTP (<code>--enable-es-compat</code>) vs. Single-Node OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity, identical <code>PUT /&lt;index&gt;</code> mappings)</h3>
+      <h3 style="margin:0 0 0.75rem; font-size:1.05rem;">7a. ES-Compatible HTTP (<code>--enable-es-compat</code>) vs. Single-Node OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity, <code>track_total_hits: true</code>, identical <code>PUT /&lt;index&gt;</code> mappings)</h3>
       <div class="tactile-table-wrap">
         <table class="tactile-table">
           <thead>
@@ -2707,40 +2707,40 @@ function buildBenchmarksPage() {
             </tr>
           </thead>
           <tbody>
-            <tr>
+            <tr class="is-highlight">
               <td rowspan="6"><strong>10k</strong><br />(1×)</td>
               <td><code>/_bulk</code> Ingest</td>
-              <td class="num">30,699 docs/s</td>
-              <td class="num">30,711 docs/s</td>
-              <td>Virtual tie (<code>1.00×</code>) with identical <code>PUT /&lt;index&gt;</code> mappings</td>
+              <td class="num"><strong>33,601 docs/s</strong></td>
+              <td class="num">31,234 docs/s</td>
+              <td><strong>1.08× faster</strong> bulk ingest at 10k with identical <code>PUT /&lt;index&gt;</code> mappings</td>
             </tr>
             <tr class="is-highlight">
               <td><code>match_filter</code> (p50 / p95)</td>
-              <td class="num"><strong>0.62 / 0.84 ms</strong></td>
-              <td class="num">1.56 / 3.32 ms</td>
-              <td><strong>2.5× faster p50</strong> (<code>3.95×</code> faster p95), 100% hit parity</td>
+              <td class="num"><strong>0.58 / 0.95 ms</strong></td>
+              <td class="num">1.50 / 3.01 ms</td>
+              <td><strong>2.6× faster p50</strong> (<code>3.2×</code> faster p95), 100% hit parity</td>
             </tr>
             <tr class="is-highlight">
               <td><code>bigint_range</code> (p50 / p95)</td>
-              <td class="num"><strong>0.15 / 0.25 ms</strong></td>
-              <td class="num">1.00 / 1.46 ms</td>
-              <td><strong>6.7× faster p50</strong> via native secondary index + <code>exactCovered</code></td>
+              <td class="num"><strong>0.13 / 0.17 ms</strong></td>
+              <td class="num">0.99 / 1.47 ms</td>
+              <td><strong>7.6× faster p50</strong> via native secondary index + <code>exactCovered</code></td>
             </tr>
             <tr class="is-highlight">
               <td><code>array_range</code> (<code>3,950</code> hits, p50 / p95)</td>
-              <td class="num"><strong>0.31 / 0.42 ms</strong></td>
-              <td class="num">0.93 / 1.28 ms</td>
-              <td><strong>3.0× faster p50</strong>, exact deduplicated hit parity</td>
+              <td class="num"><strong>0.28 / 0.31 ms</strong></td>
+              <td class="num">0.87 / 1.18 ms</td>
+              <td><strong>3.1× faster p50</strong>, exact deduplicated hit parity</td>
             </tr>
             <tr class="is-highlight">
               <td>Memory (RSS / Container RAM)</td>
-              <td class="num"><strong>358.0 MiB</strong></td>
-              <td class="num">2,733.1 MiB</td>
-              <td><strong>7.6× lower RAM</strong> (single static binary vs. JVM container)</td>
+              <td class="num"><strong>251.6 MiB</strong></td>
+              <td class="num">2,661.4 MiB</td>
+              <td><strong>10.6× lower RAM</strong> (single static binary vs. 2g-heap JVM container)</td>
             </tr>
             <tr>
-              <td>On-Disk Directory</td>
-              <td class="num">3.41 MiB</td>
+              <td>Disk (Uncompacted / WAL-Excl / Compacted)</td>
+              <td class="num">3.41 / 3.41 / 3.42 MiB (0.14 s)</td>
               <td class="num"><strong>0.86 MiB</strong></td>
               <td>OpenSearch 4.0× smaller on disk at 10k docs</td>
             </tr>
@@ -2748,84 +2748,84 @@ function buildBenchmarksPage() {
             <tr>
               <td rowspan="6"><strong>100k</strong><br />(10×)</td>
               <td><code>/_bulk</code> Ingest</td>
-              <td class="num">35,240 docs/s</td>
-              <td class="num"><strong>72,137 docs/s</strong></td>
+              <td class="num">38,292 docs/s</td>
+              <td class="num"><strong>75,522 docs/s</strong></td>
               <td>OpenSearch 2.0× faster bulk ingest at 100k</td>
             </tr>
             <tr class="is-highlight">
               <td><code>match_filter</code> (p50 / p95)</td>
-              <td class="num"><strong>1.75 / 2.42 ms</strong></td>
-              <td class="num">1.89 / 5.73 ms</td>
-              <td><strong>1.1× faster p50 / 2.4× faster p95</strong>, 100% hit parity</td>
+              <td class="num"><strong>1.65 / 2.06 ms</strong></td>
+              <td class="num">1.75 / 4.06 ms</td>
+              <td><strong>1.06× faster p50 / 2.0× faster p95</strong>, 100% hit parity</td>
             </tr>
             <tr class="is-highlight">
               <td><code>bigint_range</code> (p50 / p95)</td>
-              <td class="num"><strong>0.14 / 0.21 ms</strong></td>
-              <td class="num">1.00 / 1.50 ms</td>
-              <td><strong>7.1× faster p50</strong> — flat sub-0.15 ms latency across 10× scale</td>
+              <td class="num"><strong>0.13 / 0.14 ms</strong></td>
+              <td class="num">0.95 / 1.39 ms</td>
+              <td><strong>7.3× faster p50</strong> — flat 0.13 ms latency across 10× scale</td>
             </tr>
             <tr>
               <td><code>array_range</code> (<code>39,500</code> hits, p50 / p95)</td>
-              <td class="num">1.53 / 2.06 ms</td>
-              <td class="num"><strong>1.10 / 1.82 ms</strong></td>
-              <td>OpenSearch 1.4× faster p50; exact deduplicated hit parity</td>
+              <td class="num">1.49 / 1.87 ms</td>
+              <td class="num"><strong>0.99 / 1.73 ms</strong></td>
+              <td>OpenSearch 1.5× faster p50; exact deduplicated hit parity</td>
             </tr>
             <tr class="is-highlight">
               <td>Memory (RSS / Container RAM)</td>
-              <td class="num"><strong>597.5 MiB</strong></td>
-              <td class="num">2,731.0 MiB</td>
-              <td><strong>4.6× lower RAM</strong></td>
+              <td class="num"><strong>660.7 MiB</strong></td>
+              <td class="num">2,710.5 MiB</td>
+              <td><strong>4.1× lower RAM</strong></td>
             </tr>
             <tr>
-              <td>On-Disk Directory</td>
-              <td class="num">29.55 MiB</td>
+              <td>Disk (Uncompacted / WAL-Excl / Compacted)</td>
+              <td class="num">29.54 / 29.54 / 28.80 MiB (0.70 s)</td>
               <td class="num"><strong>8.47 MiB</strong></td>
-              <td>OpenSearch 3.5× smaller on disk at 100k docs</td>
+              <td>OpenSearch 3.4× smaller on disk at 100k docs</td>
             </tr>
 
             <tr>
               <td rowspan="6"><strong>1,000,000</strong><br />(100×)</td>
               <td><code>/_bulk</code> Ingest</td>
-              <td class="num">39,697 docs/s (25.19 s)</td>
-              <td class="num"><strong>89,762 docs/s (11.14 s)</strong></td>
+              <td class="num">39,908 docs/s (25.06 s)</td>
+              <td class="num"><strong>91,507 docs/s (10.93 s)</strong></td>
               <td>OpenSearch 2.3× faster bulk ingest at 1M docs</td>
             </tr>
             <tr>
               <td><code>match_filter</code> (p50 / p95)</td>
-              <td class="num">16.93 / 18.25 ms</td>
-              <td class="num"><strong>5.85 / 7.77 ms</strong></td>
-              <td>OpenSearch 2.9× faster p50 at 1M; 100% hit parity</td>
+              <td class="num">15.97 / 16.93 ms</td>
+              <td class="num"><strong>5.84 / 7.73 ms</strong></td>
+              <td>OpenSearch 2.7× faster p50 at 1M; 100% hit parity</td>
             </tr>
             <tr class="is-highlight">
               <td><code>bigint_range</code> (p50 / p95)</td>
-              <td class="num"><strong>0.12 / 0.16 ms</strong></td>
-              <td class="num">1.01 / 1.37 ms</td>
-              <td><strong>8.4× faster p50</strong> — O(log N) secondary index stays at 0.12 ms at 1M</td>
+              <td class="num"><strong>0.13 / 0.22 ms</strong></td>
+              <td class="num">1.11 / 1.41 ms</td>
+              <td><strong>8.5× faster p50</strong> — O(log N) secondary index stays at 0.13 ms at 1M</td>
             </tr>
             <tr>
               <td><code>array_range</code> (<code>395,000</code> hits, p50 / p95)</td>
-              <td class="num">25.55 / 30.27 ms</td>
-              <td class="num"><strong>2.57 / 6.02 ms</strong></td>
-              <td>OpenSearch 9.9× faster p50 on 395k-hit array range; 100% hit parity</td>
+              <td class="num">25.84 / 30.65 ms</td>
+              <td class="num"><strong>2.58 / 8.79 ms</strong></td>
+              <td>OpenSearch 10.0× faster p50 on 395k-hit array range; 100% hit parity</td>
             </tr>
             <tr class="is-highlight">
               <td>Memory (RSS / Container RAM)</td>
-              <td class="num"><strong>690.6 MiB</strong></td>
-              <td class="num">4,844.5 MiB</td>
-              <td><strong>7.0× lower RAM</strong> at 1,000,000 docs</td>
+              <td class="num"><strong>1,128.0 MiB</strong></td>
+              <td class="num">4,918.3 MiB</td>
+              <td><strong>4.4× lower RAM</strong> (<code>3.79 GiB</code> saved) at 1,000,000 docs</td>
             </tr>
             <tr>
-              <td>On-Disk Directory</td>
-              <td class="num">289.02 MiB</td>
-              <td class="num"><strong>84.34 MiB</strong></td>
-              <td>OpenSearch 3.4× smaller on disk at 1M docs</td>
+              <td>Disk (Uncompacted / WAL-Excl / Compacted)</td>
+              <td class="num">289.06 / 289.06 / 291.31 MiB (3.75 s)</td>
+              <td class="num"><strong>93.00 MiB</strong></td>
+              <td>OpenSearch 3.1× smaller on disk at 1M docs</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest trade-off:</strong> Measured on idle <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X, Go <code>1.26.3</code>, <code>snissn/treedb-repo-mcp@39f4b3d3</code> + <code>snissn/gomap@70d4945b</code>) across 10k, 100k, and 1,000,000 docs with identical <code>PUT /&lt;index&gt;</code> numeric/keyword mappings against ephemeral <code>opensearchproject/opensearch:2.19.0</code> Docker (100% hit parity at all three scales). TreeDB delivers <strong>4.6×–7.6× lower RAM</strong> (<code>690.6</code> vs. <code>4,844.5 MiB</code> at 1M), <strong>6.7×–8.4× faster</strong> <code>bigint_range</code> (<code>0.12–0.15 ms</code>), and sweeps all three query patterns at 10k, while OpenSearch leads 100k/1M <code>/_bulk</code> throughput, 1M <code>match_filter</code> (<code>5.85</code> vs. <code>16.93 ms</code>) and <code>array_range</code> (<code>2.57</code> vs. <code>25.55 ms</code> on 395k hits), and on-disk footprint (<code>84.34</code> vs. <code>289.02 MiB</code> at 1M).</p>
+      <p class="note-line"><strong>Honest trade-off:</strong> Measured on idle <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X, Go <code>1.26.3</code>, <code>snissn/treedb-repo-mcp@71afbab8</code> + <code>snissn/gomap@9ed97158</code>) across 10k (<code>--iters 200 --es-heap 2g</code>), 100k (<code>--iters 200 --es-heap 2g</code>), and 1,000,000 docs (<code>--iters 100 --es-heap 4g</code>) with <code>track_total_hits: true</code> and identical <code>PUT /&lt;index&gt;</code> numeric/keyword mappings against ephemeral <code>opensearchproject/opensearch:2.19.0</code> Docker (100% hit parity at all three scales). TreeDB delivers <strong>4.1×–10.6× lower RAM</strong> (<code>1,128.0</code> vs. <code>4,918.3 MiB</code> at 1M, <code>3.79 GiB</code> saved), <strong>7.3×–8.5× faster</strong> <code>bigint_range</code> (<code>0.13 ms</code> across 10k/100k/1M), and sweeps all 3 queries + <code>/_bulk</code> at 10k, while OpenSearch leads 100k/1M <code>/_bulk</code> throughput, 1M <code>match_filter</code> (<code>5.84</code> vs. <code>15.97 ms</code>) and <code>array_range</code> (<code>2.58</code> vs. <code>25.84 ms</code> on 395k hits), and on-disk footprint (<code>93.00</code> vs. <code>289.06 / 291.31 MiB</code> at 1M).</p>
 
-      <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">7b. Drop-In <code>memory-serve --compat=server-memory</code> vs. <code>@modelcontextprotocol/server-memory</code> v2.2.2 (1k → 1,000,000 Entities + Relations)</h3>
+      <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">7b. Drop-In <code>memory-serve --compat=server-memory</code> vs. <code>@modelcontextprotocol/server-memory</code> v2.2.2 (1k → 1,000,000 Entities + Relations, <code>--compact-mode auto</code>)</h3>
       <div class="tactile-table-wrap">
         <table class="tactile-table">
           <thead>
@@ -2836,7 +2836,8 @@ function buildBenchmarksPage() {
               <th class="num"><code>add_observations</code> p50 / p95</th>
               <th class="num"><code>search_nodes</code> p50 / p95</th>
               <th class="num"><code>open_nodes</code> p50 / p95</th>
-              <th class="num">RSS / Disk</th>
+              <th class="num">RSS</th>
+              <th class="num">Disk (Uncomp / WAL-Excl / Compacted)</th>
               <th>Correctness</th>
             </tr>
           </thead>
@@ -2844,112 +2845,122 @@ function buildBenchmarksPage() {
             <tr>
               <td>1,000</td>
               <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num">0.15 s</td>
-              <td class="num"><strong>2.60</strong> / 5.89 ms</td>
-              <td class="num"><strong>0.23 / 0.72 ms</strong></td>
-              <td class="num"><strong>0.09 / 0.09 ms</strong></td>
-              <td class="num"><strong>149.8</strong> / 28.10 MiB</td>
+              <td class="num"><strong>0.12 s</strong></td>
+              <td class="num">4.01 / 6.72 ms</td>
+              <td class="num"><strong>0.40 / 0.62 ms</strong></td>
+              <td class="num"><strong>0.09 / 0.10 ms</strong></td>
+              <td class="num"><strong>194.7 MiB</strong></td>
+              <td class="num">32.06 / 28.05 / <strong>4.79 MiB</strong> (0.57 s)</td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
               <td>1,000</td>
               <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num"><strong>0.14 s</strong></td>
-              <td class="num">2.69 / <strong>3.64 ms</strong></td>
-              <td class="num">1.77 / 2.08 ms</td>
-              <td class="num">1.67 / 1.90 ms</td>
-              <td class="num">217.3 / <strong>0.30 MiB</strong></td>
+              <td class="num">0.13 s</td>
+              <td class="num"><strong>2.85 / 4.73 ms</strong></td>
+              <td class="num">1.92 / 2.32 ms</td>
+              <td class="num">1.65 / 1.89 ms</td>
+              <td class="num">216.4 MiB</td>
+              <td class="num"><strong>0.30 MiB</strong></td>
               <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
               <td>10,000</td>
               <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num"><strong>1.25 s</strong></td>
-              <td class="num"><strong>3.07 / 4.65 ms</strong></td>
-              <td class="num"><strong>0.47 / 0.92 ms</strong></td>
-              <td class="num"><strong>0.10 / 0.11 ms</strong></td>
-              <td class="num"><strong>253.9</strong> / 53.11 MiB</td>
+              <td class="num"><strong>1.31 s</strong></td>
+              <td class="num"><strong>4.52 / 9.42 ms</strong></td>
+              <td class="num"><strong>0.56 / 0.93 ms</strong></td>
+              <td class="num"><strong>0.11 / 0.12 ms</strong></td>
+              <td class="num"><strong>250.2 MiB</strong></td>
+              <td class="num">45.29 / 41.29 / <strong>6.04 MiB</strong> (1.23 s)</td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
               <td>10,000</td>
               <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num">2.65 s</td>
-              <td class="num">26.55 / 29.79 ms</td>
-              <td class="num">17.75 / 27.18 ms</td>
-              <td class="num">16.79 / 26.30 ms</td>
-              <td class="num">298.3 / <strong>3.03 MiB</strong></td>
+              <td class="num">2.12 s</td>
+              <td class="num">27.08 / 34.48 ms</td>
+              <td class="num">19.57 / 31.32 ms</td>
+              <td class="num">18.53 / 28.49 ms</td>
+              <td class="num">282.5 MiB</td>
+              <td class="num"><strong>3.03 MiB</strong></td>
               <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
               <td>25,000</td>
               <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num"><strong>3.22 s</strong></td>
-              <td class="num"><strong>3.63 / 6.34 ms</strong></td>
-              <td class="num"><strong>0.72 / 1.28 ms</strong></td>
-              <td class="num"><strong>0.11 / 0.13 ms</strong></td>
-              <td class="num"><strong>263.2</strong> / 104.53 MiB</td>
-              <td><strong>PASS (50/50, 50/50)</strong></td>
-            </tr>
-            <tr>
-              <td>25,000</td>
-              <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num">13.84 s</td>
-              <td class="num">70.10 / 73.61 ms</td>
-              <td class="num">44.77 / 51.91 ms</td>
-              <td class="num">42.27 / 45.03 ms</td>
-              <td class="num">320.0 / <strong>7.58 MiB</strong></td>
-              <td>FAIL (0/50, 0/50)</td>
-            </tr>
-            <tr class="is-highlight">
-              <td>100,000</td>
-              <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num"><strong>12.17 s</strong></td>
-              <td class="num"><strong>4.54 / 6.86 ms</strong></td>
-              <td class="num"><strong>2.19 / 3.03 ms</strong></td>
+              <td class="num"><strong>4.65 s</strong></td>
+              <td class="num"><strong>5.64 / 49.44 ms</strong></td>
+              <td class="num"><strong>0.84 / 1.24 ms</strong></td>
               <td class="num"><strong>0.12 / 0.15 ms</strong></td>
-              <td class="num"><strong>327.7</strong> / 221.83 MiB</td>
+              <td class="num"><strong>233.2 MiB</strong></td>
+              <td class="num">76.28 / 64.27 / <strong>8.32 MiB</strong> (3.01 s)</td>
+              <td><strong>PASS (50/50, 50/50)</strong></td>
+            </tr>
+            <tr>
+              <td>25,000</td>
+              <td><code>@modelcontextprotocol/server-memory</code></td>
+              <td class="num">10.47 s</td>
+              <td class="num">73.10 / 81.27 ms</td>
+              <td class="num">51.36 / 58.10 ms</td>
+              <td class="num">45.02 / 52.63 ms</td>
+              <td class="num">312.6 MiB</td>
+              <td class="num"><strong>7.58 MiB</strong></td>
+              <td>FAIL (0/50, 0/50)</td>
+            </tr>
+            <tr class="is-highlight">
+              <td>100,000</td>
+              <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
+              <td class="num"><strong>13.54 s</strong></td>
+              <td class="num"><strong>6.16 / 12.56 ms</strong></td>
+              <td class="num"><strong>2.27 / 2.91 ms</strong></td>
+              <td class="num"><strong>0.12 / 0.19 ms</strong></td>
+              <td class="num"><strong>316.4 MiB</strong></td>
+              <td class="num">217.83 / 189.80 / <strong>19.43 MiB</strong> (9.80 s)</td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
               <td>100,000</td>
               <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num">137.88 s</td>
-              <td class="num">270.81 / 306.67 ms</td>
-              <td class="num">172.97 / 203.62 ms</td>
-              <td class="num">161.75 / 193.03 ms</td>
-              <td class="num">573.7 / <strong>30.34 MiB</strong></td>
+              <td class="num">122.28 s</td>
+              <td class="num">270.63 / 291.11 ms</td>
+              <td class="num">171.30 / 203.12 ms</td>
+              <td class="num">165.99 / 186.71 ms</td>
+              <td class="num">575.8 MiB</td>
+              <td class="num">30.34 MiB</td>
               <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
               <td>250,000</td>
               <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num"><strong>41.55 s</strong></td>
-              <td class="num"><strong>7.22 / 108.06 ms</strong></td>
-              <td class="num"><strong>4.74 / 6.61 ms</strong></td>
-              <td class="num"><strong>0.12 / 0.20 ms</strong></td>
-              <td class="num"><strong>381.2</strong> / 440.08 MiB</td>
+              <td class="num"><strong>39.31 s</strong></td>
+              <td class="num"><strong>6.62 / 53.20 ms</strong></td>
+              <td class="num"><strong>4.56 / 5.90 ms</strong></td>
+              <td class="num"><strong>0.12 / 0.22 ms</strong></td>
+              <td class="num"><strong>392.5 MiB</strong></td>
+              <td class="num">436.09 / 376.01 / <strong>40.80 MiB</strong> (26.61 s)</td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
               <td>250,000</td>
               <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num" colspan="6"><em>TIMEOUT (&gt;240s)</em></td>
+              <td class="num" colspan="7"><em>TIMEOUT (&gt;240s)</em></td>
             </tr>
             <tr class="is-highlight">
               <td><strong>1,000,000</strong><br />(1M + 1M rel)</td>
               <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
-              <td class="num"><strong>153.01 s</strong></td>
-              <td class="num"><strong>7.74 / 101.03 ms</strong></td>
-              <td class="num"><strong>22.54 / 41.62 ms</strong></td>
-              <td class="num"><strong>0.12 / 0.16 ms</strong></td>
-              <td class="num"><strong>519.1</strong> / 1,282.00 MiB</td>
+              <td class="num"><strong>144.93 s</strong></td>
+              <td class="num"><strong>8.60 / 284.97 ms</strong></td>
+              <td class="num"><strong>22.18 / 41.56 ms</strong></td>
+              <td class="num"><strong>0.12 / 0.14 ms</strong></td>
+              <td class="num"><strong>547.1 MiB</strong></td>
+              <td class="num">1,281.98 / 1,093.91 / <strong>238.61 MiB</strong> (26.44 s)</td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest trade-off:</strong> Measured on idle <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X, Go <code>1.26.3</code>, Node <code>v22.22.1</code>, <code>@modelcontextprotocol/server-memory</code> <code>v2.2.2</code>, <code>snissn/treedb-repo-mcp@39f4b3d3</code> + <code>snissn/gomap@70d4945b</code>). TreeDB runs 100% natively on persistent B+Tree + secondary edge (<code>src_entity</code>) + native <code>TextAnalyzerTrigram</code> + <code>text_v2</code> AND posting-block candidate pruning indexes with WAL crash-durable <code>ProfileCommandWALDurable</code> writes and zero Go-heap sidecar indexes — delivering <strong>1,348× faster</strong> <code>open_nodes</code>, <strong>79.0× faster</strong> <code>search_nodes</code>, <strong>59.6× faster</strong> durable <code>add_observations</code>, and <strong>11.3× faster</strong> bulk populate at 100k, and scaling cleanly to <strong>1,000,000 entities + 1,000,000 relations</strong> with O(1) <code>open_nodes</code> (<strong>0.12 / 0.16 ms</strong>), <strong>PASS (50/50, 50/50)</strong> correctness, and lower RSS at 1M (<strong>519.1 MiB</strong>) than the official server uses at 100k (<code>573.7 MiB</code>; times out &gt;240s at 250k). Trade-offs: larger on-disk footprint for persistent trigram/edge indexes and WAL durability (<code>28.10</code> → <code>1,282.00 MiB</code> vs. flat JSON <code>0.30</code> → <code>30.34 MiB</code> through 100k), plus higher p95 write tail (<code>101–108 ms</code>) at 250k–1M during WAL/index flushes. Harness: <code>examples/server-memory-bench/run_server_memory_bench.sh</code>.</p>
+      <p class="note-line"><strong>Honest trade-off:</strong> Measured on idle <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X, Go <code>1.26.3</code>, Node <code>v22.22.1</code>, <code>@modelcontextprotocol/server-memory</code> <code>v2.2.2</code>, <code>snissn/treedb-repo-mcp@71afbab8</code> + <code>snissn/gomap@9ed97158</code>, <code>--compact-mode auto</code>: <code>maintain</code> for ≤250k, <code>storage</code> for 1M; 1M run uses <code>--batch-size 1000 --skip-official</code>). TreeDB runs 100% natively on persistent B+Tree + secondary edge (<code>src_entity</code>) + native <code>TextAnalyzerTrigram</code> + <code>text_v2</code> AND posting-block candidate pruning indexes with WAL crash-durable <code>ProfileCommandWALDurable</code> writes and zero Go-heap sidecar indexes — delivering <strong>1,383× faster</strong> <code>open_nodes</code>, <strong>75.5× faster</strong> <code>search_nodes</code>, <strong>43.9× faster</strong> durable <code>add_observations</code>, and <strong>9.0× faster</strong> bulk populate at 100k, while compacting to <strong>19.43 MiB</strong> in <code>9.80 s</code> (<strong>11.2× smaller</strong> than uncompacted &amp; <strong>1.56× smaller than the official server's unindexed <code>30.34 MiB</code> JSONL file</strong>). At <strong>1,000,000 entities + 1,000,000 relations</strong>, TreeDB sustains O(1) <code>open_nodes</code> (<strong>0.12 / 0.14 ms</strong>), <strong>PASS (50/50, 50/50)</strong> correctness, lower RSS (<strong>547.1 MiB</strong>) than the official server uses at 100k (<code>575.8 MiB</code>; times out &gt;240s at 250k), and compacts to <strong>238.61 MiB</strong> in <code>26.44 s</code> (<strong>5.4× smaller</strong> than uncompacted). Trade-offs: uncompacted on-disk footprint during bulk ingest reaches <code>217.83 MiB</code> (100k) / <code>1,281.98 MiB</code> (1M) before compaction, 1k–25k compacted stores remain larger than flat JSON (<code>4.79–8.32</code> vs. <code>0.30–7.58 MiB</code>) and 1k <code>add_observations</code> is slightly slower than official (<code>4.01 / 6.72</code> vs. <code>2.85 / 4.73 ms</code>), and <code>add_observations</code> exhibits a higher p95 write tail at 250k (<code>53.20 ms</code>) and 1M (<code>284.97 ms</code>) during WAL/index flushes. Harness: <code>examples/server-memory-bench/run_server_memory_bench.sh</code>.</p>
     </section>
 
     <section class="kit-section kit-section--ruled" id="llm-observability" data-suite="observability">
@@ -3408,7 +3419,7 @@ function buildDocsPage() {
         <section class="tactile-card" id="install">
           <div class="agents-kicker">01 · Quickstart</div>
           <h2 class="tactile-card-title">Install &amp; Binary Verification</h2>
-          <p class="tactile-card-sub">Prebuilt static binaries (<code>v0.14.0</code>) are published for macOS and Linux (arm64 and amd64). The installer verifies SHA-256 checksums before placing the binary in <code>~/.local/bin</code>, <code>treedb-repo-mcp setup</code> wires MCP config and skills for Claude Code, Codex, Cursor, and Antigravity, and <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> emits project-local <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> templates.</p>
+          <p class="tactile-card-sub">Prebuilt static binaries (<code>v0.15.0</code>) are published for macOS and Linux (arm64 and amd64). The installer verifies SHA-256 checksums before placing the binary in <code>~/.local/bin</code>, <code>treedb-repo-mcp setup</code> wires MCP config and skills for Claude Code, Codex, Cursor, and Antigravity, and <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> emits project-local <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> templates.</p>
           <div class="tactile-panel" style="margin-top:1.1rem;">
             <div class="tactile-panel-head">
               <span class="tactile-panel-label">Install &amp; Index Current Repo</span>
@@ -3621,7 +3632,7 @@ treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
 pi install npm:@snissn/pi-treedb
 \`\`\`
 
-## Four Core Capabilities (\`v0.14.0\`)
+## Four Core Capabilities (\`v0.15.0\`)
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code). Scaffold repo directives with \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
 2. **AST call graphs & blast radius (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM — powering the vendor-neutral PR Review Bot (\`examples/pr-review-demo/\`, \`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift).
@@ -3681,7 +3692,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 
 - Links: https://treedb.dev/engine · https://treedb.dev/docs
 
-## 4. Multi-Repo Code, Docs & Dependency MCP (\`treedb-repo-mcp v0.14.0\`)
+## 4. Multi-Repo Code, Docs & Dependency MCP (\`treedb-repo-mcp v0.15.0\`)
 
 - **Commit-exact code & call graphs:** \`ref="HEAD"\` or PR SHA lexical + AST symbol + call-graph (\`find_symbol\`, \`code_graph\`) + semantic vector search, plus \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
 - **PDF & pure-Go Office corpora:** PDF extraction via LiteParse + selective GPU OCR and pure-Go DOCX/XLSX ingestion, navigated via \`get_file_context(outline=true)\` -> \`doc_graph\` -> targeted pages.
@@ -3718,8 +3729,8 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 | Analytics / Column Store (1B Bluesky) | \`95.76 GiB\` WAL-excl (\`51m 33s\` load) | ClickHouse official \`182.34 GiB\` (\`5,868 s\` load) | \`1.90x\` smaller disk & \`1.90x\` faster load |
 | High-Index Document DB (1M docs, 0-32 indexes) | \`0.27x-0.35x\` physical disk, zero-alloc \`template-v1\` filtering (\`0 B/op\`) | MongoDB v9.0.8 (\`2.8x-3.7x\` larger disk) | \`65%-73%\` less disk & 0-alloc filter path |
 | Zero-Server Search / Dependency Packs | \`1.53 MiB\` bootstrap vs. \`187 MiB\` full pack, \`$0\` compute on S3/R2/GitHub Releases | Provisioned search/vector cluster (always-on compute + query fees) | \`99.2%\` smaller bootstrap & \`$0\` query compute |
-| ES-Compatible HTTP Search (\`--enable-es-compat\`, 10k / 100k / 1M docs) | 10k: \`358.0 MiB\` RSS, \`3.41 MiB\` disk, \`30,699 docs/s\`, \`0.15 ms\` \`bigint_range\`, \`0.62 ms\` \`match_filter\`, \`0.31 ms\` \`array_range\`; 1M: \`690.6 MiB\` RSS, \`289.02 MiB\` disk, \`39,697 docs/s\`, \`0.12 ms\` \`bigint_range\`, \`16.93 ms\` \`match_filter\`, \`25.55 ms\` \`array_range\` | OpenSearch 2.19.0 Docker: 10k \`2,733.1 MiB\` RAM, \`0.86 MiB\` disk, \`30,711 docs/s\`, \`1.00 ms\` \`bigint_range\`, \`1.56 ms\` \`match_filter\`, \`0.93 ms\` \`array_range\`; 1M \`4,844.5 MiB\` RAM, \`84.34 MiB\` disk, \`89,762 docs/s\`, \`1.01 ms\` \`bigint_range\`, \`5.85 ms\` \`match_filter\`, \`2.57 ms\` \`array_range\` | \`4.6x-7.6x\` lower RAM (\`690.6\` vs. \`4,844.5 MiB\` at 1M), \`6.7x-8.4x\` faster \`bigint_range\`, 100% hit parity across 10k/100k/1M, wins all 3 queries at 10k; OpenSearch leads 100k/1M \`/_bulk\`, 1M \`match_filter\`/\`array_range\` & disk (\`84.34\` vs. \`289.02 MiB\`) |
-| Drop-In Agent Memory MCP (\`memory-serve --compat=server-memory\`, 1k -> 1M) | 100k: \`327.7 MiB\` RSS, \`221.83 MiB\` disk, \`12.17 s\` bulk, \`0.12 ms\` \`open_nodes\`, \`2.19 ms\` \`search_nodes\`, \`4.54 ms\` durable \`add_observations\` (\`PASS 50/50\`); 1M: \`519.1 MiB\` RSS, \`1,282.00 MiB\` disk, \`153.01 s\` bulk, \`0.12 ms\` \`open_nodes\`, \`22.54 ms\` \`search_nodes\`, \`7.74 ms\` add (\`PASS 50/50\`) | \`@modelcontextprotocol/server-memory\` v2.2.2 JSON file: 100k \`573.7 MiB\` RSS, \`30.34 MiB\` disk, \`137.88 s\` bulk, \`161.75 ms\` open, \`172.97 ms\` search, \`270.81 ms\` add (\`FAIL 0/50\`); 250k+ \`TIMEOUT (>240s)\` | \`1,348x\` faster \`open_nodes\`, \`79.0x\` faster \`search_nodes\`, \`59.6x\` faster durable writes, \`11.3x\` faster bulk at 100k; scales to 1M entities + 1M relations with lower RSS (\`519.1 MiB\`) than official uses at 100k (\`573.7 MiB\`); larger disk footprint vs. flat JSON |
+| ES-Compatible HTTP Search (\`--enable-es-compat\`, 10k / 100k / 1M docs) | 10k: \`251.6 MiB\` RSS, \`3.41 / 3.41 / 3.42 MiB\` disk (uncomp/WAL-excl/compact), \`33,601 docs/s\`, \`0.13 ms\` \`bigint_range\`, \`0.58 ms\` \`match_filter\`, \`0.28 ms\` \`array_range\`; 1M: \`1,128.0 MiB\` RSS, \`289.06 / 289.06 / 291.31 MiB\` disk, \`39,908 docs/s\`, \`0.13 ms\` \`bigint_range\`, \`15.97 ms\` \`match_filter\`, \`25.84 ms\` \`array_range\` | OpenSearch 2.19.0 Docker: 10k \`2,661.4 MiB\` RAM, \`0.86 MiB\` disk, \`31,234 docs/s\`, \`0.99 ms\` \`bigint_range\`, \`1.50 ms\` \`match_filter\`, \`0.87 ms\` \`array_range\`; 1M \`4,918.3 MiB\` RAM, \`93.00 MiB\` disk, \`91,507 docs/s\`, \`1.11 ms\` \`bigint_range\`, \`5.84 ms\` \`match_filter\`, \`2.58 ms\` \`array_range\` | \`4.1x-10.6x\` lower RAM (\`1,128.0\` vs. \`4,918.3 MiB\` at 1M, \`3.79 GiB\` saved), \`7.3x-8.5x\` faster \`bigint_range\`, 100% hit parity across 10k/100k/1M, sweeps 10k; OpenSearch leads 100k/1M \`/_bulk\`, 1M \`match_filter\`/\`array_range\` & disk (\`93.00\` vs. \`289.06 / 291.31 MiB\`) |
+| Drop-In Agent Memory MCP (\`memory-serve --compat=server-memory\`, 1k -> 1M) | 100k: \`316.4 MiB\` RSS, \`19.43 MiB\` compacted disk (\`217.83\` uncomp / \`189.80\` WAL-excl, \`9.80 s\`), \`13.54 s\` bulk, \`0.12 ms\` \`open_nodes\`, \`2.27 ms\` \`search_nodes\`, \`6.16 ms\` durable \`add_observations\` (\`PASS 50/50\`); 1M: \`547.1 MiB\` RSS, \`238.61 MiB\` compacted disk (\`1,281.98\` uncomp / \`1,093.91\` WAL-excl, \`26.44 s\`), \`144.93 s\` bulk, \`0.12 ms\` \`open_nodes\`, \`22.18 ms\` \`search_nodes\`, \`8.60 ms\` add (\`PASS 50/50\`) | \`@modelcontextprotocol/server-memory\` v2.2.2 JSON file: 100k \`575.8 MiB\` RSS, \`30.34 MiB\` unindexed JSONL, \`122.28 s\` bulk, \`165.99 ms\` open, \`171.30 ms\` search, \`270.63 ms\` add (\`FAIL 0/50\`); 250k+ \`TIMEOUT (>240s)\` | \`1,383x\` faster \`open_nodes\`, \`75.5x\` faster \`search_nodes\`, \`43.9x\` faster durable writes, \`9.0x\` faster bulk at 100k; \`1.56x\` smaller compacted disk than official unindexed JSONL at 100k (\`19.43\` vs. \`30.34 MiB\`); scales to 1M entities + 1M relations in \`238.61 MiB\` compacted with lower RSS (\`547.1 MiB\`) than official uses at 100k (\`575.8 MiB\`); higher pre-compact disk & 250k-1M p95 flush tail |
 | LLM Traces & Agent Observability (\`--otlp-http\` + \`traces-db\`, 50k spans) | 1 binary (\`0\` external services), \`19.12 MiB\` WAL-excl (\`columnar_bm25\`, \`>6.5x\`), \`23.81 ms\` 30d rollups, \`0.589 ms\` BM25 | *Architectural reference (not a live same-host run):* 5-service stack (ClickHouse + Postgres + Redis + S3 + Worker) | \`14.5x\` faster 30d rollups, \`867x-1,013x\` faster BM25 search, \`0\` external daemons |
 `;
 
@@ -3795,7 +3806,7 @@ Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AW
 
 ## Quickstart Snippets
 
-> Available in \`treedb-repo-mcp\` \`v0.14.0+\`:
+> Available in \`treedb-repo-mcp\` \`v0.15.0+\`:
 > \`curl -fsSL https://treedb.dev/install.sh | sh\`
 
 Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or PDF/rich-doc corpora):
@@ -3815,7 +3826,7 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
 
 \`\`\`yaml
 - name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@v0.14.0
+  uses: snissn/treedb-repo-mcp@v0.15.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"
@@ -3926,17 +3937,17 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
 - Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
 
 ## 7. Drop-In Compatibility Adapters (OpenSearch 2.19.0 & \`@modelcontextprotocol/server-memory\`, 1x / 10x / 100x Scale)
-- **ES-Compatible HTTP (\`--enable-es-compat\`) vs. OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity at every scale, identical \`PUT /<index>\` mappings, idle \`host111\`, \`linux/amd64\`, AMD Ryzen 7 9700X, Go \`1.26.3\`, \`snissn/treedb-repo-mcp@39f4b3d3\` + \`snissn/gomap@70d4945b\`, single-node OpenSearch 2.19.0 Docker):**
-  - \`10k\` (1x): \`/_bulk\` \`30,699\` vs. \`30,711 docs/s\` (tie); \`match_filter\` **\`0.62 / 0.84 ms\`** vs. \`1.56 / 3.32 ms\` (**\`2.5x\` faster p50**); \`bigint_range\` **\`0.15 / 0.25 ms\`** vs. \`1.00 / 1.46 ms\` (**\`6.7x\` faster p50**); \`array_range\` (\`3,950\` hits) **\`0.31 / 0.42 ms\`** vs. \`0.93 / 1.28 ms\` (**\`3.0x\` faster p50**); RSS **\`358.0 MiB\`** vs. \`2,733.1 MiB\` (**\`7.6x\` lower**); disk \`3.41\` vs. \`0.86 MiB\`.
-  - \`100k\` (10x): \`/_bulk\` \`35,240\` vs. \`72,137 docs/s\` (OpenSearch \`2.0x\` faster); \`match_filter\` **\`1.75 / 2.42 ms\`** vs. \`1.89 / 5.73 ms\` (**\`1.1x\` p50 / \`2.4x\` p95**); \`bigint_range\` **\`0.14 / 0.21 ms\`** vs. \`1.00 / 1.50 ms\` (**\`7.1x\` faster p50**); \`array_range\` (\`39,500\` hits) \`1.53 / 2.06 ms\` vs. \`1.10 / 1.82 ms\` (OpenSearch \`1.4x\` faster p50); RSS **\`597.5 MiB\`** vs. \`2,731.0 MiB\` (**\`4.6x\` lower**); disk \`29.55\` vs. \`8.47 MiB\`.
-  - \`1,000,000\` (100x): \`/_bulk\` \`39,697 docs/s\` (\`25.19 s\`) vs. \`89,762 docs/s\` (\`11.14 s\`, OpenSearch \`2.3x\` faster); \`match_filter\` \`16.93 / 18.25 ms\` vs. \`5.85 / 7.77 ms\` (OpenSearch \`2.9x\` faster p50); \`bigint_range\` **\`0.12 / 0.16 ms\`** vs. \`1.01 / 1.37 ms\` (**\`8.4x\` faster p50**); \`array_range\` (\`395,000\` hits) \`25.55 / 30.27 ms\` vs. \`2.57 / 6.02 ms\` (OpenSearch \`9.9x\` faster p50); RSS **\`690.6 MiB\`** vs. \`4,844.5 MiB\` (**\`7.0x\` lower**); disk \`289.02\` vs. \`84.34 MiB\`.
-- **Drop-In \`memory-serve --compat=server-memory\` vs. \`@modelcontextprotocol/server-memory\` v2.2.2 (1k -> 1,000,000 entities + relations, idle \`host111\`, \`linux/amd64\`, AMD Ryzen 7 9700X, Go \`1.26.3\`, Node \`v22.22.1\`, \`snissn/treedb-repo-mcp@39f4b3d3\` + \`snissn/gomap@70d4945b\`, 100% TreeDB-native with zero sidecar index, WAL crash-durable \`ProfileCommandWALDurable\`, native \`TextAnalyzerTrigram\` + \`text_v2\` AND block-skip index):**
-  - \`1,000\` entities: TreeDB \`0.15 s\` bulk, \`2.60 / 5.89 ms\` durable \`add_observations\`, \`0.23 / 0.72 ms\` \`search_nodes\`, \`0.09 / 0.09 ms\` \`open_nodes\`, \`149.8 MiB\` RSS, \`28.10 MiB\` disk (\`PASS 50/50, 50/50\`) vs. official \`0.14 s\` bulk, \`2.69 / 3.64 ms\` add, \`1.77 / 2.08 ms\` search, \`1.67 / 1.90 ms\` open, \`217.3 MiB\` RSS, \`0.30 MiB\` disk (\`FAIL 0/50, 0/50\`).
-  - \`10,000\` entities: TreeDB \`1.25 s\` bulk vs. \`2.65 s\`, \`3.07 / 4.65 ms\` add vs. \`26.55 / 29.79 ms\`, \`0.47 / 0.92 ms\` search vs. \`17.75 / 27.18 ms\`, \`0.10 / 0.11 ms\` open vs. \`16.79 / 26.30 ms\`, \`253.9 MiB\` RSS vs. \`298.3 MiB\`, \`53.11 MiB\` disk vs. \`3.03 MiB\` (\`PASS 50/50, 50/50\` vs. \`FAIL 0/50, 0/50\`).
-  - \`25,000\` entities: TreeDB \`3.22 s\` bulk vs. \`13.84 s\`, \`3.63 / 6.34 ms\` add vs. \`70.10 / 73.61 ms\`, \`0.72 / 1.28 ms\` search vs. \`44.77 / 51.91 ms\`, \`0.11 / 0.13 ms\` open vs. \`42.27 / 45.03 ms\`, \`263.2 MiB\` RSS vs. \`320.0 MiB\`, \`104.53 MiB\` disk vs. \`7.58 MiB\` (\`PASS 50/50, 50/50\` vs. \`FAIL 0/50, 0/50\`).
-  - \`100,000\` entities: TreeDB **\`12.17 s\` bulk (\`11.3x\` faster vs. \`137.88 s\`)**, **\`4.54 / 6.86 ms\` durable \`add_observations\` (\`59.6x\` faster p50 vs. \`270.81 / 306.67 ms\`)**, **\`2.19 / 3.03 ms\` \`search_nodes\` (\`79.0x\` faster p50 vs. \`172.97 / 203.62 ms\`)**, **\`0.12 / 0.15 ms\` \`open_nodes\` (\`1,348x\` faster p50 vs. \`161.75 / 193.03 ms\`)**, **\`327.7 MiB\` RSS** vs. \`573.7 MiB\`, \`221.83 MiB\` disk vs. \`30.34 MiB\` (\`PASS 50/50, 50/50\` vs. \`FAIL 0/50, 0/50\`).
-  - \`250,000\` entities: TreeDB \`41.55 s\` bulk, \`7.22 / 108.06 ms\` add, \`4.74 / 6.61 ms\` search, \`0.12 / 0.20 ms\` open, \`381.2 MiB\` RSS, \`440.08 MiB\` disk (\`PASS 50/50, 50/50\`); official \`TIMEOUT (>240s)\`.
-  - \`1,000,000\` entities + \`1,000,000\` relations: TreeDB \`153.01 s\` bulk, \`7.74 / 101.03 ms\` add, \`22.54 / 41.62 ms\` search, **\`0.12 / 0.16 ms\` O(1) \`open_nodes\`**, **\`519.1 MiB\` RSS** (lower than official uses at 100k: \`573.7 MiB\`), \`1,282.00 MiB\` disk (\`PASS 50/50, 50/50\`). Honest trade-off: larger on-disk footprint (\`28.10\` -> \`1,282.00 MiB\` vs. flat JSON \`0.30\` -> \`30.34 MiB\` through 100k) for persistent trigram/edge indexes and WAL durability, plus higher p95 write tail (\`101-108 ms\`) at 250k-1M during flushes.
+- **ES-Compatible HTTP (\`--enable-es-compat\`) vs. OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity, \`track_total_hits: true\`, identical \`PUT /<index>\` mappings, idle \`host111\`, \`linux/amd64\`, AMD Ryzen 7 9700X, Go \`1.26.3\`, \`snissn/treedb-repo-mcp@71afbab8\` + \`snissn/gomap@9ed97158\`, single-node OpenSearch 2.19.0 Docker):**
+  - \`10k\` (1x, \`--iters 200 --es-heap 2g\`): \`/_bulk\` **\`33,601\`** vs. \`31,234 docs/s\` (\`1.08x\` faster); \`match_filter\` **\`0.58 / 0.95 ms\`** vs. \`1.50 / 3.01 ms\` (**\`2.6x\` faster p50**); \`bigint_range\` **\`0.13 / 0.17 ms\`** vs. \`0.99 / 1.47 ms\` (**\`7.6x\` faster p50**); \`array_range\` (\`3,950\` hits) **\`0.28 / 0.31 ms\`** vs. \`0.87 / 1.18 ms\` (**\`3.1x\` faster p50**); RSS **\`251.6 MiB\`** vs. \`2,661.4 MiB\` (**\`10.6x\` lower**); Disk (Uncompacted / WAL-Excl / Compacted) \`3.41 / 3.41 / 3.42 MiB\` (\`0.14 s\`) vs. \`0.86 MiB\`.
+  - \`100k\` (10x, \`--iters 200 --es-heap 2g\`): \`/_bulk\` \`38,292\` vs. \`75,522 docs/s\` (OpenSearch \`2.0x\` faster); \`match_filter\` **\`1.65 / 2.06 ms\`** vs. \`1.75 / 4.06 ms\` (**\`1.06x\` p50 / \`2.0x\` p95**); \`bigint_range\` **\`0.13 / 0.14 ms\`** vs. \`0.95 / 1.39 ms\` (**\`7.3x\` faster p50**); \`array_range\` (\`39,500\` hits) \`1.49 / 1.87 ms\` vs. \`0.99 / 1.73 ms\` (OpenSearch \`1.5x\` faster p50); RSS **\`660.7 MiB\`** vs. \`2,710.5 MiB\` (**\`4.1x\` lower**); Disk (Uncompacted / WAL-Excl / Compacted) \`29.54 / 29.54 / 28.80 MiB\` (\`0.70 s\`) vs. \`8.47 MiB\`.
+  - \`1,000,000\` (100x, \`--iters 100 --es-heap 4g\`): \`/_bulk\` \`39,908 docs/s\` (\`25.06 s\`) vs. \`91,507 docs/s\` (\`10.93 s\`, OpenSearch \`2.3x\` faster); \`match_filter\` \`15.97 / 16.93 ms\` vs. \`5.84 / 7.73 ms\` (OpenSearch \`2.7x\` faster p50); \`bigint_range\` **\`0.13 / 0.22 ms\`** vs. \`1.11 / 1.41 ms\` (**\`8.5x\` faster p50**); \`array_range\` (\`395,000\` hits) \`25.84 / 30.65 ms\` vs. \`2.58 / 8.79 ms\` (OpenSearch \`10.0x\` faster p50); RSS **\`1,128.0 MiB\`** vs. \`4,918.3 MiB\` (**\`4.4x\` lower**, \`3.79 GiB\` saved); Disk (Uncompacted / WAL-Excl / Compacted) \`289.06 / 289.06 / 291.31 MiB\` (\`3.75 s\`) vs. \`93.00 MiB\`.
+- **Drop-In \`memory-serve --compat=server-memory\` vs. \`@modelcontextprotocol/server-memory\` v2.2.2 (1k -> 1,000,000 entities + relations, \`--compact-mode auto\`: \`maintain\` for <=250k, \`storage\` for 1M; idle \`host111\`, \`linux/amd64\`, AMD Ryzen 7 9700X, Go \`1.26.3\`, Node \`v22.22.1\`, \`snissn/treedb-repo-mcp@71afbab8\` + \`snissn/gomap@9ed97158\`, 100% TreeDB-native with zero sidecar index, WAL crash-durable \`ProfileCommandWALDurable\`, native \`TextAnalyzerTrigram\` + \`text_v2\` AND block-skip index):**
+  - \`1,000\` entities: TreeDB \`0.12 s\` bulk, \`4.01 / 6.72 ms\` durable \`add_observations\`, \`0.40 / 0.62 ms\` \`search_nodes\`, \`0.09 / 0.10 ms\` \`open_nodes\`, \`194.7 MiB\` RSS, Disk (Uncompacted / WAL-Excl / Compacted) \`32.06 / 28.05 / 4.79 MiB\` (\`0.57 s\`) (\`PASS 50/50, 50/50\`) vs. official \`0.13 s\` bulk, \`2.85 / 4.73 ms\` add, \`1.92 / 2.32 ms\` search, \`1.65 / 1.89 ms\` open, \`216.4 MiB\` RSS, \`0.30 MiB\` disk (\`FAIL 0/50, 0/50\`).
+  - \`10,000\` entities: TreeDB \`1.31 s\` bulk vs. \`2.12 s\`, \`4.52 / 9.42 ms\` add vs. \`27.08 / 34.48 ms\`, \`0.56 / 0.93 ms\` search vs. \`19.57 / 31.32 ms\`, \`0.11 / 0.12 ms\` open vs. \`18.53 / 28.49 ms\`, \`250.2 MiB\` RSS vs. \`282.5 MiB\`, Disk \`45.29 / 41.29 / 6.04 MiB\` (\`1.23 s\`) vs. \`3.03 MiB\` (\`PASS 50/50, 50/50\` vs. \`FAIL 0/50, 0/50\`).
+  - \`25,000\` entities: TreeDB \`4.65 s\` bulk vs. \`10.47 s\`, \`5.64 / 49.44 ms\` add vs. \`73.10 / 81.27 ms\`, \`0.84 / 1.24 ms\` search vs. \`51.36 / 58.10 ms\`, \`0.12 / 0.15 ms\` open vs. \`45.02 / 52.63 ms\`, \`233.2 MiB\` RSS vs. \`312.6 MiB\`, Disk \`76.28 / 64.27 / 8.32 MiB\` (\`3.01 s\`) vs. \`7.58 MiB\` (\`PASS 50/50, 50/50\` vs. \`FAIL 0/50, 0/50\`).
+  - \`100,000\` entities: TreeDB **\`13.54 s\` bulk (\`9.0x\` faster vs. \`122.28 s\`)**, **\`6.16 / 12.56 ms\` durable \`add_observations\` (\`43.9x\` faster p50 vs. \`270.63 / 291.11 ms\`)**, **\`2.27 / 2.91 ms\` \`search_nodes\` (\`75.5x\` faster p50 vs. \`171.30 / 203.12 ms\`)**, **\`0.12 / 0.19 ms\` \`open_nodes\` (\`1,383x\` faster p50 vs. \`165.99 / 186.71 ms\`)**, **\`316.4 MiB\` RSS** vs. \`575.8 MiB\`, Disk \`217.83 / 189.80 /\` **\`19.43 MiB\`** compacted (\`9.80 s\`, **\`11.2x\` smaller** than uncompacted & **\`1.56x\` smaller than official's unindexed \`30.34 MiB\` JSONL!**) (\`PASS 50/50, 50/50\` vs. \`FAIL 0/50, 0/50\`).
+  - \`250,000\` entities: TreeDB \`39.31 s\` bulk, \`6.62 / 53.20 ms\` add, \`4.56 / 5.90 ms\` search, \`0.12 / 0.22 ms\` open, \`392.5 MiB\` RSS, Disk \`436.09 / 376.01 /\` **\`40.80 MiB\`** compacted (\`26.61 s\`, \`10.7x\` smaller) (\`PASS 50/50, 50/50\`); official \`TIMEOUT (>240s)\`.
+  - \`1,000,000\` entities + \`1,000,000\` relations (\`--batch-size 1000 --skip-official\`): TreeDB \`144.93 s\` bulk, \`8.60 / 284.97 ms\` add, \`22.18 / 41.56 ms\` search, **\`0.12 / 0.14 ms\` O(1) \`open_nodes\`**, **\`547.1 MiB\` RSS** (lower than official uses at 100k: \`575.8 MiB\`), Disk \`1,281.98 / 1,093.91 /\` **\`238.61 MiB\`** compacted (\`26.44 s\`, **\`5.4x\` smaller**) (\`PASS 50/50, 50/50\`). Honest trade-off: uncompacted on-disk footprint during bulk ingest reaches \`217.83 MiB\` (100k) / \`1,281.98 MiB\` (1M) before compaction (compacted 100k is \`19.43 MiB\`, \`1.56x\` smaller than official's unindexed \`30.34 MiB\` JSONL, and 1M compacts to \`238.61 MiB\` in \`26.44 s\`), 1k-25k compacted stores remain larger than flat JSON (\`4.79-8.32\` vs. \`0.30-7.58 MiB\`) and 1k \`add_observations\` is slightly slower (\`4.01 / 6.72\` vs. \`2.85 / 4.73 ms\`), plus higher p95 write tail at 250k (\`53.20 ms\`) and 1M (\`284.97 ms\`) during WAL/index flushes.
 
 ## 8. LLM Traces & Agent Observability (\`BenchmarkTracesWedge\`, 50,000 Spans, 4-Axis Scorecard)
 Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#275\`-\`#280\`, \`gomap@9077b2e5fb13\`), 50,000 synthetic spans x ~2.5 KiB payloads (~125 MiB raw JSON) over 30 days, warm median of 3 runs.
@@ -3960,7 +3971,7 @@ Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#2
 - ClickHouse loads 10M NDJSON in one \`24.21 s\` command (vs. TreeDB ingest + compaction + \`2.07 s\` columnar prep).
 - PostgreSQL 17 FDW (\`examples/postgres_fdw\`) is an experimental prototype for the 3-column \`(id, bucket, payload)\` schema; aggregate pushdown covers \`GROUP BY bucket\` and ungrouped \`COUNT/SUM/MIN/MAX\` over \`id/bucket\` (with 2 MiB pagination and fail-closed fallback to PostgreSQL for joins, \`HAVING\`, \`DISTINCT\`, \`FILTER\`, or payload expressions); 1c point bursts (\`66.0\` vs. \`62.3 ms\` settled PG) and 4c settled 500-row updates (\`50.2\` vs. \`47.3 ms\`) are at parity with native PG Heap.
 - LLM Observability tiny rollup windows (\`1h\`/\`24h\`) pay ~19 ms fixed part-header overhead across 100 uncompacted columnar parts, where \`start_ns_desc\` B+Tree scan (\`0.47 ms\` / \`12.10 ms\`) is faster; the 1-binary vs. 5-service comparison is an architectural reference, not a live same-host Langfuse benchmark run.
-- ES-compatible HTTP (\`--enable-es-compat\`) trades larger on-disk directories (\`3.41\` / \`29.55\` / \`289.02 MiB\` vs. OpenSearch \`0.86\` / \`8.47\` / \`84.34 MiB\`) and slower 100k/1M \`/_bulk\` ingest and 1M \`match_filter\` (\`16.93\` vs. \`5.85 ms\`) / \`array_range\` (\`25.55\` vs. \`2.57 ms\` on 395k hits) for \`4.6x-7.6x\` lower RAM (\`690.6\` vs. \`4,844.5 MiB\` at 1M) and \`6.7x-8.4x\` faster \`bigint_range\` (\`0.12-0.15 ms\`). \`memory-serve --compat=server-memory\` trades larger on-disk index+WAL footprint (\`28.10\` -> \`1,282.00 MiB\`) vs. flat JSON for O(1) \`0.12 ms\` \`open_nodes\`, crash durability, and scaling to 1M entities + 1M relations.
+- ES-compatible HTTP (\`--enable-es-compat\`) trades larger on-disk directories (\`3.41 / 3.42\`, \`29.54 / 28.80\`, \`289.06 / 291.31 MiB\` uncompacted/compacted vs. OpenSearch \`0.86\` / \`8.47\` / \`93.00 MiB\`) and slower 100k/1M \`/_bulk\` ingest and 1M \`match_filter\` (\`15.97\` vs. \`5.84 ms\`) / \`array_range\` (\`25.84\` vs. \`2.58 ms\` on 395k hits) for \`4.1x-10.6x\` lower RAM (\`1,128.0\` vs. \`4,918.3 MiB\` at 1M, \`3.79 GiB\` saved) and \`7.3x-8.5x\` faster \`bigint_range\` (\`0.13 ms\`). \`memory-serve --compat=server-memory\` compacts to \`19.43 MiB\` at 100k (\`1.56x\` smaller than official's unindexed \`30.34 MiB\` JSONL) and \`238.61 MiB\` at 1M (\`26.44 s\`), trading larger uncompacted pre-compaction disk (\`32.06\` -> \`1,281.98 MiB\`) and higher 250k-1M \`add_observations\` p95 flush tail (\`53.20\` / \`284.97 ms\`) for O(1) \`0.12 ms\` \`open_nodes\`, crash durability, and scaling to 1M entities + 1M relations.
 `;
 
   const clickbenchMd = `# ClickBench 43/43 (100%) Pure-Go SQL Milestone — TreeDB
@@ -4001,7 +4012,7 @@ Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#2
 
   const docsMd = `# TreeDB & TreeDB for Agents — Documentation
 
-## 1. Install (MCP + Bundled Skills + Client Directives, \`v0.14.0\`)
+## 1. Install (MCP + Bundled Skills + Client Directives, \`v0.15.0\`)
 \`\`\`sh
 curl -fsSL https://treedb.dev/install.sh | sh
 treedb-repo-mcp setup          # wires MCP + treedb-repo-mcp-search & treedb-agent-memory skills + directives
