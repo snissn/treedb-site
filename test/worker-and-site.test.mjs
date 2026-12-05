@@ -200,12 +200,14 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "182.34 GiB",
     "0.27×–0.35×",
     "1.53 MiB",
-    "166.8 MiB",
-    "37,738 docs/s",
-    "1,094.7 MiB",
-    "0.14 ms",
-    "474× faster",
-    "285.45 MiB",
+    "358.0 MiB",
+    "690.6 MiB",
+    "4,844.5 MiB",
+    "39,697 docs/s",
+    "0.12 ms",
+    "1,348× faster",
+    "519.1 MiB",
+    "1,282.00 MiB",
     'id="llm-observability"',
     "LLM Traces &amp; Agent Observability",
     "1 Binary vs. 5 Services",
@@ -245,12 +247,14 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "p50=0.89 ms",
     "examples/pr-review-demo/",
     "182.34 GiB",
-    "166.8 MiB",
-    "37,738 docs/s",
-    "1,094.7 MiB",
-    "0.14 ms",
-    "474x",
-    "285.45 MiB",
+    "358.0 MiB",
+    "690.6 MiB",
+    "4,844.5 MiB",
+    "39,697 docs/s",
+    "0.12 ms",
+    "1,348x",
+    "519.1 MiB",
+    "1,282.00 MiB",
     "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
     "23.81 ms",
     "0.589 ms",
@@ -584,26 +588,29 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(ucMdNegRes.headers.get("Vary"), "Accept");
   const ucMdText = await ucMdNegRes.text();
   assert.match(ucMdText, /^# TreeDB Use Cases/);
-  assert.match(ucMdText, /37,738 docs\/s/);
-  assert.match(ucMdText, /474x.*open_nodes/);
-  assert.match(ucMdText, /285\.45 MiB/);
+  assert.match(ucMdText, /39,697 docs\/s/);
+  assert.match(ucMdText, /1,348x.*open_nodes/);
+  assert.match(ucMdText, /1,282\.00 MiB/);
 
   const benchRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks"), env);
   assert.equal(benchRes.status, 200);
   const benchHtml = await benchRes.text();
   assert.match(benchHtml, /id="compat-adapters"/);
-  assert.match(benchHtml, /37,738 docs\/s/);
-  assert.match(benchHtml, /1,094\.7 MiB/);
-  assert.match(benchHtml, /0\.14 \/ 0\.21 ms/);
-  assert.match(benchHtml, /1\.01 \/ 1\.65 ms/);
-  assert.match(benchHtml, /1\.32 \/ 2\.06 ms/);
-  assert.match(benchHtml, /07e19928/);
-  assert.match(benchHtml, /b0b88ebb/);
-  assert.match(benchHtml, /4\.64 s/);
-  assert.match(benchHtml, /5\.09 \/ 14\.26 ms/);
-  assert.match(benchHtml, /1\.26 \/ 2\.02 ms/);
-  assert.match(benchHtml, /0\.09 \/ 0\.09 ms/);
-  assert.match(benchHtml, /283\.7.*285\.45 MiB/);
+  assert.match(benchHtml, /30,699 docs\/s/);
+  assert.match(benchHtml, /39,697 docs\/s/);
+  assert.match(benchHtml, /690\.6 MiB/);
+  assert.match(benchHtml, /4,844\.5 MiB/);
+  assert.match(benchHtml, /0\.12 \/ 0\.16 ms/);
+  assert.match(benchHtml, /16\.93 \/ 18\.25 ms/);
+  assert.match(benchHtml, /25\.55 \/ 30\.27 ms/);
+  assert.match(benchHtml, /289\.02 MiB/);
+  assert.match(benchHtml, /39f4b3d3/);
+  assert.match(benchHtml, /70d4945b/);
+  assert.match(benchHtml, /153\.01 s/);
+  assert.match(benchHtml, /7\.74 \/ 101\.03 ms/);
+  assert.match(benchHtml, /22\.54 \/ 41\.62 ms/);
+  assert.match(benchHtml, /519\.1.*1,282\.00 MiB/);
+  assert.match(benchHtml, /TIMEOUT \(&gt;240s\)/);
   assert.match(benchHtml, /PASS \(50\/50, 50\/50\)/);
   assert.match(benchHtml, /FAIL \(0\/50, 0\/50\)/);
   assert.match(benchHtml, /TextAnalyzerTrigram/);
@@ -622,15 +629,17 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(benchMdRes.status, 200);
   const benchMdText = await benchMdRes.text();
   assert.match(benchMdText, /Drop-In Compatibility Adapters/);
-  assert.match(benchMdText, /37,738 docs\/s/);
-  assert.match(benchMdText, /0\.14 \/ 0\.21 ms/);
-  assert.match(benchMdText, /1\.01 \/ 1\.65 ms/);
-  assert.match(benchMdText, /1\.32 \/ 2\.06 ms/);
-  assert.match(benchMdText, /07e19928/);
-  assert.match(benchMdText, /b0b88ebb/);
-  assert.match(benchMdText, /5\.09 \/ 14\.26 ms/);
-  assert.match(benchMdText, /1\.26 \/ 2\.02 ms/);
-  assert.match(benchMdText, /285\.45 MiB/);
+  assert.match(benchMdText, /39,697 docs\/s/);
+  assert.match(benchMdText, /0\.12 \/ 0\.16 ms/);
+  assert.match(benchMdText, /16\.93 \/ 18\.25 ms/);
+  assert.match(benchMdText, /25\.55 \/ 30\.27 ms/);
+  assert.match(benchMdText, /39f4b3d3/);
+  assert.match(benchMdText, /70d4945b/);
+  assert.match(benchMdText, /153\.01 s/);
+  assert.match(benchMdText, /7\.74 \/ 101\.03 ms/);
+  assert.match(benchMdText, /22\.54 \/ 41\.62 ms/);
+  assert.match(benchMdText, /1,282\.00 MiB/);
+  assert.match(benchMdText, /TIMEOUT \(>240s\)/);
   assert.match(benchMdText, /TextAnalyzerTrigram/);
   assert.match(benchMdText, /ProfileCommandWALDurable/);
   assert.match(benchMdText, /LLM Traces & Agent Observability/);
