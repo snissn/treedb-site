@@ -204,6 +204,15 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "17,612 docs/s",
     "1,018 MiB",
     "78× faster",
+    'id="llm-observability"',
+    "LLM Traces &amp; Agent Observability",
+    "1 Binary vs. 5 Services",
+    "23.81 ms",
+    "14.5×",
+    "0.589 ms",
+    "867×",
+    "19.12 MiB",
+    "Architectural reference",
   ]) {
     assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
   }
@@ -238,6 +247,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "17,612 docs/s",
     "1,018 MiB",
     "78x",
+    "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
+    "23.81 ms",
+    "0.589 ms",
+    "19.12 MiB",
+    "Architectural reference",
   ]) {
     assert.ok(useCasesMd.includes(snippet), `missing ${snippet} in use-cases.md`);
   }
@@ -575,10 +589,23 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchHtml, /17,612 docs\/s/);
   assert.match(benchHtml, /1,018 MiB/);
   assert.match(benchHtml, /TIMEOUT \(&gt;90 s\)/);
+  assert.match(benchHtml, /id="llm-observability"/);
+  assert.match(benchHtml, /data-suite="observability"/);
+  assert.match(benchHtml, /data-suite-filter="observability"/);
+  assert.match(benchHtml, /23\.81 ms/);
+  assert.match(benchHtml, /0\.589 ms/);
+  assert.match(benchHtml, /0\.565 ms/);
+  assert.match(benchHtml, /19\.12 MiB/);
+  assert.match(benchHtml, /516k–562k spans\/sec/);
+  assert.match(benchHtml, /architectural reference only/i);
 
   const benchMdRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks.md"), env);
   assert.equal(benchMdRes.status, 200);
   const benchMdText = await benchMdRes.text();
   assert.match(benchMdText, /Drop-In Compatibility Adapters/);
   assert.match(benchMdText, /17,612 docs\/s/);
+  assert.match(benchMdText, /LLM Traces & Agent Observability/);
+  assert.match(benchMdText, /23\.81 ms/);
+  assert.match(benchMdText, /0\.589 ms/);
+  assert.match(benchMdText, /19\.12 MiB/);
 });

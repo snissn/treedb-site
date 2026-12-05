@@ -697,6 +697,7 @@ function buildUseCasesPage() {
         <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#code-docs-mcp">04 · Code &amp; Docs MCP</a>
         <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#agent-memory">05 · Agent Memory &amp; Fleet</a>
         <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#enterprise-rag-pr-bot">06 · Enterprise RAG &amp; PR Bot</a>
+        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#llm-observability">07 · LLM Traces &amp; Observability</a>
         <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#footprint-tco">Footprint &amp; TCO</a>
       </div>
     </section>
@@ -876,6 +877,61 @@ function buildUseCasesPage() {
       </div>
     </section>
 
+    <section class="kit-section kit-section--ruled" id="llm-observability">
+      <div class="tactile-card tactile-card--split">
+        <div>
+          <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>07 · LLM Traces &amp; Agent Observability · 1 Binary vs. 5 Services</div>
+          <h2 class="tactile-card-title">OTLP traces, columnar rollups &amp; BM25 prompt search in one binary.</h2>
+          <p class="tactile-card-sub">Capture OpenTelemetry traces and logs from Claude Code, Codex CLI, and AGY agents into a dedicated TreeDB <code>traces-db</code> — with in-place secret redaction, Stage 0 RLS/encryption seams, two-tier TTL (<code>14d</code> payload strip / <code>90d</code> metadata delete), an embedded <code>/dashboard</code> waterfall flamegraph, and MCP trace tools (<code>search_traces</code>, <code>get_trace</code>).</p>
+          <ul class="tactile-list">
+            <li><strong>Zero-dependency OTLP/HTTP receiver (<code>--otlp-http</code>):</strong> Hand-rolled wire protobuf + pooled <code>snissn/compress/gzip</code> normalizes <code>gen_ai.*</code>, OpenInference, and <code>codex.*</code> spans through a bounded async queue at <strong>516k–562k spans/s</strong> (<code>p50=15.4 µs</code>, <code>19.4 allocs/span</code>, <code>0%</code> disk amplification), paired with incremental <code>trace-tail</code> (<code>217 B</code> delta in <code>1.29 ms</code> on a <code>4.18 MiB</code> transcript).</li>
+            <li><strong>Columnar rollups (<code>typed_column_part</code>, 18 sidecar columns):</strong> On 50,000 synthetic spans (~125 MiB raw JSON over 30 days, Apple M3), <code>30d</code> rollups drop from <code>346.3 ms</code> to <strong>23.81 ms</strong> (<strong>14.5× faster</strong>, <code>50,000 → 4</code> doc fetches, <code>10.6×</code> fewer allocs); <code>7d</code> drops <code>93.26 → 21.52 ms</code> (<strong>4.33× faster</strong>).</li>
+            <li><strong>BM25 prompt &amp; error search (<code>text_v2</code>) + compact disk:</strong> Prompt-needle search drops <code>510.7 ms → 0.589 ms</code> (<strong>867× faster</strong>, <code>35.1×</code> less RAM/op, <code>1,138×</code> fewer allocs) and error-needle search drops <code>572.8 ms → 0.565 ms</code> (<strong>1,013× faster</strong>, <code>1,202×</code> fewer allocs) — all in <strong>19.12 MiB</strong> WAL-excluded disk (<code>401.1 B/span</code>, <code>&gt;6.5×</code> compression vs. <code>125 MiB</code> raw JSON).</li>
+          </ul>
+          <p class="note-line" style="margin-top:0.75rem;"><strong>Architectural reference (not a live same-host Langfuse benchmark):</strong> 1 single <code>treedb-repo-mcp</code> binary (<code>0</code> external services) replaces the typical 5-service observability stack (ClickHouse + Postgres + Redis + S3 + Worker). <strong>Honest caveat:</strong> tiny windows (<code>1h</code>/<code>24h</code>) pay <code>~19 ms</code> fixed part-header overhead across 100 uncompacted columnar parts, where the native descending <code>start_ns_desc</code> B+Tree scan (<code>0.47 ms</code> / <code>12.10 ms</code>) is faster.</p>
+          <div class="usecase-card-actions" style="margin-top:1rem;">
+            <a class="link-action" href="/benchmarks#llm-observability">4-axis observability scorecard →</a>
+            <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/issues/275" target="_blank" rel="noopener">Observability epic (#275) ↗</a>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div class="stat-tray stat-tray--2">
+            <div class="stat-tray-item">
+              <strong>14.5×</strong>
+              <span>30d columnar rollups (<code>23.81 ms</code>)</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>867×–1,013×</strong>
+              <span>BM25 prompt/error search (<code>0.57 ms</code>)</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>19.12 MiB</strong>
+              <span>50k spans WAL-excl. (<code>&gt;6.5×</code>)</span>
+            </div>
+            <div class="stat-tray-item">
+              <strong>1 vs. 5</strong>
+              <span>Single binary vs. 5-service stack*</span>
+            </div>
+          </div>
+          <div class="tactile-panel">
+            <div class="tactile-panel-head">
+              <span class="tactile-panel-label">Enable Local OTLP + Agent Tracing</span>
+            </div>
+            <div class="tactile-codebox">
+<pre><code># Wire Claude Code &amp; Codex CLI OTLP exporters
+treedb-repo-mcp setup --emit-otlp
+
+# Start daemon with embedded /dashboard Trace Explorer
+treedb-repo-mcp daemon --http 127.0.0.1:7337 --otlp-http 127.0.0.1:4318
+
+# Incrementally tail local AGY transcript.jsonl files
+treedb-repo-mcp trace-tail</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="kit-section kit-section--ruled" id="footprint-tco">
       <div class="kit-section-head kit-section-head--center">
         <span class="eyebrow">Footprint &amp; TCO Comparison</span>
@@ -924,6 +980,12 @@ function buildUseCasesPage() {
                 <td><strong>0.31 ms</strong> <code>open_nodes</code> &amp; <strong>23.89 ms</strong> durable <code>add_observations</code> @ 10k · completes 25k in <strong>16.45 s</strong> (<code>0.16 ms</code> open)</td>
                 <td><code>@modelcontextprotocol/server-memory</code> JSON file: <code>24.23 ms</code> open &amp; <code>41.90 ms</code> add @ 10k · <strong>TIMEOUT (&gt;90 s)</strong> @ 25k</td>
                 <td><strong>78× faster</strong> point lookup @ 10k · scales past 25k with crash durability</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>LLM Traces &amp; Agent Observability</strong><br /><code>--otlp-http</code> + <code>traces-db</code> (50k spans)</td>
+                <td><strong>1 binary</strong> (<code>0</code> external services) · <strong>19.12 MiB</strong> WAL-excl. disk (<code>columnar_bm25</code>, <code>&gt;6.5×</code> vs. 125 MiB raw) · <strong>23.81 ms</strong> 30d rollups · <strong>0.589 ms</strong> BM25 prompt search</td>
+                <td><em>Architectural reference (not a live same-host run):</em> 5-service observability stack (ClickHouse + Postgres + Redis + S3 + Worker)</td>
+                <td><strong>14.5× faster</strong> 30d rollups · <strong>867×–1,013× faster</strong> BM25 search · <strong>0</strong> external daemons</td>
               </tr>
             </tbody>
           </table>
@@ -1691,6 +1753,7 @@ function buildBenchmarksPage() {
         <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="postgres" aria-pressed="false">vs. PostgreSQL 17</button>
         <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine</button>
         <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="compat" aria-pressed="false">ES &amp; server-memory</button>
+        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="observability" aria-pressed="false">LLM Observability</button>
         <a class="tactile-btn tactile-btn--primary tactile-btn--sm" href="/clickbench">ClickBench 43/43 SQL →</a>
       </div>
     </section>
@@ -2592,6 +2655,138 @@ function buildBenchmarksPage() {
       </div>
       <p class="note-line"><strong>Honest trade-off:</strong> TreeDB runs 100% natively on persistent B+Tree + secondary edge (<code>src_entity</code>) + text indexes with crash-durable <code>SyncDurable()</code> checkpoints and zero Go-heap sidecar indexes, trading larger initial disk/RAM footprint vs. a flat JSON file for <strong>78× faster</strong> <code>open_nodes</code> at 10k, flat O(1) durable writes, and scaling past 25k where the JSON-file reference server times out. Harness: <code>examples/server-memory-bench/run_server_memory_bench.sh</code> (100% 50/50 correctness on all passing scales).</p>
     </section>
+
+    <section class="kit-section kit-section--ruled" id="llm-observability" data-suite="observability">
+      <div class="kit-section-head">
+        <span class="eyebrow">08 · LLM Traces &amp; Agent Observability (4-Axis Scorecard)</span>
+        <h2 class="kit-section-title">Columnar rollups, BM25 prompt/error search &amp; OTLP ingest in 1 binary.</h2>
+        <p class="kit-section-lead">Verified 4-axis measurements (speed, memory, WAL-excluded disk, allocations) from <code>BenchmarkTracesWedge</code> in <code>snissn/treedb-repo-mcp</code> (epic <code>#275</code>–<code>#280</code>, built on <code>gomap@9077b2e5fb13</code>) on Apple M3 (<code>darwin/arm64</code>, 8 cores): <strong>50,000 synthetic spans</strong> × ~2.5 KiB payloads (~125 MiB raw JSON) spanning 30 days, warm median of 3 runs.</p>
+      </div>
+
+      <h3 style="margin:0 0 0.75rem; font-size:1.05rem;">8a. Columnar Rollups (<code>ComputeRollups</code>: <code>row_scan</code> vs. <code>typed_column_part</code>, 18 non-nullable sidecar columns)</h3>
+      <div class="tactile-table-wrap">
+        <table class="tactile-table">
+          <thead>
+            <tr>
+              <th>Window (Spans)</th>
+              <th class="num"><code>row_scan</code> Latency</th>
+              <th class="num"><code>typed_column_part</code> Latency</th>
+              <th class="num">Doc Fetches</th>
+              <th class="num">Allocs / Op</th>
+              <th>Speedup &amp; Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-highlight">
+              <td><strong>30d</strong> (50,000 spans)</td>
+              <td class="num">346.3 ms</td>
+              <td class="num"><strong>23.81 ms</strong></td>
+              <td class="num">50,000 → <strong>4</strong></td>
+              <td class="num">785,787 → <strong>74,472</strong></td>
+              <td><strong>14.5× faster</strong> · <strong>10.6× fewer allocs</strong></td>
+            </tr>
+            <tr class="is-highlight">
+              <td><strong>7d</strong> (11,667 spans)</td>
+              <td class="num">93.26 ms</td>
+              <td class="num"><strong>21.52 ms</strong></td>
+              <td class="num">11,667 → <strong>4</strong></td>
+              <td class="num">—</td>
+              <td><strong>4.33× faster</strong> · <code>4</code> doc fetches</td>
+            </tr>
+            <tr>
+              <td>24h (tiny window)</td>
+              <td class="num"><strong>12.10 ms</strong></td>
+              <td class="num">19.32 ms</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td>Honest caveat: <code>start_ns_desc</code> B+Tree scan wins below ~19 ms fixed part-header cost</td>
+            </tr>
+            <tr>
+              <td>1h (tiny window)</td>
+              <td class="num"><strong>0.47 ms</strong></td>
+              <td class="num">20.01 ms</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td>Honest caveat: ~19 ms fixed part-header overhead across 100 uncompacted parts</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">8b. BM25 Full-Text Prompt &amp; Error Search (<code>text_v2</code> <code>spans_text</code>, 50,000 spans, 25 matches)</h3>
+      <div class="tactile-table-wrap">
+        <table class="tactile-table">
+          <thead>
+            <tr>
+              <th>Query</th>
+              <th class="num"><code>row_scan</code> Latency</th>
+              <th class="num"><code>text_v2</code> BM25 Latency</th>
+              <th class="num">Bytes / Op</th>
+              <th class="num">Allocs / Op</th>
+              <th>Measured Advantage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-highlight">
+              <td><strong>Prompt needle</strong> (25 matches)</td>
+              <td class="num">510.7 ms</td>
+              <td class="num"><strong>0.589 ms</strong></td>
+              <td class="num">276.3 MB → <strong>7.87 MB</strong></td>
+              <td class="num">1,085,682 → <strong>954</strong></td>
+              <td><strong>867× faster</strong> · <strong>35.1× less B/op</strong> · <strong>1,138× fewer allocs</strong></td>
+            </tr>
+            <tr class="is-highlight">
+              <td><strong>Error needle</strong> (25 matches)</td>
+              <td class="num">572.8 ms</td>
+              <td class="num"><strong>0.565 ms</strong></td>
+              <td class="num">—</td>
+              <td class="num">1,085,582 → <strong>903</strong></td>
+              <td><strong>1,013× faster</strong> · <strong>1,202× fewer allocs</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">8c. Ingest Throughput, WAL-Excluded Disk &amp; Memory (50,000 spans, ~125 MiB raw JSON)</h3>
+      <div class="tactile-table-wrap">
+        <table class="tactile-table">
+          <thead>
+            <tr>
+              <th><code>traces-db</code> Profile</th>
+              <th class="num">Ingest Throughput</th>
+              <th class="num">WAL-Excluded Disk</th>
+              <th class="num">Bytes / Span</th>
+              <th>Memory &amp; Storage Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>row_only</code></td>
+              <td class="num"><strong>43,751 spans/s</strong></td>
+              <td class="num"><strong>11.85 MiB</strong></td>
+              <td class="num"><strong>248.5 B/span</strong></td>
+              <td><code>452.6 MiB</code> heap / <code>730.8 MiB</code> RSS during 50k bulk ingest</td>
+            </tr>
+            <tr>
+              <td><code>columnar_only</code></td>
+              <td class="num">20,215 spans/s</td>
+              <td class="num">51.42 MiB</td>
+              <td class="num">1,078.4 B/span</td>
+              <td>18 columnar sidecars; <code>18.43 MiB</code> reclaimed post-prune via <code>ValueLogGC</code></td>
+            </tr>
+            <tr class="is-highlight">
+              <td><strong><code>columnar_bm25</code></strong></td>
+              <td class="num">7,309 spans/s</td>
+              <td class="num"><strong>19.12 MiB</strong></td>
+              <td class="num"><strong>401.1 B/span</strong></td>
+              <td><strong>&gt;6.5× compression</strong> vs. ~125 MiB raw JSON with 18 sidecars + <code>text_v2</code> BM25</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>Component microbenchmarks &amp; ingest pipeline:</strong> Opt-in OTLP/HTTP receiver (<code>--otlp-http</code>, zero-dep wire protobuf + pooled <code>snissn/compress/gzip</code>) sustains <strong>516k–562k spans/sec</strong> (<code>p50=15.4 µs</code>, <code>19.4 allocs/span</code>, <code>0%</code> disk amplification); filtered trace listing (<code>ListTraces_Filtered</code>) runs in <strong>5.29 ms/op</strong> on 10k spans via native descending <code>start_ns_desc</code> index; incremental <code>trace-tail</code> reads a <code>217 B</code> delta in <strong>1.29 ms</strong> on a <code>4.18 MiB</code> <code>transcript.jsonl</code> (<code>162 B/session</code> cursor); <code>search_traces</code> + <code>get_trace</code> add <code>+1,127 B</code> to <code>tools/list</code> (within the <code>&lt;25 KB</code> wire budget).</p>
+      <p class="note-line"><strong>Architectural reference &amp; honest caveats:</strong> Comparing 1 single <code>treedb-repo-mcp</code> binary (<code>0</code> external services) against 5-service LLM observability stacks (ClickHouse + Postgres + Redis + S3 + Worker) is an <strong>architectural reference only</strong>, not a live same-host Langfuse benchmark run. On tiny rollup windows (<code>1h</code>/<code>24h</code>), 100 uncompacted columnar parts incur <code>~19 ms</code> fixed header overhead, so the <code>start_ns_desc</code> B+Tree scan (<code>0.47 ms</code> / <code>12.10 ms</code>) is faster.</p>
+    </section>
   `;
 
   return renderShell({
@@ -3210,6 +3405,16 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 - **Vendor-Neutral PR Review Bot (\`examples/pr-review-demo/\`):** Automated pull-request review using \`ref=<pr_sha>\` AST blast-radius (\`find_symbol\` + \`code_graph\`) + \`[STALE CODE]\` architectural drift alerts (\`memory_pack\`) over Streamable HTTP or CI workflows.
 - Links: https://treedb.dev/agents · https://github.com/snissn/treedb-repo-mcp
 
+## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)
+
+- **Single-binary OTLP + Agent Tracing (\`snissn/treedb-repo-mcp#275\`-\`#280\`):** Dedicated \`traces-db\` \`TraceStore\` with Stage 0 RLS \`omitempty\` fields, forward-compatible encryption seam, in-place \`memory.RedactSecrets\`, two-tier TTL (\`14d\` payload strip / \`90d\` metadata delete), embedded \`/dashboard\` Trace Explorer waterfall flamegraph, \`trace-tail\` incremental AGY transcript tailer (\`217 B\` delta in \`1.29 ms\` on \`4.18 MiB\` file), \`setup --emit-otlp\` for Claude Code & Codex CLI, and \`search_traces\` / \`get_trace\` MCP tools.
+- **Verified 4-axis benchmark (\`BenchmarkTracesWedge\`, Apple M3, 50,000 synthetic spans / ~125 MiB raw JSON over 30d):**
+  - \`30d\` columnar rollups (\`typed_column_part\`, 18 sidecar columns): \`346.3 ms\` -> **\`23.81 ms\`** (**\`14.5x\` faster**, \`50,000\` -> \`4\` doc fetches, \`10.6x\` fewer allocs); \`7d\`: \`93.26 ms\` -> **\`21.52 ms\`** (**\`4.33x\` faster**). Honest caveat: tiny windows (\`1h\` \`0.47 ms\` vs \`20.01 ms\`, \`24h\` \`12.10 ms\` vs \`19.32 ms\`) pay ~19 ms fixed part-header overhead across 100 uncompacted parts, where \`start_ns_desc\` B+Tree scan wins.
+  - BM25 prompt & error search (\`text_v2\`): prompt needle \`510.7 ms\` -> **\`0.589 ms\`** (**\`867x\` faster**, \`35.1x\` less B/op, \`1,138x\` fewer allocs); error needle \`572.8 ms\` -> **\`0.565 ms\`** (**\`1,013x\` faster**, \`1,202x\` fewer allocs).
+  - Compact disk & ingest: \`columnar_bm25\` **\`19.12 MiB\`** WAL-excluded (\`401.1 B/span\`, \`>6.5x\` compression); \`row_only\` \`43,751 spans/s\` & \`11.85 MiB\` (\`248.5 B/span\`); OTLP/HTTP receiver \`516k-562k spans/sec\` (\`p50=15.4 us\`, \`19.4 allocs/span\`).
+- **Architectural reference (not a live same-host Langfuse benchmark):** 1 single \`treedb-repo-mcp\` binary (\`0\` external services) vs. 5-service stacks (ClickHouse + Postgres + Redis + S3 + Worker).
+- Links: https://treedb.dev/benchmarks#llm-observability · https://github.com/snissn/treedb-repo-mcp/issues/275
+
 ## Footprint & TCO Comparison
 
 | Verified Workload | TreeDB Single-Binary Footprint | Incumbent Stack Baseline | Measured Advantage |
@@ -3219,6 +3424,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 | Zero-Server Search / Dependency Packs | \`1.53 MiB\` bootstrap vs. \`187 MiB\` full pack, \`$0\` compute on S3/R2/GitHub Releases | Provisioned search/vector cluster (always-on compute + query fees) | \`99.2%\` smaller bootstrap & \`$0\` query compute |
 | ES-Compatible HTTP Search (\`--enable-es-compat\`, 10k docs) | \`150.9 MiB\` RSS, \`4.75 MiB\` disk, \`17,612 docs/s\` \`/_bulk\`, \`2.24 ms\` \`match_filter\` p50 | OpenSearch 2.19.0 Docker (512m heap): \`1,018 MiB\` container RAM, \`6,619 docs/s\`, \`5.36 ms\` p50 | \`6.75x\` lower RAM, \`2.66x\` faster ingest, \`2.39x\` faster text+filter |
 | Drop-In Agent Memory MCP (\`memory-serve --compat=server-memory\`) | \`0.31 ms\` \`open_nodes\` & \`23.89 ms\` durable \`add_observations\` @ 10k; completes 25k in \`16.45 s\` (\`0.16 ms\` open) | \`@modelcontextprotocol/server-memory\` JSON file: \`24.23 ms\` open & \`41.90 ms\` add @ 10k; \`TIMEOUT (>90 s)\` @ 25k | \`78x\` faster point lookup @ 10k; scales past 25k with crash durability |
+| LLM Traces & Agent Observability (\`--otlp-http\` + \`traces-db\`, 50k spans) | 1 binary (\`0\` external services), \`19.12 MiB\` WAL-excl (\`columnar_bm25\`, \`>6.5x\`), \`23.81 ms\` 30d rollups, \`0.589 ms\` BM25 | *Architectural reference (not a live same-host run):* 5-service stack (ClickHouse + Postgres + Redis + S3 + Worker) | \`14.5x\` faster 30d rollups, \`867x-1,013x\` faster BM25 search, \`0\` external daemons |
 `;
 
   const engineMd = `# TreeDB Storage Engine
@@ -3435,11 +3641,28 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
   - \`10,000\` entities: TreeDB \`23.89 / 38.22 ms\` durable \`add_observations\` (\`1.75x\` faster p50 / \`2.71x\` p95 vs. \`41.90 / 103.49 ms\`), \`17.27 / 21.02 ms\` exact substring \`search_nodes\` (vs. \`21.48 / 41.62 ms\`), and **\`0.31 / 0.74 ms\` \`open_nodes\` (\`78x\` faster vs. \`24.23 / 50.42 ms\`)**.
   - \`25,000\` entities: TreeDB completes bulk ingest in \`16.45 s\` with \`0.16 ms\` \`open_nodes\` and \`24.64 ms\` crash-durable \`add_observations\`; \`@modelcontextprotocol/server-memory\` hits \`TIMEOUT (>90 s)\`.
 
+## 8. LLM Traces & Agent Observability (\`BenchmarkTracesWedge\`, 50,000 Spans, 4-Axis Scorecard)
+Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#275\`-\`#280\`, \`gomap@9077b2e5fb13\`), 50,000 synthetic spans x ~2.5 KiB payloads (~125 MiB raw JSON) over 30 days, warm median of 3 runs.
+- **Columnar Rollups (\`ComputeRollups\`, \`typed_column_part\` 18 non-nullable sidecar columns vs. \`row_scan\`):**
+  - \`30d\` (50k spans): \`346.3 ms\` -> **\`23.81 ms\`** (**\`14.5x\` faster**), \`50,000\` -> \`4\` doc fetches, \`785,787\` -> \`74,472\` allocs/op (\`10.6x\` fewer).
+  - \`7d\` (11.7k spans): \`93.26 ms\` -> **\`21.52 ms\`** (**\`4.33x\` faster**), \`11,667\` -> \`4\` doc fetches.
+  - Tiny windows (honest caveat): \`1h\` (\`0.47 ms\` \`row_scan\` vs. \`20.01 ms\` columnar) and \`24h\` (\`12.10 ms\` vs. \`19.32 ms\`) pay ~19 ms fixed part-header overhead across 100 uncompacted parts, where \`start_ns_desc\` B+Tree scan wins.
+- **BM25 Full-Text Prompt & Error Search (\`text_v2\` \`spans_text\`, 50k spans, 25 matches):**
+  - Prompt needle: \`510.7 ms\` -> **\`0.589 ms\`** (**\`867x\` faster**), \`276.3 MB\` -> \`7.87 MB/op\` (\`35.1x\` less), \`1,085,682\` -> \`954\` allocs/op (\`1,138x\` fewer).
+  - Error needle: \`572.8 ms\` -> **\`0.565 ms\`** (**\`1,013x\` faster**), \`1,085,582\` -> \`903\` allocs/op (\`1,202x\` fewer).
+- **Ingest, WAL-Excluded Disk & Memory (50k spans, ~125 MiB raw JSON):**
+  - \`row_only\`: \`43,751 spans/s\`, \`11.85 MiB\` WAL-excluded (\`248.5 B/span\`), \`452.6 MiB\` heap / \`730.8 MiB\` RSS.
+  - \`columnar_only\`: \`20,215 spans/s\`, \`51.42 MiB\` (\`1,078.4 B/span\`, \`18.43 MiB\` reclaimed post-prune).
+  - \`columnar_bm25\`: \`7,309 spans/s\`, **\`19.12 MiB\`** WAL-excluded (\`401.1 B/span\`, \`>6.5x\` compression with 18 sidecars + \`text_v2\` BM25).
+- **OTLP/HTTP & Agent Tracing Pipeline:** \`--otlp-http\` (zero-dep wire protobuf + pooled \`snissn/compress/gzip\`) sustains \`516k-562k spans/sec\` (\`p50=15.4 us\`, \`19.4 allocs/span\`, \`0%\` disk amplification); \`ListTraces_Filtered\` \`5.29 ms/op\` on 10k spans via descending \`start_ns_desc\` index; \`trace-tail\` reads \`217 B\` delta in \`1.29 ms\` on \`4.18 MiB\` \`transcript.jsonl\` (\`162 B/session\` cursor); \`search_traces\` + \`get_trace\` add \`+1,127 B\` to \`tools/list\` (\`<25 KB\` budget).
+- **Architectural reference (not a live same-host Langfuse run):** 1 single \`treedb-repo-mcp\` binary (\`0\` external services) vs. 5-service observability stacks (ClickHouse + Postgres + Redis + S3 + Worker).
+
 ## Honest Caveats
 - CodeDB (Zig) has the fastest cold indexer (\`0.20 s\` / \`5.33 s\` / \`11.03 s\` / \`105.47 s\`) and fastest warm in-RAM phrase search (\`0.90-5.0 ms\`) when the repo fits comfortably in RAM.
 - XERJ ingests small lexical-only BEIR JSONL corpora faster (\`1.1-2.8 s\`) and leads warm HTTP BM25 search on \`treedb-repo-mcp\`/\`gomap\` (\`1.60 / 6.39 ms\`) when AST call graph is not needed.
 - ClickHouse loads 10M NDJSON in one \`24.21 s\` command (vs. TreeDB ingest + compaction + \`2.07 s\` columnar prep).
 - PostgreSQL 17 FDW (\`examples/postgres_fdw\`) is an experimental prototype for the 3-column \`(id, bucket, payload)\` schema; aggregate pushdown covers \`GROUP BY bucket\` and ungrouped \`COUNT/SUM/MIN/MAX\` over \`id/bucket\` (with 2 MiB pagination and fail-closed fallback to PostgreSQL for joins, \`HAVING\`, \`DISTINCT\`, \`FILTER\`, or payload expressions); 1c point bursts (\`66.0\` vs. \`62.3 ms\` settled PG) and 4c settled 500-row updates (\`50.2\` vs. \`47.3 ms\`) are at parity with native PG Heap.
+- LLM Observability tiny rollup windows (\`1h\`/\`24h\`) pay ~19 ms fixed part-header overhead across 100 uncompacted columnar parts, where \`start_ns_desc\` B+Tree scan (\`0.47 ms\` / \`12.10 ms\`) is faster; the 1-binary vs. 5-service comparison is an architectural reference, not a live same-host Langfuse benchmark run.
 `;
 
   const clickbenchMd = `# ClickBench 43/43 (100%) Pure-Go SQL Milestone — TreeDB
