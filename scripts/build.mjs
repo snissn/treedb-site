@@ -739,14 +739,14 @@ function buildUseCasesPage() {
           <h2 class="tactile-card-title">Zero-allocation document filtering, byte-splice patches &amp; Raft</h2>
           <p class="tactile-card-sub">Run standard BSON/MongoDB workloads directly on TreeDB's slotted <code>template-v1</code> (<code>TD1D</code>) document engine with secondary indexes, MVCC multi-document transactions, change streams, and routed Raft clusters.</p>
           <ul class="tactile-list">
-            <li><strong>Deep Bench vs. Docker MongoDB v9.0.8 (<code>snissn/gomap@a22e04dca</code>, 39-run 3×-median, Apple M3, Go 1.26):</strong> <code>tier2_elem_match</code> sweeps all 4 TreeDB modes across all 3 durability profiles (<strong>1.16×–1.83×</strong>; Native BSON <strong>1,437–1,575</strong>, Native <code>template-v1</code> <strong>1,241–1,272</strong> vs. MongoDB <code>861</code>); <code>tier2_or_negation</code> hits <strong>2.39×–2.40×</strong> Gateway BSON, <strong>2.86×–2.98×</strong> Native BSON, and <strong>2.55×–2.65×</strong> Native <code>template-v1</code>; <code>tier2_regex_anchored</code> hits <strong>1.66×–3.98×</strong> Gateway BSON, up to <strong>7.22×</strong> (<strong>28,955 ops/s</strong>) Native BSON, and up to <strong>5.24×</strong> (<strong>21,010 ops/s</strong>) Native <code>template-v1</code>.</li>
-            <li><strong>Core Tier 1 (<code>relaxed</code>/<code>fast</code>) &amp; zero-alloc filtering:</strong> <code>id_find_one</code> <strong>6.96×–7.60×</strong> Native (<strong>4.91×–4.99×</strong> Gateway), <code>email_find_one</code> <strong>8.49×–9.35×</strong>, and <code>tier1_count_filtered</code> <strong>8.41×–11.08×</strong>; slotted <code>template-v1</code> (<code>TD1D</code>) zero-materialization filtering runs at <strong>0 B/op · 0 allocs/op</strong>.</li>
+            <li><strong>Bare-Metal Deep Bench vs. MongoDB v9.0.8 (<code>snissn/gomap@85936d685</code>, 39-run 3×-median, AMD Ryzen 7 9700X Linux NVMe, Go 1.26):</strong> <code>tier2_type_size_all</code> beats MongoDB across all 3 Native formats and all 3 durability profiles (Native JSON <strong>2,739–2,745 ops/s · 1.94×–1.95×</strong>, Native <code>template-v1</code> <strong>1,636–1,657 · 1.16×–1.17×</strong>, Native BSON <strong>1,466–1,520 · 1.04×–1.08×</strong> vs. MongoDB <code>1,411</code>); <code>tier2_regex_anchored</code> hits <strong>46,549 ops/s (2.40×)</strong> Native BSON and <strong>45,761 ops/s (2.36×)</strong> Native JSON; <code>tier2_or_negation</code> hits <strong>11,051–11,634 ops/s (1.28×–1.34×)</strong> Native BSON across all 3 profiles; <code>tier2_elem_match</code> hits <strong>2,256–2,271 ops/s (1.04×)</strong> Native BSON (<code>relaxed</code>/<code>fast</code>).</li>
+            <li><strong>Core Tier 1 (<code>relaxed</code>/<code>fast</code> bare-metal) &amp; zero-alloc filtering:</strong> <code>id_find_one</code> <strong>147k–155k ops/s (4.43×–4.67×)</strong> Native (<strong>1.70×–1.72×</strong> Gateway), <code>email_find_one</code> <strong>116k–125k (3.79×–4.07×)</strong>, <code>tier1_count_filtered</code> <strong>93k–117k (6.85×–8.62×)</strong>, <code>tier1_op_compressed</code> <strong>67.7k–79.8k (6.96×–8.20×)</strong>, <code>tier1_update_many_indexed</code> <strong>6.4k–14.1k (1.14×–2.50×</strong> in <code>no_wal_fast</code>), and <code>tier1_drop_recreate</code> <strong>2,245–2,370 (66.0×–69.7×</strong> vs. MongoDB <code>34</code>); all 15 <code>BenchmarkDocumentFilterTier2</code> cases (<code>bson</code>, <code>json</code>, <code>template-v1</code>) run at <strong>0 B/op · 0 allocs/op</strong>.</li>
             <li><strong>In-place byte-splice, aggregation &amp; Raft:</strong> Slotted <code>TD1D</code> byte-splice field patching runs in <strong>155.6 ns/op, 0 B/op, 0 allocs/op</strong> (<strong>218.3×</strong> vs. decode/re-encode); Late-Materialized Top-N + parallel <code>$group</code> (100k docs) finishes in <strong>3.26 ms/op</strong> (<strong>34.2× faster</strong>); MVCC multi-doc transactions in <strong>~159 µs/op</strong>; Command-WAL <code>$changeStream</code> with <strong>0.36 ns/op · 0 B/op</strong> inactive overhead; Raft routed-cluster catalog validation in <strong>149–182 ns/op · 0 B/op</strong>.</li>
           </ul>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
             <div class="stat-tray-item">
-              <strong>28,955/s</strong>
-              <span><code>$regex</code> · 7.22×</span>
+              <strong>46,549/s</strong>
+              <span><code>$regex</code> · 2.40×</span>
             </div>
             <div class="stat-tray-item">
               <strong>155.6 ns</strong>
@@ -2410,6 +2410,13 @@ function buildBenchmarksPage() {
               <td>2.54×–2.63× _id (up to 89.9k r32), 2.25×–2.67× email (up to 80.3k r32), 4.25×–4.46× age range, 3.05×–3.36× durable w16 vs. w:1,j:true; ping c=64 245k–295k (3.12×–3.47×); <strong>119/119</strong> producer scaling wins (peak 1.56M/s fast, 7.47×)</td>
             </tr>
             <tr>
+              <td>Mongo Tier 1 &amp; Tier 2 Deep Bench (Bare-Metal <code>host111</code>)</td>
+              <td><code>snissn/gomap@85936d685</code>, 39 runs (3×-median), AMD Ryzen 7 9700X NVMe ext4, <code>durable</code> / <code>relaxed</code> / <code>fast</code>, Gateway BSON + Native (<code>bson</code>, <code>json</code>, <code>template-v1</code>)</td>
+              <td class="num"><strong>155k</strong> _id · <strong>117k</strong> count · <strong>79.8k</strong> zstd · <strong>46.5k</strong> <code>$regex</code> · <strong>2,745</strong> <code>$all/$type/$size</code></td>
+              <td class="num">33.2k _id · 13.6k count · 9.7k zstd · 19.4k <code>$regex</code> · 1,411 <code>$all/$type/$size</code> (MongoDB 9.0.8)</td>
+              <td><code>relaxed</code>/<code>fast</code> Native: 4.43×–4.67× _id, 6.85×–8.62× filtered count, 6.96×–8.20× compressed wire, 2.36×–2.40× anchored <code>$regex</code>, 1.94×–1.95× JSON <code>tier2_type_size_all</code> (all 3 Native formats &gt;1× across all 3 profiles), 1.28×–1.34× <code>tier2_or_negation</code> BSON, 66×–70× <code>drop_recreate</code>; single-client <code>durable</code> per-op <code>fdatasync</code> writes run 347–915 ops/s vs. MongoDB default <code>w:1</code></td>
+            </tr>
+            <tr>
               <td>YCSB Loopback Mongo BSON API</td>
               <td>100k records, 16 workers, 95% read / 5% update</td>
               <td class="num"><strong>74,649 relaxed / 35,471 durable ops/s</strong></td>
@@ -3168,11 +3175,11 @@ Store full lossless JSON documents alongside compressed analytical columns and a
 
 Run BSON/MongoDB-compatible document workloads on slotted \`template-v1\` (\`TD1D\`) storage with secondary indexes, MVCC transactions, change streams, and routed Raft clusters.
 
-- **Deep Bench vs. Docker MongoDB v9.0.8 (\`snissn/gomap@a22e04dca\`, 39-run 3x-median, Apple M3, Go 1.26):**
-  - \`tier2_elem_match\`: all 4 TreeDB modes beat MongoDB across all 3 durability profiles (\`1.16x-1.83x\`; Native BSON \`1,437-1,575\`, Native \`template-v1\` \`1,241-1,272\` vs. MongoDB \`861\`).
-  - \`tier2_or_negation\`: Gateway BSON \`2.39x-2.40x\`, Native BSON \`2.86x-2.98x\`, Native \`template-v1\` \`2.55x-2.65x\`.
-  - \`tier2_regex_anchored\`: Gateway BSON \`1.66x-3.98x\`, Native BSON up to \`7.22x\` (\`28,955 ops/s\`), Native \`template-v1\` up to \`5.24x\` (\`21,010 ops/s\`).
-  - Core Tier 1 (\`relaxed\`/\`fast\`): \`id_find_one\` \`6.96x-7.60x\` Native (\`4.91x-4.99x\` Gateway), \`email_find_one\` \`8.49x-9.35x\`, \`tier1_count_filtered\` \`8.41x-11.08x\`; slotted \`template-v1\` (\`TD1D\`) zero-materialization filtering \`0 B/op · 0 allocs/op\`.
+- **Bare-Metal Deep Bench vs. MongoDB v9.0.8 (\`snissn/gomap@85936d685\`, 39-run 3x-median, AMD Ryzen 7 9700X Linux NVMe, Go 1.26):**
+  - \`tier2_type_size_all\`: all 3 Native formats beat MongoDB across all 3 durability profiles (Native JSON \`2,739-2,745 ops/s\` \`1.94x-1.95x\`, Native \`template-v1\` \`1,636-1,657\` \`1.16x-1.17x\`, Native BSON \`1,466-1,520\` \`1.04x-1.08x\` vs. MongoDB \`1,411\`).
+  - \`tier2_regex_anchored\`: Native BSON \`46,549 ops/s\` (\`2.40x\`), Native JSON \`45,761 ops/s\` (\`2.36x\`), Gateway BSON \`28,700 ops/s\` (\`1.48x\`).
+  - \`tier2_or_negation\`: Native BSON \`11,051-11,634 ops/s\` (\`1.28x-1.34x\`) across all 3 profiles; \`tier2_elem_match\`: Native BSON \`2,256-2,271 ops/s\` (\`1.04x\`) in \`relaxed\`/\`fast\`.
+  - Core Tier 1 (\`relaxed\`/\`fast\` bare-metal): \`id_find_one\` \`147k-155k\` (\`4.43x-4.67x\` Native, \`1.70x-1.72x\` Gateway), \`email_find_one\` \`116k-125k\` (\`3.79x-4.07x\`), \`tier1_count_filtered\` \`93k-117k\` (\`6.85x-8.62x\`), \`tier1_op_compressed\` \`67.7k-79.8k\` (\`6.96x-8.20x\`), \`tier1_update_many_indexed\` \`6.4k-14.1k\` (\`1.14x-2.50x\` in \`no_wal_fast\`), \`tier1_drop_recreate\` \`2,245-2,370\` (\`66.0x-69.7x\`); all 15 \`BenchmarkDocumentFilterTier2\` cases (\`bson\`, \`json\`, \`template-v1\`) run at \`0 B/op · 0 allocs/op\`.
 - **In-place patching & aggregation:** Slotted \`TD1D\` byte-splice field patching \`155.6 ns/op, 0 B/op, 0 allocs/op\` (\`218.3x\` vs. decode/re-encode); Late-Materialized Top-N + parallel \`$group\` (100k docs) \`3.26 ms/op\` (\`34.2x\` faster).
 - **Transactions, streams & Raft:** MVCC multi-doc transactions \`~159 us/op\`; Command-WAL \`$changeStream\` \`0.36 ns/op · 0 B/op\` inactive overhead; Raft routed-cluster catalog validation \`149-182 ns/op · 0 B/op\`.
 - Links: https://treedb.dev/engine · https://treedb.dev/benchmarks
