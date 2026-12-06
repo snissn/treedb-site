@@ -1,6 +1,6 @@
 # TreeDB & TreeDB for Agents (treedb.dev)
 
-> Compressed copy-on-write B+Tree engine (Memtable + Command WAL + Dictionary-ZSTD outer leaves + compressed secondary, lexical text, and HNSW vector indexes + multi-node Raft + Mongo gateway) and commit-exact Model Context Protocol (MCP) server (`v0.15.0`) for multi-repository code search, local PDF & rich-document corpora, AST call & citation graphs, GitHub history, and scoped code-linked agent memory.
+> Compressed copy-on-write B+Tree engine (Memtable + Command WAL + Dictionary-ZSTD outer leaves + compressed secondary, lexical text, and HNSW vector indexes + multi-node Raft + Mongo gateway) and commit-exact Model Context Protocol (MCP) server (`v0.16.0`, built on `snissn/gomap@4baa97d4`) for multi-repository code search, local PDF & rich-document corpora, AST call & citation graphs, GitHub history, and scoped code-linked agent memory.
 
 ## Quick Install
 
@@ -172,7 +172,7 @@ treedb-repo-mcp mcp --dir /path/to/docs --data-dir ~/.local/share/treedb-docs --
 Query a published code or document-corpus TreeDB index directly over S3, Cloudflare R2, Latitude.sh, GitHub Releases, or any HTTP `Range` host — downloading only the tiny compressed B+Tree metadata archive (`1.53 MiB` for `snissn/gomap`, `0` local `.log`/`.tca` files) and faulting in immutable segments on demand with `$0` compute servers and `$0` TreeDB query fees (standard object-storage provider request/transfer pricing may apply; `$0` request and egress fees on Latitude.sh Storage or public GitHub Releases):
 
 ```sh
-# Available in treedb-repo-mcp v0.15.0+:
+# Available in treedb-repo-mcp v0.16.0+:
 curl -fsSL https://treedb.dev/install.sh | sh
 
 # Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or document corpora)
@@ -193,9 +193,9 @@ treedb-repo-mcp resolve --dir "$(pwd)" --fetch --remote-range
 treedb-repo-mcp sync --repo "$(pwd)" --facts ./data/metrics.csv --facts ./data/schema.sql
 ```
 
-In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@v0.15.0` with `publish-remote-range: "true"`. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
+In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@v0.16.0` with `publish-remote-range: "true"`. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
 
-### Turnkey Demo Kits (`v0.15.0`)
+### Turnkey Demo Kits (`v0.16.0`)
 
 - **Ontology-Grounded Sales RAG (`examples/customer-rag-demo/`):** Explicit `ontology.json` + canonical alias table + Postgres/SQL `--facts` + PDF/DOCX/XLSX corpora in one single-binary MCP server — **`14/14` (`p50=0.89 ms`) vs. `3/14` Naive NER GraphRAG vs. `3/14` Raw SQLite FTS5**.
 - **Vendor-Neutral PR Review Bot (`examples/pr-review-demo/`):** Automated pull-request review using `ref=<pr_sha>` AST blast-radius analysis (`find_symbol` + `code_graph`) and `[STALE CODE]` architectural drift alerts (`memory_pack`).

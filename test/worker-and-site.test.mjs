@@ -193,7 +193,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "tier1_count_filtered",
     "155.6 ns/op",
     "3.26 ms/op",
-    "v0.15.0",
+    "v0.16.0",
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
@@ -228,7 +228,13 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "1,278.03",
     "81.44 ms",
     "110.45 MiB",
-    "3.5×–7.3× faster",
+    "5.6× faster",
+    "2.086 s",
+    "1.37 / 2.10 ms",
+    "2.61 MiB",
+    "648.63 MiB",
+    "12.85 ms",
+    "snissn/gomap@4baa97d4",
     'id="llm-observability"',
     "LLM Traces &amp; Agent Observability",
     "1 Binary vs. 5 Services",
@@ -247,7 +253,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "## 1. Column Store / HTAP Analytics",
     "## 2. Document / MongoDB-Compatible Database",
     "## 3. Embedded Key-Value Engine",
-    "## 4. Multi-Repo Code, Docs & Dependency MCP (`treedb-repo-mcp v0.15.0`)",
+    "## 4. Multi-Repo Code, Docs & Dependency MCP (`treedb-repo-mcp v0.16.0`)",
     "## 5. Scoped Agentic Memory & Multi-Agent Coordination",
     "## 6. Ontology-Grounded Enterprise RAG & PR Review Bot",
     "## Footprint & TCO Comparison",
@@ -287,7 +293,13 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "1,278.03",
     "81.44 ms",
     "110.45 MiB",
-    "3.5x-7.3x",
+    "5.6x",
+    "2.086 s",
+    "1.37 / 2.10 ms",
+    "2.61 MiB",
+    "648.63 MiB",
+    "12.85 ms",
+    "snissn/gomap@4baa97d4",
     "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
     "23.81 ms",
     "0.589 ms",
@@ -299,7 +311,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
   for (const snippet of [
-    "v0.15.0",
+    "v0.16.0",
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
@@ -318,7 +330,9 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const llmsTxt = fs.readFileSync(path.join(DIST, "llms.txt"), "utf-8");
-  assert.ok(llmsTxt.includes("`v0.15.0`"), "missing v0.15.0 in llms.txt");
+  assert.ok(llmsTxt.includes("`v0.16.0`"), "missing v0.16.0 in llms.txt");
+  assert.ok(llmsTxt.includes("snissn/gomap@4baa97d4"), "missing snissn/gomap@4baa97d4 in llms.txt");
+  assert.ok(!llmsTxt.includes("v0.15.0"), "stale v0.15.0 found in llms.txt");
   assert.ok(!llmsTxt.includes("v0.14.0"), "stale v0.14.0 found in llms.txt");
   assert.ok(!llmsTxt.includes("v0.13.0"), "stale v0.13.0 found in llms.txt");
   assert.ok(!llmsTxt.includes("v0.11.0"), "stale v0.11.0 found in llms.txt");
@@ -664,8 +678,19 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchHtml, /ProfileCommandWALDurable/);
   assert.match(benchHtml, /7c\. "TreeDB Inside" <code>mem0<\/code> Unified Vector \+ Graph/);
   assert.match(benchHtml, /adapters\/mem0\/bench_mem0\.py/);
-  assert.match(benchHtml, /0\.10 \/ 0\.15 ms/);
-  assert.match(benchHtml, /0\.42 \/ 0\.53 ms/);
+  assert.match(benchHtml, /52431f57/);
+  assert.match(benchHtml, /4baa97d4/);
+  assert.match(benchHtml, /BenchmarkWave10SeenIDSet400k/);
+  assert.match(benchHtml, /12\.85 ms/);
+  assert.match(benchHtml, /0\.453 s/);
+  assert.match(benchHtml, /0\.26 \/ 0\.71 ms/);
+  assert.match(benchHtml, /0\.13 \/ 0\.16 ms/);
+  assert.match(benchHtml, /2\.086 s/);
+  assert.match(benchHtml, /1\.37 \/ 2\.10 ms/);
+  assert.match(benchHtml, /0\.56 \/ 0\.83 ms/);
+  assert.match(benchHtml, /2\.61 MiB/);
+  assert.match(benchHtml, /648\.63 MiB/);
+  assert.match(benchHtml, /Wave 11 pre-W12-2/);
   assert.match(benchHtml, /3\.12 \/ 3\.98 ms/);
   assert.match(benchHtml, /1,290\.93 \/ 1,286\.93 \/ <strong>110\.45 MiB<\/strong>/);
   assert.match(benchHtml, /id="llm-observability"/);
@@ -702,6 +727,19 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchMdText, /ProfileCommandWALDurable/);
   assert.match(benchMdText, /7c\. "TreeDB Inside" `mem0` Unified Vector \+ Graph/);
   assert.match(benchMdText, /adapters\/mem0\/bench_mem0\.py/);
+  assert.match(benchMdText, /52431f57/);
+  assert.match(benchMdText, /4baa97d4/);
+  assert.match(benchMdText, /BenchmarkWave10SeenIDSet400k/);
+  assert.match(benchMdText, /12\.85 ms/);
+  assert.match(benchMdText, /0\.453 s/);
+  assert.match(benchMdText, /0\.26 \/ 0\.71 ms/);
+  assert.match(benchMdText, /0\.13 \/ 0\.16 ms/);
+  assert.match(benchMdText, /2\.086 s/);
+  assert.match(benchMdText, /1\.37 \/ 2\.10 ms/);
+  assert.match(benchMdText, /0\.56 \/ 0\.83 ms/);
+  assert.match(benchMdText, /2\.61 MiB/);
+  assert.match(benchMdText, /648\.63 MiB/);
+  assert.match(benchMdText, /Wave 11 pre-W12-2/);
   assert.match(benchMdText, /110\.45 MiB/);
   assert.match(benchMdText, /LLM Traces & Agent Observability/);
   assert.match(benchMdText, /23\.81 ms/);
