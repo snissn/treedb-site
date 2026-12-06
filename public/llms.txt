@@ -75,7 +75,7 @@ treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
 #   treedb-repo-mcp repo add "$(pwd)" --http 127.0.0.1:7337   # persists http_addr in repos.toml
 #   open http://127.0.0.1:7337/dashboard   (or --http 0.0.0.0:7337 on a trusted LAN server)
 # Features: Memory & Drift Explorer (inspect/verify/consolidate/invalidate agent_memories),
-# live repo lag/disk/embedding status, and agent turn telemetry (/api/dashboard, /api/memories*).
+# live repo lag/disk/GPU embedding telemetry, parallel daemon shutdown, and agent turn telemetry (/api/dashboard, /api/memories*).
 treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337
 ```
 
@@ -149,13 +149,14 @@ HTTP endpoints: `POST /mcp`, `GET /health`, `GET /status`, `GET /status?repo=<na
 treedb-repo-mcp memory-serve --data-dir ~/.local/share/treedb-memory
 
 # Drop-in @modelcontextprotocol/server-memory compatibility mode (all 9 tools)
-treedb-repo-mcp memory-serve --compat=server-memory --data-dir ~/.local/share/treedb-memory
+# with optional periodic background compaction (--auto-compact-interval)
+treedb-repo-mcp memory-serve --compat=server-memory --auto-compact-interval 1h --data-dir ~/.local/share/treedb-memory
 
-# Or Streamable HTTP
-treedb-repo-mcp memory-serve --data-dir ~/.local/share/treedb-memory --http 127.0.0.1:7338
+# Or Streamable HTTP (add --enable-mem0-api for unified vector + graph mem0 HTTP adapter)
+treedb-repo-mcp memory-serve --data-dir ~/.local/share/treedb-memory --http 127.0.0.1:7338 --enable-mem0-api
 ```
 
-Pure-stdlib Mem0 compatibility adapter: `integrations/mem0-treedb/` (in `snissn/treedb-repo-mcp`).
+"TreeDB Inside" unified vector + graph Mem0 adapter: `adapters/mem0/` (`https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0`, benchmarked in `adapters/mem0/bench_mem0.py`) and pure-stdlib `integrations/mem0-treedb/` (in `snissn/treedb-repo-mcp`).
 
 ### Local PDF & Rich Document Corpora (`--dir`, `--profile=docs`, `doc_graph`)
 
