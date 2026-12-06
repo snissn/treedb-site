@@ -24,25 +24,10 @@ function copyRecursive(src, dest) {
   fs.copyFileSync(src, dest);
 }
 
-function btreeIcon(size = 28) {
-  const disk3 = (cx, y0, rx, ry, h, gap) => {
-    const x1 = cx - rx;
-    const x2 = cx + rx;
-    const p = (y) =>
-      `<path d="M${x1} ${y}V${y + h}A${rx} ${ry} 0 0 0 ${x2} ${y + h}V${y}A${rx} ${ry} 0 0 1 ${x1} ${y}Z" class="mk-leaf"/>`;
-    return `<ellipse cx="${cx}" cy="${y0}" rx="${rx}" ry="${ry}" class="mk-leaf"/>${p(y0 + gap)}${p(y0 + h + gap * 2)}`;
-  };
+function btreeIcon(size = 32) {
   return (
-    `<svg class="brand-icon" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">` +
-    `<path d="M14 53C18.5 56 24.8 57.2 32 57.2C39.2 57.2 45.5 56 50 53" class="mk-trunk" stroke-width="4.4" stroke-linecap="round"/>` +
-    `<path d="M19 59C22.6 60.8 27 61.5 32 61.5C37 61.5 41.4 60.8 45 59" class="mk-branch" stroke-width="3.2" stroke-linecap="round"/>` +
-    `<path d="M32 53V22" class="mk-trunk" stroke-width="4.4" stroke-linecap="round"/>` +
-    `<path d="M32 44C32 37.5 15.5 39 14.5 34" class="mk-branch" stroke-width="3.8" stroke-linecap="round"/>` +
-    `<path d="M32 44C32 37.5 48.5 39 49.5 34" class="mk-branch" stroke-width="3.8" stroke-linecap="round"/>` +
-    disk3(32, 8, 12.8, 3.0, 3.7, 2.2) +
-    disk3(14.5, 22.5, 10.6, 2.5, 3.3, 2.0) +
-    disk3(49.5, 22.5, 10.6, 2.5, 3.3, 2.0) +
-    `</svg>`
+    `<img class="brand-logo brand-logo--light" src="/treedb-logo-light.svg" width="${size}" height="${size}" alt="" aria-hidden="true">` +
+    `<img class="brand-logo brand-logo--dark" src="/treedb-logo-dark.svg" width="${size}" height="${size}" alt="" aria-hidden="true">`
   );
 }
 
@@ -148,6 +133,20 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
+  <script>
+    (function(){
+      var k="treedb-theme",p="system";
+      try{var s=localStorage.getItem(k);if(s==="light"||s==="dark"||s==="system")p=s;}catch(e){}
+      var mq=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");
+      var t=p==="system"?(mq&&mq.matches?"dark":"light"):p;
+      var r=document.documentElement;
+      r.dataset.theme=t;
+      r.dataset.themePref=p;
+      r.style.colorScheme=t;
+      var m=document.querySelector('meta[name="theme-color"]');
+      if(m)m.setAttribute("content",t==="dark"?"#111310":"#f7f7ea");
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css">${ldTag}
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5V8HL2L"></script>
   <script>
@@ -159,9 +158,9 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand-mark" href="/">
-        ${btreeIcon(28)}
-        <span>TreeDB</span>
+      <a class="brand-mark" href="/" aria-label="TreeDB home">
+        ${btreeIcon(32)}
+        <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         ${navLink("/agents", "Agents", "agents")}
@@ -173,6 +172,11 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
         ${navLink("/docs", "Docs", "docs")}
         <a class="nav-ext" href="${ghHref}" target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
+      <div class="theme-switcher" role="group" aria-label="Color theme">
+        <button type="button" class="theme-btn" data-theme-set="system" aria-pressed="true">System</button>
+        <button type="button" class="theme-btn" data-theme-set="light" aria-pressed="false">Light</button>
+        <button type="button" class="theme-btn" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
     </div>
   </header>
 
@@ -181,7 +185,13 @@ ${bodyHtml}
   </main>
 
   <footer class="site-footer">
-    <div>TreeDB · MIT Licensed · Compressed B+Tree Storage &amp; Local Agent Indexing</div>
+    <div class="footer-brand">
+      <a class="brand-mark brand-mark--sm" href="/" aria-label="TreeDB home">
+        ${btreeIcon(22)}
+        <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
+      </a>
+      <span>· MIT Licensed · Compressed B+Tree Storage &amp; Local Agent Indexing</span>
+    </div>
     <div class="footer-links">
       <a href="/agents">Agents</a>
       <a href="/use-cases">Use Cases</a>

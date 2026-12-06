@@ -87,6 +87,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "styles.css",
     "app.js",
     "favicon.svg",
+    "treedb-logo-light.svg",
+    "treedb-logo-dark.svg",
     "install.sh",
     "og-engine.png",
     "og-agents.png",
@@ -102,9 +104,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
-  for (const token of ["#f7f7ea", "#e8e8c2", "#0b0b0b", "#171718", "#35b434", "#3435b4"]) {
+  for (const token of ["#f7f7ea", "#e8e8c2", "#0b0b0b", "#171718", "#35b434", "#3435b4", "#111310", "#171a15", "#f3f3e6", "#7b7df2"]) {
     assert.ok(css.toLowerCase().includes(token), `missing required color token ${token}`);
   }
+  assert.ok(css.includes(':root[data-theme="dark"]'), "missing dark theme CSS block");
+  assert.ok(css.includes(".theme-switcher"), "missing theme-switcher styles");
   for (const cls of [".surface-card--green", ".surface-card--subtle", ".surface-card--ivory-rule"]) {
     assert.ok(css.includes(cls), `missing reusable component class ${cls}`);
   }
@@ -121,6 +125,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const js = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
   assert.doesNotMatch(js, /IntersectionObserver|--hero-shift|requestAnimationFrame/i, "app.js must have zero scroll/reveal motion");
+  assert.ok(js.includes("treedb-theme") && js.includes("prefers-color-scheme: dark"), "app.js must wire system-default theme switcher");
 
   const htmlPages = [
     "index.html",
@@ -146,6 +151,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
+  assert.ok(indexHtml.includes('/treedb-logo-light.svg') && indexHtml.includes('/treedb-logo-dark.svg'), "missing canonical nested-cone logo images on /");
+  assert.ok(indexHtml.includes('<span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>'), "missing two-tone TreeDB wordmark on /");
+  assert.ok(indexHtml.includes('role="group" aria-label="Color theme"') && indexHtml.includes('data-theme-set="system"'), "missing accessible 3-way theme switcher on /");
+  assert.ok(indexHtml.includes('treedb-theme') && indexHtml.includes('prefers-color-scheme: dark'), "missing zero-FOUC theme bootstrap script on /");
   assert.ok(
     indexHtml.includes("TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency."),
     "missing locked H1 on /",
