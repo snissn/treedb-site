@@ -86,7 +86,30 @@ treedb-repo-mcp sync</code></pre>
         </div>`;
 }
 
+function enhanceTablesHtml(html) {
+  let out = html.replace(
+    /<div class="((?:tactile-)?table-wrap)"(?![^>]*role=)/g,
+    '<div class="$1" tabindex="0" role="region" aria-label="Scrollable data table"',
+  );
+  out = out.replace(/<table class="((?:data|tactile)-table)([^"]*)">([\s\S]*?)<\/table>/g, (match, baseCls, restCls, inner) => {
+    const theadMatch = inner.match(/<thead>[\s\S]*?<\/thead>/);
+    let updatedInner = inner;
+    let colCount = 0;
+    if (theadMatch) {
+      const thead = theadMatch[0];
+      colCount = (thead.match(/<th\b/g) || []).length;
+      const scopedThead = thead.replace(/<th(?![^>]*scope=)(\s|>)/g, '<th scope="col"$1');
+      updatedInner = inner.replace(thead, scopedThead);
+    }
+    const needsSticky = colCount >= 5 && !restCls.includes("table--sticky-col");
+    const cls = needsSticky ? `${baseCls}${restCls} table--sticky-col` : `${baseCls}${restCls}`;
+    return `<table class="${cls}">${updatedInner}</table>`;
+  });
+  return out;
+}
+
 function renderShell({ title, description, canonicalPath, markdownPath, currentNav, jsonLd, bodyHtml }) {
+  const enhancedBodyHtml = enhanceTablesHtml(bodyHtml);
   const canonicalUrl = `https://treedb.dev${canonicalPath}`;
   const ogImage =
     canonicalPath === "/agents"
@@ -161,7 +184,7 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
         ${btreeIcon(32)}
         <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
         ${navLink("/agents", "Agents", "agents")}
         ${navLink("/use-cases", "Use Cases", "use-cases")}
         ${navLink("/engine", "Engine", "engine")}
@@ -171,15 +194,18 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
         ${navLink("/docs", "Docs", "docs")}
         <a class="nav-ext" href="${ghHref}" target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
-        <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-      </button>
+      <div class="header-actions">
+        <button class="nav-menu-btn" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+          <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <main>
-${bodyHtml}
+${enhancedBodyHtml}
   </main>
 
   <footer class="site-footer">
@@ -317,11 +343,37 @@ function buildHomePage() {
             </div>
           </div>
         </div>
-        <div class="agents-install-panel">
-          <div class="agents-prompt-label">Paste into your coding agent</div>
-          <p class="agents-prompt-box">${AGENT_PROMPT}</p>
-          <button class="agents-btn agents-btn--primary" type="button" data-copy-text="${AGENT_PROMPT}">Copy install prompt</button>
-          <a class="agents-btn agents-btn--secondary" href="/agents">Learn more →</a>
+        <div class="quickstart-panel" data-workbench data-no-hash>
+          <div class="quickstart-tabs" role="tablist" aria-label="1-command quickstart">
+            <button class="quickstart-tab" type="button" role="tab" aria-selected="true" aria-controls="qs-mcp" id="qs-tab-mcp">Code Agent MCP</button>
+            <button class="quickstart-tab" type="button" role="tab" aria-selected="false" aria-controls="qs-memory" id="qs-tab-memory">server-memory Drop-In</button>
+            <button class="quickstart-tab" type="button" role="tab" aria-selected="false" aria-controls="qs-mem0" id="qs-tab-mem0">mem0 Vector+Graph</button>
+            <button class="quickstart-tab" type="button" role="tab" aria-selected="false" aria-controls="qs-es" id="qs-tab-es">ES-Compat</button>
+          </div>
+          <div class="quickstart-well">
+            <div class="tab-panel is-active" id="qs-mcp" role="tabpanel" aria-labelledby="qs-tab-mcp">
+              <pre data-copy-source="curl -fsSL https://treedb.dev/install.sh | sh &amp;&amp; treedb-repo-mcp setup"><code>curl -fsSL https://treedb.dev/install.sh | sh &amp;&amp; treedb-repo-mcp setup</code></pre>
+              <p class="quickstart-caption">Installs the local binary and wires Claude Code, Codex, Cursor, Pi, and Antigravity. Or paste <a href="/llms.txt"><code>treedb.dev/llms.txt</code></a> into your agent.</p>
+            </div>
+            <div class="tab-panel" id="qs-memory" role="tabpanel" aria-labelledby="qs-tab-memory" hidden>
+              <pre data-copy-source="treedb-repo-mcp memory-serve --compat=server-memory --db ~/.treedb/memory"><code>treedb-repo-mcp memory-serve --compat=server-memory --db ~/.treedb/memory</code></pre>
+              <p class="quickstart-caption">Drop-in replacement for all 9 <code>@modelcontextprotocol/server-memory</code> tools with WAL crash durability and 1,361× faster <code>open_nodes</code>.</p>
+            </div>
+            <div class="tab-panel" id="qs-mem0" role="tabpanel" aria-labelledby="qs-tab-mem0" hidden>
+              <pre data-copy-source="treedb-repo-mcp serve --enable-mem0-api --db ~/.treedb/mem0"><code>treedb-repo-mcp serve --enable-mem0-api --db ~/.treedb/mem0</code></pre>
+              <p class="quickstart-caption">Unified vector + graph memory in 1 binary (lazy-HNSW + <code>scalar_u8</code> + <code>5.6×</code> faster 10k scoped graph traversal).</p>
+            </div>
+            <div class="tab-panel" id="qs-es" role="tabpanel" aria-labelledby="qs-tab-es" hidden>
+              <pre data-copy-source="treedb-repo-mcp serve --enable-es-compat --db ~/.treedb/es"><code>treedb-repo-mcp serve --enable-es-compat --db ~/.treedb/es</code></pre>
+              <p class="quickstart-caption">Elasticsearch-compatible <code>/_bulk</code> &amp; <code>/_search</code> HTTP subset with 4.8×–9.3× lower RAM than OpenSearch 2.19.0.</p>
+            </div>
+          </div>
+          <div class="quickstart-actions">
+            <button class="agents-btn agents-btn--primary" type="button" data-copy-active>Copy command</button>
+            <button class="agents-btn agents-btn--secondary" type="button" data-copy-text="${AGENT_PROMPT}">Copy agent prompt</button>
+            <a class="quickstart-link" href="/agents">Learn more →</a>
+            <a class="quickstart-link" href="/use-cases#runnable-kits">Runnable kits →</a>
+          </div>
         </div>
       </div>
     </section>
@@ -347,7 +399,7 @@ function buildHomePage() {
         </div>
       </div>
       <div style="margin-top:1.5rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; padding-top:1.15rem; border-top:1px solid var(--rule-strong);">
-        <p style="margin:0; font-size:0.95rem; color:var(--text-body);"><strong>One engine, six workloads:</strong> Column Store HTAP, MongoDB-compatible documents, embedded KV, code &amp; docs MCP, scoped agent memory, and enterprise RAG.</p>
+        <p style="margin:0; font-size:0.95rem; color:var(--text-body);"><strong>One engine, seven workloads:</strong> Column Store HTAP, MongoDB-compatible documents, embedded KV, code &amp; docs MCP, scoped agent memory, enterprise RAG, and LLM observability.</p>
         <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="/use-cases">Explore Use Cases →</a>
       </div>
     </section>
@@ -760,33 +812,146 @@ function buildAgentsPage() {
 function buildUseCasesPage() {
   const bodyHtml = `
     <section class="page-hero">
-      <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>One Engine · Six Production Workloads</div>
+      <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>One Engine · Seven Production Workloads</div>
       <h1 class="page-hero-title">What you can build on TreeDB.</h1>
-      <p class="page-hero-lead">From 1-billion-row lossless JSON analytics and MongoDB-compatible operational collections to commit-exact code &amp; document MCP servers, scoped agent memory, and ontology-grounded enterprise RAG — all on one single-binary Go storage engine.</p>
-      <div class="usecase-jump-bar" aria-label="Jump to workload">
-        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#column-store">01 · Column Store / HTAP</a>
-        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#document-db">02 · Document / MongoDB</a>
-        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#embedded-kv">03 · Embedded KV</a>
-        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#code-docs-mcp">04 · Code &amp; Docs MCP</a>
-        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#agent-memory">05 · Agent Memory &amp; Fleet</a>
-        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#enterprise-rag-pr-bot">06 · Enterprise RAG &amp; PR Bot</a>
-        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#llm-observability">07 · LLM Traces &amp; Observability</a>
-        <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="#footprint-tco">Footprint &amp; TCO</a>
+      <p class="page-hero-lead">From 1B-row lossless JSON analytics and MongoDB-compatible documents to commit-exact code MCP, scoped agent memory, enterprise RAG, and OTLP observability — all on one single-binary Go storage engine.</p>
+      <nav class="usecase-jump-bar" aria-label="Jump to section">
+        <a class="usecase-jump-link" href="#runnable-kits">Runnable Kits</a>
+        <a class="usecase-jump-link" href="#column-store">01 · Column Store</a>
+        <a class="usecase-jump-link" href="#document-db">02 · Document DB</a>
+        <a class="usecase-jump-link" href="#embedded-kv">03 · Embedded KV</a>
+        <a class="usecase-jump-link" href="#code-docs-mcp">04 · Code &amp; Docs MCP</a>
+        <a class="usecase-jump-link" href="#agent-memory">05 · Agent Memory</a>
+        <a class="usecase-jump-link" href="#enterprise-rag-pr-bot">06 · RAG &amp; PR Bot</a>
+        <a class="usecase-jump-link" href="#llm-observability">07 · LLM Observability</a>
+        <a class="usecase-jump-link" href="#footprint-tco">Footprint &amp; TCO</a>
+      </nav>
+    </section>
+
+    <section class="kit-section" id="runnable-kits" style="padding-top:0.5rem;">
+      <div class="kit-section-head">
+        <span class="eyebrow">Runnable Kits Showcase · Copy &amp; Run Locally</span>
+        <h2 class="kit-section-title">Turnkey kits, drop-in benchmarks &amp; live pack catalog.</h2>
+        <p class="kit-section-lead">Clone and run any kit on your own hardware in minutes — zero external clusters or cloud lock-in.</p>
+      </div>
+      <div class="kits-grid">
+        <article class="kit-card">
+          <div class="kit-card-head">
+            <span class="kit-card-tag">Enterprise RAG</span>
+            <span class="kit-card-metric">14/14 · 0.89 ms</span>
+          </div>
+          <h3 class="kit-card-title">Ontology-Grounded Sales RAG</h3>
+          <p class="kit-card-desc">Unifies Postgres/SQL facts with PDF/DOCX/XLSX corpora via explicit <code>ontology.json</code> grounding.</p>
+          <div class="kit-card-cmd-row">
+            <span class="kit-card-cmd">git clone https://github.com/snissn/treedb-repo-mcp &amp;&amp; cd treedb-repo-mcp/examples/customer-rag-demo</span>
+            <button class="kit-card-copy" type="button" data-copy-text="git clone https://github.com/snissn/treedb-repo-mcp && cd treedb-repo-mcp/examples/customer-rag-demo">Copy</button>
+          </div>
+          <div class="kit-card-foot">
+            <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/customer-rag-demo" target="_blank" rel="noopener">examples/customer-rag-demo ↗</a>
+          </div>
+        </article>
+
+        <article class="kit-card">
+          <div class="kit-card-head">
+            <span class="kit-card-tag">PR Automation</span>
+            <span class="kit-card-metric">ref=&lt;pr_sha&gt; AST</span>
+          </div>
+          <h3 class="kit-card-title">Vendor-Neutral PR Review Bot</h3>
+          <p class="kit-card-desc">Commit-exact AST blast-radius analysis and <code>[STALE CODE]</code> drift alerts over Streamable HTTP or CI.</p>
+          <div class="kit-card-cmd-row">
+            <span class="kit-card-cmd">git clone https://github.com/snissn/treedb-repo-mcp &amp;&amp; cd treedb-repo-mcp/examples/pr-review-demo</span>
+            <button class="kit-card-copy" type="button" data-copy-text="git clone https://github.com/snissn/treedb-repo-mcp && cd treedb-repo-mcp/examples/pr-review-demo">Copy</button>
+          </div>
+          <div class="kit-card-foot">
+            <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/pr-review-demo" target="_blank" rel="noopener">examples/pr-review-demo ↗</a>
+          </div>
+        </article>
+
+        <article class="kit-card">
+          <div class="kit-card-head">
+            <span class="kit-card-tag">ES-Compat</span>
+            <span class="kit-card-metric">4.8×–9.3× less RAM</span>
+          </div>
+          <h3 class="kit-card-title">ES-Compat vs. OpenSearch 2.19</h3>
+          <p class="kit-card-desc">Reproducible 10k / 100k / 1M <code>/_bulk</code> &amp; <code>/_search</code> head-to-head harness with 100% hit parity.</p>
+          <div class="kit-card-cmd-row">
+            <span class="kit-card-cmd">treedb-repo-mcp serve --enable-es-compat --db ~/.treedb/es</span>
+            <button class="kit-card-copy" type="button" data-copy-text="treedb-repo-mcp serve --enable-es-compat --db ~/.treedb/es">Copy</button>
+          </div>
+          <div class="kit-card-foot">
+            <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/es-compat-bench" target="_blank" rel="noopener">examples/es-compat-bench ↗</a>
+          </div>
+        </article>
+
+        <article class="kit-card">
+          <div class="kit-card-head">
+            <span class="kit-card-tag">Agent Memory</span>
+            <span class="kit-card-metric">1,361× open_nodes</span>
+          </div>
+          <h3 class="kit-card-title">server-memory Drop-In Bench</h3>
+          <p class="kit-card-desc">All 9 <code>@modelcontextprotocol/server-memory</code> tools, WAL crash durability, scaling 1k to 1M entities.</p>
+          <div class="kit-card-cmd-row">
+            <span class="kit-card-cmd">treedb-repo-mcp memory-serve --compat=server-memory --db ~/.treedb/memory</span>
+            <button class="kit-card-copy" type="button" data-copy-text="treedb-repo-mcp memory-serve --compat=server-memory --db ~/.treedb/memory">Copy</button>
+          </div>
+          <div class="kit-card-foot">
+            <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/server-memory-bench" target="_blank" rel="noopener">examples/server-memory-bench ↗</a>
+          </div>
+        </article>
+
+        <article class="kit-card">
+          <div class="kit-card-head">
+            <span class="kit-card-tag">Vector + Graph</span>
+            <span class="kit-card-metric">5.6× graph · 1 binary</span>
+          </div>
+          <h3 class="kit-card-title">mem0 Unified Vector + Graph</h3>
+          <p class="kit-card-desc">Drop-in <code>--enable-mem0-api</code> adapter collapsing vector + graph memory into one persistent binary.</p>
+          <div class="kit-card-cmd-row">
+            <span class="kit-card-cmd">treedb-repo-mcp serve --enable-mem0-api --db ~/.treedb/mem0</span>
+            <button class="kit-card-copy" type="button" data-copy-text="treedb-repo-mcp serve --enable-mem0-api --db ~/.treedb/mem0">Copy</button>
+          </div>
+          <div class="kit-card-foot">
+            <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener">adapters/mem0/ ↗</a>
+          </div>
+        </article>
+
+        <article class="kit-card">
+          <div class="kit-card-head">
+            <span class="kit-card-tag">Zero-Server Packs</span>
+            <span class="kit-card-metric">1.53 MiB boot</span>
+          </div>
+          <h3 class="kit-card-title">Federated Pack Catalog</h3>
+          <p class="kit-card-desc">Live GitHub Pages registry of pre-built dependency &amp; docs packs served over HTTP 206 Range.</p>
+          <div class="kit-card-cmd-row">
+            <span class="kit-card-cmd">curl -fsSL https://snissn.github.io/treedb-repo-mcp/v1/registry.json</span>
+            <button class="kit-card-copy" type="button" data-copy-text="curl -fsSL https://snissn.github.io/treedb-repo-mcp/v1/registry.json">Copy</button>
+          </div>
+          <div class="kit-card-foot">
+            <a class="link-action" href="https://snissn.github.io/treedb-repo-mcp/" target="_blank" rel="noopener">Browse Pack Catalog ↗</a>
+          </div>
+        </article>
       </div>
     </section>
 
-    <section class="kit-section" style="padding-top:0;">
+    <section class="kit-section kit-section--ruled" id="workloads">
+      <div class="kit-section-head">
+        <span class="eyebrow">Seven Production Workloads</span>
+        <h2 class="kit-section-title">One embedded B+Tree engine across analytics, documents, and agents.</h2>
+      </div>
       <div class="tactile-grid-2">
         <article class="tactile-card" id="column-store">
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>01 · Column Store / HTAP Analytics</div>
           <h2 class="tactile-card-title">1B-row lossless JSON analytics &amp; 43/43 ClickBench SQL</h2>
           <p class="tactile-card-sub">Store full lossless JSON documents alongside compressed analytical columns and a primary <code>_id</code> B+Tree in one durable process — no separate OLAP cluster or ETL pipeline.</p>
-          <ul class="tactile-list">
-            <li><strong>1B Bluesky JSONBench (<code>m6i.8xlarge</code>, 999,999,245 rows, durable):</strong> <strong>95.76 GiB</strong> (<code>102.83 B/row</code>) WAL-excluded disk (<strong>1.90× smaller</strong> than ClickHouse official <code>182.34 GiB</code>) and <strong>51m 33s</strong> durable load (<code>323.3k rows/s</code>, <strong>1.90× faster</strong> than ClickHouse <code>5,868 s</code>).</li>
-            <li><strong>Strict pure-scan (<code>no_aggregate_metadata</code>) at 1B:</strong> Event Volume Breakdown <strong>325.3 ms</strong> warm / <strong>326.3 ms</strong> cold (<strong>9.68× / 19.0×</strong> vs. same-box ClickHouse); Hourly Feed Engagement Histogram <strong>559.8 ms</strong> warm / <strong>710.6 ms</strong> cold (<strong>11.3× / 11.6×</strong> vs. same-box ClickHouse; <strong>1.97× faster</strong> than official ClickHouse server <code>1,101 ms</code>).</li>
-            <li><strong>100M Bluesky (<code>host111</code>):</strong> <strong>9.63 GiB</strong> (<code>103.42 B/row</code>), <strong>6/6 sub-100 ms</strong> in strict pure-scan mode (Event Volume Breakdown <strong>31.39 ms</strong>, Hourly Feed Engagement Histogram <strong>74.76 ms</strong>).</li>
-            <li><strong>ClickBench SQL &amp; pure-Go FSST columnar filter:</strong> <strong>43/43</strong> official analytical SQL parity in pure Go (<code>TreeDB/sql</code> → <code>TreeDB/query</code>), plus a pure-Go FSST string codec at <strong>3,614 MB/s</strong> decode with compressed-domain dict-LUT <code>LIKE</code>/<code>IN</code> columnar filtering.</li>
-          </ul>
+          <details class="workload-details">
+            <summary>Verified bare-metal numbers (1B &amp; 100M JSONBench, ClickBench 43/43)</summary>
+            <ul class="tactile-list">
+              <li><strong>1B Bluesky JSONBench (<code>m6i.8xlarge</code>, 999,999,245 rows, durable):</strong> <strong>95.76 GiB</strong> (<code>102.83 B/row</code>) WAL-excluded disk (<strong>1.90× smaller</strong> than ClickHouse official <code>182.34 GiB</code>) and <strong>51m 33s</strong> durable load (<code>323.3k rows/s</code>, <strong>1.90× faster</strong> than ClickHouse <code>5,868 s</code>).</li>
+              <li><strong>Strict pure-scan (<code>no_aggregate_metadata</code>) at 1B:</strong> Event Volume Breakdown <strong>325.3 ms</strong> warm / <strong>326.3 ms</strong> cold (<strong>9.68× / 19.0×</strong> vs. same-box ClickHouse); Hourly Feed Engagement Histogram <strong>559.8 ms</strong> warm / <strong>710.6 ms</strong> cold (<strong>11.3× / 11.6×</strong> vs. same-box ClickHouse; <strong>1.97× faster</strong> than official ClickHouse server <code>1,101 ms</code>).</li>
+              <li><strong>100M Bluesky (<code>host111</code>):</strong> <strong>9.63 GiB</strong> (<code>103.42 B/row</code>), <strong>6/6 sub-100 ms</strong> in strict pure-scan mode (Event Volume Breakdown <strong>31.39 ms</strong>, Hourly Feed Engagement Histogram <strong>74.76 ms</strong>).</li>
+              <li><strong>ClickBench SQL &amp; pure-Go FSST columnar filter:</strong> <strong>43/43</strong> official analytical SQL parity in pure Go (<code>TreeDB/sql</code> → <code>TreeDB/query</code>), plus a pure-Go FSST string codec at <strong>3,614 MB/s</strong> decode with compressed-domain dict-LUT <code>LIKE</code>/<code>IN</code> columnar filtering.</li>
+            </ul>
+          </details>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
             <div class="stat-tray-item">
               <strong>95.76 GiB</strong>
@@ -812,11 +977,14 @@ function buildUseCasesPage() {
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>02 · Document / MongoDB-Compatible Database</div>
           <h2 class="tactile-card-title">Zero-allocation document filtering, byte-splice patches &amp; Raft</h2>
           <p class="tactile-card-sub">Run standard BSON/MongoDB workloads directly on TreeDB's slotted <code>template-v1</code> (<code>TD1D</code>) document engine with secondary indexes, MVCC multi-document transactions, change streams, and routed Raft clusters.</p>
-          <ul class="tactile-list">
-            <li><strong>Bare-Metal Deep Bench vs. ephemeral Docker MongoDB v9.0.8 (<code>snissn/gomap@22a61a380</code>, 39-run 3×-median, AMD Ryzen 7 9700X Linux NVMe, Go 1.26):</strong> <code>tier2_type_size_all</code> beats MongoDB across all 3 Native formats and all 3 durability profiles (Native JSON <strong>2,685–2,806 ops/s · 1.88×–1.97×</strong>, Native <code>template-v1</code> <strong>1,726–1,751 · 1.21×–1.23×</strong>, Native BSON <strong>1,535–1,544 · 1.08×</strong> vs. MongoDB <code>1,427</code>); <code>tier2_regex_anchored</code> beats MongoDB across all 4 modes and all 3 profiles, peaking at <strong>48,410 ops/s (3.24×)</strong> Native JSON and <strong>47,820 ops/s (3.20×)</strong> Native BSON; <code>tier2_or_negation</code> beats MongoDB across all 3 Native formats and all 3 profiles (<code>template-v1</code> <strong>11,852–12,093 · 1.39×–1.41×</strong>, BSON <strong>11,758–11,799 · 1.37×–1.38×</strong>, JSON <strong>10,504–10,813 · 1.23×–1.26×</strong>); <code>tier2_elem_match</code> beats/matches MongoDB across all 4 modes in <code>relaxed</code>/<code>fast</code> (Native JSON <strong>2,538–2,549 · 1.43×–1.44×</strong>, Native BSON <strong>2,283–2,301 · 1.29×–1.30×</strong>, Gateway BSON <strong>1,997–2,007 · 1.13×</strong>).</li>
-            <li><strong>Core Tier 1 (<code>relaxed</code>/<code>fast</code> bare-metal) &amp; zero-alloc filtering:</strong> <code>id_find_one</code> <strong>131k–154k ops/s (3.86×–4.56×)</strong> Native (<strong>1.70×</strong> Gateway), <code>email_find_one</code> <strong>118k–124k (3.77×–3.97×)</strong>, <code>tier1_count_filtered</code> <strong>85k–119k (6.24×–8.68×)</strong>, <code>tier1_estimated_count</code> <strong>80.1k (1.64×)</strong> Gateway / <strong>172k (3.54×)</strong> Native, <code>tier1_op_compressed</code> <strong>13.7k–13.9k (1.38×–1.41×)</strong> Gateway / <strong>67.9k–81.9k (6.88×–8.31×)</strong> Native, <code>tier1_find_and_modify_remove_sort</code> <strong>22.5k–28.1k (2.25×–2.81×)</strong> <code>relaxed</code> / <strong>32.9k–33.8k (3.30×–3.38×)</strong> <code>fast</code>, <code>tier1_update_many_indexed</code> <strong>5.8k–12.8k (1.01×–2.23×)</strong> across both <code>relaxed</code> and <code>fast</code>, and <code>tier1_drop_recreate</code> <strong>2,029–2,315 (44.3×–50.5×</strong> vs. MongoDB <code>46</code>); all 15 <code>BenchmarkDocumentFilterTier2</code> cases (<code>bson</code>, <code>json</code>, <code>template-v1</code>) run at <strong>0 B/op · 0 allocs/op</strong>.</li>
-            <li><strong>In-place byte-splice, aggregation &amp; Raft:</strong> Slotted <code>TD1D</code> byte-splice field patching runs in <strong>155.6 ns/op, 0 B/op, 0 allocs/op</strong> (<strong>218.3×</strong> vs. decode/re-encode); Late-Materialized Top-N + parallel <code>$group</code> (100k docs) finishes in <strong>3.26 ms/op</strong> (<strong>34.2× faster</strong>); MVCC multi-doc transactions in <strong>~159 µs/op</strong>; Command-WAL <code>$changeStream</code> with <strong>0.36 ns/op · 0 B/op</strong> inactive overhead; Raft routed-cluster catalog validation in <strong>149–182 ns/op · 0 B/op</strong>.</li>
-          </ul>
+          <details class="workload-details">
+            <summary>Verified bare-metal numbers vs. MongoDB v9.0.8</summary>
+            <ul class="tactile-list">
+              <li><strong>Bare-Metal Deep Bench vs. ephemeral Docker MongoDB v9.0.8 (<code>snissn/gomap@22a61a380</code>, 39-run 3×-median, AMD Ryzen 7 9700X Linux NVMe, Go 1.26):</strong> <code>tier2_type_size_all</code> beats MongoDB across all 3 Native formats and all 3 durability profiles (Native JSON <strong>2,685–2,806 ops/s · 1.88×–1.97×</strong>, Native <code>template-v1</code> <strong>1,726–1,751 · 1.21×–1.23×</strong>, Native BSON <strong>1,535–1,544 · 1.08×</strong> vs. MongoDB <code>1,427</code>); <code>tier2_regex_anchored</code> beats MongoDB across all 4 modes and all 3 profiles, peaking at <strong>48,410 ops/s (3.24×)</strong> Native JSON and <strong>47,820 ops/s (3.20×)</strong> Native BSON; <code>tier2_or_negation</code> beats MongoDB across all 3 Native formats and all 3 profiles (<code>template-v1</code> <strong>11,852–12,093 · 1.39×–1.41×</strong>, BSON <strong>11,758–11,799 · 1.37×–1.38×</strong>, JSON <strong>10,504–10,813 · 1.23×–1.26×</strong>); <code>tier2_elem_match</code> beats/matches MongoDB across all 4 modes in <code>relaxed</code>/<code>fast</code> (Native JSON <strong>2,538–2,549 · 1.43×–1.44×</strong>, Native BSON <strong>2,283–2,301 · 1.29×–1.30×</strong>, Gateway BSON <strong>1,997–2,007 · 1.13×</strong>).</li>
+              <li><strong>Core Tier 1 (<code>relaxed</code>/<code>fast</code> bare-metal) &amp; zero-alloc filtering:</strong> <code>id_find_one</code> <strong>131k–154k ops/s (3.86×–4.56×)</strong> Native (<strong>1.70×</strong> Gateway), <code>email_find_one</code> <strong>118k–124k (3.77×–3.97×)</strong>, <code>tier1_count_filtered</code> <strong>85k–119k (6.24×–8.68×)</strong>, <code>tier1_estimated_count</code> <strong>80.1k (1.64×)</strong> Gateway / <strong>172k (3.54×)</strong> Native, <code>tier1_op_compressed</code> <strong>13.7k–13.9k (1.38×–1.41×)</strong> Gateway / <strong>67.9k–81.9k (6.88×–8.31×)</strong> Native, <code>tier1_find_and_modify_remove_sort</code> <strong>22.5k–28.1k (2.25×–2.81×)</strong> <code>relaxed</code> / <strong>32.9k–33.8k (3.30×–3.38×)</strong> <code>fast</code>, <code>tier1_update_many_indexed</code> <strong>5.8k–12.8k (1.01×–2.23×)</strong> across both <code>relaxed</code> and <code>fast</code>, and <code>tier1_drop_recreate</code> <strong>2,029–2,315 (44.3×–50.5×</strong> vs. MongoDB <code>46</code>); all 15 <code>BenchmarkDocumentFilterTier2</code> cases (<code>bson</code>, <code>json</code>, <code>template-v1</code>) run at <strong>0 B/op · 0 allocs/op</strong>.</li>
+              <li><strong>In-place byte-splice, aggregation &amp; Raft:</strong> Slotted <code>TD1D</code> byte-splice field patching runs in <strong>155.6 ns/op, 0 B/op, 0 allocs/op</strong> (<strong>218.3×</strong> vs. decode/re-encode); Late-Materialized Top-N + parallel <code>$group</code> (100k docs) finishes in <strong>3.26 ms/op</strong> (<strong>34.2× faster</strong>); MVCC multi-doc transactions in <strong>~159 µs/op</strong>; Command-WAL <code>$changeStream</code> with <strong>0.36 ns/op · 0 B/op</strong> inactive overhead; Raft routed-cluster catalog validation in <strong>149–182 ns/op · 0 B/op</strong>.</li>
+            </ul>
+          </details>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
             <div class="stat-tray-item">
               <strong>48,410/s</strong>
@@ -841,11 +1009,14 @@ function buildUseCasesPage() {
           <div class="agents-kicker">03 · Embedded Key-Value Engine</div>
           <h2 class="tactile-card-title">Single-binary COW B+Tree powering every workload</h2>
           <p class="tactile-card-sub">Embed TreeDB directly inside any Go application with zero JVM, zero C/C++ CGO toolchain, and zero external daemon to manage.</p>
-          <ul class="tactile-list">
-            <li><strong>Hybrid LSM + COW B+Tree core:</strong> Checksummed segmented Command WAL + arena-allocated Memtable absorb burst writes sequentially and flush into a copy-on-write B+Tree with lock-free point-in-time snapshots.</li>
-            <li><strong>Dictionary-ZSTD outer leaves &amp; persistent value log:</strong> Compact outer leaf pages and a persistent value log with online reachability GC keep disk and RAM footprints tiny without multi-level SSTable compaction storms.</li>
-            <li><strong>One storage engine underneath:</strong> Secondary indexes, Block-Max WAND lexical search, SQ8/HNSW vectors, columnar analytics, MongoDB wire collections, and MCP indexes all share the exact same single-binary engine.</li>
-          </ul>
+          <details class="workload-details">
+            <summary>Architecture details (LSM + COW B+Tree + Dict-ZSTD)</summary>
+            <ul class="tactile-list">
+              <li><strong>Hybrid LSM + COW B+Tree core:</strong> Checksummed segmented Command WAL + arena-allocated Memtable absorb burst writes sequentially and flush into a copy-on-write B+Tree with lock-free point-in-time snapshots.</li>
+              <li><strong>Dictionary-ZSTD outer leaves &amp; persistent value log:</strong> Compact outer leaf pages and a persistent value log with online reachability GC keep disk and RAM footprints tiny without multi-level SSTable compaction storms.</li>
+              <li><strong>One storage engine underneath:</strong> Secondary indexes, Block-Max WAND lexical search, SQ8/HNSW vectors, columnar analytics, MongoDB wire collections, and MCP indexes all share the exact same single-binary engine.</li>
+            </ul>
+          </details>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
             <div class="stat-tray-item">
               <strong>CGO=0</strong>
@@ -870,11 +1041,14 @@ function buildUseCasesPage() {
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>04 · Multi-Repo Code, Docs &amp; Dependency MCP</div>
           <h2 class="tactile-card-title">Commit-exact code search, PDF/Office corpora &amp; Range packs</h2>
           <p class="tactile-card-sub">Give coding agents and developer workflows one local static binary (<code>treedb-repo-mcp v0.16.0</code>) that indexes codebases, AST call graphs, PDF/Office document folders, and remote dependency packs.</p>
-          <ul class="tactile-list">
-            <li><strong>Commit-exact code &amp; call graphs:</strong> Pass <code>ref="HEAD"</code> or any PR SHA for lexical, semantic vector, AST symbol (<code>find_symbol</code>), and call-graph (<code>code_graph</code>) queries with fail-closed in-memory git diff overlays, plus <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code>.</li>
-            <li><strong>PDF &amp; pure-Go Office corpora:</strong> Extract PDFs with LiteParse + selective GPU OCR and ingest DOCX/XLSX in pure Go; navigate long documents token-cheaply via <code>get_file_context(outline=true)</code> → <code>doc_graph</code> citation traversal → targeted page ranges with zero cloud uploads.</li>
-            <li><strong>Live Federated Pack Catalog &amp; ES-compat HTTP:</strong> Resolve versioned dependency packs from the live GitHub Pages Federated Pack Catalog (<code>https://snissn.github.io/treedb-repo-mcp/v1/registry.json</code>) over S3/R2/GitHub Releases, and optionally expose an Elasticsearch-compatible <code>/_search</code> &amp; <code>/_bulk</code> subset via <code>--enable-es-compat</code>.</li>
-          </ul>
+          <details class="workload-details">
+            <summary>Capabilities (commit-exact AST, PDF/Office, Federated Pack Catalog)</summary>
+            <ul class="tactile-list">
+              <li><strong>Commit-exact code &amp; call graphs:</strong> Pass <code>ref="HEAD"</code> or any PR SHA for lexical, semantic vector, AST symbol (<code>find_symbol</code>), and call-graph (<code>code_graph</code>) queries with fail-closed in-memory git diff overlays, plus <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code>.</li>
+              <li><strong>PDF &amp; pure-Go Office corpora:</strong> Extract PDFs with LiteParse + selective GPU OCR and ingest DOCX/XLSX in pure Go; navigate long documents token-cheaply via <code>get_file_context(outline=true)</code> → <code>doc_graph</code> citation traversal → targeted page ranges with zero cloud uploads.</li>
+              <li><strong>Live Federated Pack Catalog &amp; ES-compat HTTP:</strong> Resolve versioned dependency packs from the live GitHub Pages Federated Pack Catalog (<code>https://snissn.github.io/treedb-repo-mcp/v1/registry.json</code>) over S3/R2/GitHub Releases, and optionally expose an Elasticsearch-compatible <code>/_search</code> &amp; <code>/_bulk</code> subset via <code>--enable-es-compat</code>.</li>
+            </ul>
+          </details>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
             <div class="stat-tray-item">
               <strong>ref="HEAD"</strong>
@@ -899,11 +1073,14 @@ function buildUseCasesPage() {
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>05 · Scoped Agentic Memory &amp; Multi-Agent Coordination</div>
           <h2 class="tactile-card-title">Drift-checked memory graph, drop-in adapters &amp; fleet handshake</h2>
           <p class="tactile-card-sub">Persist architectural decisions and branch handoffs inside TreeDB with automatic git drift detection, sub-millisecond graph recall, and human-readable multi-agent coordination.</p>
-          <ul class="tactile-list">
-            <li><strong>Bi-temporal memory &amp; <code>&lt; 1 ms</code> graph:</strong> Store code-linked <code>agent_memories</code> and traverse <code>memory_edges</code> in under 1 ms; recall automatically emits git <code>[STALE CODE]</code> drift warnings when linked files change, while <code>memory_pack</code> + <code>memory_handoff</code> assemble token-budgeted cold-start context.</li>
-            <li><strong>Drop-in compatibility adapters:</strong> Run <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools, with optional <code>--auto-compact-interval</code> background storage compaction), the unified vector + graph <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener"><code>adapters/mem0/</code></a> adapter (<code>--enable-mem0-api</code>, 1 binary vs. 2-store vector + graph), or the pure-stdlib <code>integrations/mem0-treedb/</code> adapter directly on top of TreeDB without changing client prompts.</li>
-            <li><strong>Live <code>/dashboard</code>, Sprint A ops &amp; Peer Overlap Handshake Protocol:</strong> Coordinate parallel agents with heartbeat <code>agent_lease</code>, scoped <code>agent_message</code> feedback, and structured <code>register_turn</code> updates — backed by parallel daemon shutdown and live GPU embedding telemetry visible at a glance on <code>/dashboard</code>.</li>
-          </ul>
+          <details class="workload-details">
+            <summary>Adapters &amp; coordination protocol details</summary>
+            <ul class="tactile-list">
+              <li><strong>Bi-temporal memory &amp; <code>&lt; 1 ms</code> graph:</strong> Store code-linked <code>agent_memories</code> and traverse <code>memory_edges</code> in under 1 ms; recall automatically emits git <code>[STALE CODE]</code> drift warnings when linked files change, while <code>memory_pack</code> + <code>memory_handoff</code> assemble token-budgeted cold-start context.</li>
+              <li><strong>Drop-in compatibility adapters:</strong> Run <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools, with optional <code>--auto-compact-interval</code> background storage compaction), the unified vector + graph <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener"><code>adapters/mem0/</code></a> adapter (<code>--enable-mem0-api</code>, 1 binary vs. 2-store vector + graph), or the pure-stdlib <code>integrations/mem0-treedb/</code> adapter directly on top of TreeDB without changing client prompts.</li>
+              <li><strong>Live <code>/dashboard</code>, Sprint A ops &amp; Peer Overlap Handshake Protocol:</strong> Coordinate parallel agents with heartbeat <code>agent_lease</code>, scoped <code>agent_message</code> feedback, and structured <code>register_turn</code> updates — backed by parallel daemon shutdown and live GPU embedding telemetry visible at a glance on <code>/dashboard</code>.</li>
+            </ul>
+          </details>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
             <div class="stat-tray-item">
               <strong>&lt; 1 ms</strong>
@@ -929,10 +1106,13 @@ function buildUseCasesPage() {
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>06 · Ontology-Grounded Enterprise RAG &amp; PR Review Bot</div>
           <h2 class="tactile-card-title">Turnkey single-binary demo kits for RAG &amp; automated PR review</h2>
           <p class="tactile-card-sub">Combine structured SQL facts, rich document corpora, explicit domain ontologies, and commit-pinned AST impact analysis in reproducible single-binary workflows.</p>
-          <ul class="tactile-list">
-            <li><strong>Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>):</strong> Pair an explicit <code>ontology.json</code> and canonical entity alias table with Tier-1 deterministic grounding (typed edges &amp; provenance) plus an optional Tier-2 constrained-JSON-schema LLM hook (<code>--llm-url</code>) — unifying Postgres/SQL facts (<code>--facts</code> / <code>query_facts</code>) with PDF/DOCX/XLSX corpora in one single-binary MCP server: <strong>14/14</strong> (<code>p50=0.89 ms</code>) vs. <strong>3/14</strong> Naive NER GraphRAG vs. <strong>3/14</strong> Raw SQLite FTS5.</li>
-            <li><strong>Vendor-Neutral PR Review Bot (<code>examples/pr-review-demo/</code>):</strong> Automated pull-request review using <code>ref=&lt;pr_sha&gt;</code> AST blast-radius analysis (<code>find_symbol</code> + <code>code_graph</code>) and <code>[STALE CODE]</code> architectural drift alerts (<code>memory_pack</code>) over Streamable HTTP or CI workflows.</li>
-          </ul>
+          <details class="workload-details">
+            <summary>Demo kit evaluation &amp; grounding details</summary>
+            <ul class="tactile-list">
+              <li><strong>Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>):</strong> Pair an explicit <code>ontology.json</code> and canonical entity alias table with Tier-1 deterministic grounding (typed edges &amp; provenance) plus an optional Tier-2 constrained-JSON-schema LLM hook (<code>--llm-url</code>) — unifying Postgres/SQL facts (<code>--facts</code> / <code>query_facts</code>) with PDF/DOCX/XLSX corpora in one single-binary MCP server: <strong>14/14</strong> (<code>p50=0.89 ms</code>) vs. <strong>3/14</strong> Naive NER GraphRAG vs. <strong>3/14</strong> Raw SQLite FTS5.</li>
+              <li><strong>Vendor-Neutral PR Review Bot (<code>examples/pr-review-demo/</code>):</strong> Automated pull-request review using <code>ref=&lt;pr_sha&gt;</code> AST blast-radius analysis (<code>find_symbol</code> + <code>code_graph</code>) and <code>[STALE CODE]</code> architectural drift alerts (<code>memory_pack</code>) over Streamable HTTP or CI workflows.</li>
+            </ul>
+          </details>
           <div class="stat-tray stat-tray--2" style="margin-top:auto;">
             <div class="stat-tray-item">
               <strong>14 / 14</strong>
@@ -956,13 +1136,16 @@ function buildUseCasesPage() {
         <div>
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>07 · LLM Traces &amp; Agent Observability · 1 Binary vs. 5 Services</div>
           <h2 class="tactile-card-title">OTLP traces, columnar rollups &amp; BM25 prompt search in one binary.</h2>
-          <p class="tactile-card-sub">Capture OpenTelemetry traces and logs from Claude Code, Codex CLI, and AGY agents into a dedicated TreeDB <code>traces-db</code> — with in-place secret redaction, 3-tier Encryption at Rest (TLS 1.3/mTLS + KMS, per-tenant envelope crypto-shredding, and engine AEAD frame cipher), engine-level Row-Level Security (RLS), two-tier TTL (<code>14d</code> payload strip / <code>90d</code> metadata delete), an embedded <code>/dashboard</code> waterfall flamegraph, and MCP trace tools (<code>search_traces</code>, <code>get_trace</code>).</p>
-          <ul class="tactile-list">
-            <li><strong>Live same-host H2H vs. ClickHouse 24.8 (100k 30d spans, Intel i5-11400F NVMe):</strong> TreeDB wins point trace waterfalls (<strong>0.577 ms</strong> vs. <code>6.742 ms</code>, <strong>11.7× faster</strong>), 1h rollups (<strong>2.861 ms</strong> warm / <strong>2.457 ms</strong> cold vs. <code>4.783 / 14.134 ms</code>, <strong>1.7× / 5.7× faster</strong>), and BM25 full-text search (<strong>41.2–52.4 ms</strong> vs. <code>73.3–96.7 ms</code>, <strong>1.78×–1.85× faster</strong>) in 1 binary (<code>327 MiB</code> RSS).</li>
-            <li><strong>3-tier Encryption at Rest &amp; Engine-Level RLS:</strong> Engine AEAD frame cipher adds <strong>0 B/op, 0 allocs/op</strong> (<code>+32 B/frame</code>); per-tenant envelope encryption runs at <strong>1,166–7,078 MB/s</strong> with <strong>0.0% overhead</strong> on redacted 30d rollups (<code>0</code> decrypts); adversarial RLS suite verifies <strong>0 cross-tenant leaks</strong> across all query/rollup/BM25/crypto-shredding paths.</li>
-            <li><strong>Columnar rollups + BM25 search + compact disk (50k spans, Apple M3):</strong> <code>30d</code> rollups drop <code>346.3 → 23.81 ms</code> (<strong>14.5× faster</strong>); BM25 needle search drops <code>510.7 → 0.589 ms</code> (<strong>867×–1,013× faster</strong>, <code>1,138×</code> fewer allocs) — all in <strong>19.12 MiB</strong> WAL-excluded disk (<code>&gt;6.5×</code> compression vs. <code>125 MiB</code> raw JSON).</li>
-          </ul>
-          <p class="note-line" style="margin-top:0.75rem;"><strong>Honest caveats &amp; follow-up optimizations (<code>#362</code>):</strong> In the 100k same-host H2H, ClickHouse leads 7d/30d full-scan OLAP rollups (<code>6.09 / 6.81 ms</code> vs. TreeDB uncompacted <code>16.72 / 31.89 ms</code>; <code>CompactColumnParts(16k)</code> cuts 100k <code>30d</code> to <strong>15.21 ms</strong> and <code>7d</code> to <strong>10.11 ms</strong> on <code>host171</code>, while the selectivity-aware router runs <code>0.1%</code> 30d tenant rollups in <strong>0.691 ms</strong>), async MergeTree bulk ingest (<code>57.2k</code> vs. <code>16.4k spans/s</code> durable), and active part size (<code>2.30 MiB</code> vs. <code>28.55 MiB</code> WAL-excl; <code>38 MiB</code> container). Bounded <code>8 MiB</code> BM25 auto-flush (<code>#362</code>) cuts 100k BM25 bulk-ingest Peak RSS from <code>3.93 GiB</code> down to <strong>477.2 MiB</strong> (<strong>8.24×</strong> lower).</p>
+          <p class="tactile-card-sub">Capture OpenTelemetry traces and logs from Claude Code, Codex CLI, and AGY agents into a dedicated TreeDB <code>traces-db</code> — with in-place secret redaction, 3-tier Encryption at Rest, engine-level Row-Level Security (RLS), and an embedded <code>/dashboard</code> waterfall flamegraph.</p>
+          <details class="workload-details">
+            <summary>Live same-host H2H vs. ClickHouse 24.8, encryption &amp; caveats</summary>
+            <ul class="tactile-list">
+              <li><strong>Live same-host H2H vs. ClickHouse 24.8 (100k 30d spans, Intel i5-11400F NVMe):</strong> TreeDB wins point trace waterfalls (<strong>0.577 ms</strong> vs. <code>6.742 ms</code>, <strong>11.7× faster</strong>), 1h rollups (<strong>2.861 ms</strong> warm / <strong>2.457 ms</strong> cold vs. <code>4.783 / 14.134 ms</code>, <strong>1.7× / 5.7× faster</strong>), and BM25 full-text search (<strong>41.2–52.4 ms</strong> vs. <code>73.3–96.7 ms</code>, <strong>1.78×–1.85× faster</strong>) in 1 binary (<code>327 MiB</code> RSS).</li>
+              <li><strong>3-tier Encryption at Rest &amp; Engine-Level RLS:</strong> Engine AEAD frame cipher adds <strong>0 B/op, 0 allocs/op</strong> (<code>+32 B/frame</code>); per-tenant envelope encryption runs at <strong>1,166–7,078 MB/s</strong> with <strong>0.0% overhead</strong> on redacted 30d rollups (<code>0</code> decrypts); adversarial RLS suite verifies <strong>0 cross-tenant leaks</strong> across all query/rollup/BM25/crypto-shredding paths.</li>
+              <li><strong>Columnar rollups + BM25 search + compact disk (50k spans, Apple M3):</strong> <code>30d</code> rollups drop <code>346.3 → 23.81 ms</code> (<strong>14.5× faster</strong>); BM25 needle search drops <code>510.7 → 0.589 ms</code> (<strong>867×–1,013× faster</strong>, <code>1,138×</code> fewer allocs) — all in <strong>19.12 MiB</strong> WAL-excluded disk (<code>&gt;6.5×</code> compression vs. <code>125 MiB</code> raw JSON).</li>
+            </ul>
+            <p class="note-line" style="margin-top:0.65rem;"><strong>Honest caveats &amp; follow-up optimizations (<code>#362</code>):</strong> In the 100k same-host H2H, ClickHouse leads 7d/30d full-scan OLAP rollups (<code>6.09 / 6.81 ms</code> vs. TreeDB uncompacted <code>16.72 / 31.89 ms</code>; <code>CompactColumnParts(16k)</code> cuts 100k <code>30d</code> to <strong>15.21 ms</strong> and <code>7d</code> to <strong>10.11 ms</strong> on <code>host171</code>, while the selectivity-aware router runs <code>0.1%</code> 30d tenant rollups in <strong>0.691 ms</strong>), async MergeTree bulk ingest (<code>57.2k</code> vs. <code>16.4k spans/s</code> durable), and active part size (<code>2.30 MiB</code> vs. <code>28.55 MiB</code> WAL-excl; <code>38 MiB</code> container). Bounded <code>8 MiB</code> BM25 auto-flush (<code>#362</code>) cuts 100k BM25 bulk-ingest Peak RSS from <code>3.93 GiB</code> down to <strong>477.2 MiB</strong> (<strong>8.24×</strong> lower).</p>
+          </details>
           <div class="usecase-card-actions" style="margin-top:1rem;">
             <a class="link-action" href="/benchmarks#llm-observability">4-axis observability scorecard →</a>
             <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/issues/275" target="_blank" rel="noopener">Observability epic (#275) ↗</a>
@@ -1044,28 +1227,34 @@ treedb-repo-mcp trace-tail</code></pre>
                 <td><strong>99.2% smaller</strong> bootstrap &amp; <strong>$0</strong> query compute</td>
               </tr>
               <tr>
-                <td><strong>ES-Compatible HTTP Search</strong><br /><code>--enable-es-compat</code> (10k / 100k / 1M docs)</td>
-                <td><strong>10k:</strong> <strong>279.6 MiB</strong> RSS · <code>3.41 / 3.41 / 3.42 MiB</code> disk (uncomp / WAL-excl / compact) · <code>31,705 docs/s</code> · <strong>0.13 ms</strong> <code>bigint_range</code> · <strong>0.54 ms</strong> <code>match_filter</code> · <strong>0.28 ms</strong> <code>array_range</code><br /><strong>1M:</strong> <strong>1,016.6 MiB</strong> RSS · <code>289.06 / 289.06 / 291.76 MiB</code> disk · <code>35,791 docs/s</code> · <strong>0.13 ms</strong> <code>bigint_range</code> · <code>13.91 ms</code> <code>match_filter</code> (<strong>12.85 ms</strong> on <code>snissn/gomap@4baa97d4</code> L2-resident dense-ID bitset dedup) · <code>20.35 ms</code> <code>array_range</code></td>
-                <td>OpenSearch 2.19.0 Docker: <strong>10k:</strong> <code>2,586.6 MiB</code> RAM · <code>0.86 MiB</code> disk · <code>38,305 docs/s</code> · <code>1.03 ms</code> <code>bigint_range</code> · <code>1.58 ms</code> <code>match_filter</code> · <code>0.98 ms</code> <code>array_range</code> · <strong>1M:</strong> <code>4,959.2 MiB</code> RAM · <code>104.85 MiB</code> disk · <code>74,459 docs/s</code> · <code>1.13 ms</code> <code>bigint_range</code> · <code>6.45 ms</code> <code>match_filter</code> · <code>5.12 ms</code> <code>array_range</code></td>
-                <td><strong>4.8×–9.3× lower RAM</strong> (<code>1,016.6</code> vs. <code>4,959.2 MiB</code> at 1M, <strong>3.85 GiB saved</strong>) · <strong>6.6×–8.7× faster</strong> <code>bigint_range</code> (<code>10.0×</code> p95 at 1M) · 100% hit parity across 10k/100k/1M · sweeps all 3 queries at 10k; OpenSearch leads <code>/_bulk</code>, 100k/1M <code>array_range</code>, 1M <code>match_filter</code> &amp; disk (<code>104.85</code> vs. <code>289.06 / 291.76 MiB</code>)</td>
+                <td><strong>ES-Compatible HTTP Search</strong><br /><code>--enable-es-compat</code> (10k–1M)</td>
+                <td><strong>279.6 MiB</strong> (10k) / <strong>1,016.6 MiB</strong> (1M) RSS · <code>35,791 docs/s</code> · <strong>0.13 ms</strong> <code>bigint_range</code>
+                  <details class="workload-details"><summary>Full 10k / 1M metrics</summary><span>10k disk <code>3.41 / 3.41 / 3.42 MiB</code> · 1M disk <code>289.06 / 289.06 / 291.76 MiB</code> · 1M <code>match_filter</code> <strong>12.85 ms</strong> (<code>snissn/gomap@4baa97d4</code>) · <code>array_range</code> <code>20.35 ms</code></span></details>
+                </td>
+                <td>OpenSearch 2.19.0 Docker: <code>2,586.6 MiB</code> (10k) / <code>4,959.2 MiB</code> (1M) RAM · <code>104.85 MiB</code> disk</td>
+                <td><strong>4.8×–9.3× lower RAM</strong> (<strong>3.85 GiB saved</strong> at 1M) · <strong>6.6×–8.7× faster</strong> <code>bigint_range</code> · <a class="link-action" href="/benchmarks#compat-adapters">Full matrix →</a></td>
               </tr>
               <tr>
-                <td><strong>Drop-In Agent Memory MCP</strong><br /><code>memory-serve --compat=server-memory</code> (1k → 1M)</td>
-                <td><strong>100k:</strong> <strong>337.4 MiB</strong> RSS · <strong>19.43 MiB</strong> compacted disk (<code>221.83</code> uncomp / <code>193.80</code> WAL-excl, <code>8.96 s</code>) · <strong>12.86 s</strong> bulk · <strong>0.12 ms</strong> <code>open_nodes</code> · <strong>2.20 ms</strong> <code>search_nodes</code> · <strong>5.91 ms</strong> durable <code>add_observations</code> (<strong>PASS 50/50</strong>)<br /><strong>1M:</strong> <strong>532.0 MiB</strong> RSS · <strong>238.62 MiB</strong> compacted disk (<code>1,278.03</code> uncomp / <code>1,089.96</code> WAL-excl, <code>24.34 s</code>) · <code>146.57 s</code> bulk · <strong>0.12 ms</strong> <code>open_nodes</code> · <code>20.58 ms</code> <code>search_nodes</code> · <code>7.97 / 81.44 ms</code> add (<strong>PASS 50/50</strong>)</td>
-                <td><code>@modelcontextprotocol/server-memory</code> v2.2.2 JSON file: <strong>100k:</strong> <code>607.9 MiB</code> RSS · <code>30.34 MiB</code> unindexed JSONL · <code>123.01 s</code> bulk · <code>163.28 ms</code> open · <code>173.44 ms</code> search · <code>275.60 ms</code> add (<code>FAIL 0/50</code>); <strong>250k+:</strong> <code>TIMEOUT (&gt;240s)</code></td>
-                <td><strong>1,361× faster</strong> <code>open_nodes</code> · <strong>78.8× faster</strong> <code>search_nodes</code> · <strong>46.6× faster</strong> durable writes · <strong>9.6× faster</strong> bulk at 100k · <strong>1.56× smaller compacted disk</strong> than official unindexed JSONL at 100k (<code>19.43</code> vs. <code>30.34 MiB</code>) · scales to <strong>1M entities + 1M relations</strong> in <strong>238.62 MiB</strong> compacted (<code>3.5×</code> lower 1M p95 tail: <code>81.44 ms</code>) with lower RSS (<code>532.0 MiB</code>) than official uses at 100k (<code>607.9 MiB</code>); higher pre-compact disk</td>
+                <td><strong>Drop-In Agent Memory MCP</strong><br /><code>memory-serve --compat=server-memory</code></td>
+                <td><strong>100k:</strong> <strong>19.43 MiB</strong> compact · <strong>0.12 ms</strong> <code>open_nodes</code><br /><strong>1M:</strong> <strong>532.0 MiB</strong> RSS · <strong>238.62 MiB</strong> compact
+                  <details class="workload-details"><summary>Full 100k / 1M metrics</summary><span>100k: <code>337.4 MiB</code> RSS · <code>2.20 ms</code> search · <code>5.91 ms</code> add · 1M: <code>1,278.03</code> uncomp · <code>81.44 ms</code> p95 add</span></details>
+                </td>
+                <td><code>@modelcontextprotocol/server-memory</code> v2.2.2: <code>607.9 MiB</code> RSS · <code>30.34 MiB</code> JSONL at 100k · <code>TIMEOUT (&gt;240s)</code> at 250k+</td>
+                <td><strong>1,361× faster</strong> <code>open_nodes</code> · <strong>1.56× smaller</strong> compacted disk at 100k · scales to 1M · <a class="link-action" href="/benchmarks#compat-adapters">Full matrix →</a></td>
               </tr>
               <tr>
-                <td><strong>"TreeDB Inside" <code>mem0</code> Unified Vector + Graph</strong><br /><a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener"><code>adapters/mem0/</code></a> (<code>--enable-mem0-api</code>, 1k / 10k / 50k)</td>
-                <td><strong>1 binary</strong> (persistent HTTP lazy-HNSW + <code>scalar_u8</code> <code>quantized_rerank</code> + graph, <code>v0.16.0</code>): <strong>1k:</strong> <strong>0.26 / 0.71 ms</strong> vec · <strong>0.13 / 0.16 ms</strong> graph · <code>0.453 s</code> ingest · <code>140.1 MiB</code> RSS · <strong>2.61 MiB</strong> compacted, WAL-excluded (vs. <code>648.63 MiB</code> Qdrant Docker storage incl. WAL smoke)<br /><strong>10k:</strong> <strong>2.086 s</strong> ingest (<strong>3.0×</strong> faster) · <strong>1.37 / 2.10 ms</strong> vec (<strong>3.0×</strong> faster) · <strong>0.56 / 0.83 ms</strong> graph · <code>296.3 MiB</code> RSS · <code>21.21 MiB</code> compacted<br /><strong>50k (Wave 11 pre-W12-2):</strong> <strong>3.12 / 3.98 ms</strong> graph · <code>20.61 / 23.67 ms</code> vec · <code>2,179.3 MiB</code> RSS · <strong>110.45 MiB</strong> compacted (<code>1,290.93</code> uncomp, <code>11.7×</code> smaller; 50k W12-2 rerun pending <code>host111</code> <code>bench_lock</code>)</td>
-                <td>2-Store Baseline (in-process Python SQLite + JSON, no HTTP/HNSW/WAL): <strong>10k:</strong> <code>3.14 / 4.04 ms</code> graph · <code>0.42 ms</code> vec · <code>106.3 MiB</code> RSS · <code>8.07 MiB</code> disk · <strong>50k:</strong> <code>18.82 / 23.05 ms</code> graph · <code>2.17 ms</code> vec · <code>418.3 MiB</code> RSS · <code>40.39 MiB</code> disk · <em>Qdrant Docker 1k smoke:</em> <code>648.63 MiB</code> storage incl. WAL</td>
-                <td><strong>5.6× faster</strong> 10k scoped graph traversal (<code>0.56</code> vs. <code>3.14 ms</code>) &amp; <strong>3.0× faster</strong> 10k ingest/vec than Wave 11 with 100% hit parity in 1 persistent binary (<code>2.61 MiB</code> TreeDB compacted, WAL-excluded vs. <code>648.63 MiB</code> Qdrant storage incl. WAL at 1k); in-process brute-force baseline leads raw ingest &amp; small-scale vector scan latency/RAM</td>
+                <td><strong>"TreeDB Inside" <code>mem0</code> Unified Vector + Graph</strong><br /><a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener"><code>adapters/mem0/</code></a></td>
+                <td><strong>1k:</strong> <strong>2.61 MiB</strong> compact (vs. <code>648.63 MiB</code> Qdrant)<br /><strong>10k:</strong> <strong>2.086 s</strong> ingest · <strong>1.37 / 2.10 ms</strong> vec
+                  <details class="workload-details"><summary>50k &amp; graph details</summary><span>10k graph <code>0.56 / 0.83 ms</code> · 50k (Wave 11): <strong>110.45 MiB</strong> compact (<code>1,290.93</code> uncomp)</span></details>
+                </td>
+                <td>2-Store SQLite+JSON (in-process, no HTTP/HNSW/WAL): 10k <code>3.14 ms</code> graph · Qdrant 1k smoke <code>648.63 MiB</code></td>
+                <td><strong>5.6× faster</strong> 10k graph · 1 persistent binary · 100% hit parity · <a class="link-action" href="/benchmarks#compat-adapters">Full matrix →</a></td>
               </tr>
               <tr class="is-highlight">
-                <td><strong>LLM Traces &amp; Agent Observability</strong><br /><code>--otlp-http</code> + <code>traces-db</code> (100k spans H2H + 3-tier Encryption + Engine RLS)</td>
-                <td><strong>1 binary</strong> (<code>0</code> external services) · <strong>0.577 ms</strong> trace waterfall · <strong>2.86 ms</strong> 1h rollup · <strong>41.2 ms</strong> BM25 search · <strong>0 B/op</strong> engine AEAD cipher · <strong>0</strong> RLS leaks</td>
-                <td>ClickHouse 24.8-alpine (same-host NVMe, 100k spans): <code>6.742 ms</code> waterfall · <code>4.783 ms</code> (<code>14.13 ms</code> cold) 1h rollup · <code>73.25 ms</code> full-text · <code>6.81 ms</code> 30d OLAP</td>
-                <td><strong>11.7× faster</strong> trace waterfall · <strong>1.7×–5.7× faster</strong> 1h rollup · <strong>1.8× faster</strong> full-text search · ClickHouse leads 7d/30d OLAP (<code>2.7×–4.7×</code>) &amp; async ingest</td>
+                <td><strong>LLM Traces &amp; Agent Observability</strong><br /><code>--otlp-http</code> + <code>traces-db</code> (100k H2H)</td>
+                <td><strong>1 binary</strong> · <strong>0.577 ms</strong> waterfall · <strong>2.86 ms</strong> 1h rollup · <strong>0 B/op</strong> AEAD · <strong>0</strong> RLS leaks</td>
+                <td>ClickHouse 24.8 (same-host NVMe): <code>6.742 ms</code> waterfall · <code>4.783 ms</code> 1h rollup · <code>73.25 ms</code> full-text</td>
+                <td><strong>11.7× faster</strong> waterfall · <strong>1.7×–5.7×</strong> 1h rollup · <strong>1.8×</strong> full-text · <a class="link-action" href="/benchmarks#llm-observability">Scorecard →</a></td>
               </tr>
             </tbody>
           </table>
@@ -1102,9 +1291,9 @@ treedb-repo-mcp sync</code></pre>
   `;
 
   return renderShell({
-    title: "TreeDB Use Cases — Six Production Workloads on One Storage Engine",
+    title: "TreeDB Use Cases — Seven Production Workloads on One Storage Engine",
     description:
-      "Explore all 6 TreeDB workloads: 1B-row lossless JSON Column Store / HTAP, MongoDB-compatible Document DB, Embedded KV, Multi-Repo Code & Docs MCP, Scoped Agentic Memory, and Ontology-Grounded Enterprise RAG & PR Review Bot.",
+      "Explore all 7 TreeDB workloads and runnable kits: 1B-row lossless JSON Column Store / HTAP, MongoDB-compatible Document DB, Embedded KV, Multi-Repo Code & Docs MCP, Scoped Agentic Memory, Enterprise RAG & PR Review Bot, and LLM Traces & Observability.",
     canonicalPath: "/use-cases",
     markdownPath: "/use-cases.md",
     currentNav: "use-cases",
@@ -1114,7 +1303,7 @@ treedb-repo-mcp sync</code></pre>
       name: "TreeDB Use Cases",
       url: "https://treedb.dev/use-cases",
       description:
-        "Six production workloads powered by TreeDB: Column Store / HTAP Analytics, Document / MongoDB-Compatible Database, Embedded Key-Value Engine, Multi-Repo Code & Docs MCP, Scoped Agentic Memory & Multi-Agent Coordination, and Ontology-Grounded Enterprise RAG & PR Review Bot.",
+        "Seven production workloads powered by TreeDB: Column Store / HTAP Analytics, Document / MongoDB-Compatible Database, Embedded Key-Value Engine, Multi-Repo Code & Docs MCP, Scoped Agentic Memory & Multi-Agent Coordination, Ontology-Grounded Enterprise RAG & PR Review Bot, and LLM Traces & Agent Observability.",
     },
     bodyHtml,
   });
@@ -1824,17 +2013,19 @@ function buildBenchmarksPage() {
       <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Bare-Metal Measurements</div>
       <h1 class="page-hero-title">Benchmarks</h1>
       <p class="page-hero-lead">Reproducible bare-metal runs with explicit durability settings, dataset sizes, hardware specs, and honest caveats showing where other engines lead.</p>
-      <div class="page-hero-actions" role="toolbar" aria-label="Filter benchmark suites">
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="all" aria-pressed="true">All Suites</button>
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="token-diet" aria-pressed="false">Coding Agents</button>
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="codegraph" aria-pressed="false">5-Way &amp; 4 GiB Survival</button>
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="xerj" aria-pressed="false">vs. XERJ</button>
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="clickhouse" aria-pressed="false">vs. ClickHouse (1B / 100M / 10M)</button>
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="postgres" aria-pressed="false">vs. PostgreSQL 17</button>
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="engine" aria-pressed="false">Core Engine</button>
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="compat" aria-pressed="false">ES, server-memory &amp; mem0</button>
-        <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-suite-filter="observability" aria-pressed="false">LLM Observability</button>
-        <a class="tactile-btn tactile-btn--primary tactile-btn--sm" href="/clickbench">ClickBench 43/43 SQL →</a>
+      <div class="suite-tablist-bar">
+        <div class="suite-tablist" role="tablist" aria-label="Benchmark suites">
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="token-diet" data-default-suite aria-selected="true" aria-controls="agent-results" tabindex="0">Coding Agents</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="codegraph" aria-selected="false" aria-controls="agent-suites" tabindex="-1">5-Way &amp; 4 GiB</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="xerj" aria-selected="false" aria-controls="xerj" tabindex="-1">vs. XERJ</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="clickhouse" aria-selected="false" aria-controls="json-analytics-1000m" tabindex="-1">vs. ClickHouse</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="postgres" aria-selected="false" aria-controls="postgres-fdw" tabindex="-1">vs. PostgreSQL 17</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="engine" aria-selected="false" aria-controls="core-engine" tabindex="-1">Core Engine</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="compat" aria-selected="false" aria-controls="compat-adapters" tabindex="-1">ES, server-memory &amp; mem0</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="observability" aria-selected="false" aria-controls="llm-observability" tabindex="-1">LLM Observability</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="all" aria-selected="false" tabindex="-1">All Suites</button>
+        </div>
+        <a class="suite-ext-link" href="/clickbench">ClickBench 43/43 SQL →</a>
       </div>
     </section>
 
@@ -1874,78 +2065,64 @@ function buildBenchmarksPage() {
         <p class="section-sub">Paired Vanilla vs. <code>treedb-repo-mcp --code-only</code> runs across three frontier models (<code>N=20</code> tasks / <code>40</code> paired trials per model). <strong>Mean Score</strong> is the unweighted 20-task average of <code>file_f1</code> (15 localization tasks) and <code>CodeScaleBench</code> <code>composite_score</code> (5 tasks), with <code>pass = score ≥ 0.50</code>.</p>
       </div>
       <div class="table-wrap">
-        <table class="data-table">
+        <table class="data-table table--sticky-col">
           <thead>
             <tr>
-              <th>Model (Harness)</th>
-              <th>Arm</th>
+              <th>Model · Arm</th>
               <th class="num">Pass (<code>N=20</code>)</th>
               <th class="num">Mean Score</th>
-              <th class="num"><code>CodeScale</code> Chain</th>
-              <th class="num">Raw Tokens / Task</th>
-              <th class="num">Tokens / Passed Task</th>
+              <th class="num"><code>CodeScale</code></th>
+              <th class="num">Tokens (Raw / Passed)</th>
               <th class="num">Mean Wall</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong><code>gemini-4-hydrogen</code></strong> (MEDIUM)</td>
-              <td>Vanilla</td>
+              <td><strong><code>gemini-4-hydrogen</code></strong> · Vanilla<span class="cell-sub">MEDIUM</span></td>
               <td class="num">15 / 20 (75%)</td>
               <td class="num">0.620</td>
               <td class="num">0.260</td>
-              <td class="num">207.1k</td>
-              <td class="num">276.1k</td>
+              <td class="num num--stack">207.1k raw<span class="cell-sub">276.1k / pass</span></td>
               <td class="num">81.2 s</td>
             </tr>
-            <tr>
-              <td><strong><code>gemini-4-hydrogen</code></strong> (MEDIUM)</td>
-              <td><strong>TreeDB</strong></td>
+            <tr class="is-highlight">
+              <td><strong><code>gemini-4-hydrogen</code> · TreeDB</strong><span class="cell-sub">MEDIUM</span></td>
               <td class="num"><strong>16 / 20 (80%)</strong></td>
               <td class="num"><strong>0.647</strong></td>
               <td class="num"><strong>0.303</strong></td>
-              <td class="num"><strong>163.7k (-20.9%)</strong></td>
-              <td class="num"><strong>204.7k (-25.9%)</strong></td>
+              <td class="num num--stack"><strong>163.7k (-20.9%)</strong><span class="cell-sub"><strong>204.7k (-25.9%)</strong> / pass</span></td>
               <td class="num"><strong>64.4 s (-20.7%)</strong></td>
             </tr>
             <tr>
-              <td><strong><code>gemini-4-neon</code></strong> (LOW)*</td>
-              <td>Vanilla</td>
+              <td><strong><code>gemini-4-neon</code></strong> · Vanilla<span class="cell-sub">LOW*</span></td>
               <td class="num">15 / 20 (75%)</td>
               <td class="num">0.580</td>
               <td class="num">0.319</td>
-              <td class="num">105.5k</td>
-              <td class="num">140.7k</td>
+              <td class="num num--stack">105.5k raw<span class="cell-sub">140.7k / pass</span></td>
               <td class="num">89.7 s</td>
             </tr>
-            <tr>
-              <td><strong><code>gemini-4-neon</code></strong> (LOW)*</td>
-              <td><strong>TreeDB</strong></td>
+            <tr class="is-highlight">
+              <td><strong><code>gemini-4-neon</code> · TreeDB</strong><span class="cell-sub">LOW*</span></td>
               <td class="num"><strong>15 / 20 (75%)</strong></td>
               <td class="num"><strong>0.600</strong></td>
               <td class="num">0.303</td>
-              <td class="num"><strong>73.7k (-30.2%)</strong></td>
-              <td class="num"><strong>98.3k (-30.2%)</strong></td>
+              <td class="num num--stack"><strong>73.7k (-30.2%)</strong><span class="cell-sub"><strong>98.3k (-30.2%)</strong> / pass</span></td>
               <td class="num"><strong>78.8 s (-12.2%)</strong></td>
             </tr>
             <tr>
-              <td><strong><code>gpt-6.2-sol</code></strong> (low, Codex CLI)</td>
-              <td>Vanilla</td>
+              <td><strong><code>gpt-6.2-sol</code></strong> · Vanilla<span class="cell-sub">low, Codex CLI</span></td>
               <td class="num">14 / 20 (70%)</td>
               <td class="num">0.624</td>
               <td class="num">0.225</td>
-              <td class="num">174.7k</td>
-              <td class="num">249.5k</td>
+              <td class="num num--stack">174.7k raw<span class="cell-sub">249.5k / pass</span></td>
               <td class="num">57.6 s</td>
             </tr>
-            <tr>
-              <td><strong><code>gpt-6.2-sol</code></strong> (low, Codex CLI)</td>
-              <td><strong>TreeDB</strong></td>
+            <tr class="is-highlight">
+              <td><strong><code>gpt-6.2-sol</code> · TreeDB</strong><span class="cell-sub">low, Codex CLI</span></td>
               <td class="num"><strong>16 / 20 (80%)</strong></td>
               <td class="num"><strong>0.635</strong></td>
               <td class="num"><strong>0.299</strong></td>
-              <td class="num"><strong>133.9k (-23.4%)</strong></td>
-              <td class="num"><strong>167.4k (-32.9%)</strong></td>
+              <td class="num num--stack"><strong>133.9k (-23.4%)</strong><span class="cell-sub"><strong>167.4k (-32.9%)</strong> / pass</span></td>
               <td class="num"><strong>51.6 s (-10.4%)</strong></td>
             </tr>
           </tbody>
@@ -3000,10 +3177,9 @@ function buildBenchmarksPage() {
 
       <h3 style="margin:0 0 0.75rem; font-size:1.05rem;">7a. ES-Compatible HTTP (<code>--enable-es-compat</code>) vs. Single-Node OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity, <code>track_total_hits: true</code>, identical <code>PUT /&lt;index&gt;</code> mappings)</h3>
       <div class="tactile-table-wrap">
-        <table class="tactile-table">
+        <table class="tactile-table table--sticky-col">
           <thead>
             <tr>
-              <th>Scale</th>
               <th>Metric</th>
               <th class="num">TreeDB (<code>--enable-es-compat</code>)</th>
               <th class="num">OpenSearch 2.19.0 (Docker)</th>
@@ -3011,46 +3187,46 @@ function buildBenchmarksPage() {
             </tr>
           </thead>
           <tbody>
+            <tr class="table-group-row"><th colspan="4" scope="colgroup">10,000 docs (1×)</th></tr>
             <tr>
-              <td rowspan="6"><strong>10k</strong><br />(1×)</td>
               <td><code>/_bulk</code> Ingest</td>
               <td class="num">31,705 docs/s</td>
               <td class="num"><strong>38,305 docs/s</strong></td>
-              <td>OpenSearch 1.21× faster bulk ingest at 10k with identical <code>PUT /&lt;index&gt;</code> mappings</td>
+              <td>OpenSearch 1.21× faster bulk ingest at 10k</td>
             </tr>
             <tr class="is-highlight">
               <td><code>match_filter</code> (p50 / p95)</td>
               <td class="num"><strong>0.54 / 0.83 ms</strong></td>
               <td class="num">1.58 / 3.43 ms</td>
-              <td><strong>2.9× faster p50</strong> (<strong>4.1× faster p95</strong>), 100% hit parity</td>
+              <td><strong>2.9× faster p50</strong> (<strong>4.1× p95</strong>), 100% hit parity</td>
             </tr>
             <tr class="is-highlight">
               <td><code>bigint_range</code> (p50 / p95)</td>
               <td class="num"><strong>0.13 / 0.20 ms</strong></td>
               <td class="num">1.03 / 1.70 ms</td>
-              <td><strong>7.9× faster p50</strong> via native secondary index + <code>exactCovered</code></td>
+              <td><strong>7.9× faster p50</strong> via secondary index + <code>exactCovered</code></td>
             </tr>
             <tr class="is-highlight">
-              <td><code>array_range</code> (<code>3,950</code> hits, p50 / p95)</td>
+              <td><code>array_range</code> (<code>3,950</code> hits)</td>
               <td class="num"><strong>0.28 / 0.35 ms</strong></td>
               <td class="num">0.98 / 1.33 ms</td>
               <td><strong>3.5× faster p50</strong>, exact deduplicated hit parity</td>
             </tr>
             <tr class="is-highlight">
-              <td>Memory (RSS / Container RAM)</td>
+              <td>Memory (RSS / Container)</td>
               <td class="num"><strong>279.6 MiB</strong></td>
               <td class="num">2,586.6 MiB</td>
-              <td><strong>9.3× lower RAM</strong> (single static binary vs. 2g-heap JVM container)</td>
+              <td><strong>9.3× lower RAM</strong> (1 binary vs. 2g-heap JVM)</td>
             </tr>
             <tr>
-              <td>Disk (Uncompacted / WAL-Excl / Compacted)</td>
-              <td class="num">3.41 / 3.41 / 3.42 MiB (0.16 s)</td>
+              <td>Disk (Uncomp / WAL-Excl / Compact)</td>
+              <td class="num num--stack">3.41 / 3.41 / 3.42 MiB<span class="cell-sub">(0.16 s)</span></td>
               <td class="num"><strong>0.86 MiB</strong></td>
-              <td>OpenSearch 4.0× smaller on disk at 10k docs</td>
+              <td>OpenSearch 4.0× smaller on disk at 10k</td>
             </tr>
 
+            <tr class="table-group-row"><th colspan="4" scope="colgroup">100,000 docs (10×)</th></tr>
             <tr>
-              <td rowspan="6"><strong>100k</strong><br />(10×)</td>
               <td><code>/_bulk</code> Ingest</td>
               <td class="num">31,160 docs/s</td>
               <td class="num"><strong>75,598 docs/s</strong></td>
@@ -3060,69 +3236,69 @@ function buildBenchmarksPage() {
               <td><code>match_filter</code> (p50 / p95)</td>
               <td class="num"><strong>1.44 / 2.12 ms</strong></td>
               <td class="num">1.88 / 4.97 ms</td>
-              <td><strong>1.3× faster p50 / 2.3× faster p95</strong>, 100% hit parity</td>
+              <td><strong>1.3× faster p50 / 2.3× p95</strong>, 100% hit parity</td>
             </tr>
             <tr class="is-highlight">
               <td><code>bigint_range</code> (p50 / p95)</td>
               <td class="num"><strong>0.16 / 0.22 ms</strong></td>
               <td class="num">1.05 / 1.49 ms</td>
-              <td><strong>6.6× faster p50</strong> — sub-millisecond O(log N) range lookup at 10× scale</td>
+              <td><strong>6.6× faster p50</strong> — sub-ms O(log N) range lookup</td>
             </tr>
             <tr>
-              <td><code>array_range</code> (<code>39,500</code> hits, p50 / p95)</td>
+              <td><code>array_range</code> (<code>39,500</code> hits)</td>
               <td class="num">1.62 / 2.25 ms</td>
               <td class="num"><strong>1.11 / 2.12 ms</strong></td>
-              <td>OpenSearch 1.5× faster p50; exact deduplicated hit parity</td>
+              <td>OpenSearch 1.5× faster p50; exact hit parity</td>
             </tr>
             <tr class="is-highlight">
-              <td>Memory (RSS / Container RAM)</td>
+              <td>Memory (RSS / Container)</td>
               <td class="num"><strong>569.3 MiB</strong></td>
               <td class="num">2,714.6 MiB</td>
               <td><strong>4.8× lower RAM</strong></td>
             </tr>
             <tr>
-              <td>Disk (Uncompacted / WAL-Excl / Compacted)</td>
-              <td class="num">29.55 / 29.55 / 28.81 MiB (0.64 s)</td>
+              <td>Disk (Uncomp / WAL-Excl / Compact)</td>
+              <td class="num num--stack">29.55 / 29.55 / 28.81 MiB<span class="cell-sub">(0.64 s)</span></td>
               <td class="num"><strong>8.46 MiB</strong></td>
-              <td>OpenSearch 3.4× smaller on disk at 100k docs</td>
+              <td>OpenSearch 3.4× smaller on disk at 100k</td>
             </tr>
 
+            <tr class="table-group-row"><th colspan="4" scope="colgroup">1,000,000 docs (100×)</th></tr>
             <tr>
-              <td rowspan="6"><strong>1,000,000</strong><br />(100×)</td>
               <td><code>/_bulk</code> Ingest</td>
               <td class="num">35,791 docs/s (27.94 s)</td>
               <td class="num"><strong>74,459 docs/s (13.43 s)</strong></td>
-              <td>OpenSearch 2.1× faster bulk ingest at 1M docs</td>
+              <td>OpenSearch 2.1× faster bulk ingest at 1M</td>
             </tr>
             <tr>
               <td><code>match_filter</code> (p50 / p95)</td>
               <td class="num">13.91 / 17.20 ms</td>
               <td class="num"><strong>6.45 / 9.47 ms</strong></td>
-              <td>OpenSearch 2.2× faster p50 at 1M (Wave 11 TreeDB down from <code>15.97 ms</code>; <code>v0.16.0</code> / <code>snissn/gomap@4baa97d4</code> <code>W12-3A</code> further lowers 1M <code>match_filter</code> to <strong>12.85 ms</strong> on <code>host111</code>); 100% hit parity</td>
+              <td>OpenSearch 2.2× faster p50 (<code>v0.16.0</code> / <code>4baa97d4</code> lowers TreeDB to <strong>12.85 ms</strong>); 100% parity</td>
             </tr>
             <tr class="is-highlight">
               <td><code>bigint_range</code> (p50 / p95)</td>
               <td class="num"><strong>0.13 / 0.20 ms</strong></td>
               <td class="num">1.13 / 1.99 ms</td>
-              <td><strong>8.7× faster p50 / 10.0× faster p95</strong> — O(log N) secondary index stays at 0.13 ms at 1M</td>
+              <td><strong>8.7× faster p50 / 10.0× p95</strong> — O(log N) stays 0.13 ms</td>
             </tr>
             <tr>
-              <td><code>array_range</code> (<code>395,000</code> hits, p50 / p95)</td>
+              <td><code>array_range</code> (<code>395,000</code> hits)</td>
               <td class="num">20.35 / 47.59 ms</td>
               <td class="num"><strong>5.12 / 20.25 ms</strong></td>
-              <td>OpenSearch 4.0× faster p50 on 395k-hit array range (TreeDB down from <code>25.84 ms</code>); 100% hit parity</td>
+              <td>OpenSearch 4.0× faster p50 on 395k hits; 100% parity</td>
             </tr>
             <tr class="is-highlight">
-              <td>Memory (RSS / Container RAM)</td>
+              <td>Memory (RSS / Container)</td>
               <td class="num"><strong>1,016.6 MiB</strong></td>
               <td class="num">4,959.2 MiB</td>
-              <td><strong>4.9× lower RAM</strong> (<strong>3.85 GiB saved</strong>) at 1,000,000 docs</td>
+              <td><strong>4.9× lower RAM</strong> (<strong>3.85 GiB saved</strong>) at 1M</td>
             </tr>
             <tr>
-              <td>Disk (Uncompacted / WAL-Excl / Compacted)</td>
-              <td class="num">289.06 / 289.06 / 291.76 MiB (5.09 s)</td>
+              <td>Disk (Uncomp / WAL-Excl / Compact)</td>
+              <td class="num num--stack">289.06 / 289.06 / 291.76 MiB<span class="cell-sub">(5.09 s)</span></td>
               <td class="num"><strong>104.85 MiB</strong></td>
-              <td>OpenSearch 2.8× smaller on disk at 1M docs</td>
+              <td>OpenSearch 2.8× smaller on disk at 1M</td>
             </tr>
           </tbody>
         </table>
@@ -3131,134 +3307,111 @@ function buildBenchmarksPage() {
 
       <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">7b. Drop-In <code>memory-serve --compat=server-memory</code> vs. <code>@modelcontextprotocol/server-memory</code> v2.2.2 (1k → 1,000,000 Entities + Relations, <code>--compact-mode auto</code>)</h3>
       <div class="tactile-table-wrap">
-        <table class="tactile-table">
+        <table class="tactile-table table--sticky-col">
           <thead>
             <tr>
-              <th>Scale</th>
-              <th>Server</th>
-              <th class="num">Bulk Populate</th>
-              <th class="num"><code>add_observations</code> p50 / p95</th>
-              <th class="num"><code>search_nodes</code> p50 / p95</th>
-              <th class="num"><code>open_nodes</code> p50 / p95</th>
-              <th class="num">RSS</th>
-              <th class="num">Disk (Uncomp / WAL-Excl / Compacted)</th>
-              <th>Correctness</th>
+              <th>Scale · Server</th>
+              <th class="num">Bulk</th>
+              <th class="num"><code>add_obs</code> p50/p95</th>
+              <th class="num"><code>search</code> p50/p95</th>
+              <th class="num"><code>open</code> p50/p95</th>
+              <th class="num">RSS · Disk (Uncomp / WAL-Excl / Compact)</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>1,000</td>
-              <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
+              <td><strong>1k · TreeDB</strong><span class="cell-sub"><code>--compat=server-memory</code></span></td>
               <td class="num">0.16 s</td>
               <td class="num">8.24 / 12.97 ms</td>
               <td class="num"><strong>0.53 / 0.84 ms</strong></td>
               <td class="num"><strong>0.11 / 0.13 ms</strong></td>
-              <td class="num"><strong>199.6 MiB</strong></td>
-              <td class="num">32.06 / 28.05 / <strong>4.80 MiB</strong> (1.18 s)</td>
+              <td class="num num--stack"><strong>199.6 MiB</strong> RSS<span class="cell-sub">32.06 / 28.05 / <strong>4.80 MiB</strong> (1.18 s)</span></td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
-              <td>1,000</td>
-              <td><code>@modelcontextprotocol/server-memory</code></td>
+              <td>1k · <code>server-memory</code><span class="cell-sub">v2.2.2 JSONL</span></td>
               <td class="num"><strong>0.14 s</strong></td>
               <td class="num"><strong>2.74 / 3.91 ms</strong></td>
               <td class="num">1.80 / 2.20 ms</td>
               <td class="num">1.66 / 1.87 ms</td>
-              <td class="num">216.8 MiB</td>
-              <td class="num"><strong>0.30 MiB</strong></td>
+              <td class="num num--stack">216.8 MiB RSS<span class="cell-sub"><strong>0.30 MiB</strong></span></td>
               <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
-              <td>10,000</td>
-              <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
+              <td><strong>10k · TreeDB</strong><span class="cell-sub"><code>--compat=server-memory</code></span></td>
               <td class="num"><strong>1.29 s</strong></td>
               <td class="num"><strong>8.16 / 16.05 ms</strong></td>
               <td class="num"><strong>0.42 / 0.86 ms</strong></td>
               <td class="num"><strong>0.10 / 0.12 ms</strong></td>
-              <td class="num"><strong>222.2 MiB</strong></td>
-              <td class="num">37.29 / 33.29 / <strong>6.04 MiB</strong> (1.45 s)</td>
+              <td class="num num--stack"><strong>222.2 MiB</strong> RSS<span class="cell-sub">37.29 / 33.29 / <strong>6.04 MiB</strong> (1.45 s)</span></td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
-              <td>10,000</td>
-              <td><code>@modelcontextprotocol/server-memory</code></td>
+              <td>10k · <code>server-memory</code><span class="cell-sub">v2.2.2 JSONL</span></td>
               <td class="num">2.03 s</td>
               <td class="num">26.52 / 30.18 ms</td>
               <td class="num">17.65 / 27.17 ms</td>
               <td class="num">16.68 / 22.99 ms</td>
-              <td class="num">300.1 MiB</td>
-              <td class="num"><strong>3.03 MiB</strong></td>
+              <td class="num num--stack">300.1 MiB RSS<span class="cell-sub"><strong>3.03 MiB</strong></span></td>
               <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
-              <td>25,000</td>
-              <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
+              <td><strong>25k · TreeDB</strong><span class="cell-sub"><code>--compat=server-memory</code></span></td>
               <td class="num"><strong>3.26 s</strong></td>
               <td class="num"><strong>5.35 / 12.90 ms</strong></td>
               <td class="num"><strong>0.82 / 1.11 ms</strong></td>
               <td class="num"><strong>0.11 / 0.18 ms</strong></td>
-              <td class="num"><strong>264.7 MiB</strong></td>
-              <td class="num">80.28 / 68.27 / <strong>8.33 MiB</strong> (2.47 s)</td>
+              <td class="num num--stack"><strong>264.7 MiB</strong> RSS<span class="cell-sub">80.28 / 68.27 / <strong>8.33 MiB</strong> (2.47 s)</span></td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
-              <td>25,000</td>
-              <td><code>@modelcontextprotocol/server-memory</code></td>
+              <td>25k · <code>server-memory</code><span class="cell-sub">v2.2.2 JSONL</span></td>
               <td class="num">9.28 s</td>
               <td class="num">71.05 / 122.42 ms</td>
               <td class="num">44.93 / 47.08 ms</td>
               <td class="num">42.50 / 44.51 ms</td>
-              <td class="num">332.7 MiB</td>
-              <td class="num"><strong>7.58 MiB</strong></td>
+              <td class="num num--stack">332.7 MiB RSS<span class="cell-sub"><strong>7.58 MiB</strong></span></td>
               <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
-              <td>100,000</td>
-              <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
+              <td><strong>100k · TreeDB</strong><span class="cell-sub"><code>--compat=server-memory</code></span></td>
               <td class="num"><strong>12.86 s</strong></td>
               <td class="num"><strong>5.91 / 20.97 ms</strong></td>
               <td class="num"><strong>2.20 / 3.12 ms</strong></td>
               <td class="num"><strong>0.12 / 0.21 ms</strong></td>
-              <td class="num"><strong>337.4 MiB</strong></td>
-              <td class="num">221.83 / 193.80 / <strong>19.43 MiB</strong> (8.96 s)</td>
+              <td class="num num--stack"><strong>337.4 MiB</strong> RSS<span class="cell-sub">221.83 / 193.80 / <strong>19.43 MiB</strong> (8.96 s)</span></td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
-              <td>100,000</td>
-              <td><code>@modelcontextprotocol/server-memory</code></td>
+              <td>100k · <code>server-memory</code><span class="cell-sub">v2.2.2 JSONL</span></td>
               <td class="num">123.01 s</td>
               <td class="num">275.60 / 324.19 ms</td>
               <td class="num">173.44 / 208.10 ms</td>
               <td class="num">163.28 / 195.58 ms</td>
-              <td class="num">607.9 MiB</td>
-              <td class="num">30.34 MiB</td>
+              <td class="num num--stack">607.9 MiB RSS<span class="cell-sub">30.34 MiB</span></td>
               <td>FAIL (0/50, 0/50)</td>
             </tr>
             <tr class="is-highlight">
-              <td>250,000</td>
-              <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
+              <td><strong>250k · TreeDB</strong><span class="cell-sub"><code>--compat=server-memory</code></span></td>
               <td class="num"><strong>37.13 s</strong></td>
               <td class="num"><strong>6.47 / 30.16 ms</strong></td>
               <td class="num"><strong>4.29 / 5.25 ms</strong></td>
               <td class="num"><strong>0.11 / 0.12 ms</strong></td>
-              <td class="num"><strong>424.7 MiB</strong></td>
-              <td class="num">444.08 / 384.01 / <strong>40.83 MiB</strong> (24.77 s)</td>
+              <td class="num num--stack"><strong>424.7 MiB</strong> RSS<span class="cell-sub">444.08 / 384.01 / <strong>40.83 MiB</strong> (24.77 s)</span></td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
             <tr>
-              <td>250,000</td>
-              <td><code>@modelcontextprotocol/server-memory</code></td>
-              <td class="num" colspan="7"><em>TIMEOUT (&gt;240s)</em></td>
+              <td>250k · <code>server-memory</code><span class="cell-sub">v2.2.2 JSONL</span></td>
+              <td class="num" colspan="6"><em>TIMEOUT (&gt;240s)</em></td>
             </tr>
             <tr class="is-highlight">
-              <td><strong>1,000,000</strong><br />(1M + 1M rel)</td>
-              <td><strong>TreeDB (<code>--compat=server-memory</code>)</strong></td>
+              <td><strong>1M · TreeDB</strong><span class="cell-sub">1M + 1M rel</span></td>
               <td class="num"><strong>146.57 s</strong></td>
               <td class="num"><strong>7.97 / 81.44 ms</strong></td>
               <td class="num"><strong>20.58 / 38.50 ms</strong></td>
               <td class="num"><strong>0.12 / 0.22 ms</strong></td>
-              <td class="num"><strong>532.0 MiB</strong></td>
-              <td class="num">1,278.03 / 1,089.96 / <strong>238.62 MiB</strong> (24.34 s)</td>
+              <td class="num num--stack"><strong>532.0 MiB</strong> RSS<span class="cell-sub">1,278.03 / 1,089.96 / <strong>238.62 MiB</strong> (24.34 s)</span></td>
               <td><strong>PASS (50/50, 50/50)</strong></td>
             </tr>
           </tbody>
@@ -3268,78 +3421,64 @@ function buildBenchmarksPage() {
 
       <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">7c. "TreeDB Inside" <code>mem0</code> Unified Vector + Graph (<code>--enable-mem0-api</code>) vs. 2-Store Baseline (1k / 10k / 50k, 100% Hit Parity)</h3>
       <div class="tactile-table-wrap">
-        <table class="tactile-table">
+        <table class="tactile-table table--sticky-col">
           <thead>
             <tr>
-              <th>Scale</th>
-              <th>Stack</th>
+              <th>Scale · Stack</th>
               <th class="num">Ingest</th>
-              <th class="num">Vector Search p50 / p95</th>
-              <th class="num">Graph Traversal p50 / p95</th>
-              <th class="num">RSS</th>
-              <th class="num">Disk (Uncomp / WAL-Excl / Compacted)</th>
+              <th class="num">Vector p50 / p95</th>
+              <th class="num">Graph p50 / p95</th>
+              <th class="num">RSS · Disk (Uncomp / WAL-Excl / Compact)</th>
               <th>Delta &amp; Notes</th>
             </tr>
           </thead>
           <tbody>
             <tr class="is-highlight">
-              <td>1,000<br />(<code>--ops 30</code>)</td>
-              <td><strong>TreeDB Unified</strong> (1 binary, HTTP, <code>v0.16.0</code>)</td>
+              <td><strong>1k · TreeDB Unified</strong><span class="cell-sub">1 binary, HTTP, <code>v0.16.0</code></span></td>
               <td class="num">0.453 s</td>
               <td class="num"><strong>0.26 / 0.71 ms</strong></td>
               <td class="num"><strong>0.13 / 0.16 ms</strong></td>
-              <td class="num">140.1 MiB</td>
-              <td class="num">15.41 / 11.40 / <strong>2.61 MiB</strong></td>
-              <td><strong>2.7× faster graph</strong> · 100% hit parity · <code>2.61 MiB</code> TreeDB compacted, WAL-excluded vs. <code>648.63 MiB</code> Qdrant storage incl. WAL (<code>--with-qdrant</code> smoke)</td>
+              <td class="num num--stack">140.1 MiB RSS<span class="cell-sub">15.41 / 11.40 / <strong>2.61 MiB</strong></span></td>
+              <td><strong>2.7× faster graph</strong> · 100% parity · vs. <code>648.63 MiB</code> Qdrant smoke</td>
             </tr>
             <tr>
-              <td>1,000</td>
-              <td>2-Store Baseline (in-process SQLite+JSON)</td>
+              <td>1k · 2-Store Baseline<span class="cell-sub">in-process SQLite+JSON</span></td>
               <td class="num"><strong>0.015 s</strong></td>
               <td class="num"><strong>0.10 / 0.11 ms</strong></td>
               <td class="num">0.35 / 0.36 ms</td>
-              <td class="num"><strong>33.9 MiB</strong></td>
-              <td class="num"><strong>0.82 MiB</strong></td>
+              <td class="num num--stack"><strong>33.9 MiB</strong> RSS<span class="cell-sub"><strong>0.82 MiB</strong></span></td>
               <td>In-process brute-force (no HTTP/HNSW/WAL)</td>
             </tr>
             <tr class="is-highlight">
-              <td>10,000<br />(<code>--ops 30</code>)</td>
-              <td><strong>TreeDB Unified</strong> (1 binary, HTTP, <code>v0.16.0</code>)</td>
+              <td><strong>10k · TreeDB Unified</strong><span class="cell-sub">1 binary, HTTP, <code>v0.16.0</code></span></td>
               <td class="num"><strong>2.086 s</strong></td>
               <td class="num"><strong>1.37 / 2.10 ms</strong></td>
               <td class="num"><strong>0.56 / 0.83 ms</strong></td>
-              <td class="num">296.3 MiB</td>
-              <td class="num">74.40 / 70.40 / <strong>21.21 MiB</strong></td>
-              <td><strong>5.6× faster graph</strong> · <strong>3.0× faster ingest &amp; vec</strong> vs. Wave 11 · 100% hit parity</td>
+              <td class="num num--stack">296.3 MiB RSS<span class="cell-sub">74.40 / 70.40 / <strong>21.21 MiB</strong></span></td>
+              <td><strong>5.6× faster graph</strong> · <strong>3.0× faster ingest &amp; vec</strong> vs. Wave 11 · 100% parity</td>
             </tr>
             <tr>
-              <td>10,000</td>
-              <td>2-Store Baseline (in-process SQLite+JSON)</td>
+              <td>10k · 2-Store Baseline<span class="cell-sub">in-process SQLite+JSON</span></td>
               <td class="num"><strong>0.084 s</strong></td>
               <td class="num"><strong>0.42 / 0.44 ms</strong></td>
               <td class="num">3.14 / 4.04 ms</td>
-              <td class="num"><strong>106.3 MiB</strong></td>
-              <td class="num"><strong>8.07 MiB</strong></td>
+              <td class="num num--stack"><strong>106.3 MiB</strong> RSS<span class="cell-sub"><strong>8.07 MiB</strong></span></td>
               <td>In-process brute-force (no HTTP/HNSW/WAL)</td>
             </tr>
             <tr class="is-highlight">
-              <td>50,000<br />(Wave 11 pre-W12-2)</td>
-              <td><strong>TreeDB Unified</strong> (1 binary, HTTP)</td>
+              <td><strong>50k · TreeDB Unified</strong><span class="cell-sub">Wave 11 pre-W12-2</span></td>
               <td class="num">127.545 s</td>
               <td class="num">20.61 / 23.67 ms</td>
               <td class="num"><strong>3.12 / 3.98 ms</strong></td>
-              <td class="num">2,179.3 MiB</td>
-              <td class="num">1,290.93 / 1,286.93 / <strong>110.45 MiB</strong> (8.84 s)</td>
-              <td><strong>6.0× faster graph</strong> · <strong>11.7× smaller</strong> compacted · 100% hit parity (50k W12-2 rerun pending <code>host111</code> <code>bench_lock</code>)</td>
+              <td class="num num--stack">2,179.3 MiB RSS<span class="cell-sub">1,290.93 / 1,286.93 / <strong>110.45 MiB</strong> (8.84 s)</span></td>
+              <td><strong>6.0× faster graph</strong> · <strong>11.7× smaller</strong> compacted · 100% parity</td>
             </tr>
             <tr>
-              <td>50,000<br />(Wave 11)</td>
-              <td>2-Store Baseline (in-process SQLite+JSON)</td>
+              <td>50k · 2-Store Baseline<span class="cell-sub">in-process SQLite+JSON</span></td>
               <td class="num"><strong>0.346 s</strong></td>
               <td class="num"><strong>2.17 / 2.25 ms</strong></td>
               <td class="num">18.82 / 23.05 ms</td>
-              <td class="num"><strong>418.3 MiB</strong></td>
-              <td class="num"><strong>40.39 MiB</strong></td>
+              <td class="num num--stack"><strong>418.3 MiB</strong> RSS<span class="cell-sub"><strong>40.39 MiB</strong></span></td>
               <td>In-process brute-force (no HTTP/HNSW/WAL)</td>
             </tr>
           </tbody>
@@ -4154,9 +4293,18 @@ Coordinate parallel coding agents with human-legible live status on \`/dashboard
 Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool spec: https://treedb.dev/llms-full.txt
 `;
 
-  const useCasesMd = `# TreeDB Use Cases — Six Production Workloads on One Engine
+  const useCasesMd = `# TreeDB Use Cases — Seven Production Workloads on One Engine
 
-> Six production workloads powered by one single-binary Go storage engine: Column Store / HTAP Analytics, Document / MongoDB-Compatible Database, Embedded Key-Value Engine, Multi-Repo Code & Docs MCP, Scoped Agentic Memory & Multi-Agent Coordination, and Ontology-Grounded Enterprise RAG & PR Review Bot.
+> Seven production workloads powered by one single-binary Go storage engine: Column Store / HTAP Analytics, Document / MongoDB-Compatible Database, Embedded Key-Value Engine, Multi-Repo Code & Docs MCP, Scoped Agentic Memory & Multi-Agent Coordination, Ontology-Grounded Enterprise RAG & PR Review Bot, and LLM Traces & Agent Observability.
+
+## Runnable Kits Showcase
+
+- **Ontology-Grounded Sales RAG:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/customer-rag-demo (\`14/14\` at \`p50=0.89 ms\`)
+- **Vendor-Neutral PR Review Bot:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/pr-review-demo (\`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift)
+- **ES-Compat vs. OpenSearch 2.19 Bench:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/es-compat-bench (\`--enable-es-compat\`, \`4.8x-9.3x\` lower RAM)
+- **server-memory Drop-In Bench:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/server-memory-bench (\`memory-serve --compat=server-memory\`, \`1,361x\` faster \`open_nodes\`)
+- **mem0 Unified Vector + Graph:** https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0 (\`--enable-mem0-api\`, \`5.6x\` faster 10k scoped graph)
+- **Federated Pack Catalog:** https://snissn.github.io/treedb-repo-mcp/ (live registry: \`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`)
 
 ## 1. Column Store / HTAP Analytics
 

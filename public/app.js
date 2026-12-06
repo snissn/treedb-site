@@ -67,6 +67,28 @@
     });
   }
 
+  // 0b. Mobile Navigation Drawer Toggle (< 1080px, zero-motion)
+  const navToggle = document.querySelector("[data-nav-toggle]");
+  const siteNav = document.getElementById("site-nav");
+  if (navToggle && siteNav) {
+    const setNavOpen = (open) => {
+      siteNav.classList.toggle("is-open", open);
+      navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+    navToggle.addEventListener("click", () => {
+      setNavOpen(!siteNav.classList.contains("is-open"));
+    });
+    siteNav.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setNavOpen(false));
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && siteNav.classList.contains("is-open")) {
+        setNavOpen(false);
+        navToggle.focus();
+      }
+    });
+  }
+
   const currentHash = () => {
     try {
       return decodeURIComponent(window.location.hash.replace(/^#/, ""));
@@ -81,7 +103,23 @@
     window.history.replaceState(null, "", next);
   };
 
-  // 1. Interactive Tabbed Workbenches (instant switching, zero motion, deep-linkable via #panel-id)
+  function wireTablistKeyboard(tabs, onSelect) {
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("keydown", (ev) => {
+        let nextIdx = -1;
+        if (ev.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+        else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (ev.key === "Home") nextIdx = 0;
+        else if (ev.key === "End") nextIdx = tabs.length - 1;
+        if (nextIdx === -1) return;
+        ev.preventDefault();
+        tabs[nextIdx].focus();
+        onSelect(tabs[nextIdx]);
+      });
+    });
+  }
+
+  // 1. Interactive Tabbed Workbenches (instant switching, zero motion, WAI-ARIA tablist + deep-linkable)
   const workbenchActivators = [];
   document.querySelectorAll("[data-workbench]").forEach((wb) => {
     const buttons = Array.from(wb.querySelectorAll("[role='tab']"));
@@ -94,25 +132,37 @@
       buttons.forEach((btn) => {
         const active = btn.getAttribute("aria-controls") === targetId;
         btn.setAttribute("aria-selected", active ? "true" : "false");
+        btn.setAttribute("tabindex", active ? "0" : "-1");
       });
       panels.forEach((panel) => {
-        panel.classList.toggle("is-active", panel.id === targetId);
+        const active = panel.id === targetId;
+        panel.classList.toggle("is-active", active);
+        panel.hidden = !active;
       });
       if (updateHash) setHash(targetId);
       return true;
     };
 
+    // Initialize roving tabindex & hidden state
+    const initialBtn = buttons.find((b) => b.getAttribute("aria-selected") === "true") || buttons[0];
+    if (initialBtn) {
+      activate(initialBtn.getAttribute("aria-controls"), false);
+    }
+
     workbenchActivators.push((id) => activate(id, false));
 
     buttons.forEach((btn) => {
-      btn.addEventListener("click", () => activate(btn.getAttribute("aria-controls"), true));
+      btn.addEventListener("click", () => activate(btn.getAttribute("aria-controls"), !wb.hasAttribute("data-no-hash")));
     });
+
+    wireTablistKeyboard(buttons, (btn) => activate(btn.getAttribute("aria-controls"), !wb.hasAttribute("data-no-hash")));
 
     if (copyBtn) {
       copyBtn.addEventListener("click", async () => {
-        const activePanel = wb.querySelector(".tab-panel.is-active pre");
+        const activePanel = wb.querySelector(".tab-panel.is-active [data-copy-source], .tab-panel.is-active pre");
         if (!activePanel) return;
-        await copyText(activePanel.innerText.trim(), copyBtn);
+        const text = (activePanel.getAttribute("data-copy-source") || activePanel.innerText || "").trim();
+        await copyText(text, copyBtn);
       });
     }
   });
@@ -135,8 +185,31 @@
   });
 
   async function copyText(text, btn) {
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(text);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
       const prev = btn.textContent;
       btn.textContent = "Copied";
       btn.classList.add("is-copied");
@@ -144,24 +217,35 @@
         btn.textContent = prev;
         btn.classList.remove("is-copied");
       }, 1500);
-    } catch {
-      // Clipboard fallback ignored cleanly
     }
   }
 
-  // 3. Benchmark Suite Filter Bar (/benchmarks) — deep-linkable via #<suite> or #<section-id>
+  // 3. Benchmark Suite Tablist (/benchmarks) — WAI-ARIA tablist, deep-linkable via #<suite> or #<section-id>
   const filterChips = Array.from(document.querySelectorAll("[data-suite-filter]"));
   const suiteSections = Array.from(document.querySelectorAll("[data-suite]"));
+  const defaultSuite =
+    (filterChips.find((c) => c.hasAttribute("data-default-suite")) || filterChips[0])?.getAttribute(
+      "data-suite-filter",
+    ) || "all";
+
   const applySuiteFilter = (target, updateHash) => {
     if (!target) return false;
     const chip = filterChips.find((c) => c.getAttribute("data-suite-filter") === target);
     if (!chip) return false;
-    filterChips.forEach((c) => c.setAttribute("aria-pressed", c === chip ? "true" : "false"));
+    filterChips.forEach((c) => {
+      const active = c === chip;
+      if (c.getAttribute("role") === "tab") {
+        c.setAttribute("aria-selected", active ? "true" : "false");
+        c.setAttribute("tabindex", active ? "0" : "-1");
+      } else {
+        c.setAttribute("aria-pressed", active ? "true" : "false");
+      }
+    });
     suiteSections.forEach((sec) => {
       const match = target === "all" || sec.getAttribute("data-suite") === target;
       sec.hidden = !match;
     });
-    if (updateHash) setHash(target === "all" ? "" : target);
+    if (updateHash) setHash(target === defaultSuite ? "" : target);
     return true;
   };
 
@@ -171,12 +255,17 @@
         applySuiteFilter(chip.getAttribute("data-suite-filter"), true);
       });
     });
+    if (filterChips.some((c) => c.getAttribute("role") === "tab")) {
+      wireTablistKeyboard(filterChips, (chip) => {
+        applySuiteFilter(chip.getAttribute("data-suite-filter"), true);
+      });
+    }
   }
 
   const syncFromHash = () => {
     const hash = currentHash();
     if (!hash) {
-      if (filterChips.length > 0) applySuiteFilter("all", false);
+      if (filterChips.length > 0) applySuiteFilter(defaultSuite, false);
       return;
     }
     if (filterChips.length > 0) {
