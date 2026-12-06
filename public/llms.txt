@@ -200,18 +200,36 @@ In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@v0.15.0` with `publish-r
 - **Ontology-Grounded Sales RAG (`examples/customer-rag-demo/`):** Explicit `ontology.json` + canonical alias table + Postgres/SQL `--facts` + PDF/DOCX/XLSX corpora in one single-binary MCP server — **`14/14` (`p50=0.89 ms`) vs. `3/14` Naive NER GraphRAG vs. `3/14` Raw SQLite FTS5**.
 - **Vendor-Neutral PR Review Bot (`examples/pr-review-demo/`):** Automated pull-request review using `ref=<pr_sha>` AST blast-radius analysis (`find_symbol` + `code_graph`) and `[STALE CODE]` architectural drift alerts (`memory_pack`).
 
-## Recommended Agent Directive (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`)
+## Mandatory Agent Directive (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md` / `.cursor/rules/treedb.mdc`)
 
-`treedb-repo-mcp` automatically sends MCP protocol `instructions` during `initialize`. To make sure agents proactively choose TreeDB over slow recursive `grep`/`rg` scans or GitHub API pagination from turn 1, add this short block to your global or repo `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`:
+`treedb-repo-mcp` sends MCP protocol `instructions` during `initialize`, **but lazy-loaded MCP clients (such as Antigravity) write `instructions.md` to disk without auto-injecting it into agent system prompts**. To ensure every new session and spawned subagent uses `treedb` MCP automatically from Turn 1, `treedb-repo-mcp setup` writes (and any manual install should add) this block into your global or repo `GEMINI.md`, `AGENTS.md`, `CLAUDE.md`, or `.cursor/rules/treedb.mdc`:
 
 ```md
-## TreeDB MCP Search & Memory Directive
-- Prefer the `treedb` MCP tools FIRST before local recursive grep/rg or GitHub API pagination.
-- Call `list_repos` first (and `register_repo(github_repo="owner/repo", pinned=false, wait_lexical_sec=15)` if a needed repo is not mounted).
-- Prefer `find_symbol(defs_only=true, include_body=true)` for definitions, `code_graph(symbol=..., mode="summary"|"callers"|"callees"|"blast_radius"|"call_path")` for AST call-graph / impact traversal, `search_code(response_mode="passage")` for code/docs, `phrase_search` for exact strings, and `search_github(exclude_bots=true)` + `get_github_thread` for issues/PRs. Pass `ref="HEAD"` for commit-exact verification.
-- **When NOT to use remote MCP:** Do not rely on a remote/shared MCP server for uncommitted local edits, untracked files, or unpushed commits (remote mirrors only index pushed commits) or for exact lines of a single local file you already have open for editing — read the local file directly (or run a local stdio daemon with `fsnotify`).
-- For cross-session memory, call `memory_pack` at task start, `memory_retain` (with `linked_paths`/`linked_symbols`) for timeless repo invariants/decisions, and scope active issue/incident debugging handoffs (`memory_handoff` → `memory_pack`) to the current branch or `namespace="incident:<id>"` when compacting context or handing off to a subagent (never leak transient fault state across unrelated incidents).
+## Mandatory TreeDB MCP Operating Protocol
+1. **Task-Start Ritual (Turn 1):** Call `memory_pack(repo="<owner/repo>", branch="<branch>")` and `agent_activity(limit=15)` to recall verified invariants and check active peers/leases. Call `register_turn(agent_id="<descriptive-id>", status="working", summary="Goal: ... | Repos: ... | Owned Paths: ...")` once on start and `status="done"|"idle"|"blocked"` once on finish.
+2. **Code, GitHub & Trace Search (MCP first):** Call `list_repos` (and `register_repo(github_repo="owner/repo", pinned=false, wait_lexical_sec=15)` if missing). Use `find_symbol(defs_only=true, include_body=true)`, `code_graph(symbol=..., mode="summary"|"callers"|"callees"|"blast_radius"|"call_path")`, `search_code(response_mode="passage")`, `phrase_search(phrase=...)`, `get_file_context`, `search_github(exclude_bots=true)` + `get_github_thread`, and `search_traces(q=...)` / `get_trace(trace_id=..., op_name="chat", tail=5)`. Pass `ref="HEAD"` for commit-exact verification. (For uncommitted local working-tree edits, read local files directly or run a local stdio daemon with `fsnotify`.)
+3. **Agentic Memory:** Use `memory_retain` (with `linked_paths`/`linked_symbols`) for timeless repo invariants/decisions (verify `[STALE CODE]` warnings against `HEAD`), and `memory_handoff` → `memory_pack` scoped to the current branch or `namespace="incident:<id>"` for continuation state.
+4. **Hardware Compute Leasing:** Before heavy Go builds, `-race` tests, or benchmarks, call `compute_lease(action="acquire", agent_id="<id>", auto_pick=true, workload="go-test-race"|"go-build"|"bench", repo="<owner/repo>", reason="...")`, run on the assigned host with `recommended_go_p`, and call `compute_lease(action="release", lease_id=...)` when done.
+5. **Subagent Propagation:** Define/spawn subagents with MCP tool access enabled (`EnableMCPTools=true`) and pass their assigned remote host / `treedb` MCP instructions explicitly.
 ```
+
+## TreeDB Embedded Engine Install & Agent Defaults (`github.com/snissn/gomap/TreeDB`)
+
+When installing or embedding TreeDB directly in Go applications (or wiring agent rules for a TreeDB-backed repository), start with the semantic profile and outer-leaf value-log compression enabled:
+
+```sh
+go get github.com/snissn/gomap/TreeDB
+```
+
+```go
+opts := treedb.OptionsForSemantic(treedb.ProfileCommandWALDurable, dbDir) // or ProfileNoWALFast when caller manages durability
+opts.IndexOuterLeavesInValueLog = true   // dictionary-ZSTD compressed outer B+Tree leaves
+opts.ValueLog.PointerThreshold = 512     // route structured values >= 512 B through grouped-frame value log
+db, err := treedb.Open(opts)
+```
+
+- Run `CompactStorage` after bulk loads or heavy churn to reclaim stale value-log segments and leaf generations.
+- Add `https://treedb.dev/llms.txt` to your repo `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` so coding agents automatically use TreeDB's semantic profiles, compressed outer leaves, and native secondary/text/vector indexes instead of legacy inline defaults.
 
 ## Commit-Pinned Fail-Closed Queries (`ref`)
 
@@ -230,7 +248,7 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 - `memory_recall`: Search active memories via BM25F (`query`), `namespace`, `kind`, `tag`, `linked_path`, `include_inactive`, `include_expired`, and optional `ref` (defaults to `HEAD`, failing closed if invalid). Automatically checks git drift against `ref` and flags `stale_code_warning: true` with `changed_paths` when linked files changed since `linked_commit_sha`.
 - `memory_invalidate`: Soft-delete a memory with an optional `reason` and `superseded_by` ID.
 
-## MCP Tools (27 Total; Lean `--profile=code` & `--profile=docs` `< 6 KB`)
+## MCP Tools (31 Total; Lean `--profile=code` & `--profile=docs` `< 6 KB`)
 
 | Tool | Purpose | Key Arguments |
 | --- | --- | --- |
@@ -260,6 +278,10 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 | `agent_activity` | Publish heartbeat or inspect active multi-agent claims and recent turns | `agent_id`, `session_id`, `repo`, `branch`, `task_ref`, `status`, `since_minutes`, `heartbeat` |
 | `agent_message` | Send/poll scoped peer-agent coordination messages | `action`, `from_agent_id`, `to_agent_id`, `subject`, `body`, `repo`, `task_ref`, `thread_id`, `ttl_sec` |
 | `agent_lease` | Acquire/renew/release advisory path or task heartbeat leases | `action`, `resource`, `repo`, `agent_id`, `session_id`, `lease_id`, `owned_paths`, `ttl_sec` |
+| `compute_host` | Register/update compute hosts or report transient host memory/load pressure | `action`, `host_id`, `os`, `arch`, `ssh_target`, `kind`, `max_slots`, `pressure`, `mem_free_pct`, `load_ratio` |
+| `compute_lease` | Acquire/renew/release capacity-aware hardware leases across LAN/laptop/cloud hosts | `action`, `agent_id`, `auto_pick`, `host_id`, `workload`, `repo`, `reason`, `lease_id`, `exclusive` |
+| `search_traces` | Search recent LLM/agent traces by agent, session, repo, model, tool, status, or text | `agent_id`, `session_id`, `repo`, `client`, `model`, `tool_name`, `status`, `q`/`query`, `since`, `limit` |
+| `get_trace` | Fetch span tree or compact filtered spans (`op_name`, `q`/`query`, `tail`) for a `trace_id` | `trace_id`, `include_payloads`, `max_payload_runes`, `op_name`, `q`/`query`, `tail` |
 | `sync_now` | Trigger immediate incremental repo sync, GitHub sync, or maintenance | `target_repo`, `repo`, `github`, `maintain` |
 | `status` | Report HEAD vs indexed HEAD, lag, watcher telemetry, and TreeDB stats | `repo` |
 
