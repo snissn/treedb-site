@@ -352,7 +352,7 @@ function buildHomePage() {
           </div>
           <div class="quickstart-well">
             <div class="tab-panel is-active" id="qs-mcp" role="tabpanel" aria-labelledby="qs-tab-mcp">
-              <pre data-copy-source="curl -fsSL https://treedb.dev/install.sh | sh &amp;&amp; treedb-repo-mcp setup"><code>curl -fsSL https://treedb.dev/install.sh | sh &amp;&amp; treedb-repo-mcp setup</code></pre>
+              <pre data-copy-source="curl -fsSL https://treedb.dev/install.sh | TREEDB_MCP_AUTO_SETUP=1 sh"><code>curl -fsSL https://treedb.dev/install.sh | TREEDB_MCP_AUTO_SETUP=1 sh</code></pre>
               <p class="quickstart-caption">Installs the local binary and wires Claude Code, Codex, Cursor, Pi, and Antigravity. Or paste <a href="/llms.txt"><code>treedb.dev/llms.txt</code></a> into your agent.</p>
             </div>
             <div class="tab-panel" id="qs-memory" role="tabpanel" aria-labelledby="qs-tab-memory" hidden>
