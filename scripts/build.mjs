@@ -149,6 +149,12 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
   <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="/styles.css">${ldTag}
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5V8HL2L"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -188,6 +194,7 @@ ${bodyHtml}
       <a href="/llms.txt">llms.txt</a>
       <a href="/llms-full.txt">llms-full.txt</a>
       <a href="/install.sh">install.sh</a>
+      <a href="https://formal-papers.treedb.dev">Formal Papers</a>
       <a href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">treedb-repo-mcp</a>
       <a href="https://github.com/snissn/gomap" target="_blank" rel="noopener">gomap</a>
     </div>
@@ -334,6 +341,30 @@ function buildHomePage() {
       <div style="margin-top:1.5rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; padding-top:1.15rem; border-top:1px solid var(--rule-strong);">
         <p style="margin:0; font-size:0.95rem; color:var(--text-body);"><strong>One engine, six workloads:</strong> Column Store HTAP, MongoDB-compatible documents, embedded KV, code &amp; docs MCP, scoped agent memory, and enterprise RAG.</p>
         <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="/use-cases">Explore Use Cases →</a>
+      </div>
+    </section>
+
+    <section class="section section--tight" id="live-wasm-demos">
+      <div class="eyebrow">Live in Browser WebAssembly</div>
+      <h2 class="section-title" style="margin-top:0.45rem; font-size:1.7rem;">Try TreeDB WASM + OPFS with zero server.</h2>
+      <div class="tactile-card tactile-card--ivory" style="margin-top:1rem;">
+        <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:1rem;">
+          <div style="max-width:68ch;">
+            <div class="eyebrow" style="margin-bottom:0.35rem;">Google DeepMind Formal Papers &amp; PaperLib</div>
+            <h3 style="margin:0 0 0.45rem; font-size:1.3rem;">Interactive Lean 4 Mathematical Atlas powered by TreeDB WASM</h3>
+            <p style="margin:0; color:var(--text-body);">Browse 30 mathematical areas, formalized papers, subtopics, and 566,231 Lean 4 declarations directly in your browser. TreeDB compiles to <code>js/wasm</code> on OPFS, boots from a <code>0.11 MiB</code> metadata pack, and lazy-fetches only the <code>128 KiB</code> value-log blocks your queries touch over HTTP <code>206 Range</code> — with a live BitTorrent-style OPFS piece-map inspector.</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center;">
+            <a class="tactile-btn tactile-btn--primary" href="https://formal-papers.treedb.dev">Explore Formal Papers →</a>
+            <a class="tactile-btn tactile-btn--secondary tactile-btn--sm" href="https://github.com/snissn/formal-papers" target="_blank" rel="noopener">GitHub ↗</a>
+          </div>
+        </div>
+        <div class="stat-tray stat-tray--4" style="margin-top:1.15rem;">
+          <div class="stat-cell"><strong>85,809</strong><span>Lean 4 files indexed</span></div>
+          <div class="stat-cell"><strong>566,231</strong><span>Declarations &amp; 4,591 megatheorems</span></div>
+          <div class="stat-cell"><strong>0.11 MiB</strong><span>Cold boot meta pack (4 MiB index.db)</span></div>
+          <div class="stat-cell"><strong>128 KiB</strong><span>Lazy HTTP 206 OPFS blocks</span></div>
+        </div>
       </div>
     </section>
   `;
