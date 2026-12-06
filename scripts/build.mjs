@@ -1844,21 +1844,21 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
 
       <div class="tactile-grid-3">
         <article class="tactile-card">
-          <div class="agents-kicker">01 · Core Go Package (Queued)</div>
-          <h3 class="tactile-card-title">Reusable <code>TreeDB/objstore</code></h3>
-          <p class="tactile-card-sub">Promote the HTTP 206 <code>Range</code> client, shared RAM + CRC32C disk block cache, singleflight + parallel prefetch, and atomic <code>SnapshotManifest</code> (<code>PublishSnapshot</code> / <code>OpenRemoteSnapshot</code>) into core <code>TreeDB/objstore</code> with full metadata packaging and <code>Options.RemoteColumnAssets</code> wiring.</p>
+          <div class="agents-kicker">01 · Core Go Package (O-1)</div>
+          <h3 class="tactile-card-title">Zero-Dep <code>TreeDB/objstore</code></h3>
+          <p class="tactile-card-sub">Pure-stdlib HTTP 206 <code>Range</code> client (<code>Accept-Encoding: identity</code>, <code>Content-Range</code>/<code>ETag</code> validation → <code>ErrRemoteSnapshotStale</code>), <code>(segment_sha256, block_idx)</code>-keyed RAM + CRC32C disk cache, singleflight + prefetch, and quiesced <code>SnapshotManifest</code> (<code>PublishSnapshot</code> / <code>OpenRemoteSnapshot</code>) compatible with browser WASM/OPFS manifests.</p>
         </article>
 
         <article class="tactile-card">
-          <div class="agents-kicker">02 · Live Cold + Hot Tier (Queued)</div>
+          <div class="agents-kicker">02 · Live Cold + Hot Tier (O-2a / O-2b)</div>
           <h3 class="tactile-card-title">Opt-In Hybrid Cold-Remote / Hot-Local R/W</h3>
-          <p class="tactile-card-sub">Add an explicit <code>AllowHybridRemoteReadWrite</code> mode that mounts immutable cold S3/R2 segments read-only while directing hot writes to fresh local active segments — isolating local FileID allocation and guarding GC/compaction from remote cold files.</p>
+          <p class="tactile-card-sub">Explicit <code>AllowHybridRemoteReadWrite</code> mode mounting immutable cold S3/R2 <code>.log</code> and <code>.tca</code> segments read-only alongside fresh local writes — with pre-WAL-replay remote wiring, persistent per-lane <code>FileID</code> floors, planner-level remote exclusion, and local-only bloat accounting.</p>
         </article>
 
         <article class="tactile-card">
-          <div class="agents-kicker">03 · Streaming Lakehouse Pattern</div>
+          <div class="agents-kicker">03 · Streaming Lakehouse Pattern (O-3)</div>
           <h3 class="tactile-card-title">1 Binary vs. 6-Tier Streaming Stacks</h3>
-          <p class="tactile-card-sub">Combine an ACID <code>ProfileCommandWALDurable</code> ledger, micro-batched <code>TreeDB/collections</code> columnar &amp; vector ingest, incremental post-<code>Checkpoint()</code> segment publishing, and zero-local-log remote replay in a single pure-Go binary with zero external connectors.</p>
+          <p class="tactile-card-sub">Combine an ACID <code>ProfileCommandWALDurable</code> ledger, micro-batched <code>TreeDB/collections</code> columnar &amp; vector ingest, non-blocking post-<code>Checkpoint()</code> segment descriptors, and zero-local-log remote replay in a single pure-Go binary with zero external connectors.</p>
         </article>
       </div>
     </section>
@@ -4513,9 +4513,9 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
 
 TreeDB already ships low-level read-only remote \`value_vlog\`, \`leaf_vlog\`, and \`column_assets/*.tca\` primitives (\`RemoteValueLogSegment\`, \`RemoteColumnAsset\`, \`RebindDurableRootSnapshotLayoutWithRemotePathsV1\`), proven live on EC2 -> S3 via \`treedb-repo-mcp\`. Planned generic engine upgrades in \`snissn/gomap\`:
 
-1. **Reusable \`TreeDB/objstore\` package:** Promote the HTTP 206 \`Range\` client, shared RAM + CRC32C disk block cache, singleflight + parallel prefetch, and atomic \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\`) into core \`snissn/gomap/TreeDB/objstore\`.
-2. **Opt-in Hybrid Cold-Remote / Hot-Local R/W (\`AllowHybridRemoteReadWrite\`):** Mount immutable remote cold segments read-only alongside fresh local active writes in one live DB with FileID floor isolation and remote-safe GC/compaction.
-3. **Incremental post-\`Checkpoint()\` publish & single-binary streaming lakehouse example:** Pair an ACID \`ProfileCommandWALDurable\` ledger, micro-batched \`TreeDB/collections\` columnar/vector ingest, and zero-local-log remote replay in one pure-Go binary with zero external connectors.
+1. **O-1 — Zero-dep \`TreeDB/objstore\` package:** Pure-stdlib HTTP 206 \`Range\` client (\`Accept-Encoding: identity\`, \`Content-Range\`/\`ETag\` validation -> typed \`ErrRemoteSnapshotStale\`), \`(segment_sha256, block_idx)\`-keyed shared RAM + CRC32C disk block cache, singleflight + parallel prefetch, and quiesced \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\`) compatible with \`TreeDB/readonly\` WASM/OPFS manifests.
+2. **O-2a / O-2b — Opt-in Hybrid Cold-Remote / Hot-Local R/W (\`AllowHybridRemoteReadWrite\`):** Mount immutable remote cold \`.log\` (O-2a) and \`.tca\` (O-2b) segments read-only alongside fresh local active writes in one live DB with pre-WAL-replay remote wiring, persistent \`FileID\` floors, planner-level remote exclusion, and local-only bloat accounting.
+3. **O-3 — Non-blocking post-\`Checkpoint()\` publish & single-binary streaming lakehouse example:** Emit immutable segment descriptors outside \`Checkpoint()\` and pair an ACID \`ProfileCommandWALDurable\` ledger, micro-batched \`TreeDB/collections\` columnar/vector ingest, and zero-local-log remote replay in one pure-Go binary with zero external connectors.
 `;
 
   const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
