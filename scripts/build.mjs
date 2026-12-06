@@ -2768,8 +2768,12 @@ function buildBenchmarksPage() {
       <div class="tactile-card" id="treedb-inside-gortex" style="margin-top:1.75rem;">
         <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>TreeDB Inside · Embedded SQLite Replacement</div>
         <h3 class="tactile-card-title">Replacing <code>modernc.org/sqlite</code> in Gortex (<code>store_treedb</code>)</h3>
-        <p class="tactile-card-sub">Drop-in pure-Go <code>store.Store</code> backend prototype (<code>snissn/gortex@feat/store-treedb-prototype</code>) passing <strong>100% of <code>storetest.RunConformance</code></strong> while eliminating SQLite single-writer contention (zero <code>SQLITE_BUSY</code> stalls) and WAL disk bloat.</p>
+        <p class="tactile-card-sub">Drop-in pure-Go <code>store.Store</code> backend (<code>snissn/gortex@4246d34b8</code>, Phase 2B pushdowns <code>5059b5ca6</code>) passing <strong>100% of <code>storetest.RunConformance</code></strong>, delivering <strong>2–11.5× core-store speedups</strong> with zero <code>SQLITE_BUSY</code> stalls, and compacting to a <strong>2.18×–2.51× smaller post-compacted DB</strong> than post-<code>VACUUM</code> SQLite (<code>23.6</code> vs. <code>51.6 MB</code> on <code>gin</code>; <code>124.3</code> vs. <code>311.4 MB</code> on <code>nestjs</code>).</p>
         <div class="stat-tray stat-tray--4 stat-tray--plain" style="margin:1rem 0 1.25rem;" aria-label="Gortex store_treedb highlights">
+          <div class="stat-tray-item">
+            <strong>2.18×–2.51×</strong>
+            <span>Smaller post-compacted DB (<code>gin</code> &amp; <code>nestjs</code>)</span>
+          </div>
           <div class="stat-tray-item">
             <strong>11.5×</strong>
             <span>Point <code>GetNode</code></span>
@@ -2781,10 +2785,6 @@ function buildBenchmarksPage() {
           <div class="stat-tray-item">
             <strong>3.21×</strong>
             <span>8R+1W concurrent writes</span>
-          </div>
-          <div class="stat-tray-item">
-            <strong>3.06×</strong>
-            <span>Smaller disk (27.1 vs. 83.2 MB)</span>
           </div>
         </div>
         <div class="table-wrap">
@@ -2835,7 +2835,44 @@ function buildBenchmarksPage() {
             </tbody>
           </table>
         </div>
-        <p class="note-line" style="margin-top:0.85rem;"><strong>Honest scope note:</strong> Numbers above measure Gortex's core <code>store.Store</code> benchmark suite; end-to-end <code>bench/perf</code> parity on <code>gin</code> awaits implementing ~6 optional SQLite pushdown interfaces plus low-RSS tuning (in progress on <code>snissn/gortex@feat/store-treedb-prototype</code>).</p>
+        <h4 style="margin:1.25rem 0 0.5rem; font-size:0.98rem;">End-to-End <code>bench/perf</code> Pre- vs. Post-Compacted Storage (<code>host185</code> exclusive bare-metal, <code>snissn/gortex@4246d34b8</code>)</h4>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Corpus (Files · Nodes/Edges)</th>
+                <th class="num"><code>store_sqlite</code> Pre → Post (<code>VACUUM</code> + WAL truncate)</th>
+                <th class="num"><code>store_treedb</code> Pre → Post (<code>CompactStorage</code>)</th>
+                <th class="num">Post-Compacted Delta</th>
+                <th><code>bench/perf</code> Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>di/nestjs</code></strong> (32f · 251n/587e)</td>
+                <td class="num"><code>3.12 → 1.70 MB</code> (<code>83 ms</code>)</td>
+                <td class="num"><code>8.99 → 4.66 MB</code> (<code>608 ms</code>)</td>
+                <td class="num"><code>4.00 MB</code> chunk floor (<code>&lt;0.7 MB</code> live)</td>
+                <td>TreeDB sweeps all latencies: <code>335</code> vs <code>472 ms</code> cold-index, <code>3.8</code> vs <code>7.6 ms</code> search p95, <code>0.53</code> vs <code>5.6 ms</code> impact p95, <code>235</code> vs <code>348 ms</code> incremental</td>
+              </tr>
+              <tr>
+                <td><strong><code>gin</code></strong> (124f · 9,313n/55,840e)</td>
+                <td class="num"><code>237.79 → 51.57 MB</code> (<code>0.88 s</code>)</td>
+                <td class="num"><code>126.35 → 23.61 MB</code> (<code>13.71 s</code>)</td>
+                <td class="num"><strong>2.18× smaller (-54.2%)</strong></td>
+                <td>Phase 2B cold-index <strong><code>8.49 s</code></strong> vs. <code>7.86 s</code> SQLite (<code>3.05×</code> faster than Phase 2A)</td>
+              </tr>
+              <tr>
+                <td><strong><code>nestjs</code></strong> (2,803f · 44,147n/211,494e)</td>
+                <td class="num"><code>468.15 → 311.41 MB</code> (<code>4.34 s</code>)</td>
+                <td class="num"><code>547.35 → 124.28 MB</code> (<code>55.65 s</code>)</td>
+                <td class="num"><strong>2.51× smaller (-60.1%)</strong></td>
+                <td>Saves <strong><code>187.13 MB</code></strong> vs. post-<code>VACUUM</code> SQLite</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note-line" style="margin-top:0.85rem;"><strong>Honest caveats:</strong> <code>CompactStorage</code> currently takes <code>13.7 s</code> (<code>gin</code>) / <code>55.6 s</code> (<code>nestjs</code>) vs. SQLite <code>VACUUM</code> (<code>0.88 s</code> / <code>4.34 s</code>), tracked as a <code>snissn/gomap</code> compaction-speed optimization issue; <code>store_treedb</code> still stores JSON payloads with duplicated secondary index values; tiny DBs like <code>di/nestjs</code> hit the <code>4.00 MB</code> initial <code>index.db</code> chunk floor (<code>gomap#6368</code>).</p>
       </div>
     </section>
 
@@ -4087,7 +4124,7 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
 - MongoDB 9.0.8 (1M BSON, 0..32 idx): \`42/42\` fg & settled wins (\`1.61x-3.43x\` fg), \`0.27x-0.35x\` disk \`du\`, \`119/119\` producer scaling wins.
 - SQLite WAL (1M docs, 2 idx): \`1,237,317 docs/s\` (\`3.49x\`), \`12.1 B/doc\` compacted (\`12.9x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
 - Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
-- **TreeDB Inside — Replacing \`modernc.org/sqlite\` in Gortex (\`store_treedb\`, \`snissn/gortex@feat/store-treedb-prototype\`):** \`100%\` \`storetest.RunConformance\` pass; \`2.19x\` faster bulk ingest, \`11.5x\` faster point \`GetNode\`, \`4.48x\` faster batched \`GetNodesByIDs\` (64), \`7.79x\` faster \`EdgesWithUnresolvedTarget\` unresolved scan, \`3.15x\` faster 3-hop BFS, \`3.21x\` faster concurrent 8R+1W write throughput with zero \`SQLITE_BUSY\` stalls, and \`3.06x\` smaller disk (\`27.1\` vs. \`83.2 MB\`). Honest scope note: end-to-end \`bench/perf\` on \`gin\` awaits ~6 optional SQLite pushdown interfaces + low-RSS tuning.
+- **TreeDB Inside — Replacing \`modernc.org/sqlite\` in Gortex (\`store_treedb\`, \`snissn/gortex@4246d34b8\`, Phase 2B pushdowns \`5059b5ca6\`):** \`100%\` \`storetest.RunConformance\` pass; core-store \`2-11.5x\` speedups (\`2.19x\` bulk ingest, \`11.5x\` point \`GetNode\`, \`4.48x\` batched \`GetNodesByIDs(64)\`, \`7.79x\` \`EdgesWithUnresolvedTarget\`, \`3.15x\` 3-hop BFS, \`3.21x\` concurrent 8R+1W writes with zero \`SQLITE_BUSY\` stalls & \`3.06x\` smaller disk \`27.1\` vs. \`83.2 MB\`). End-to-end \`bench/perf\` (\`host185\` exclusive bare-metal, SQLite \`VACUUM\`+WAL truncate vs. TreeDB \`CompactStorage\`): **\`2.18x-2.51x\` smaller post-compacted DB** — \`gin\` (124f, 9,313n/55,840e) \`126.35 -> 23.61 MB\` (\`13.71 s\`) vs. SQLite \`237.79 -> 51.57 MB\` (\`0.88 s\`, **\`2.18x\` smaller / \`-54.2%\`**, Phase 2B cold-index \`8.49 s\` vs. \`7.86 s\` SQLite); \`nestjs\` (2,803f, 44,147n/211,494e) \`547.35 -> 124.28 MB\` (\`55.65 s\`) vs. SQLite \`468.15 -> 311.41 MB\` (\`4.34 s\`, **\`2.51x\` smaller / \`-60.1%\`**); \`di/nestjs\` (32f, 251n/587e) \`8.99 -> 4.66 MB\` (\`608 ms\`, \`4.00 MB\` \`index.db\` chunk floor per \`gomap#6368\`, \`<0.7 MB\` live) vs. SQLite \`3.12 -> 1.70 MB\` (\`83 ms\`), sweeping every latency metric (\`335\` vs. \`472 ms\` cold, \`3.8\` vs. \`7.6 ms\` search p95, \`0.53\` vs. \`5.6 ms\` impact p95, \`235\` vs. \`348 ms\` incremental). Honest caveats: \`CompactStorage\` currently takes \`13.7 s\` / \`55.6 s\` vs. SQLite \`0.88 s\` / \`4.34 s\` (tracked in \`snissn/gomap\`), and \`store_treedb\` still uses JSON payloads + duplicated secondary index values.
 
 ## 7. Drop-In Compatibility Adapters (OpenSearch 2.19.0 & \`@modelcontextprotocol/server-memory\`, 1x / 10x / 100x Scale)
 - **ES-Compatible HTTP (\`--enable-es-compat\`) vs. OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity, \`track_total_hits: true\`, identical \`PUT /<index>\` mappings, idle \`host111\`, \`linux/amd64\`, AMD Ryzen 7 9700X, Go \`1.26.3\`, \`snissn/treedb-repo-mcp@71afbab8\` + \`snissn/gomap@9ed97158\`, single-node OpenSearch 2.19.0 Docker):**
