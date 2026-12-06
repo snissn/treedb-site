@@ -1,4 +1,55 @@
 (() => {
+  // 0. Theme Switcher (System default via prefers-color-scheme, overrideable to Light / Dark)
+  const THEME_KEY = "treedb-theme";
+  const themeButtons = Array.from(document.querySelectorAll("[data-theme-set]"));
+  const themeMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  const normalizeThemePref = (val) => (val === "light" || val === "dark" || val === "system" ? val : "system");
+
+  const applyTheme = (pref, persist) => {
+    const nextPref = normalizeThemePref(pref);
+    const effective = nextPref === "system" ? (themeMq && themeMq.matches ? "dark" : "light") : nextPref;
+    const root = document.documentElement;
+    root.dataset.theme = effective;
+    root.dataset.themePref = nextPref;
+    root.style.colorScheme = effective;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", effective === "dark" ? "#111310" : "#f7f7ea");
+    }
+    themeButtons.forEach((btn) => {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === nextPref ? "true" : "false");
+    });
+    if (persist) {
+      try {
+        window.localStorage.setItem(THEME_KEY, nextPref);
+      } catch {
+        // Storage unavailable
+      }
+    }
+  };
+
+  if (themeButtons.length > 0) {
+    applyTheme(document.documentElement.dataset.themePref || "system", false);
+    themeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyTheme(btn.getAttribute("data-theme-set"), true);
+      });
+    });
+    if (themeMq && typeof themeMq.addEventListener === "function") {
+      themeMq.addEventListener("change", () => {
+        if ((document.documentElement.dataset.themePref || "system") === "system") {
+          applyTheme("system", false);
+        }
+      });
+    }
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === THEME_KEY) {
+        applyTheme(ev.newValue || "system", false);
+      }
+    });
+  }
+
   const currentHash = () => {
     try {
       return decodeURIComponent(window.location.hash.replace(/^#/, ""));
