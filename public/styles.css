@@ -255,40 +255,49 @@ h3 code {
   color: var(--accent-secondary);
 }
 
-.theme-switcher {
+.theme-toggle {
+  appearance: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  background: var(--bg-secondary);
-  border: 1.5px solid var(--border-hard);
-  border-radius: 8px;
-  padding: 2px;
-  gap: 2px;
-}
-
-.theme-btn {
-  appearance: none;
-  border: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   background: transparent;
   color: var(--text-muted);
-  font-family: var(--sans);
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.2;
-  padding: 0.28rem 0.54rem;
-  border-radius: 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
   cursor: pointer;
-  white-space: nowrap;
 }
 
-.theme-btn:hover {
+.theme-toggle:hover {
+  background: var(--bg-secondary);
   color: var(--text);
+  border-color: var(--border-hard);
 }
 
-.theme-btn[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 0 0 1px var(--border-hard);
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+
+.theme-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.theme-icon--sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-icon--moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-icon--sun {
+  display: block;
 }
 
 /* Balanced Editorial Hero (No Background Images, Natural Whitespace) */
@@ -2024,7 +2033,7 @@ h3 code {
   .brand-mark {
     order: 1;
   }
-  .theme-switcher {
+  .theme-toggle {
     order: 2;
   }
   .site-nav {
@@ -2036,10 +2045,6 @@ h3 code {
 @media (max-width: 640px) {
   .header-inner {
     gap: 0.55rem 0.75rem;
-  }
-  .theme-btn {
-    padding: 0.25rem 0.45rem;
-    font-size: 0.75rem;
   }
   .hero-proof,
   .kpi-strip,
