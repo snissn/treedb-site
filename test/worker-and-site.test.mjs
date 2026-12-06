@@ -87,6 +87,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "styles.css",
     "app.js",
     "favicon.svg",
+    "treedb-logo-light.svg",
+    "treedb-logo-dark.svg",
     "install.sh",
     "og-engine.png",
     "og-agents.png",
@@ -102,9 +104,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
-  for (const token of ["#f7f7ea", "#e8e8c2", "#0b0b0b", "#171718", "#35b434", "#3435b4"]) {
+  for (const token of ["#f7f7ea", "#e8e8c2", "#0b0b0b", "#171718", "#35b434", "#3435b4", "#111310", "#171a15", "#f3f3e6", "#7b7df2"]) {
     assert.ok(css.toLowerCase().includes(token), `missing required color token ${token}`);
   }
+  assert.ok(css.includes(':root[data-theme="dark"]'), "missing dark theme CSS block");
+  assert.ok(css.includes(".theme-toggle"), "missing theme-toggle styles");
   for (const cls of [".surface-card--green", ".surface-card--subtle", ".surface-card--ivory-rule"]) {
     assert.ok(css.includes(cls), `missing reusable component class ${cls}`);
   }
@@ -121,6 +125,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const js = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
   assert.doesNotMatch(js, /IntersectionObserver|--hero-shift|requestAnimationFrame/i, "app.js must have zero scroll/reveal motion");
+  assert.ok(js.includes("treedb-theme") && js.includes("prefers-color-scheme: dark"), "app.js must wire system-default theme switcher");
 
   const htmlPages = [
     "index.html",
@@ -146,6 +151,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
+  assert.ok(indexHtml.includes('/treedb-logo-light.svg') && indexHtml.includes('/treedb-logo-dark.svg'), "missing canonical nested-cone logo images on /");
+  assert.ok(indexHtml.includes('<span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>'), "missing two-tone TreeDB wordmark on /");
+  assert.ok(indexHtml.includes('class="theme-toggle"') && indexHtml.includes("data-theme-toggle"), "missing single-icon theme toggle button on /");
+  assert.ok(indexHtml.includes('treedb-theme') && indexHtml.includes('prefers-color-scheme: dark'), "missing zero-FOUC theme bootstrap script on /");
   assert.ok(
     indexHtml.includes("TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency."),
     "missing locked H1 on /",
@@ -184,10 +193,15 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "tier1_count_filtered",
     "155.6 ns/op",
     "3.26 ms/op",
-    "v0.15.0",
+    "v0.16.0",
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
+    "--auto-compact-interval",
+    "adapters/mem0/",
+    "--enable-mem0-api",
+    "parallel daemon shutdown",
+    "live GPU embedding telemetry",
     "integrations/mem0-treedb/",
     "Peer Overlap Handshake Protocol",
     "ontology.json",
@@ -200,17 +214,27 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "182.34 GiB",
     "0.27×–0.35×",
     "1.53 MiB",
-    "251.6 MiB",
-    "1,128.0 MiB",
-    "4,918.3 MiB",
-    "39,908 docs/s",
+    "279.6 MiB",
+    "1,016.6 MiB",
+    "4,959.2 MiB",
+    "3.85 GiB",
+    "35,791 docs/s",
     "0.12 ms",
-    "1,383× faster",
+    "1,361× faster",
     "19.43 MiB",
     "1.56× smaller",
-    "547.1 MiB",
-    "238.61 MiB",
-    "1,281.98",
+    "532.0 MiB",
+    "238.62 MiB",
+    "1,278.03",
+    "81.44 ms",
+    "110.45 MiB",
+    "5.6× faster",
+    "2.086 s",
+    "1.37 / 2.10 ms",
+    "2.61 MiB",
+    "648.63 MiB",
+    "12.85 ms",
+    "snissn/gomap@4baa97d4",
     'id="llm-observability"',
     "LLM Traces &amp; Agent Observability",
     "1 Binary vs. 5 Services",
@@ -229,7 +253,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "## 1. Column Store / HTAP Analytics",
     "## 2. Document / MongoDB-Compatible Database",
     "## 3. Embedded Key-Value Engine",
-    "## 4. Multi-Repo Code, Docs & Dependency MCP (`treedb-repo-mcp v0.15.0`)",
+    "## 4. Multi-Repo Code, Docs & Dependency MCP (`treedb-repo-mcp v0.16.0`)",
     "## 5. Scoped Agentic Memory & Multi-Agent Coordination",
     "## 6. Ontology-Grounded Enterprise RAG & PR Review Bot",
     "## Footprint & TCO Comparison",
@@ -244,23 +268,38 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
+    "--auto-compact-interval",
+    "adapters/mem0/",
+    "--enable-mem0-api",
+    "parallel daemon shutdown",
+    "live GPU embedding telemetry",
     "integrations/mem0-treedb/",
     "examples/customer-rag-demo/",
     "14/14",
     "p50=0.89 ms",
     "examples/pr-review-demo/",
     "182.34 GiB",
-    "251.6 MiB",
-    "1,128.0 MiB",
-    "4,918.3 MiB",
-    "39,908 docs/s",
+    "279.6 MiB",
+    "1,016.6 MiB",
+    "4,959.2 MiB",
+    "3.85 GiB",
+    "35,791 docs/s",
     "0.12 ms",
-    "1,383x",
+    "1,361x",
     "19.43 MiB",
     "1.56x",
-    "547.1 MiB",
-    "238.61 MiB",
-    "1,281.98",
+    "532.0 MiB",
+    "238.62 MiB",
+    "1,278.03",
+    "81.44 ms",
+    "110.45 MiB",
+    "5.6x",
+    "2.086 s",
+    "1.37 / 2.10 ms",
+    "2.61 MiB",
+    "648.63 MiB",
+    "12.85 ms",
+    "snissn/gomap@4baa97d4",
     "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
     "23.81 ms",
     "0.589 ms",
@@ -272,7 +311,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
   for (const snippet of [
-    "v0.15.0",
+    "v0.16.0",
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
@@ -291,13 +330,18 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const llmsTxt = fs.readFileSync(path.join(DIST, "llms.txt"), "utf-8");
-  assert.ok(llmsTxt.includes("`v0.15.0`"), "missing v0.15.0 in llms.txt");
+  assert.ok(llmsTxt.includes("`v0.16.0`"), "missing v0.16.0 in llms.txt");
+  assert.ok(llmsTxt.includes("snissn/gomap@4baa97d4"), "missing snissn/gomap@4baa97d4 in llms.txt");
+  assert.ok(!llmsTxt.includes("v0.15.0"), "stale v0.15.0 found in llms.txt");
   assert.ok(!llmsTxt.includes("v0.14.0"), "stale v0.14.0 found in llms.txt");
   assert.ok(!llmsTxt.includes("v0.13.0"), "stale v0.13.0 found in llms.txt");
   assert.ok(!llmsTxt.includes("v0.11.0"), "stale v0.11.0 found in llms.txt");
   assert.ok(llmsTxt.includes("https://snissn.github.io/treedb-repo-mcp/v1/registry.json"), "missing live registry URL in llms.txt");
   assert.ok(llmsTxt.includes("setup --emit-templates"), "missing setup --emit-templates in llms.txt");
   assert.ok(llmsTxt.includes("--compat=server-memory"), "missing --compat=server-memory in llms.txt");
+  assert.ok(llmsTxt.includes("--auto-compact-interval"), "missing --auto-compact-interval in llms.txt");
+  assert.ok(llmsTxt.includes("--enable-mem0-api"), "missing --enable-mem0-api in llms.txt");
+  assert.ok(llmsTxt.includes("adapters/mem0/"), "missing adapters/mem0/ in llms.txt");
   assert.ok(llmsTxt.includes("integrations/mem0-treedb/"), "missing integrations/mem0-treedb/ in llms.txt");
   assert.ok(llmsTxt.includes("examples/pr-review-demo/"), "missing examples/pr-review-demo/ in llms.txt");
   assert.ok(llmsTxt.includes("examples/customer-rag-demo/"), "missing examples/customer-rag-demo/ in llms.txt");
@@ -595,40 +639,60 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(ucMdNegRes.headers.get("Vary"), "Accept");
   const ucMdText = await ucMdNegRes.text();
   assert.match(ucMdText, /^# TreeDB Use Cases/);
-  assert.match(ucMdText, /39,908 docs\/s/);
-  assert.match(ucMdText, /1,383x.*open_nodes/);
+  assert.match(ucMdText, /35,791 docs\/s/);
+  assert.match(ucMdText, /1,361x.*open_nodes/);
   assert.match(ucMdText, /19\.43 MiB/);
-  assert.match(ucMdText, /238\.61 MiB/);
-  assert.match(ucMdText, /1,281\.98/);
+  assert.match(ucMdText, /238\.62 MiB/);
+  assert.match(ucMdText, /1,278\.03/);
+  assert.match(ucMdText, /adapters\/mem0\//);
+  assert.match(ucMdText, /110\.45 MiB/);
 
   const benchRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks"), env);
   assert.equal(benchRes.status, 200);
   const benchHtml = await benchRes.text();
   assert.match(benchHtml, /id="compat-adapters"/);
-  assert.match(benchHtml, /33,601 docs\/s/);
-  assert.match(benchHtml, /39,908 docs\/s/);
-  assert.match(benchHtml, /251\.6 MiB/);
-  assert.match(benchHtml, /1,128\.0 MiB/);
-  assert.match(benchHtml, /4,918\.3 MiB/);
-  assert.match(benchHtml, /0\.13 \/ 0\.22 ms/);
-  assert.match(benchHtml, /15\.97 \/ 16\.93 ms/);
-  assert.match(benchHtml, /25\.84 \/ 30\.65 ms/);
-  assert.match(benchHtml, /289\.06 \/ 289\.06 \/ 291\.31 MiB/);
-  assert.match(benchHtml, /71afbab8/);
-  assert.match(benchHtml, /9ed97158/);
-  assert.match(benchHtml, /144\.93 s/);
-  assert.match(benchHtml, /8\.60 \/ 284\.97 ms/);
-  assert.match(benchHtml, /22\.18 \/ 41\.56 ms/);
-  assert.match(benchHtml, /0\.12 \/ 0\.14 ms/);
+  assert.match(benchHtml, /31,705 docs\/s/);
+  assert.match(benchHtml, /35,791 docs\/s/);
+  assert.match(benchHtml, /279\.6 MiB/);
+  assert.match(benchHtml, /1,016\.6 MiB/);
+  assert.match(benchHtml, /4,959\.2 MiB/);
+  assert.match(benchHtml, /3\.85 GiB/);
+  assert.match(benchHtml, /0\.13 \/ 0\.20 ms/);
+  assert.match(benchHtml, /13\.91 \/ 17\.20 ms/);
+  assert.match(benchHtml, /20\.35 \/ 47\.59 ms/);
+  assert.match(benchHtml, /289\.06 \/ 289\.06 \/ 291\.76 MiB/);
+  assert.match(benchHtml, /6a62d934/);
+  assert.match(benchHtml, /caefd342/);
+  assert.match(benchHtml, /146\.57 s/);
+  assert.match(benchHtml, /7\.97 \/ 81\.44 ms/);
+  assert.match(benchHtml, /20\.58 \/ 38\.50 ms/);
+  assert.match(benchHtml, /0\.12 \/ 0\.22 ms/);
   assert.match(benchHtml, /19\.43 MiB/);
   assert.match(benchHtml, /1\.56× smaller/);
-  assert.match(benchHtml, /547\.1 MiB/);
-  assert.match(benchHtml, /1,281\.98 \/ 1,093\.91 \/ <strong>238\.61 MiB<\/strong>/);
+  assert.match(benchHtml, /532\.0 MiB/);
+  assert.match(benchHtml, /1,278\.03 \/ 1,089\.96 \/ <strong>238\.62 MiB<\/strong>/);
   assert.match(benchHtml, /TIMEOUT \(&gt;240s\)/);
   assert.match(benchHtml, /PASS \(50\/50, 50\/50\)/);
   assert.match(benchHtml, /FAIL \(0\/50, 0\/50\)/);
   assert.match(benchHtml, /TextAnalyzerTrigram/);
   assert.match(benchHtml, /ProfileCommandWALDurable/);
+  assert.match(benchHtml, /7c\. "TreeDB Inside" <code>mem0<\/code> Unified Vector \+ Graph/);
+  assert.match(benchHtml, /adapters\/mem0\/bench_mem0\.py/);
+  assert.match(benchHtml, /52431f57/);
+  assert.match(benchHtml, /4baa97d4/);
+  assert.match(benchHtml, /BenchmarkWave10SeenIDSet400k/);
+  assert.match(benchHtml, /12\.85 ms/);
+  assert.match(benchHtml, /0\.453 s/);
+  assert.match(benchHtml, /0\.26 \/ 0\.71 ms/);
+  assert.match(benchHtml, /0\.13 \/ 0\.16 ms/);
+  assert.match(benchHtml, /2\.086 s/);
+  assert.match(benchHtml, /1\.37 \/ 2\.10 ms/);
+  assert.match(benchHtml, /0\.56 \/ 0\.83 ms/);
+  assert.match(benchHtml, /2\.61 MiB/);
+  assert.match(benchHtml, /648\.63 MiB/);
+  assert.match(benchHtml, /Wave 11 pre-W12-2/);
+  assert.match(benchHtml, /3\.12 \/ 3\.98 ms/);
+  assert.match(benchHtml, /1,290\.93 \/ 1,286\.93 \/ <strong>110\.45 MiB<\/strong>/);
   assert.match(benchHtml, /id="llm-observability"/);
   assert.match(benchHtml, /data-suite="observability"/);
   assert.match(benchHtml, /data-suite-filter="observability"/);
@@ -643,23 +707,40 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(benchMdRes.status, 200);
   const benchMdText = await benchMdRes.text();
   assert.match(benchMdText, /Drop-In Compatibility Adapters/);
-  assert.match(benchMdText, /39,908 docs\/s/);
-  assert.match(benchMdText, /0\.13 \/ 0\.22 ms/);
-  assert.match(benchMdText, /15\.97 \/ 16\.93 ms/);
-  assert.match(benchMdText, /25\.84 \/ 30\.65 ms/);
-  assert.match(benchMdText, /289\.06 \/ 289\.06 \/ 291\.31 MiB/);
-  assert.match(benchMdText, /71afbab8/);
-  assert.match(benchMdText, /9ed97158/);
-  assert.match(benchMdText, /144\.93 s/);
-  assert.match(benchMdText, /8\.60 \/ 284\.97 ms/);
-  assert.match(benchMdText, /22\.18 \/ 41\.56 ms/);
+  assert.match(benchMdText, /35,791 docs\/s/);
+  assert.match(benchMdText, /3\.85 GiB/);
+  assert.match(benchMdText, /0\.13 \/ 0\.20 ms/);
+  assert.match(benchMdText, /13\.91 \/ 17\.20 ms/);
+  assert.match(benchMdText, /20\.35 \/ 47\.59 ms/);
+  assert.match(benchMdText, /289\.06 \/ 289\.06 \/ 291\.76 MiB/);
+  assert.match(benchMdText, /6a62d934/);
+  assert.match(benchMdText, /caefd342/);
+  assert.match(benchMdText, /146\.57 s/);
+  assert.match(benchMdText, /7\.97 \/ 81\.44 ms/);
+  assert.match(benchMdText, /20\.58 \/ 38\.50 ms/);
   assert.match(benchMdText, /19\.43 MiB/);
   assert.match(benchMdText, /1\.56x/);
-  assert.match(benchMdText, /238\.61 MiB/);
-  assert.match(benchMdText, /1,281\.98/);
+  assert.match(benchMdText, /238\.62 MiB/);
+  assert.match(benchMdText, /1,278\.03/);
   assert.match(benchMdText, /TIMEOUT \(>240s\)/);
   assert.match(benchMdText, /TextAnalyzerTrigram/);
   assert.match(benchMdText, /ProfileCommandWALDurable/);
+  assert.match(benchMdText, /7c\. "TreeDB Inside" `mem0` Unified Vector \+ Graph/);
+  assert.match(benchMdText, /adapters\/mem0\/bench_mem0\.py/);
+  assert.match(benchMdText, /52431f57/);
+  assert.match(benchMdText, /4baa97d4/);
+  assert.match(benchMdText, /BenchmarkWave10SeenIDSet400k/);
+  assert.match(benchMdText, /12\.85 ms/);
+  assert.match(benchMdText, /0\.453 s/);
+  assert.match(benchMdText, /0\.26 \/ 0\.71 ms/);
+  assert.match(benchMdText, /0\.13 \/ 0\.16 ms/);
+  assert.match(benchMdText, /2\.086 s/);
+  assert.match(benchMdText, /1\.37 \/ 2\.10 ms/);
+  assert.match(benchMdText, /0\.56 \/ 0\.83 ms/);
+  assert.match(benchMdText, /2\.61 MiB/);
+  assert.match(benchMdText, /648\.63 MiB/);
+  assert.match(benchMdText, /Wave 11 pre-W12-2/);
+  assert.match(benchMdText, /110\.45 MiB/);
   assert.match(benchMdText, /LLM Traces & Agent Observability/);
   assert.match(benchMdText, /23\.81 ms/);
   assert.match(benchMdText, /0\.589 ms/);

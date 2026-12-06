@@ -4,18 +4,35 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/object-storage`, `/ana
 
 ## 1. Color Palette
 
+### Light Mode (Default when `prefers-color-scheme: light`)
+
 | Role | Token | Hex | Usage |
 | --- | --- | --- | --- |
 | **Page Background** | `--bg` | `#f7f7ea` | Primary warm ivory page canvas |
 | **Secondary Background** | `--bg-secondary` | `#e8e8c2` | Recessed cards, hero summary & proof strips, KPI bands, table headers, inline `<code>` pills |
-| **Primary Text** | `--text` | `#0b0b0b` | Headings (`h1`–`h4`), brand wordmark, primary numbers, strong emphasis (`18.2:1` on `--bg`) |
+| **Elevated Surface** | `--surface` | `#ffffff` | Tactile cards, codeboxes, secondary buttons, TOC & benchmark sheets |
+| **Primary Text** | `--text` | `#0b0b0b` | Headings (`h1`–`h4`), brand wordmark (`Tree`), primary numbers, strong emphasis (`18.2:1` on `--bg`) |
 | **Body Text** | `--text-body` | `#171718` | Running prose, table cells, descriptions (`16.6:1` on `--bg`) |
-| **Primary Accent** | `--accent` | `#2d9e2c` | Primary CTA buttons (paired with `#ffffff` text), brand mark leaves, active nav & tab underlines (hover `#35b434`) |
+| **Primary Accent** | `--accent` | `#2d9e2c` | Primary CTA buttons (paired with `#ffffff` text), brand mark disks, `DB` wordmark accent, active nav & tab underlines (hover `#35b434`) |
 | **Secondary Accent** | `--accent-secondary` | `#3435b4` | Eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings (`8.4:1` on `--bg`) |
+
+### Dark Mode (`:root[data-theme="dark"]`, System-default or User-selected)
+
+| Role | Token | Hex | Usage |
+| --- | --- | --- | --- |
+| **Page Background** | `--bg` | `#111310` | Warm dark-obsidian canvas |
+| **Secondary Background** | `--bg-secondary` | `#1b1e19` | Statement bands, table headers, theme switcher track, secondary panels |
+| **Elevated Surface** | `--surface` | `#171a15` | Tactile cards, codeboxes, secondary buttons, TOC & benchmark sheets |
+| **Primary Text** | `--text` | `#f3f3e6` | Warm ivory headings, wordmark (`Tree`), primary metrics |
+| **Body Text** | `--text-body` | `#e2e2d4` | Running prose, table cells, descriptions |
+| **Primary Accent** | `--accent` | `#35b434` | Primary CTAs (paired with `#081208` ink), brand mark disks, `DB` wordmark accent (hover `#43c942`) |
+| **Secondary Accent** | `--accent-secondary` | `#7b7df2` | Eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings |
+
+- **Theme Persistence & Zero-FOUC:** Default preference is `system` (tracks `prefers-color-scheme: dark`), overrideable via the header `System | Light | Dark` control (`localStorage` key `treedb-theme`), applied synchronously in `<head>` before stylesheet paint.
 
 ## 2. Logo & Typography
 
-- **Logo Mark & Wordmark:** Symmetrical `1 → 3 → 9` Database-Disk Crown (`#0b0b0b` trunk & curved disk base → `3` `#3435b4` indigo routing branches → `3` matching 3-platter `#35b434` database stacks = `9` platters total; same mark on `#f7f7ea` tile in `public/favicon.svg`) paired with standard camel-case **`TreeDB`** in `Source Sans Pro` (`700`, normal width — never condensed or squeezed on `"ee"`).
+- **Canonical Logo Mark & Wordmark:** Nested-cone B+Tree disk-crown mark (`public/treedb-logo-light.svg` with `#2d9e2c` disks / `#1d6b1c` branches for Light mode; `public/treedb-logo-dark.svg` with `#35b434` disks / `#4b8f4a` branches for Dark mode; adaptive `public/favicon.svg` via `prefers-color-scheme`) paired with bold **`TreeDB`** (`Tree` in `--text`, `DB` in `--accent`) set in self-hosted **`Source Sans Pro`** (`700`, normal width — never condensed or squeezed on `"ee"`).
 - **Display & Body:** Self-hosted `Source Sans Pro` (`400`, `400 italic`, `600`, `700` `.otf` in `public/fonts/`) with comfortable line-height (`1.1` headings, `1.56–1.65` prose).
 - **Code & Tabular Metrics:** Unified self-hosted `Source Sans Pro` with `font-variant-numeric: tabular-nums` across headings, prose, tables, and code.
 

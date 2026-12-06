@@ -1,4 +1,72 @@
 (() => {
+  // 0. Theme Toggle (follows OS prefers-color-scheme by default; click flips Light / Dark)
+  const THEME_KEY = "treedb-theme";
+  const themeToggles = Array.from(document.querySelectorAll("[data-theme-toggle]"));
+  const themeMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  const getOsTheme = () => (themeMq && themeMq.matches ? "dark" : "light");
+
+  const readStoredTheme = () => {
+    try {
+      const val = window.localStorage.getItem(THEME_KEY);
+      return val === "light" || val === "dark" ? val : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const applyTheme = (theme) => {
+    const effective = theme === "dark" ? "dark" : "light";
+    const root = document.documentElement;
+    root.dataset.theme = effective;
+    root.style.colorScheme = effective;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", effective === "dark" ? "#111310" : "#f7f7ea");
+    }
+    const nextLabel = effective === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    themeToggles.forEach((btn) => {
+      btn.setAttribute("aria-label", nextLabel);
+      btn.setAttribute("title", nextLabel);
+    });
+  };
+
+  if (themeToggles.length > 0) {
+    const syncTheme = () => applyTheme(readStoredTheme() || getOsTheme());
+    syncTheme();
+
+    themeToggles.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+        const next = current === "dark" ? "light" : "dark";
+        try {
+          if (next === getOsTheme()) {
+            window.localStorage.removeItem(THEME_KEY);
+          } else {
+            window.localStorage.setItem(THEME_KEY, next);
+          }
+        } catch {
+          // Storage unavailable
+        }
+        applyTheme(next);
+      });
+    });
+
+    if (themeMq && typeof themeMq.addEventListener === "function") {
+      themeMq.addEventListener("change", () => {
+        if (!readStoredTheme()) {
+          applyTheme(getOsTheme());
+        }
+      });
+    }
+
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === THEME_KEY || ev.key === null) {
+        syncTheme();
+      }
+    });
+  }
+
   const currentHash = () => {
     try {
       return decodeURIComponent(window.location.hash.replace(/^#/, ""));
