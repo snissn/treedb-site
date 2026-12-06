@@ -243,7 +243,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "0.589 ms",
     "867×",
     "19.12 MiB",
-    "Architectural reference",
+    "Live same-host H2H",
+    "0.577 ms",
+    "11.7×",
+    "3-tier Encryption at Rest",
+    "0 cross-tenant leaks",
   ]) {
     assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
   }
@@ -304,7 +308,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "23.81 ms",
     "0.589 ms",
     "19.12 MiB",
-    "Architectural reference",
+    "Live same-host H2H",
+    "0.577 ms",
+    "11.7×",
+    "3-tier Encryption at Rest",
+    "0 cross-tenant leaks",
   ]) {
     assert.ok(useCasesMd.includes(snippet), `missing ${snippet} in use-cases.md`);
   }
@@ -701,7 +709,10 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchHtml, /0\.565 ms/);
   assert.match(benchHtml, /19\.12 MiB/);
   assert.match(benchHtml, /516k–562k spans\/sec/);
-  assert.match(benchHtml, /architectural reference only/i);
+  assert.match(benchHtml, /0\.577 ms/);
+  assert.match(benchHtml, /11\.7× faster/);
+  assert.match(benchHtml, /0 B\/op · 0 allocs\/op/);
+  assert.match(benchHtml, /0 cross-tenant leaks/);
 
   const benchMdRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks.md"), env);
   assert.equal(benchMdRes.status, 200);

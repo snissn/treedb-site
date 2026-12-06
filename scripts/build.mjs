@@ -922,13 +922,13 @@ function buildUseCasesPage() {
         <div>
           <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>07 · LLM Traces &amp; Agent Observability · 1 Binary vs. 5 Services</div>
           <h2 class="tactile-card-title">OTLP traces, columnar rollups &amp; BM25 prompt search in one binary.</h2>
-          <p class="tactile-card-sub">Capture OpenTelemetry traces and logs from Claude Code, Codex CLI, and AGY agents into a dedicated TreeDB <code>traces-db</code> — with in-place secret redaction, Stage 0 RLS/encryption seams, two-tier TTL (<code>14d</code> payload strip / <code>90d</code> metadata delete), an embedded <code>/dashboard</code> waterfall flamegraph, and MCP trace tools (<code>search_traces</code>, <code>get_trace</code>).</p>
+          <p class="tactile-card-sub">Capture OpenTelemetry traces and logs from Claude Code, Codex CLI, and AGY agents into a dedicated TreeDB <code>traces-db</code> — with in-place secret redaction, 3-tier Encryption at Rest (TLS 1.3/mTLS + KMS, per-tenant envelope crypto-shredding, and engine AEAD frame cipher), engine-level Row-Level Security (RLS), two-tier TTL (<code>14d</code> payload strip / <code>90d</code> metadata delete), an embedded <code>/dashboard</code> waterfall flamegraph, and MCP trace tools (<code>search_traces</code>, <code>get_trace</code>).</p>
           <ul class="tactile-list">
-            <li><strong>Zero-dependency OTLP/HTTP receiver (<code>--otlp-http</code>):</strong> Hand-rolled wire protobuf + pooled <code>snissn/compress/gzip</code> normalizes <code>gen_ai.*</code>, OpenInference, and <code>codex.*</code> spans through a bounded async queue at <strong>516k–562k spans/s</strong> (<code>p50=15.4 µs</code>, <code>19.4 allocs/span</code>, <code>0%</code> disk amplification), paired with incremental <code>trace-tail</code> (<code>217 B</code> delta in <code>1.29 ms</code> on a <code>4.18 MiB</code> transcript).</li>
-            <li><strong>Columnar rollups (<code>typed_column_part</code>, 18 sidecar columns):</strong> On 50,000 synthetic spans (~125 MiB raw JSON over 30 days, Apple M3), <code>30d</code> rollups drop from <code>346.3 ms</code> to <strong>23.81 ms</strong> (<strong>14.5× faster</strong>, <code>50,000 → 4</code> doc fetches, <code>10.6×</code> fewer allocs); <code>7d</code> drops <code>93.26 → 21.52 ms</code> (<strong>4.33× faster</strong>).</li>
-            <li><strong>BM25 prompt &amp; error search (<code>text_v2</code>) + compact disk:</strong> Prompt-needle search drops <code>510.7 ms → 0.589 ms</code> (<strong>867× faster</strong>, <code>35.1×</code> less RAM/op, <code>1,138×</code> fewer allocs) and error-needle search drops <code>572.8 ms → 0.565 ms</code> (<strong>1,013× faster</strong>, <code>1,202×</code> fewer allocs) — all in <strong>19.12 MiB</strong> WAL-excluded disk (<code>401.1 B/span</code>, <code>&gt;6.5×</code> compression vs. <code>125 MiB</code> raw JSON).</li>
+            <li><strong>Live same-host H2H vs. ClickHouse 24.8 (100k 30d spans, Intel i5-11400F NVMe):</strong> TreeDB wins point trace waterfalls (<strong>0.577 ms</strong> vs. <code>6.742 ms</code>, <strong>11.7× faster</strong>), 1h rollups (<strong>2.861 ms</strong> warm / <strong>2.457 ms</strong> cold vs. <code>4.783 / 14.134 ms</code>, <strong>1.7× / 5.7× faster</strong>), and BM25 full-text search (<strong>41.2–52.4 ms</strong> vs. <code>73.3–96.7 ms</code>, <strong>1.78×–1.85× faster</strong>) in 1 binary (<code>327 MiB</code> RSS).</li>
+            <li><strong>3-tier Encryption at Rest &amp; Engine-Level RLS:</strong> Engine AEAD frame cipher adds <strong>0 B/op, 0 allocs/op</strong> (<code>+32 B/frame</code>); per-tenant envelope encryption runs at <strong>1,166–7,078 MB/s</strong> with <strong>0.0% overhead</strong> on redacted 30d rollups (<code>0</code> decrypts); adversarial RLS suite verifies <strong>0 cross-tenant leaks</strong> across all query/rollup/BM25/crypto-shredding paths.</li>
+            <li><strong>Columnar rollups + BM25 search + compact disk (50k spans, Apple M3):</strong> <code>30d</code> rollups drop <code>346.3 → 23.81 ms</code> (<strong>14.5× faster</strong>); BM25 needle search drops <code>510.7 → 0.589 ms</code> (<strong>867×–1,013× faster</strong>, <code>1,138×</code> fewer allocs) — all in <strong>19.12 MiB</strong> WAL-excluded disk (<code>&gt;6.5×</code> compression vs. <code>125 MiB</code> raw JSON).</li>
           </ul>
-          <p class="note-line" style="margin-top:0.75rem;"><strong>Architectural reference (not a live same-host Langfuse benchmark):</strong> 1 single <code>treedb-repo-mcp</code> binary (<code>0</code> external services) replaces the typical 5-service observability stack (ClickHouse + Postgres + Redis + S3 + Worker). <strong>Honest caveat:</strong> tiny windows (<code>1h</code>/<code>24h</code>) pay <code>~19 ms</code> fixed part-header overhead across 100 uncompacted columnar parts, where the native descending <code>start_ns_desc</code> B+Tree scan (<code>0.47 ms</code> / <code>12.10 ms</code>) is faster.</p>
+          <p class="note-line" style="margin-top:0.75rem;"><strong>Honest caveats:</strong> In the 100k same-host H2H, ClickHouse leads 7d/30d full-scan OLAP rollups (<code>6.09 / 6.81 ms</code> vs. TreeDB <code>16.72 / 31.89 ms</code> — TreeDB stays <code>&lt;35 ms</code> interactive in 1 binary), async MergeTree bulk ingest (<code>57.2k</code> vs. <code>16.4k spans/s</code> durable), and active part size (<code>2.30 MiB</code> vs. <code>28.55 MiB</code> WAL-excl; <code>38 MiB</code> container). Opt-in TreeDB BM25 bulk ingest of 100k spans peaks at <code>3.93 GiB</code> RSS.</p>
           <div class="usecase-card-actions" style="margin-top:1rem;">
             <a class="link-action" href="/benchmarks#llm-observability">4-axis observability scorecard →</a>
             <a class="link-action" href="https://github.com/snissn/treedb-repo-mcp/issues/275" target="_blank" rel="noopener">Observability epic (#275) ↗</a>
@@ -1028,10 +1028,10 @@ treedb-repo-mcp trace-tail</code></pre>
                 <td><strong>5.6× faster</strong> 10k scoped graph traversal (<code>0.56</code> vs. <code>3.14 ms</code>) &amp; <strong>3.0× faster</strong> 10k ingest/vec than Wave 11 with 100% hit parity in 1 persistent binary (<code>2.61 MiB</code> TreeDB compacted, WAL-excluded vs. <code>648.63 MiB</code> Qdrant storage incl. WAL at 1k); in-process brute-force baseline leads raw ingest &amp; small-scale vector scan latency/RAM</td>
               </tr>
               <tr class="is-highlight">
-                <td><strong>LLM Traces &amp; Agent Observability</strong><br /><code>--otlp-http</code> + <code>traces-db</code> (50k spans)</td>
-                <td><strong>1 binary</strong> (<code>0</code> external services) · <strong>19.12 MiB</strong> WAL-excl. disk (<code>columnar_bm25</code>, <code>&gt;6.5×</code> vs. 125 MiB raw) · <strong>23.81 ms</strong> 30d rollups · <strong>0.589 ms</strong> BM25 prompt search</td>
-                <td><em>Architectural reference (not a live same-host run):</em> 5-service observability stack (ClickHouse + Postgres + Redis + S3 + Worker)</td>
-                <td><strong>14.5× faster</strong> 30d rollups · <strong>867×–1,013× faster</strong> BM25 search · <strong>0</strong> external daemons</td>
+                <td><strong>LLM Traces &amp; Agent Observability</strong><br /><code>--otlp-http</code> + <code>traces-db</code> (100k spans H2H + 3-tier Encryption + Engine RLS)</td>
+                <td><strong>1 binary</strong> (<code>0</code> external services) · <strong>0.577 ms</strong> trace waterfall · <strong>2.86 ms</strong> 1h rollup · <strong>41.2 ms</strong> BM25 search · <strong>0 B/op</strong> engine AEAD cipher · <strong>0</strong> RLS leaks</td>
+                <td>ClickHouse 24.8-alpine (same-host NVMe, 100k spans): <code>6.742 ms</code> waterfall · <code>4.783 ms</code> (<code>14.13 ms</code> cold) 1h rollup · <code>73.25 ms</code> full-text · <code>6.81 ms</code> 30d OLAP</td>
+                <td><strong>11.7× faster</strong> trace waterfall · <strong>1.7×–5.7× faster</strong> 1h rollup · <strong>1.8× faster</strong> full-text search · ClickHouse leads 7d/30d OLAP (<code>2.7×–4.7×</code>) &amp; async ingest</td>
               </tr>
             </tbody>
           </table>
@@ -3270,8 +3270,118 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
+      <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">8d. Live Same-Host Head-to-Head vs. ClickHouse 24.8 (100,000 30d LLM Spans, Intel i5-11400F NVMe)</h3>
+      <div class="tactile-table-wrap">
+        <table class="tactile-table">
+          <thead>
+            <tr>
+              <th>Workload (100k spans, 10 tenants, 2k traces × 50 spans)</th>
+              <th class="num">TreeDB Default</th>
+              <th class="num">TreeDB + BM25</th>
+              <th class="num">ClickHouse 24.8-alpine</th>
+              <th>Measured Comparison &amp; Caveats</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-highlight">
+              <td><strong>Point Trace Waterfall</strong> (50 spans, p50 / p95)</td>
+              <td class="num"><strong>0.577 ms</strong> / 1.029 ms</td>
+              <td class="num">0.705 ms</td>
+              <td class="num">6.742 ms / 14.055 ms</td>
+              <td><strong>TreeDB 11.7× faster</strong> (single-binary B+Tree lookup)</td>
+            </tr>
+            <tr class="is-highlight">
+              <td><strong>1h Rollup</strong> (150 spans, warm p50 / cold)</td>
+              <td class="num"><strong>2.861 ms</strong> / <strong>2.457 ms</strong></td>
+              <td class="num">—</td>
+              <td class="num">4.783 ms / 14.134 ms</td>
+              <td><strong>TreeDB 1.7× warm / 5.7× cold faster</strong></td>
+            </tr>
+            <tr class="is-highlight">
+              <td><strong>Full-Text Search</strong> (<code>deadlock</code> / <code>rate_limit_exceeded</code>, p50)</td>
+              <td class="num">—</td>
+              <td class="num"><strong>41.17 ms</strong> / <strong>52.38 ms</strong></td>
+              <td class="num">73.25 ms / 96.66 ms</td>
+              <td><strong>TreeDB BM25 1.78×–1.85× faster</strong> vs. <code>positionCaseInsensitive</code></td>
+            </tr>
+            <tr>
+              <td>7d Rollup (23,350 spans, p50 / cold)</td>
+              <td class="num">16.719 ms / 11.637 ms</td>
+              <td class="num">64.629 ms</td>
+              <td class="num"><strong>6.086 ms</strong></td>
+              <td>ClickHouse <code>2.7×</code> faster (dedicated OLAP server)</td>
+            </tr>
+            <tr>
+              <td>30d Rollup (100,000 spans, p50 / cold)</td>
+              <td class="num">31.886 ms / 33.542 ms</td>
+              <td class="num">68.095 ms</td>
+              <td class="num"><strong>6.806 ms</strong></td>
+              <td>ClickHouse <code>4.7×</code> faster; TreeDB stays <code>&lt;35 ms</code> interactive</td>
+            </tr>
+            <tr>
+              <td>Bulk Ingest (500-span batches)</td>
+              <td class="num">16,392 spans/s (6.1 s)</td>
+              <td class="num">6,990 spans/s (14.3 s)</td>
+              <td class="num"><strong>57,191 spans/s</strong> (1.75 s)</td>
+              <td>ClickHouse async MergeTree vs. TreeDB durable WAL</td>
+            </tr>
+            <tr>
+              <td>Peak RSS &amp; Disk (WAL-excl. / Total)</td>
+              <td class="num">327.1 MiB · 28.55 / 40.56 MiB</td>
+              <td class="num">3,933.8 MiB · 21.82 / 37.84 MiB</td>
+              <td class="num">299.1 MiB · 2.30 MiB parts (38 MiB dir)</td>
+              <td>Caveat: opt-in BM25 100k bulk ingest peaks at <code>3.93 GiB</code> RSS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:1.75rem 0 0.75rem; font-size:1.05rem;">8e. 3-Tier Encryption at Rest &amp; Engine-Level RLS Overhead + Adversarial Validation</h3>
+      <div class="tactile-table-wrap">
+        <table class="tactile-table">
+          <thead>
+            <tr>
+              <th>Security Layer</th>
+              <th class="num">Throughput / Latency</th>
+              <th class="num">Memory / Allocs</th>
+              <th class="num">Disk Overhead</th>
+              <th>Verification Scope</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-highlight">
+              <td><strong>Tier-3 Engine AEAD Frame Cipher</strong> (<code>gomap#6338</code>)</td>
+              <td class="num">Disabled <code>326.8 → 328.6 ns</code> · Enabled <strong>725–764 ns</strong></td>
+              <td class="num"><strong>0 B/op · 0 allocs/op</strong></td>
+              <td class="num"><strong>+32 B/frame</strong></td>
+              <td>Compress-then-encrypt AES-256-GCM / XChaCha20-Poly1305 across vlog, commitlog, column assets</td>
+            </tr>
+            <tr class="is-highlight">
+              <td><strong>Tier-2 Envelope Encryption + Crypto-Shredding</strong> (<code>#324</code>)</td>
+              <td class="num"><strong>1,166–7,078 MB/s</strong> · 30d Rollup <strong>3.927 → 3.926 ms</strong></td>
+              <td class="num"><strong>2 allocs/op</strong> · <code>0</code> decrypts on rollups</td>
+              <td class="num">7.21 → 11.77 MiB (10k spans)</td>
+              <td>Per-tenant DEK + instant <code>RevokeTenantDEK</code>; 10k ingest <code>17,996 → 13,450 spans/s</code> (<code>0.75×</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Tier-1 TLS 1.3/mTLS + KMS + <code>key</code> CLI</strong> (<code>#331</code>)</td>
+              <td class="num">Vault Transit / GCP KMS / AWS KMS</td>
+              <td class="num">Cached DEKs</td>
+              <td class="num">0 B</td>
+              <td><code>key rotate</code>, <code>rewrap</code>, <code>revoke-tenant</code>, <code>status</code></td>
+            </tr>
+            <tr class="is-highlight">
+              <td><strong>Engine-Level RLS + Adversarial Suite</strong> (<code>gomap#6346</code>, <code>#331</code>)</td>
+              <td class="num"><code>Get</code> 214 → <strong>321 ns</strong> · <code>Insert</code> 2,009 → <strong>1,949 ns</strong></td>
+              <td class="num">48 → 56 B/op (1 → 2 allocs)</td>
+              <td class="num">0 B</td>
+              <td><strong>0 cross-tenant leaks</strong> across plaintext+BM25+columnar &amp; encrypted+envelope+columnar; selectivity crossover: <code>row_scan</code> <strong>19.2×</strong> faster at 0.1%, <code>columnar</code> <strong>15.1×</strong> faster at 50%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p class="note-line"><strong>Component microbenchmarks &amp; ingest pipeline:</strong> Opt-in OTLP/HTTP receiver (<code>--otlp-http</code>, zero-dep wire protobuf + pooled <code>snissn/compress/gzip</code>) sustains <strong>516k–562k spans/sec</strong> (<code>p50=15.4 µs</code>, <code>19.4 allocs/span</code>, <code>0%</code> disk amplification); filtered trace listing (<code>ListTraces_Filtered</code>) runs in <strong>5.29 ms/op</strong> on 10k spans via native descending <code>start_ns_desc</code> index; incremental <code>trace-tail</code> reads a <code>217 B</code> delta in <strong>1.29 ms</strong> on a <code>4.18 MiB</code> <code>transcript.jsonl</code> (<code>162 B/session</code> cursor); <code>search_traces</code> + <code>get_trace</code> add <code>+1,127 B</code> to <code>tools/list</code> (within the <code>&lt;25 KB</code> wire budget).</p>
-      <p class="note-line"><strong>Architectural reference &amp; honest caveats:</strong> Comparing 1 single <code>treedb-repo-mcp</code> binary (<code>0</code> external services) against 5-service LLM observability stacks (ClickHouse + Postgres + Redis + S3 + Worker) is an <strong>architectural reference only</strong>, not a live same-host Langfuse benchmark run. On tiny rollup windows (<code>1h</code>/<code>24h</code>), 100 uncompacted columnar parts incur <code>~19 ms</code> fixed header overhead, so the <code>start_ns_desc</code> B+Tree scan (<code>0.47 ms</code> / <code>12.10 ms</code>) is faster.</p>
+      <p class="note-line"><strong>Honest caveats:</strong> In the 100k same-host H2H on <code>host185</code>, ClickHouse <code>24.8-alpine</code> leads 7d/30d full-scan OLAP rollups (<code>6.09 / 6.81 ms</code> vs. TreeDB <code>16.72 / 31.89 ms</code>) and async MergeTree bulk ingest (<code>57.2k</code> vs. <code>16.4k spans/s</code> durable); ClickHouse RSS (<code>299 MiB</code>) reflects the ClickHouse container alone and excludes Postgres/Redis/Worker in a full 5-service stack. Opt-in TreeDB BM25 bulk ingest of 100k spans peaks at <code>3,933.75 MiB</code> RSS. On tiny rollup windows (<code>1h</code>/<code>24h</code>), 100 uncompacted columnar parts incur <code>~19 ms</code> fixed header overhead, so the <code>start_ns_desc</code> B+Tree scan (<code>0.47 ms</code> / <code>12.10 ms</code>) is faster.</p>
     </section>
   `;
 
@@ -3893,12 +4003,17 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 
 ## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)
 
-- **Single-binary OTLP + Agent Tracing (\`snissn/treedb-repo-mcp#275\`-\`#280\`):** Dedicated \`traces-db\` \`TraceStore\` with Stage 0 RLS \`omitempty\` fields, forward-compatible encryption seam, in-place \`memory.RedactSecrets\`, two-tier TTL (\`14d\` payload strip / \`90d\` metadata delete), embedded \`/dashboard\` Trace Explorer waterfall flamegraph, \`trace-tail\` incremental AGY transcript tailer (\`217 B\` delta in \`1.29 ms\` on \`4.18 MiB\` file), \`setup --emit-otlp\` for Claude Code & Codex CLI, and \`search_traces\` / \`get_trace\` MCP tools.
+- **Single-binary OTLP + Agent Tracing (\`snissn/treedb-repo-mcp#275\`-\`#280\`, \`#324\`, \`#331\`, \`gomap#6338\`, \`gomap#6346\`):** Dedicated \`traces-db\` \`TraceStore\` with 3-tier Encryption at Rest (TLS 1.3/mTLS + Vault/GCP/AWS KMS + \`key\` CLI, per-tenant envelope encryption + crypto-shredding, and engine compress-then-encrypt AEAD frame cipher), engine-level Row-Level Security (RLS, \`0 cross-tenant leaks\`), in-place \`memory.RedactSecrets\`, two-tier TTL (\`14d\` payload strip / \`90d\` metadata delete), embedded \`/dashboard\` Trace Explorer waterfall flamegraph, \`trace-tail\` incremental AGY transcript tailer (\`217 B\` delta in \`1.29 ms\` on \`4.18 MiB\` file), \`setup --emit-otlp\` for Claude Code & Codex CLI, and \`search_traces\` / \`get_trace\` MCP tools.
+- **Live same-host H2H vs. ClickHouse 24.8-alpine (\`host185\`, Intel i5-11400F NVMe, 100k 30d LLM spans, 10 tenants, 2k traces × 50 spans):**
+  - Point Trace Waterfall (50 spans, p50): TreeDB default **\`0.577 ms\`** (\`p95 1.029 ms\`) vs. ClickHouse \`6.742 ms\` (\`p95 14.055 ms\`) — **\`11.7×\` faster**.
+  - 1h Rollup (150 spans, warm p50 / cold): TreeDB default **\`2.861 ms\` / \`2.457 ms\`** vs. ClickHouse \`4.783 ms\` / \`14.134 ms\` — **\`1.7×\` warm / \`5.7×\` cold faster**.
+  - Full-Text Search (p50): TreeDB BM25 **\`41.17 ms\`** (\`deadlock\`) / **\`52.38 ms\`** (\`rate_limit_exceeded\`) vs. ClickHouse \`positionCaseInsensitive\` \`73.25 ms\` / \`96.66 ms\` — **\`1.78×-1.85×\` faster**.
+  - Honest caveats: ClickHouse leads 7d/30d full-scan OLAP (\`6.086 ms\` / \`6.806 ms\` vs. TreeDB \`16.719 ms\` / \`31.886 ms\`), async MergeTree bulk ingest (\`57,191\` vs. \`16,392 spans/s\` durable), and active MergeTree part size (\`2.30 MiB\` vs. \`28.55 MiB\` WAL-excl; \`38 MiB\` container). Opt-in TreeDB BM25 100k bulk ingest peaks at \`3,933.75 MiB\` RSS (default TreeDB \`327.13 MiB\` vs. ClickHouse container \`299.1 MiB\`).
+- **3-tier Encryption at Rest & Engine-Level RLS:** Engine AEAD frame cipher (\`gomap#6338\`) adds \`0 B/op\`, \`0 allocs/op\` (\`+32 B/frame\`); per-tenant envelope encryption (\`#324\`) runs at \`1,166-7,078 MB/s\` with \`0.0%\` overhead on redacted 30d rollups (\`0\` decrypts); adversarial RLS suite (\`#331\`) verifies \`0 cross-tenant leaks\` with selectivity crossover (\`row_scan\` \`19.2x\` faster at 0.1%, \`columnar\` \`15.1x\` faster at 50%).
 - **Verified 4-axis benchmark (\`BenchmarkTracesWedge\`, Apple M3, 50,000 synthetic spans / ~125 MiB raw JSON over 30d):**
   - \`30d\` columnar rollups (\`typed_column_part\`, 18 sidecar columns): \`346.3 ms\` -> **\`23.81 ms\`** (**\`14.5x\` faster**, \`50,000\` -> \`4\` doc fetches, \`10.6x\` fewer allocs); \`7d\`: \`93.26 ms\` -> **\`21.52 ms\`** (**\`4.33x\` faster**). Honest caveat: tiny windows (\`1h\` \`0.47 ms\` vs \`20.01 ms\`, \`24h\` \`12.10 ms\` vs \`19.32 ms\`) pay ~19 ms fixed part-header overhead across 100 uncompacted parts, where \`start_ns_desc\` B+Tree scan wins.
   - BM25 prompt & error search (\`text_v2\`): prompt needle \`510.7 ms\` -> **\`0.589 ms\`** (**\`867x\` faster**, \`35.1x\` less B/op, \`1,138x\` fewer allocs); error needle \`572.8 ms\` -> **\`0.565 ms\`** (**\`1,013x\` faster**, \`1,202x\` fewer allocs).
   - Compact disk & ingest: \`columnar_bm25\` **\`19.12 MiB\`** WAL-excluded (\`401.1 B/span\`, \`>6.5x\` compression); \`row_only\` \`43,751 spans/s\` & \`11.85 MiB\` (\`248.5 B/span\`); OTLP/HTTP receiver \`516k-562k spans/sec\` (\`p50=15.4 us\`, \`19.4 allocs/span\`).
-- **Architectural reference (not a live same-host Langfuse benchmark):** 1 single \`treedb-repo-mcp\` binary (\`0\` external services) vs. 5-service stacks (ClickHouse + Postgres + Redis + S3 + Worker).
 - Links: https://treedb.dev/benchmarks#llm-observability · https://github.com/snissn/treedb-repo-mcp/issues/275
 
 ## Footprint & TCO Comparison
@@ -3911,7 +4026,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 | ES-Compatible HTTP Search (\`--enable-es-compat\`, 10k / 100k / 1M docs) | 10k: \`279.6 MiB\` RSS, \`3.41 / 3.41 / 3.42 MiB\` disk (uncomp/WAL-excl/compact), \`31,705 docs/s\`, \`0.13 ms\` \`bigint_range\`, \`0.54 ms\` \`match_filter\`, \`0.28 ms\` \`array_range\`; 1M: \`1,016.6 MiB\` RSS, \`289.06 / 289.06 / 291.76 MiB\` disk, \`35,791 docs/s\`, \`0.13 ms\` \`bigint_range\`, \`13.91 ms\` \`match_filter\` (\`12.85 ms\` on \`snissn/gomap@4baa97d4\` L2-resident dense-ID bitset dedup), \`20.35 ms\` \`array_range\` | OpenSearch 2.19.0 Docker: 10k \`2,586.6 MiB\` RAM, \`0.86 MiB\` disk, \`38,305 docs/s\`, \`1.03 ms\` \`bigint_range\`, \`1.58 ms\` \`match_filter\`, \`0.98 ms\` \`array_range\`; 1M \`4,959.2 MiB\` RAM, \`104.85 MiB\` disk, \`74,459 docs/s\`, \`1.13 ms\` \`bigint_range\`, \`6.45 ms\` \`match_filter\`, \`5.12 ms\` \`array_range\` | \`4.8x-9.3x\` lower RAM (\`1,016.6\` vs. \`4,959.2 MiB\` at 1M, \`3.85 GiB\` saved), \`6.6x-8.7x\` faster \`bigint_range\` (\`10.0x\` p95 at 1M), 100% hit parity across 10k/100k/1M, sweeps all 3 queries at 10k; OpenSearch leads \`/_bulk\`, 100k/1M \`array_range\`, 1M \`match_filter\` & disk (\`104.85\` vs. \`289.06 / 291.76 MiB\`) |
 | Drop-In Agent Memory MCP (\`memory-serve --compat=server-memory\`, 1k -> 1M) | 100k: \`337.4 MiB\` RSS, \`19.43 MiB\` compacted disk (\`221.83\` uncomp / \`193.80\` WAL-excl, \`8.96 s\`), \`12.86 s\` bulk, \`0.12 ms\` \`open_nodes\`, \`2.20 ms\` \`search_nodes\`, \`5.91 ms\` durable \`add_observations\` (\`PASS 50/50\`); 1M: \`532.0 MiB\` RSS, \`238.62 MiB\` compacted disk (\`1,278.03\` uncomp / \`1,089.96\` WAL-excl, \`24.34 s\`), \`146.57 s\` bulk, \`0.12 ms\` \`open_nodes\`, \`20.58 ms\` \`search_nodes\`, \`7.97 / 81.44 ms\` add (\`PASS 50/50\`) | \`@modelcontextprotocol/server-memory\` v2.2.2 JSON file: 100k \`607.9 MiB\` RSS, \`30.34 MiB\` unindexed JSONL, \`123.01 s\` bulk, \`163.28 ms\` open, \`173.44 ms\` search, \`275.60 ms\` add (\`FAIL 0/50\`); 250k+ \`TIMEOUT (>240s)\` | \`1,361x\` faster \`open_nodes\`, \`78.8x\` faster \`search_nodes\`, \`46.6x\` faster durable writes, \`9.6x\` faster bulk at 100k; \`1.56x\` smaller compacted disk than official unindexed JSONL at 100k (\`19.43\` vs. \`30.34 MiB\`); scales to 1M entities + 1M relations in \`238.62 MiB\` compacted (\`3.5x\` lower 1M p95 tail: \`81.44 ms\`) with lower RSS (\`532.0 MiB\`) than official uses at 100k (\`607.9 MiB\`); higher pre-compact disk |
 | "TreeDB Inside" \`mem0\` Unified Vector + Graph (\`adapters/mem0/\`, \`--enable-mem0-api\`, 1k / 10k / 50k) | 1 binary (persistent HTTP lazy-HNSW + \`scalar_u8\` \`quantized_rerank\` + graph, \`v0.16.0\`): 1k \`0.453 s\` ingest, \`0.26 / 0.71 ms\` vec, \`0.13 / 0.16 ms\` graph, \`140.1 MiB\` RSS, \`2.61 MiB\` compacted, WAL-excluded (vs. \`648.63 MiB\` Qdrant storage incl. WAL smoke); 10k \`2.086 s\` ingest (\`3.0x\` faster), \`1.37 / 2.10 ms\` vec (\`3.0x\` faster), \`0.56 / 0.83 ms\` graph, \`296.3 MiB\` RSS, \`21.21 MiB\` compacted; 50k (Wave 11 pre-W12-2) \`3.12 / 3.98 ms\` graph, \`20.61 / 23.67 ms\` vec, \`2,179.3 MiB\` RSS, \`110.45 MiB\` compacted (\`1,290.93\` uncomp, \`11.7x\` smaller; 50k rerun pending \`host111\` \`bench_lock\`) | 2-Store Baseline (in-process Python SQLite + JSON, no HTTP/HNSW/WAL): 10k \`3.14 / 4.04 ms\` graph, \`0.42 ms\` vec, \`106.3 MiB\` RSS, \`8.07 MiB\` disk; 50k \`18.82 / 23.05 ms\` graph, \`2.17 ms\` vec, \`418.3 MiB\` RSS, \`40.39 MiB\` disk; Qdrant Docker 1k smoke \`648.63 MiB\` storage incl. WAL | \`5.6x\` faster 10k scoped graph traversal (\`0.56\` vs. \`3.14 ms\`) & \`3.0x\` faster 10k ingest/vec than Wave 11 with 100% hit parity in 1 persistent binary (\`2.61 MiB\` TreeDB compacted, WAL-excluded vs. \`648.63 MiB\` Qdrant storage incl. WAL at 1k); in-process brute-force baseline leads raw ingest & small-scale vector scan latency/RAM |
-| LLM Traces & Agent Observability (\`--otlp-http\` + \`traces-db\`, 50k spans) | 1 binary (\`0\` external services), \`19.12 MiB\` WAL-excl (\`columnar_bm25\`, \`>6.5x\`), \`23.81 ms\` 30d rollups, \`0.589 ms\` BM25 | *Architectural reference (not a live same-host run):* 5-service stack (ClickHouse + Postgres + Redis + S3 + Worker) | \`14.5x\` faster 30d rollups, \`867x-1,013x\` faster BM25 search, \`0\` external daemons |
+| LLM Traces & Agent Observability (\`--otlp-http\` + \`traces-db\`, 100k spans H2H + 3-tier Encryption + Engine RLS) | 1 binary (\`0\` external services), \`0.577 ms\` waterfall, \`2.86 ms\` 1h rollup, \`41.2 ms\` BM25, \`0 B/op\` engine AEAD cipher, \`0\` RLS leaks | ClickHouse 24.8-alpine (same-host NVMe, 100k spans): \`6.742 ms\` waterfall, \`4.783 ms\` (\`14.13 ms\` cold) 1h rollup, \`73.25 ms\` full-text, \`6.81 ms\` 30d OLAP | \`11.7x\` faster trace waterfall, \`1.7x-5.7x\` faster 1h rollup, \`1.8x\` faster full-text; ClickHouse leads 7d/30d OLAP (\`2.7x-4.7x\`) & async ingest |
 `;
 
   const engineMd = `# TreeDB Storage Engine
@@ -4148,14 +4263,15 @@ Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#2
   - \`columnar_only\`: \`20,215 spans/s\`, \`51.42 MiB\` (\`1,078.4 B/span\`, \`18.43 MiB\` reclaimed post-prune).
   - \`columnar_bm25\`: \`7,309 spans/s\`, **\`19.12 MiB\`** WAL-excluded (\`401.1 B/span\`, \`>6.5x\` compression with 18 sidecars + \`text_v2\` BM25).
 - **OTLP/HTTP & Agent Tracing Pipeline:** \`--otlp-http\` (zero-dep wire protobuf + pooled \`snissn/compress/gzip\`) sustains \`516k-562k spans/sec\` (\`p50=15.4 us\`, \`19.4 allocs/span\`, \`0%\` disk amplification); \`ListTraces_Filtered\` \`5.29 ms/op\` on 10k spans via descending \`start_ns_desc\` index; \`trace-tail\` reads \`217 B\` delta in \`1.29 ms\` on \`4.18 MiB\` \`transcript.jsonl\` (\`162 B/session\` cursor); \`search_traces\` + \`get_trace\` add \`+1,127 B\` to \`tools/list\` (\`<25 KB\` budget).
-- **Architectural reference (not a live same-host Langfuse run):** 1 single \`treedb-repo-mcp\` binary (\`0\` external services) vs. 5-service observability stacks (ClickHouse + Postgres + Redis + S3 + Worker).
+- **Live Same-Host H2H vs. ClickHouse 24.8-alpine (\`host185\`, Intel i5-11400F NVMe, 100k 30d LLM spans, 10 tenants, 2k traces × 50 spans):** TreeDB wins point trace waterfalls (\`0.577 ms\` vs. \`6.742 ms\`, \`11.7x\` faster), 1h rollups (\`2.861 ms\` warm / \`2.457 ms\` cold vs. \`4.783 / 14.134 ms\`, \`1.7x-5.7x\` faster), and BM25 full-text search (\`41.17 / 52.38 ms\` vs. \`73.25 / 96.66 ms\`, \`1.78x-1.85x\` faster) in 1 binary (\`327.1 MiB\` RSS). ClickHouse leads 7d/30d full-scan OLAP (\`6.086 / 6.806 ms\` vs. \`16.719 / 31.886 ms\`), async MergeTree ingest (\`57,191\` vs. \`16,392 spans/s\` durable), and active part size (\`2.30 MiB\` vs. \`28.55 MiB\` WAL-excl; \`38 MiB\` container).
+- **3-Tier Encryption at Rest & Engine-Level RLS (\`#324\`, \`#331\`, \`gomap#6338\`, \`gomap#6346\`):** Tier-3 engine AEAD frame cipher adds \`0 B/op\`, \`0 allocs/op\` (\`+32 B/frame\`); Tier-2 envelope encryption runs at \`1,166-7,078 MB/s\` with \`0.0%\` overhead on redacted 30d rollups; Engine RLS (\`Get\` \`214 -> 321 ns\`, \`1 -> 2 allocs\`) + adversarial suite verified \`0 cross-tenant leaks\` across plaintext+BM25+columnar and encrypted+envelope+columnar paths.
 
 ## Honest Caveats
 - CodeDB (Zig) has the fastest cold indexer (\`0.20 s\` / \`5.33 s\` / \`11.03 s\` / \`105.47 s\`) and fastest warm in-RAM phrase search (\`0.90-5.0 ms\`) when the repo fits comfortably in RAM.
 - XERJ ingests small lexical-only BEIR JSONL corpora faster (\`1.1-2.8 s\`) and leads warm HTTP BM25 search on \`treedb-repo-mcp\`/\`gomap\` (\`1.60 / 6.39 ms\`) when AST call graph is not needed.
 - ClickHouse loads 10M NDJSON in one \`24.21 s\` command (vs. TreeDB ingest + compaction + \`2.07 s\` columnar prep).
 - PostgreSQL 17 FDW (\`examples/postgres_fdw\`) is an experimental prototype for the 3-column \`(id, bucket, payload)\` schema; aggregate pushdown covers \`GROUP BY bucket\` and ungrouped \`COUNT/SUM/MIN/MAX\` over \`id/bucket\` (with 2 MiB pagination and fail-closed fallback to PostgreSQL for joins, \`HAVING\`, \`DISTINCT\`, \`FILTER\`, or payload expressions); 1c point bursts (\`66.0\` vs. \`62.3 ms\` settled PG) and 4c settled 500-row updates (\`50.2\` vs. \`47.3 ms\`) are at parity with native PG Heap.
-- LLM Observability tiny rollup windows (\`1h\`/\`24h\`) pay ~19 ms fixed part-header overhead across 100 uncompacted columnar parts, where \`start_ns_desc\` B+Tree scan (\`0.47 ms\` / \`12.10 ms\`) is faster; the 1-binary vs. 5-service comparison is an architectural reference, not a live same-host Langfuse benchmark run.
+- LLM Observability: in the 100k same-host H2H on \`host185\`, ClickHouse \`24.8-alpine\` leads 7d/30d full-scan OLAP rollups (\`6.09 / 6.81 ms\` vs. TreeDB \`16.72 / 31.89 ms\`) and async MergeTree bulk ingest (\`57.2k\` vs. \`16.4k spans/s\` durable); opt-in TreeDB BM25 100k bulk ingest peaks at \`3,933.75 MiB\` RSS. On tiny rollup windows (\`1h\`/\`24h\`), 100 uncompacted columnar parts incur ~19 ms fixed header overhead, where \`start_ns_desc\` B+Tree scan (\`0.47 ms\` / \`12.10 ms\`) is faster.
 - ES-compatible HTTP (\`--enable-es-compat\`) trades larger on-disk directories (\`3.41 / 3.42\`, \`29.55 / 28.81\`, \`289.06 / 291.76 MiB\` uncompacted/compacted vs. OpenSearch \`0.86\` / \`8.46\` / \`104.85 MiB\`) and slower \`/_bulk\` ingest and 1M \`match_filter\` (\`13.91\` / \`12.85 ms\` on \`snissn/gomap@4baa97d4\` vs. \`6.45 ms\`) / \`array_range\` (\`20.35\` vs. \`5.12 ms\` on 395k hits) for \`4.8x-9.3x\` lower RAM (\`1,016.6\` vs. \`4,959.2 MiB\` at 1M, \`3.85 GiB\` saved) and \`6.6x-8.7x\` faster \`bigint_range\` (\`0.13-0.16 ms\`). \`memory-serve --compat=server-memory\` compacts to \`19.43 MiB\` at 100k (\`1.56x\` smaller than official's unindexed \`30.34 MiB\` JSONL) and \`238.62 MiB\` at 1M (\`24.34 s\`), trading larger uncompacted pre-compaction disk (\`32.06\` -> \`1,278.03 MiB\`) and slower 1k writes for O(1) \`0.12 ms\` \`open_nodes\`, \`3.5x\` lower 1M p95 tail (\`81.44 ms\`), crash durability, and scaling to 1M entities + 1M relations. For \`mem0\` (\`--enable-mem0-api\`, \`v0.16.0\` \`52431f57\` + \`4baa97d4\`), the Python SQLite+JSON baseline runs in-process brute-force without HTTP transport or persistent HNSW/WAL indexing (leading on raw ingest and small-scale vector scan latency/RAM), while TreeDB collapses vector + graph storage into one persistent HTTP binary, cuts 10k ingest/vec \`3.0x\` vs. Wave 11 (\`2.086 s\` / \`1.37 ms\`), compacts 1k to \`2.61 MiB\` (TreeDB compacted, WAL-excluded) vs. \`648.63 MiB\` Qdrant storage including WAL, and beats the 2-store baseline \`5.6x\` on 10k scoped graph traversal (50k row remains Wave 11 pre-W12-2 pending \`host111\` \`bench_lock\`) with 100% hit parity.
 `;
 
