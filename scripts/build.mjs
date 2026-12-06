@@ -1835,6 +1835,34 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
       </div>
     </section>
 
+    <section class="kit-section kit-section--ruled" id="lakehouse-roadmap">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Engine Roadmap · Queued Generic Expansion</span>
+        <h2 class="kit-section-title">From low-level remote segments to a single-binary streaming lakehouse.</h2>
+        <p class="kit-section-lead">TreeDB already ships low-level read-only remote <code>value_vlog</code>, <code>leaf_vlog</code>, and <code>column_assets/*.tca</code> primitives (proven live on EC2 → S3 via <code>treedb-repo-mcp</code>). Next, we are promoting that machinery into core <code>snissn/gomap</code> for any Go application.</p>
+      </div>
+
+      <div class="tactile-grid-3">
+        <article class="tactile-card">
+          <div class="agents-kicker">01 · Core Go Package (Queued)</div>
+          <h3 class="tactile-card-title">Reusable <code>TreeDB/objstore</code></h3>
+          <p class="tactile-card-sub">Promote the HTTP 206 <code>Range</code> client, shared RAM + CRC32C disk block cache, singleflight + parallel prefetch, and atomic <code>SnapshotManifest</code> (<code>PublishSnapshot</code> / <code>OpenRemoteSnapshot</code>) into core <code>TreeDB/objstore</code> with full metadata packaging and <code>Options.RemoteColumnAssets</code> wiring.</p>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker">02 · Live Cold + Hot Tier (Queued)</div>
+          <h3 class="tactile-card-title">Opt-In Hybrid Cold-Remote / Hot-Local R/W</h3>
+          <p class="tactile-card-sub">Add an explicit <code>AllowHybridRemoteReadWrite</code> mode that mounts immutable cold S3/R2 segments read-only while directing hot writes to fresh local active segments — isolating local FileID allocation and guarding GC/compaction from remote cold files.</p>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker">03 · Streaming Lakehouse Pattern</div>
+          <h3 class="tactile-card-title">1 Binary vs. 6-Tier Streaming Stacks</h3>
+          <p class="tactile-card-sub">Combine an ACID <code>ProfileCommandWALDurable</code> ledger, micro-batched <code>TreeDB/collections</code> columnar &amp; vector ingest, incremental post-<code>Checkpoint()</code> segment publishing, and zero-local-log remote replay in a single pure-Go binary with zero external connectors.</p>
+        </article>
+      </div>
+    </section>
+
     <div class="statement-band">
       <div class="statement-band-inner">
         <p class="statement-band-lead">Ready to try it? Wire <a href="/agents">TreeDB for Agents</a> locally or inspect the <a href="/engine">TreeDB Storage Engine</a> and <a href="/benchmarks">Benchmarks</a>.</p>
@@ -4480,6 +4508,14 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
     release-tag: treedb-index-latest
     publish-remote-range: "true"
 \`\`\`
+
+## Engine Roadmap: Reusable \`TreeDB/objstore\` & Single-Binary Streaming Lakehouse (Queued)
+
+TreeDB already ships low-level read-only remote \`value_vlog\`, \`leaf_vlog\`, and \`column_assets/*.tca\` primitives (\`RemoteValueLogSegment\`, \`RemoteColumnAsset\`, \`RebindDurableRootSnapshotLayoutWithRemotePathsV1\`), proven live on EC2 -> S3 via \`treedb-repo-mcp\`. Planned generic engine upgrades in \`snissn/gomap\`:
+
+1. **Reusable \`TreeDB/objstore\` package:** Promote the HTTP 206 \`Range\` client, shared RAM + CRC32C disk block cache, singleflight + parallel prefetch, and atomic \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\`) into core \`snissn/gomap/TreeDB/objstore\`.
+2. **Opt-in Hybrid Cold-Remote / Hot-Local R/W (\`AllowHybridRemoteReadWrite\`):** Mount immutable remote cold segments read-only alongside fresh local active writes in one live DB with FileID floor isolation and remote-safe GC/compaction.
+3. **Incremental post-\`Checkpoint()\` publish & single-binary streaming lakehouse example:** Pair an ACID \`ProfileCommandWALDurable\` ledger, micro-batched \`TreeDB/collections\` columnar/vector ingest, and zero-local-log remote replay in one pure-Go binary with zero external connectors.
 `;
 
   const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine

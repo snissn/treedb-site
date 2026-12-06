@@ -460,6 +460,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "Kosha",
     "Zilliz Cloud",
     "Latitude.sh",
+    "TreeDB/objstore",
+    "AllowHybridRemoteReadWrite",
   ]) {
     assert.ok(objectStorageHtml.includes(snippet), `missing ${snippet} on /object-storage`);
   }
