@@ -108,7 +108,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     assert.ok(css.toLowerCase().includes(token), `missing required color token ${token}`);
   }
   assert.ok(css.includes(':root[data-theme="dark"]'), "missing dark theme CSS block");
-  assert.ok(css.includes(".theme-switcher"), "missing theme-switcher styles");
+  assert.ok(css.includes(".theme-toggle"), "missing theme-toggle styles");
   for (const cls of [".surface-card--green", ".surface-card--subtle", ".surface-card--ivory-rule"]) {
     assert.ok(css.includes(cls), `missing reusable component class ${cls}`);
   }
@@ -153,7 +153,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
   assert.ok(indexHtml.includes('/treedb-logo-light.svg') && indexHtml.includes('/treedb-logo-dark.svg'), "missing canonical nested-cone logo images on /");
   assert.ok(indexHtml.includes('<span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>'), "missing two-tone TreeDB wordmark on /");
-  assert.ok(indexHtml.includes('role="group" aria-label="Color theme"') && indexHtml.includes('data-theme-set="system"'), "missing accessible 3-way theme switcher on /");
+  assert.ok(indexHtml.includes('class="theme-toggle"') && indexHtml.includes("data-theme-toggle"), "missing single-icon theme toggle button on /");
   assert.ok(indexHtml.includes('treedb-theme') && indexHtml.includes('prefers-color-scheme: dark'), "missing zero-FOUC theme bootstrap script on /");
   assert.ok(
     indexHtml.includes("TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency."),

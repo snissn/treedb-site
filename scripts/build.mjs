@@ -135,13 +135,12 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
   <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
   <script>
     (function(){
-      var k="treedb-theme",p="system";
-      try{var s=localStorage.getItem(k);if(s==="light"||s==="dark"||s==="system")p=s;}catch(e){}
+      var k="treedb-theme",s=null;
+      try{var v=localStorage.getItem(k);if(v==="light"||v==="dark")s=v;}catch(e){}
       var mq=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");
-      var t=p==="system"?(mq&&mq.matches?"dark":"light"):p;
+      var t=s||(mq&&mq.matches?"dark":"light");
       var r=document.documentElement;
       r.dataset.theme=t;
-      r.dataset.themePref=p;
       r.style.colorScheme=t;
       var m=document.querySelector('meta[name="theme-color"]');
       if(m)m.setAttribute("content",t==="dark"?"#111310":"#f7f7ea");
@@ -172,11 +171,10 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
         ${navLink("/docs", "Docs", "docs")}
         <a class="nav-ext" href="${ghHref}" target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
-      <div class="theme-switcher" role="group" aria-label="Color theme">
-        <button type="button" class="theme-btn" data-theme-set="system" aria-pressed="true">System</button>
-        <button type="button" class="theme-btn" data-theme-set="light" aria-pressed="false">Light</button>
-        <button type="button" class="theme-btn" data-theme-set="dark" aria-pressed="false">Dark</button>
-      </div>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+        <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
     </div>
   </header>
 
