@@ -170,9 +170,28 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "missing agents intro section on /",
   );
   assert.ok(indexHtml.includes('href="/use-cases"'), "missing /use-cases link on /");
+  for (const snippet of [
+    'role="tablist" aria-label="1-command quickstart"',
+    "Code Agent MCP",
+    "server-memory Drop-In",
+    "mem0 Vector+Graph",
+    "ES-Compat",
+    "data-copy-active",
+    "data-nav-toggle",
+  ]) {
+    assert.ok(indexHtml.includes(snippet), `missing quickstart/nav snippet ${snippet} on /`);
+  }
 
   const useCasesHtml = fs.readFileSync(path.join(DIST, "use-cases/index.html"), "utf-8");
   for (const snippet of [
+    'id="runnable-kits"',
+    "One Engine · Seven Production Workloads",
+    "https://github.com/snissn/treedb-repo-mcp/tree/main/examples/customer-rag-demo",
+    "https://github.com/snissn/treedb-repo-mcp/tree/main/examples/pr-review-demo",
+    "https://github.com/snissn/treedb-repo-mcp/tree/main/examples/es-compat-bench",
+    "https://github.com/snissn/treedb-repo-mcp/tree/main/examples/server-memory-bench",
+    "https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0",
+    "https://snissn.github.io/treedb-repo-mcp/",
     "Column Store / HTAP Analytics",
     "Document / MongoDB-Compatible Database",
     "Embedded Key-Value Engine",

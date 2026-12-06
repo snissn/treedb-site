@@ -96,6 +96,7 @@ html {
   font-feature-settings: "kern" 1;
   font-kerning: normal;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 body {
@@ -137,8 +138,10 @@ pre {
   font-weight: 600;
   background: var(--code-pill-bg);
   color: var(--text);
-  padding: 0.08em 0.34em;
+  padding: 0.06em 0.3em;
   border-radius: 4px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .cmd-bar code,
@@ -172,11 +175,40 @@ h3 code {
   width: min(var(--max-w), calc(100% - 2 * var(--gutter)));
   max-width: var(--max-w);
   margin: 0 auto;
-  padding: 0.9rem 0;
+  padding: 0.62rem 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem 1.35rem;
+  gap: 0.75rem 1.25rem;
+}
+
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.nav-menu-btn {
+  display: none;
+  appearance: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.72rem;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  border-radius: 7px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav-menu-btn:hover {
+  background: var(--bg-secondary);
+  border-color: var(--border-hard);
 }
 
 .brand-mark {
@@ -261,13 +293,15 @@ h3 code {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  padding: 0;
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  font-size: 16px;
+  line-height: 1;
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--rule-strong);
-  border-radius: 8px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
@@ -334,8 +368,8 @@ h3 code {
 }
 
 .hero--home .hero-inner {
-  padding-top: clamp(3.25rem, 5.5vw, 4.85rem);
-  padding-bottom: clamp(3.5rem, 6vw, 5.75rem);
+  padding-top: clamp(1.5rem, 2.8vw, 2.4rem);
+  padding-bottom: clamp(1.35rem, 2.5vw, 2.15rem);
 }
 
 .hero--home .hero-title {
@@ -357,12 +391,12 @@ h3 code {
   width: min(var(--max-w), calc(100% - 2 * var(--gutter)));
   max-width: var(--max-w);
   margin: 0 auto;
-  padding: clamp(1.3rem, 2vw, 1.65rem) 0;
+  padding: clamp(0.68rem, 1.2vw, 0.9rem) 0;
 }
 
 .statement-band-lead {
   margin: 0;
-  font-size: clamp(1.32rem, 1.9vw, 1.68rem);
+  font-size: clamp(1.12rem, 1.55vw, 1.38rem);
   line-height: 1.25;
   font-weight: 700;
   color: var(--accent);
@@ -2973,4 +3007,749 @@ h3 code {
   .handshake-steps {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ==========================================================================
+   Wave 13 UX, Responsive Table, Quickstart Tabs & Mobile Polish
+   (Strict zero-motion, Source Sans Pro only, canonical TreeDB tokens)
+   ========================================================================== */
+
+/* 1. Single-Row Mobile/Tablet Header Drawer (<= 60px at 960px and 390px) */
+@media (max-width: 1079px) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
+  .header-inner {
+    flex-wrap: nowrap;
+    padding: 0.52rem 0;
+  }
+  .brand-mark {
+    order: 0;
+  }
+  .header-actions {
+    order: 1;
+  }
+  .nav-menu-btn {
+    display: inline-flex;
+  }
+  .site-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--rule-strong);
+    padding: 0.75rem var(--gutter) 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    z-index: 45;
+  }
+  .site-nav.is-open {
+    display: flex;
+  }
+  .site-nav a {
+    width: 100%;
+    padding: 0.42rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .site-nav a:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* 2. Calm Flat-Surface Restraint & Single-Line Button Discipline */
+.tactile-btn,
+.agents-btn {
+  line-height: 1.15;
+  padding: 0.54rem 1.05rem;
+  min-height: 36px;
+  max-height: 42px;
+  box-shadow: none;
+  border-width: 1px;
+  border-radius: 7px;
+  font-size: 0.88rem;
+}
+
+.tactile-btn--sm {
+  padding: 0.4rem 0.8rem;
+  min-height: 32px;
+  max-height: 36px;
+  font-size: 0.82rem;
+}
+
+.tactile-card,
+.agents-card,
+[data-suite] .table-wrap,
+[data-suite] .eval-card,
+.handshake-step,
+.docs-toc,
+.dashboard-mock {
+  border-width: 1px;
+  box-shadow: none;
+  border-radius: 12px;
+}
+
+/* 3. Home / Above-the-Fold Quickstart Workbench (Max 2 Nesting Levels) */
+.agents-spotlight {
+  width: min(var(--max-w), calc(100% - 2 * var(--gutter)));
+  margin: 1.35rem auto 0;
+}
+
+.agents-card {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: clamp(1.25rem, 2.5vw, 2.15rem);
+  padding: clamp(1.25rem, 2.4vw, 1.85rem);
+  align-items: start;
+}
+
+.agents-title {
+  margin-top: 0.42rem;
+  font-size: clamp(1.45rem, 2.15vw, 1.9rem);
+}
+
+.agents-lead {
+  margin-top: 0.5rem;
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+
+.agents-stat-tray {
+  margin-top: 1.05rem;
+  padding: 0.85rem 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--rule-strong);
+  border-radius: 0;
+  text-align: left;
+}
+
+.agents-stat {
+  padding: 0 0.75rem 0 0;
+}
+
+.agents-stat + .agents-stat {
+  padding-left: 1rem;
+}
+
+.agents-stat strong {
+  font-size: 1.5rem;
+}
+
+.quickstart-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.quickstart-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 0.15rem;
+  border-bottom: 1px solid var(--rule-strong);
+  padding-bottom: 0;
+}
+
+.quickstart-tab {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.15;
+  padding: 0.52rem 0.65rem;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.quickstart-tab:hover {
+  color: var(--text);
+}
+
+.quickstart-tab[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+
+.quickstart-well {
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  padding: 0.85rem 0.95rem;
+  min-width: 0;
+}
+
+.quickstart-well .tab-panel {
+  padding: 0;
+}
+
+.quickstart-well pre {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.quickstart-caption {
+  margin: 0.48rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+.quickstart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+
+.quickstart-actions .agents-btn {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.quickstart-link {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent-secondary);
+  white-space: nowrap;
+}
+
+.quickstart-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+@media (max-width: 900px) {
+  .agents-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero--home .hero-inner {
+    padding: 1.05rem 0 0.95rem;
+  }
+  .hero--home .hero-title {
+    font-size: 1.55rem;
+    line-height: 1.14;
+  }
+  .statement-band-inner {
+    padding: 0.55rem 0;
+  }
+  .statement-band-lead {
+    font-size: 0.98rem;
+  }
+  .agents-spotlight {
+    margin-top: 0.9rem;
+  }
+  .agents-card {
+    padding: 1rem;
+  }
+  .agents-title {
+    font-size: 1.28rem;
+  }
+  .agents-lead {
+    font-size: 0.88rem;
+    line-height: 1.42;
+  }
+  .agents-stat-tray {
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+  }
+  .agents-stat strong {
+    font-size: 1.25rem;
+  }
+}
+
+/* 4. Compact Page Hero + Single-Row Scrollable Tab / Jump Strips */
+.page-hero {
+  padding: clamp(1.35rem, 2.4vw, 2.05rem) 0 clamp(0.95rem, 1.8vw, 1.4rem);
+}
+
+.page-hero-title {
+  margin-top: 0.45rem;
+  font-size: clamp(1.75rem, 3.4vw, 2.65rem);
+}
+
+.page-hero-lead {
+  margin-top: 0.65rem;
+  font-size: clamp(0.94rem, 1.2vw, 1.05rem);
+  line-height: 1.48;
+}
+
+.suite-tablist-bar {
+  margin-top: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--rule-strong);
+  min-width: 0;
+}
+
+.suite-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.suite-tab {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.15;
+  padding: 0.58rem 0.56rem;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.suite-tab:hover {
+  color: var(--text);
+}
+
+.suite-tab[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+
+.suite-ext-link {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent-secondary);
+  white-space: nowrap;
+  padding: 0.4rem 0.25rem;
+}
+
+.suite-ext-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.usecase-jump-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 0.2rem;
+  margin-top: 1rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.usecase-jump-link {
+  display: inline-block;
+  padding: 0.56rem 0.72rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  flex-shrink: 0;
+}
+
+.usecase-jump-link:hover {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .suite-tablist-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    border-bottom: 0;
+  }
+  .suite-tablist {
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .suite-ext-link {
+    align-self: flex-start;
+    padding: 0.15rem 0;
+  }
+}
+
+/* 5. Runnable Kits Showcase (/use-cases) */
+.kits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.kit-card {
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  padding: 1.05rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.kit-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kit-card-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-secondary);
+}
+
+.kit-card-metric {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kit-card-title {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--text);
+}
+
+.kit-card-desc {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: var(--text-body);
+}
+
+.kit-card-cmd-row {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  padding: 0.35rem 0.45rem 0.35rem 0.6rem;
+  min-width: 0;
+}
+
+.kit-card-cmd {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.kit-card-copy {
+  appearance: none;
+  flex-shrink: 0;
+  padding: 0.34rem 0.58rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-card-copy:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.kit-card-copy.is-copied {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.kit-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 1020px) {
+  .kits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .kits-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Collapsible Workload Details (/use-cases) */
+.workload-details {
+  margin-top: 0.7rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.55rem;
+}
+
+.workload-details summary {
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent-secondary);
+  list-style: none;
+}
+
+.workload-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.workload-details summary::before {
+  content: "+ ";
+  font-weight: 700;
+}
+
+.workload-details[open] summary::before {
+  content: "− ";
+}
+
+.workload-details .tactile-list {
+  margin-top: 0.55rem;
+  font-size: 0.86rem;
+}
+
+/* 6. Responsive Tables, Sticky First Column & Zero Mobile Overflow */
+.kit-section,
+.section,
+.eval-block,
+.tactile-card,
+.tactile-grid-2 > *,
+.tactile-grid-3 > * {
+  min-width: 0;
+}
+
+.table-wrap,
+.tactile-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.table-wrap:focus-visible,
+.tactile-table-wrap:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+
+.data-table,
+.tactile-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td,
+.tactile-table th,
+.tactile-table td {
+  padding: 0.65rem 0.78rem;
+  font-size: 0.87rem;
+  line-height: 1.42;
+}
+
+.data-table th.num,
+.data-table td.num,
+.tactile-table th.num,
+.tactile-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tactile-table td.num.num--stack,
+.data-table td.num.num--stack {
+  white-space: normal;
+}
+
+.cell-sub {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-top: 0.14rem;
+  white-space: normal;
+}
+
+.table-group-row th {
+  background: var(--bg-secondary);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.48rem 0.78rem;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+  text-align: left;
+}
+
+.table--sticky-col th:first-child,
+.table--sticky-col td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--rule-strong);
+  min-width: 8rem;
+}
+
+.table--sticky-col thead th:first-child {
+  z-index: 3;
+  background: var(--bg-secondary);
+}
+
+.table--sticky-col tr.is-highlight td:first-child {
+  background: var(--bg);
+}
+
+.table--sticky-col tr.table-group-row th:first-child {
+  position: static;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .data-table th,
+  .data-table td,
+  .tactile-table th,
+  .tactile-table td {
+    padding: 0.5rem 0.58rem;
+    font-size: 0.8rem;
+  }
+  .table--sticky-col th:first-child,
+  .table--sticky-col td:first-child {
+    min-width: 6.75rem;
+    max-width: 9.5rem;
+  }
+  .tactile-card {
+    padding: 0.85rem;
+  }
+  .kit-card {
+    padding: 0.78rem 0.85rem;
+    gap: 0.36rem;
+  }
+  .kits-grid {
+    gap: 0.7rem;
+  }
+  .kit-section {
+    padding: 1rem 0;
+  }
+  .page-hero {
+    padding: 0.9rem 0 0.65rem;
+  }
+  #workloads .tactile-card {
+    padding: 0.75rem 0.82rem;
+  }
+  #workloads .tactile-grid-2 {
+    gap: 0.7rem;
+  }
+  #workloads .stat-tray--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0.42rem 0.3rem;
+    margin-top: 0.5rem;
+  }
+  #workloads .usecase-card-actions {
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+  }
+  #workloads .stat-tray--3 .stat-tray-item + .stat-tray-item {
+    border-top: 0;
+    border-left: 1px solid var(--rule-strong);
+    padding-top: 0;
+    margin-top: 0;
+    padding-left: 0.45rem;
+  }
+  #workloads .stat-tray-item strong {
+    font-size: 0.96rem;
+  }
+  #workloads .stat-tray-item span {
+    font-size: 0.7rem;
+  }
+}
+
+/* Compact vertical rhythm for /use-cases sections */
+#runnable-kits,
+#workloads,
+#llm-observability,
+#footprint-tco {
+  padding: clamp(1.1rem, 2vw, 1.55rem) 0;
+}
+
+#workloads .tactile-card,
+#llm-observability .tactile-card,
+#footprint-tco .tactile-card {
+  padding: 1rem 1.15rem;
+}
+
+#workloads .tactile-card-title {
+  font-size: 1.12rem;
+  margin-top: 0.35rem;
+}
+
+#workloads .tactile-card-sub {
+  margin-top: 0.4rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+#workloads .stat-tray {
+  margin-top: 0.7rem;
+  padding: 0.6rem 0.5rem;
+}
+
+#workloads .stat-tray-item strong {
+  font-size: 1.12rem;
+}
+
+#workloads .usecase-card-actions {
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
 }
