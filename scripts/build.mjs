@@ -1944,8 +1944,128 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
           </table>
         </div>
         <div class="tactile-card-foot">
-          <strong>Exact versions &amp; methodology (2026-12-07):</strong> TreeDB <code>snissn/gomap@d950de13</code> (Go 1.26.0, zero-dep <code>NewS3SigV4Backend</code>, <code>0</code> local <code>.log</code>/<code>.tca</code> on remote open, <code>0</code> S3 GETs on warm disk/RAM), SlateDB <code>0.4</code> (Rust 1.100.1, <code>object_store 0.11</code> + <code>S3ConditionalPut::ETagMatch</code>), LanceDB <code>0.42.1</code> (<code>pyarrow 26.0.1</code>, <code>tantivy</code>), DuckDB <code>2.0.1</code> (<code>httpfs</code>). Only TreeDB serves all 4 axes in one zero-server S3 database — beating DuckDB on <code>GROUP BY</code> (<strong>24.1×</strong> warm, faster cold) and LanceDB by <strong>37.8×–55.7×</strong> on warm filtered ANN (at <strong>1.0000</strong> vs 0.34–0.77 Recall@10) and <strong>194×–815×</strong> on selective BM25 FTS.
+          <strong>Exact versions &amp; methodology (2026-12-07):</strong> Baseline 50k table measured on TreeDB <code>snissn/gomap@d950de13</code> (Go 1.26.0, zero-dep <code>NewS3SigV4Backend</code>), SlateDB <code>0.4</code> (Rust 1.100.1, <code>object_store 0.11</code> + <code>S3ConditionalPut::ETagMatch</code>), LanceDB <code>0.42.1</code> (<code>pyarrow 26.0.1</code>, <code>tantivy</code>), DuckDB <code>2.0.1</code> (<code>httpfs</code>). <strong>Wave O-5 retest on <code>snissn/gomap@d3bed018</code> (PRs <code>#6761</code>, <code>#6762</code>, <code>#6763</code>)</strong> on the same <code>c7i.xlarge</code> (<code>us-west-2a</code> / <code>usw2-az1</code>, 50k docs · 128D) delivered: cold filtered 10% ANN <strong>3,047 ms → 750.3 ms</strong> on S3 Standard (<strong>4.06×</strong>) and <strong>838.5 ms → 120.5 ms</strong> on S3 Express (<strong>6.96×</strong>) @ <strong>1.0000 Recall@10</strong>; warm filtered ANN <strong>1.44 ms → 0.32 ms</strong> (<strong>4.5×</strong>); warm <code>col.Get</code> <strong>10.88 ms → 8.8 µs</strong> on S3 Standard (<strong>1,240×</strong>) and <strong>12.35 ms → 11.3 µs</strong> on S3 Express (<strong>1,090×</strong>); cold S3 Express <code>col.Get</code> <strong>26.35 ms → 15.05 ms</strong> (beating SlateDB <code>24.03 ms</code>); and cold <code>GROUP BY</code> <strong>80.20 ms → 29.94 ms</strong> Standard / <strong>68.01 ms → 7.30 ms</strong> Express (<strong>9.3×</strong>).
         </div>
+      </div>
+
+      <div class="kit-section-head" style="margin-top: 3rem;">
+        <span class="kit-eyebrow">Wave O-5 Scale-Up · 1,000,000 Documents (1.58 GiB on S3)</span>
+        <h2 class="kit-section-title">1M-Doc Live AWS S3 Head-to-Head (<code>c7i.xlarge</code>)</h2>
+        <p class="kit-section-lead">Scaled 20× to <strong>1,000,000 documents · 64D float32 vectors + JSON + BM25 FTS + secondary index + HNSW</strong> (<code>1,582.24 MiB</code> on S3 for TreeDB; <code>234.83 MiB</code> ZSTD Parquet for DuckDB) on the same <code>c7i.xlarge</code> (<code>us-west-2a</code> / <code>usw2-az1</code>) and same S3 Standard bucket (plus turnkey <code>NewS3ExpressBackend</code> on S3 Express One Zone).</p>
+      </div>
+
+      <div class="tactile-card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Workload Axis (1,000,000 Docs · 64D Vectors)</th>
+                <th class="num">TreeDB (S3 Standard)</th>
+                <th class="num">TreeDB (S3 Express · Turnkey)</th>
+                <th class="num">LanceDB 0.42.1 (IVF-PQ + FTS)</th>
+                <th class="num">DuckDB 2.0.1 (<code>httpfs</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cold Open / Bootstrap</strong></td>
+                <td class="num"><strong>93.8 ms</strong> (O(1) vs 50k)</td>
+                <td class="num"><strong>32.4 ms</strong> (0 local logs)</td>
+                <td class="num">100.1 ms</td>
+                <td class="num">per-query connect</td>
+              </tr>
+              <tr>
+                <td><strong>Cold Point Lookup (p50)</strong></td>
+                <td class="num">158.8 ms (<code>col.Get</code>)</td>
+                <td class="num"><strong>12.35 ms</strong> (<code>col.Get</code>)</td>
+                <td class="num">176.2 ms</td>
+                <td class="num">114.8 ms</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>Warm Point Lookup (p50)</strong></td>
+                <td class="num"><strong>8.3 µs</strong> (0 S3 GETs)</td>
+                <td class="num"><strong>6.2 µs</strong> (0 S3 GETs)</td>
+                <td class="num">122.4 ms</td>
+                <td class="num">28.98 ms</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>Filtered 10% Vector ANN (100k matches · Recall@10)</strong></td>
+                <td class="num"><strong>4.96 ms</strong> warm (5.30 s cold) · <strong>1.0000</strong></td>
+                <td class="num"><strong>4.91 ms</strong> warm (1.45 s cold) · <strong>1.0000</strong></td>
+                <td class="num">105.6 ms (0.90) · 128.4 ms (1.00, <code>rf=10</code>) warm · 607–751 ms cold</td>
+                <td class="num">Unsupported</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>BM25 Full-Text Search (p50)</strong></td>
+                <td class="num"><strong>344.3 ms</strong> cold · <strong>0.53 ms</strong> warm</td>
+                <td class="num"><strong>67.7 ms</strong> cold · <strong>0.52 ms</strong> warm</td>
+                <td class="num">485.6 ms cold · 34.27 ms warm</td>
+                <td class="num">Unsupported</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>Analytical <code>GROUP BY</code> (8 categories)</strong></td>
+                <td class="num">289.6 ms cold · <strong>0.90 ms</strong> warm</td>
+                <td class="num"><strong>29.9 ms</strong> cold · <strong>0.90 ms</strong> warm</td>
+                <td class="num">101.0 ms cold · 42.51 ms warm</td>
+                <td class="num">121.4 ms cold · 13.00 ms warm</td>
+              </tr>
+              <tr>
+                <td><strong>Live Async Mirror (1.58 GiB Express → Standard)</strong></td>
+                <td class="num">—</td>
+                <td class="num"><strong>8.99 s</strong> initial (176 MiB/s) · <strong>96.2 ms</strong> idempotent (0 B) · <strong>6.06 s</strong> +50k delta</td>
+                <td class="num">Not built-in</td>
+                <td class="num">Not built-in</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tactile-card-foot">
+          <strong>Scale-up takeaways (<code>snissn/gomap@d3bed018</code>, 2026-12-07):</strong> At 1M documents (<code>1.58 GiB</code> on S3), TreeDB's cold open stays flat (<code>32.4 ms</code> Express / <code>93.8 ms</code> Standard), single-row remote <code>col.Get</code> hits <strong>12.35 ms cold</strong> on S3 Express and <strong>6.2–8.3 µs warm</strong> (<strong>3,500×–19,700×</strong> faster than DuckDB/LanceDB warm point lookups), warm filtered 10% ANN runs in <strong>4.91 ms @ 1.0000 Recall@10</strong> (<strong>26×</strong> faster than LanceDB at matched 1.0000 recall), warm BM25 FTS is <strong>65×</strong> faster than LanceDB, and warm <code>GROUP BY</code> is <strong>14.4×</strong> faster than DuckDB and <strong>47×</strong> faster than LanceDB.
+        </div>
+      </div>
+
+      <div class="kit-section-head" style="margin-top: 3rem;">
+        <span class="kit-eyebrow">Turnkey S3 Express One Zone + Multi-AZ Durability</span>
+        <h2 class="kit-section-title">Single-AZ Speed, Multi-AZ Durability — Zero AWS SDK Dependencies</h2>
+        <p class="kit-section-lead">AWS S3 Express One Zone directory buckets cut HTTP <code>Range</code> RTT from ~25 ms to ~4 ms, but require short-lived 5-minute <code>CreateSession</code> credentials (<code>s3express</code> SigV4 scope + <code>x-amz-s3session-token</code>) and store data in a single AZ. Wave O-5 (PR <code>#6761</code>) ships both halves turnkey in pure Go stdlib:</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1.5rem;">
+        <div class="tactile-card">
+          <div class="tactile-card-head">
+            <h3 class="tactile-card-title">1. Turnkey <code>objstore.NewS3ExpressBackend</code></h3>
+          </div>
+          <p class="tactile-card-sub">Auto-extracts the AZ ID from <code>--&lt;azid&gt;--x-s3</code> bucket names, builds <code>https://&lt;bucket&gt;.s3express-&lt;azid&gt;.&lt;region&gt;.amazonaws.com</code>, exchanges IAM keys via <code>GET /?session</code> (XML <code>CreateSession</code>), signs object requests with <code>x-amz-s3session-token</code>, proactively refreshes before expiry via singleflight (with clock-skew protection and zero background goroutines), and performs a single reactive refresh+retry on HTTP 403.</p>
+        </div>
+        <div class="tactile-card">
+          <div class="tactile-card-head">
+            <h3 class="tactile-card-title">2. Async Multi-AZ <code>objstore.MirrorSnapshot</code></h3>
+          </div>
+          <p class="tactile-card-sub">Keep hot serverless readers and delta publishes on same-AZ S3 Express One Zone, then call <code>objstore.MirrorSnapshot(ctx, express, standard, prefix, opts)</code> asynchronously to replicate into S3 Standard (11-nines multi-AZ durability). Copies only missing content-addressed immutable segments/column assets concurrently with SHA-256 verification and writes <code>manifest.json</code> last for atomic crash-safe cutover — <strong>0 bytes copied</strong> on repeat calls.</p>
+        </div>
+      </div>
+
+      <div class="tactile-card">
+        <pre class="code-block"><code>// 1. Hot tier: turnkey S3 Express One Zone (auto CreateSession + proactive refresh, zero SDK deps)
+express, err := objstore.NewS3ExpressBackend(objstore.S3ExpressConfig{
+    Bucket:          "my-lakehouse--usw2-az1--x-s3", // AZID "usw2-az1" auto-extracted
+    Region:          "us-west-2",
+    AccessKeyID:     os.Getenv("AWS_ACCESS_KEY_ID"),
+    SecretAccessKey: os.Getenv("AWS_SECRET_ACCESS_KEY"),
+}, httpClient, nil)
+
+// 2. Durable multi-AZ archive tier: standard S3 (zero-dep SigV4)
+standard, err := objstore.NewS3SigV4Backend("https://my-archive.s3.us-west-2.amazonaws.com", objstore.SigV4Config{
+    AccessKeyID:     os.Getenv("AWS_ACCESS_KEY_ID"),
+    SecretAccessKey: os.Getenv("AWS_SECRET_ACCESS_KEY"),
+    Region:          "us-west-2",
+    Service:         "s3",
+}, httpClient, nil)
+
+// 3. Publish O(delta) to Express, then asynchronously mirror missing immutable objects to Standard
+_, err = objstore.PublishIncrementalSnapshot(ctx, db, localDir, express, "prod", prevManifest, objstore.PublishOptions{})
+_, stats, err := objstore.MirrorSnapshot(ctx, express, standard, "prod", objstore.MirrorOptions{Concurrency: 8})
+// Initial 1.58 GiB mirror: 8.99s (176 MiB/s) · Repeat idempotent mirror: 96.2ms (0 objects / 0 B copied)</code></pre>
       </div>
     </section>
 
@@ -4991,6 +5111,20 @@ Measured directly on the same \`c7i.xlarge\`, same S3 Standard bucket (plus same
 - **SlateDB \`0.4\` (Rust, KV-only):** \`414.3 ms\` cold open, \`24.03 ms\` cold / \`0.30 ms\` warm raw KV \`get\`, \`162.3 ms\` 5k flush (no vector ANN, BM25 FTS, or \`GROUP BY\`).
 - **LanceDB \`0.42.1\` (native S3):** \`257.60 ms\` cold / \`36.27 ms\` warm point lookup, \`498.5 ms\` cold / \`54.23 ms\` warm filtered ANN @ \`0.34\` Recall@10 (\`826.2 ms\` cold / \`79.89 ms\` warm @ \`0.77\` Recall@10 with \`nprobes=32, refine_factor=10\`), \`555.08 ms\` cold / \`114.59 ms\` warm BM25 FTS, \`163.05 ms\` cold / \`33.09 ms\` warm \`GROUP BY\`, \`155.8 ms\` 5k append.
 - **DuckDB \`2.0.1\` (\`httpfs\` Parquet):** \`75.57 ms\` cold / \`10.54 ms\` warm point lookup, \`83.32 ms\` cold / \`10.32 ms\` warm \`GROUP BY\` (read-only Parquet; no vector ANN, FTS, or transactional writes).
+
+## Wave O-5 Upgrades (\`snissn/gomap@d3bed018\`, PRs \`#6761\`, \`#6762\`, \`#6763\`) & 1M-Doc Live AWS S3 Scale-Up (2026-12-07)
+
+1. **50k Before/After Retest (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\`, 50k docs · 128D):**
+   - **Cold Filtered 10% ANN (\`1.0000\` Recall@10, O5-1 parallel Range prefetch):** \`3,047 ms -> 750.3 ms\` on S3 Standard (**4.06x faster**), \`838.5 ms -> 120.5 ms\` on S3 Express (**6.96x faster**); warm ANN \`1.44 ms -> 0.32 ms\` (**4.5x faster**).
+   - **Remote Single-Row \`col.Get\` (O5-2):** Warm RAM \`10.88 ms -> 8.8 us\` on S3 Standard (**1,240x faster**) and \`12.35 ms -> 11.3 us\` on S3 Express (**1,090x faster**); cold S3 Express \`26.35 ms -> 15.05 ms\` (beating SlateDB \`24.03 ms\`).
+   - **Analytical \`GROUP BY\`:** Cold \`80.20 ms -> 29.94 ms\` Standard / \`68.01 ms -> 7.30 ms\` Express (**9.3x faster**); warm \`0.43 ms -> 0.071 ms\`.
+2. **1,000,000-Doc Scale-Up Live AWS S3 Head-to-Head (\`1,000,000\` docs · \`64D\` float32 vectors + JSON + FTS + HNSW, \`1.58 GiB\` on S3):**
+   - **TreeDB (\`d3bed018\`, S3 Standard / Turnkey S3 Express):** Cold open **\`93.8 ms\` / \`32.4 ms\`** (flat O(1) vs 50k), cold \`col.Get\` \`158.8 ms\` / **\`12.35 ms\`**, warm \`col.Get\` **\`8.3 us\` / \`6.2 us\`**, filtered 10% ANN (100k matches, \`1.0000\` Recall@10) \`5.30 s\` / \`1.45 s\` cold & **\`4.96 ms\` / \`4.91 ms\` warm**, BM25 FTS \`344.3 ms\` / **\`67.7 ms\`** cold & **\`0.53 ms\` / \`0.52 ms\` warm**, \`GROUP BY\` \`289.6 ms\` / **\`29.9 ms\`** cold & **\`0.90 ms\` warm**.
+   - **LanceDB \`0.42.1\` (IVF-PQ + FTS, S3 Standard):** \`100.1 ms\` open, \`176.2 ms\` cold / \`122.4 ms\` warm point lookup, \`606.9 ms\` cold / \`105.6 ms\` warm filtered ANN @ \`0.90\` recall (\`751.2 ms\` cold / \`128.4 ms\` warm @ \`1.0000\` recall with \`nprobes=32, refine_factor=10\` — **TreeDB 26x faster warm**), \`485.6 ms\` cold / \`34.27 ms\` warm BM25 FTS (**TreeDB 65x faster warm**), \`101.0 ms\` cold / \`42.51 ms\` warm \`GROUP BY\` (**TreeDB 47x faster warm**), \`331.3 ms\` +50k append.
+   - **DuckDB \`2.0.1\` (\`httpfs\` \`234.83 MiB\` ZSTD Parquet, S3 Standard):** \`114.8 ms\` cold / \`28.98 ms\` warm point lookup (**TreeDB 3,500x faster warm**), \`121.4 ms\` cold / \`13.00 ms\` warm \`GROUP BY\` (**TreeDB 14.4x faster warm**).
+3. **Turnkey S3 Express One Zone + Async Multi-AZ Mirror (\`objstore.NewS3ExpressBackend\` + \`objstore.MirrorSnapshot\`, PR \`#6761\`):**
+   - Pure-stdlib \`NewS3ExpressBackend(S3ExpressConfig{Bucket, Region, AccessKeyID, SecretAccessKey}, ...)\` auto-extracts AZID from \`--<azid>--x-s3\`, exchanges IAM keys via \`GET /?session\` (\`CreateSession\` XML signed with \`s3express\` SigV4), attaches \`x-amz-s3session-token\`, proactively refreshes via singleflight with clock-skew protection and zero background goroutines, and performs a single reactive refresh+retry on HTTP 403.
+   - \`objstore.MirrorSnapshot(ctx, express, standard, prefix, opts)\` asynchronously copies only missing content-addressed immutable segments/column assets from S3 Express One Zone to S3 Standard with bounded concurrency, SHA-256 verification, and atomic manifest-last cutover: **\`8.99 s\`** initial 1.58 GiB mirror (**\`176 MiB/s\`**), **\`96.2 ms\`** idempotent repeat (**\`0\` objects / \`0 B\` copied**), and **\`6.06 s\`** +50k incremental delta mirror (\`514.65 / 1,619.32 MiB\`).
 `;
 
   const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
