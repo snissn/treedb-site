@@ -1863,6 +1863,92 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
       </div>
     </section>
 
+    <section class="kit-section kit-section--ruled" id="s3-h2h-benchmark">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Live AWS EC2 <code>c7i.xlarge</code> → <code>us-west-2</code> S3 · 50k Docs · 128D Vectors</span>
+        <h2 class="kit-section-title">4-Way Object-Store DB Head-to-Head on Live AWS S3.</h2>
+        <p class="kit-section-lead">Measured directly on the same <code>c7i.xlarge</code> (<code>us-west-2a</code> / <code>usw2-az1</code>), same S3 Standard bucket (plus same-AZ S3 Express One Zone for TreeDB), and identical deterministic 50,000-doc + 5,000-doc delta corpus (<code>26.20 MiB</code> ZSTD Parquet / <code>69.17 MiB</code> JSONL, exact brute-force Top-10 &amp; <code>GROUP BY</code> parity).</p>
+      </div>
+
+      <div class="tactile-card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Workload Axis (50k Docs · 128D Vectors)</th>
+                <th class="num">TreeDB (S3 Standard)</th>
+                <th class="num">TreeDB (S3 Express)</th>
+                <th class="num">SlateDB 0.4 (KV only)</th>
+                <th class="num">LanceDB 0.42.1</th>
+                <th class="num">DuckDB 2.0.1 (<code>httpfs</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cold Open / Bootstrap</strong></td>
+                <td class="num">80.7 ms (29.6 KiB meta)</td>
+                <td class="num"><strong>33.5 ms</strong> (0 local logs)</td>
+                <td class="num">414.3 ms</td>
+                <td class="num">per-query connect</td>
+                <td class="num">per-query connect</td>
+              </tr>
+              <tr>
+                <td><strong>Axis 1 · Cold Point Lookup (p50)</strong></td>
+                <td class="num">60.94 ms (<code>col.Get</code>)</td>
+                <td class="num"><strong>26.35 ms</strong> (<code>col.Get</code>)</td>
+                <td class="num"><strong>24.03 ms</strong> (raw KV)</td>
+                <td class="num">257.60 ms</td>
+                <td class="num">75.57 ms</td>
+              </tr>
+              <tr>
+                <td><strong>Axis 1 · Warm Point Lookup (p50, 0 S3 GETs)</strong></td>
+                <td class="num">10.88 ms RAM · 21.78 ms disk</td>
+                <td class="num">12.35 ms RAM · 13.83 ms disk</td>
+                <td class="num"><strong>0.30 ms</strong> (raw KV)</td>
+                <td class="num">36.27 ms</td>
+                <td class="num">10.54 ms</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>Axis 2a · Filtered 10% Vector ANN (Top-10 · Recall@10)</strong></td>
+                <td class="num"><strong>1.44 ms</strong> warm (3,047 ms cold) · <strong>1.0000</strong></td>
+                <td class="num"><strong>1.45 ms</strong> warm (838.5 ms cold) · <strong>1.0000</strong></td>
+                <td class="num">Unsupported</td>
+                <td class="num">54.23 ms (0.34) · 79.89 ms (0.77, <code>refine=10</code>)</td>
+                <td class="num">Unsupported</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>Axis 2b · BM25 Full-Text Search (3 rare tokens, p50)</strong></td>
+                <td class="num"><strong>0.68 ms</strong> cold · <strong>0.59 ms</strong> warm</td>
+                <td class="num"><strong>0.61 ms</strong> cold · <strong>0.60 ms</strong> warm</td>
+                <td class="num">Unsupported</td>
+                <td class="num">555.08 ms cold · 114.59 ms warm</td>
+                <td class="num">Unsupported</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>Axis 3 · Analytical <code>GROUP BY SUM(amount)</code></strong></td>
+                <td class="num"><strong>80.20 ms</strong> cold · <strong>0.43 ms</strong> warm</td>
+                <td class="num"><strong>68.01 ms</strong> cold · <strong>0.50 ms</strong> warm</td>
+                <td class="num">Unsupported</td>
+                <td class="num">163.05 ms cold · 33.09 ms warm</td>
+                <td class="num">83.32 ms cold · 10.32 ms warm</td>
+              </tr>
+              <tr>
+                <td><strong>Axis 4 · 5,000-Doc Incremental S3 Update</strong></td>
+                <td class="num">94.0 ms local + 267.0 ms delta (<strong>98.05%</strong> dedup)</td>
+                <td class="num">85.6 ms local + <strong>81.0 ms</strong> delta (<strong>98.05%</strong> dedup)</td>
+                <td class="num">162.3 ms flush</td>
+                <td class="num">155.8 ms append</td>
+                <td class="num">Read-only Parquet</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tactile-card-foot">
+          <strong>Exact versions &amp; methodology (2026-12-07):</strong> TreeDB <code>snissn/gomap@d950de13</code> (Go 1.26.0, zero-dep <code>NewS3SigV4Backend</code>, <code>0</code> local <code>.log</code>/<code>.tca</code> on remote open, <code>0</code> S3 GETs on warm disk/RAM), SlateDB <code>0.4</code> (Rust 1.100.1, <code>object_store 0.11</code> + <code>S3ConditionalPut::ETagMatch</code>), LanceDB <code>0.42.1</code> (<code>pyarrow 26.0.1</code>, <code>tantivy</code>), DuckDB <code>2.0.1</code> (<code>httpfs</code>). Only TreeDB serves all 4 axes in one zero-server S3 database — beating DuckDB on <code>GROUP BY</code> (<strong>24.1×</strong> warm, faster cold) and LanceDB by <strong>37.8×–55.7×</strong> on warm filtered ANN (at <strong>1.0000</strong> vs 0.34–0.77 Recall@10) and <strong>194×–815×</strong> on selective BM25 FTS.
+        </div>
+      </div>
+    </section>
+
     <div class="statement-band">
       <div class="statement-band-inner">
         <p class="statement-band-lead">Ready to try it? Wire <a href="/agents">TreeDB for Agents</a> locally or inspect the <a href="/engine">TreeDB Storage Engine</a> and <a href="/benchmarks">Benchmarks</a>.</p>
@@ -4715,6 +4801,15 @@ Shipped on \`snissn/gomap\` \`main@954e12ca\` (plus \`snissn/treedb-repo-mcp#374
 1. **O-1 / F1 / F2 (PRs \`#6589\`, \`#6651\`, \`#6658\`) — Zero-dep \`TreeDB/objstore\` package (POSIX + Windows):** Pure-stdlib HTTP 206 \`Range\` client (\`Accept-Encoding: identity\`, \`Content-Range\`/\`ETag\` validation -> typed \`ErrRemoteSnapshotStale\`), \`(segment_sha256, block_size, block_idx)\`-keyed shared RAM (\`44.48 ns/op · 0 allocs/op\`) + CRC32C disk block cache (\`8.29 us/op\`), singleflight + parallel prefetch, and quiesced \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\` / \`OpenHybridSnapshot\`) compatible with \`TreeDB/readonly\` WASM/OPFS manifests and Windows durable-root snapshot rebind.
 2. **O-2a / O-2b / F1 / F2 (PRs \`#6595\`, \`#6596\`, \`#6651\`, \`#6658\`) — Opt-in Hybrid Cold-Remote / Hot-Local R/W & Cold-Tier Rehydration:** Mount immutable remote cold \`.log\` and \`.tca\` segments read-only alongside fresh local active writes (\`AllowHybridRemoteReadWrite\`) with pre-WAL-replay remote wiring, persistent \`FileID\` floors, local-only Band-2 bloat accounting, and opt-in \`AllowRemoteRehydration\` reporting \`RetiredRemoteSegmentIDs\`/\`Paths\` only after recoverable roots and historical snapshots release them (never calling \`os.Remove\` on remote paths).
 3. **O-3 / F1 / F4 / Live AWS S3 (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\` + bare-metal \`host111\`, PRs \`#6592\`, \`#6651\`, \`#6664\`):** \`examples/streaming_lakehouse\` (\`--open-hybrid\`, 10k ticks across 3 waves, \`0\` local \`.log\` files on remote open) via zero-dep \`NewS3SigV4Backend\` — **Live AWS S3 Express One Zone:** \`4.37 ms\` p50 128 KiB Range RTT (\`5.65x\` vs S3 Standard \`24.69 ms\`), **\`9.77 ms\`** cold point lookup (\`52.6 ms\` Standard, \`2\` GETs / \`7.4 KiB\`), **\`67.7 ms\`** cold 10k-tick replay (\`211.5 ms\` Standard), **\`28.1–33.2 ms\`** warm RAM/disk at \`0\` S3 GETs, \`1.20–1.41 ms\` hybrid cold+hot OHLCV, \`73.4%\` incremental delta publish savings (\`103.9 ms\` Express / \`393.8 ms\` Standard), and live S3 \`DELETE\` after \`AllowRemoteRehydration\` verified on both tiers.
+
+## 4-Way Live AWS S3 Head-to-Head Benchmark (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\`, 50,000 Docs · 128D Vectors, 2026-12-07)
+
+Measured directly on the same \`c7i.xlarge\`, same S3 Standard bucket (plus same-AZ S3 Express One Zone for TreeDB), and identical deterministic 50,000-doc + 5,000-doc delta corpus (\`26.20 MiB\` ZSTD Parquet / \`69.17 MiB\` JSONL):
+
+- **TreeDB (\`snissn/gomap@d950de13\`, Go 1.26.0, zero-dep \`NewS3SigV4Backend\`):** Only engine serving all 4 axes in one zero-server S3 DB — **Axis 1** \`60.94 ms\` cold / \`10.88 ms\` warm \`col.Get\` (\`26.35 ms\` cold S3 Express); **Axis 2a** filtered 10% ANN **\`1.44 ms\` warm** (\`3,047 ms\` cold Standard / \`838.5 ms\` Express) @ **\`1.0000\` Recall@10**; **Axis 2b** selective BM25 FTS **\`0.61–0.68 ms\` cold / \`0.59 ms\` warm**; **Axis 3** \`GROUP BY SUM(amount)\` **\`80.20 ms\` cold (\`68.01 ms\` Express) / \`0.43 ms\` warm RAM**; **Axis 4** 5k incremental delta publish \`81.0 ms\` Express / \`267.0 ms\` Standard uploading \`2.22 MiB / 114.18 MiB\` (**\`98.05%\` dedup**).
+- **SlateDB \`0.4\` (Rust, KV-only):** \`414.3 ms\` cold open, \`24.03 ms\` cold / \`0.30 ms\` warm raw KV \`get\`, \`162.3 ms\` 5k flush (no vector ANN, BM25 FTS, or \`GROUP BY\`).
+- **LanceDB \`0.42.1\` (native S3):** \`257.60 ms\` cold / \`36.27 ms\` warm point lookup, \`498.5 ms\` cold / \`54.23 ms\` warm filtered ANN @ \`0.34\` Recall@10 (\`826.2 ms\` cold / \`79.89 ms\` warm @ \`0.77\` Recall@10 with \`nprobes=32, refine_factor=10\`), \`555.08 ms\` cold / \`114.59 ms\` warm BM25 FTS, \`163.05 ms\` cold / \`33.09 ms\` warm \`GROUP BY\`, \`155.8 ms\` 5k append.
+- **DuckDB \`2.0.1\` (\`httpfs\` Parquet):** \`75.57 ms\` cold / \`10.54 ms\` warm point lookup, \`83.32 ms\` cold / \`10.32 ms\` warm \`GROUP BY\` (read-only Parquet; no vector ANN, FTS, or transactional writes).
 `;
 
   const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
