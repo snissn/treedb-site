@@ -1844,9 +1844,9 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
 
       <div class="tactile-grid-3">
         <article class="tactile-card">
-          <div class="agents-kicker">01 · Core Go Package (PRs #6589 / #6651 / #6658)</div>
-          <h3 class="tactile-card-title">Zero-Dep <code>TreeDB/objstore</code></h3>
-          <p class="tactile-card-sub">Pure-stdlib HTTP 206 <code>Range</code> client (<code>Accept-Encoding: identity</code>, <code>Content-Range</code>/<code>ETag</code> validation → <code>ErrRemoteSnapshotStale</code>), <code>(segment_sha256, block_size, block_idx)</code>-keyed RAM (<strong>44.5 ns · 0 allocs</strong>) + CRC32C disk cache (<strong>8.29 µs</strong>), singleflight + prefetch, and quiesced <code>SnapshotManifest</code> (<code>PublishSnapshot</code> / <code>OpenRemoteSnapshot</code> / <code>OpenHybridSnapshot</code>) on POSIX &amp; Windows.</p>
+          <div class="agents-kicker">01 · Core Go Package (PRs #6589 / #6651 / #6658 / #6664)</div>
+          <h3 class="tactile-card-title">Zero-Dep <code>TreeDB/objstore</code> + AWS SigV4</h3>
+          <p class="tactile-card-sub">Pure-stdlib HTTP 206 <code>Range</code> client + built-in AWS SigV4 (<code>NewS3SigV4Backend</code> for private S3 Standard, S3 Express One Zone, R2, and Latitude.sh — zero cloud SDK deps), <code>(segment_sha256, block_size, block_idx)</code>-keyed RAM (<strong>44.5 ns · 0 allocs</strong>) + CRC32C disk cache (<strong>8.29 µs</strong>), and quiesced <code>SnapshotManifest</code> (<code>PublishSnapshot</code> / <code>OpenRemoteSnapshot</code> / <code>OpenHybridSnapshot</code>) on POSIX &amp; Windows.</p>
         </article>
 
         <article class="tactile-card">
@@ -1856,9 +1856,9 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
         </article>
 
         <article class="tactile-card">
-          <div class="agents-kicker">03 · Bare-Metal Verified Lakehouse (PRs #6592 / #6651 · <code>host111</code>)</div>
+          <div class="agents-kicker">03 · Live AWS S3 &amp; Bare-Metal Verified Lakehouse</div>
           <h3 class="tactile-card-title">1 Binary vs. 6-Tier Streaming Stacks</h3>
-          <p class="tactile-card-sub"><code>examples/streaming_lakehouse</code> (<code>--open-hybrid</code>) measured on bare-metal Ryzen 7 9700X NVMe (<code>gomap@954e12ca</code>, 10k ticks across 3 waves): <strong>0.675 ms</strong> unified cold+hot OHLCV query, <strong>0.836 ms</strong> Top-5 cosine pattern search, <strong>73.2%</strong> incremental delta publish savings, <strong>0.454 ms</strong> / <strong>51.9 ms</strong> (0 ms / 25 ms RTT) cold HTTP 206 point lookup fetching <strong>1,066 B (0.07% of DB)</strong>, and <strong>18.0 ms / 17.2 ms</strong> warm disk/RAM full replay at <strong>0 origin GETs</strong>.</p>
+          <p class="tactile-card-sub"><code>examples/streaming_lakehouse</code> (<code>--open-hybrid</code>, 10k ticks across 3 waves) measured live on AWS <code>c7i.xlarge</code> (<code>us-west-2a</code>): <strong>9.77 ms</strong> cold HTTP 206 point lookup on <strong>S3 Express One Zone</strong> (<strong>52.6 ms</strong> S3 Standard, 2 GETs / 7.4 KiB, <strong>0</strong> local <code>.log</code> files), <strong>67.7 ms</strong> cold 10k-tick replay (<strong>211.5 ms</strong> Standard), <strong>28.1–33.2 ms</strong> warm RAM/disk at <strong>0 S3 GETs</strong>, <strong>1.20 ms</strong> hybrid cold+hot OHLCV, and <strong>73.4%</strong> incremental delta publish savings.</p>
         </article>
       </div>
     </section>
@@ -4714,7 +4714,7 @@ Shipped on \`snissn/gomap\` \`main@954e12ca\` (plus \`snissn/treedb-repo-mcp#374
 
 1. **O-1 / F1 / F2 (PRs \`#6589\`, \`#6651\`, \`#6658\`) — Zero-dep \`TreeDB/objstore\` package (POSIX + Windows):** Pure-stdlib HTTP 206 \`Range\` client (\`Accept-Encoding: identity\`, \`Content-Range\`/\`ETag\` validation -> typed \`ErrRemoteSnapshotStale\`), \`(segment_sha256, block_size, block_idx)\`-keyed shared RAM (\`44.48 ns/op · 0 allocs/op\`) + CRC32C disk block cache (\`8.29 us/op\`), singleflight + parallel prefetch, and quiesced \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\` / \`OpenHybridSnapshot\`) compatible with \`TreeDB/readonly\` WASM/OPFS manifests and Windows durable-root snapshot rebind.
 2. **O-2a / O-2b / F1 / F2 (PRs \`#6595\`, \`#6596\`, \`#6651\`, \`#6658\`) — Opt-in Hybrid Cold-Remote / Hot-Local R/W & Cold-Tier Rehydration:** Mount immutable remote cold \`.log\` and \`.tca\` segments read-only alongside fresh local active writes (\`AllowHybridRemoteReadWrite\`) with pre-WAL-replay remote wiring, persistent \`FileID\` floors, local-only Band-2 bloat accounting, and opt-in \`AllowRemoteRehydration\` reporting \`RetiredRemoteSegmentIDs\`/\`Paths\` only after recoverable roots and historical snapshots release them (never calling \`os.Remove\` on remote paths).
-3. **O-3 / F1 / F4 (PRs \`#6592\`, \`#6651\`, bare-metal \`host111\` Ryzen 7 9700X NVMe @ \`954e12ca\`) — \`examples/streaming_lakehouse\` (\`--open-hybrid\`) Scorecard (10,000 ticks, 3 waves):** \`0.675 ms\` unified cold+hot OHLCV query (167 candles), \`0.836 ms\` Top-5 cosine pattern search (163 vectors), \`73.2%\` incremental delta publish savings (\`413.6 KiB\` uploaded vs \`1,545.1 KiB\` logical), \`0.454 ms\` (0 ms RTT) / \`51.9 ms\` (25 ms S3 RTT) cold HTTP 206 selective point lookup fetching \`1,066 B\` (\`0.07%\` of DB) across \`2\` GETs, and \`18.0 ms\` / \`17.2 ms\` warm disk/RAM 10k-tick replay at \`0\` origin GETs (\`12.7x\` / \`13.3x\` faster than 25 ms RTT cold replay).
+3. **O-3 / F1 / F4 / Live AWS S3 (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\` + bare-metal \`host111\`, PRs \`#6592\`, \`#6651\`, \`#6664\`):** \`examples/streaming_lakehouse\` (\`--open-hybrid\`, 10k ticks across 3 waves, \`0\` local \`.log\` files on remote open) via zero-dep \`NewS3SigV4Backend\` — **Live AWS S3 Express One Zone:** \`4.37 ms\` p50 128 KiB Range RTT (\`5.65x\` vs S3 Standard \`24.69 ms\`), **\`9.77 ms\`** cold point lookup (\`52.6 ms\` Standard, \`2\` GETs / \`7.4 KiB\`), **\`67.7 ms\`** cold 10k-tick replay (\`211.5 ms\` Standard), **\`28.1–33.2 ms\`** warm RAM/disk at \`0\` S3 GETs, \`1.20–1.41 ms\` hybrid cold+hot OHLCV, \`73.4%\` incremental delta publish savings (\`103.9 ms\` Express / \`393.8 ms\` Standard), and live S3 \`DELETE\` after \`AllowRemoteRehydration\` verified on both tiers.
 `;
 
   const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
