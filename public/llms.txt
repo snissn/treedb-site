@@ -194,7 +194,7 @@ treedb-repo-mcp sync --repo "$(pwd)" --facts ./data/metrics.csv --facts ./data/s
 ```
 
 In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@v0.16.0` with `publish-remote-range: "true"`. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
-- **Queued Engine Expansion (`TreeDB/objstore` & Streaming Lakehouse — Plan v3):** Zero-SDK-dep `snissn/gomap/TreeDB/objstore` (`(segment_sha256, block_idx)` RAM/CRC32C disk cache, `ErrRemoteSnapshotStale`, quiesced `SnapshotManifest` compatible with WASM/OPFS `release/manifest.json`), opt-in Hybrid Cold-Remote / Hot-Local R/W (`AllowHybridRemoteReadWrite`, O-2a `.log` + O-2b `.tca`), and non-blocking post-`Checkpoint()` publish descriptors (`O-3`) for single-binary streaming lakehouses.
+- **Shipped Engine Capabilities (`TreeDB/objstore` & Streaming Lakehouse — `snissn/gomap#6582`, `main@08b079f6`):** Zero-SDK-dep `snissn/gomap/TreeDB/objstore` (`(segment_sha256, block_size, block_idx)` RAM `46.7 ns · 0 allocs` / CRC32C disk cache, `ErrRemoteSnapshotStale`, quiesced `SnapshotManifest` compatible with WASM/OPFS `release/manifest.json`), opt-in Hybrid Cold-Remote / Hot-Local R/W (`AllowHybridRemoteReadWrite`, PRs `#6595` `.log` + `#6596` `.tca`), and `PublishIncrementalSnapshot` + runnable `examples/streaming_lakehouse` (PR `#6592`).
 
 ### Turnkey Demo Kits (`v0.16.0`)
 
