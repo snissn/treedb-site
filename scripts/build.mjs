@@ -3153,39 +3153,39 @@ function buildBenchmarksPage() {
           <tbody>
             <tr>
               <td><strong>50k × 128D · Unfiltered ANN</strong> (<code>cosine_normalized_f32_v1</code>)</td>
-              <td class="num"><strong>0.177 ms</strong> · <strong>13,323 QPS</strong> 4c (<code>0.922</code>; <code>q_only</code> <strong>14,951 QPS</strong>)</td>
-              <td class="num">0.359 ms · 9,543 QPS 4c (<code>0.908</code>)</td>
-              <td class="num"><span class="win">2.03× lower p50 · 1.40× 4c QPS · 1.46× build</span></td>
+              <td class="num"><strong>0.193 ms</strong> · <strong>13,360 QPS</strong> 4c (<code>0.922</code>; <code>q_only</code> <strong>15,014 QPS</strong>)</td>
+              <td class="num">0.452 ms · 7,807 QPS 4c (<code>0.918</code>)</td>
+              <td class="num"><span class="win">2.34× lower p50 · 1.71× 4c QPS · 1.20× build</span></td>
             </tr>
             <tr>
               <td><strong>50k × 128D · 10% Filtered ANN</strong> (<code>iterative_scan=relaxed_order</code>)</td>
-              <td class="num"><strong>0.174 ms</strong> · <strong>13,420 QPS</strong> 4c (<code>1.000</code>)</td>
-              <td class="num">9.836 ms · 287.6 QPS 4c (<code>0.380</code>)</td>
-              <td class="num"><span class="win">56.5× lower p50 · 46.7× 4c QPS</span></td>
+              <td class="num"><strong>0.161 ms</strong> · <strong>14,550 QPS</strong> 4c (<code>1.000</code>)</td>
+              <td class="num">11.233 ms · 279.7 QPS 4c (<code>0.328</code>)</td>
+              <td class="num"><span class="win">69.8× lower p50 · 52.0× 4c QPS</span></td>
             </tr>
             <tr>
               <td><strong>20k × 768D · Build &amp; WAL-excl Disk</strong> (<code>cosine_normalized_f32_v1</code>)</td>
-              <td class="num"><strong>2.01 s</strong> · <strong>144.6 MiB</strong></td>
-              <td class="num">5.07 s · 159.0 MiB</td>
-              <td class="num"><span class="win">2.52× faster build · 9.1% smaller</span></td>
+              <td class="num"><strong>1.94 s</strong> · <strong>85.0 MiB</strong></td>
+              <td class="num">5.00 s · 159.0 MiB</td>
+              <td class="num"><span class="win">2.58× faster build · 46.5% smaller</span></td>
             </tr>
             <tr>
               <td><strong>20k × 768D · 10% Filtered ANN</strong> (<code>p50</code> / 1c / 4c QPS · recall)</td>
-              <td class="num"><strong>0.532 ms</strong> · <strong>1,871</strong> / <strong>5,032 QPS</strong> (<code>1.000</code>)</td>
-              <td class="num">2.407 ms · 411.3 / 1,534 QPS (<code>1.000</code>)</td>
-              <td class="num"><span class="win">4.52× lower p50 · 3.28× 4c QPS</span></td>
+              <td class="num"><strong>0.501 ms</strong> · <strong>1,984</strong> / <strong>6,215 QPS</strong> (<code>1.000</code>)</td>
+              <td class="num">2.280 ms · 432.8 / 1,557 QPS (<code>1.000</code>)</td>
+              <td class="num"><span class="win">4.55× lower p50 · 3.99× 4c QPS</span></td>
             </tr>
             <tr>
-              <td><strong>200k × 128D · Unfiltered ANN</strong> (<code>cosine_normalized_f32_v1</code>)</td>
-              <td class="num"><strong>0.195 ms</strong> · <strong>5,033</strong> / <strong>12,535 QPS</strong> (<code>0.756</code>)</td>
-              <td class="num">0.632 ms · 1,509 / 4,630 QPS (<code>0.738</code>)</td>
-              <td class="num"><span class="win">3.24× lower p50 · 2.71× 4c QPS · 1.23× build</span></td>
+              <td><strong>200k × 128D · Unfiltered ANN + Live Writes</strong> (<code>+100</code> no-rebuild)</td>
+              <td class="num"><strong>0.251 ms</strong> · <strong>13,042 QPS</strong> 4c (<code>0.750</code>) · +100 delta <strong>0.176 ms</strong> (<code>0.836</code>)</td>
+              <td class="num">0.625 ms · 5,334 QPS 4c (<code>0.734</code>) · 15.63 s build</td>
+              <td class="num"><span class="win">2.49× lower p50 · 2.45× 4c QPS · 1.34× build · 0 IPC drops</span></td>
             </tr>
             <tr>
               <td><strong>200k × 128D · 10% Filtered ANN</strong> (<code>p50</code> / 1c / 4c QPS · recall)</td>
-              <td class="num"><strong>0.289 ms</strong> · <strong>3,345</strong> / <strong>8,972 QPS</strong> (<code>1.000</code>)</td>
-              <td class="num">24.43 ms · 45.2 / 136.3 QPS (<code>0.106</code>)</td>
-              <td class="num"><span class="win">84.5× lower p50 · 65.8× 4c QPS</span></td>
+              <td class="num"><strong>0.269 ms</strong> · <strong>3,621</strong> / <strong>9,764 QPS</strong> (<code>1.000</code>)</td>
+              <td class="num">23.786 ms · 46.3 / 138.6 QPS (<code>0.096</code>)</td>
+              <td class="num"><span class="win">88.4× lower p50 · 70.4× 4c QPS</span></td>
             </tr>
             <tr>
               <td><strong>Phase 7 · Multi-Metric <code>L2</code> &amp; <code>IP</code> Parallel Build + Filtered ANN</strong> (50k×128D)</td>
@@ -3194,16 +3194,16 @@ function buildBenchmarksPage() {
               <td class="num"><span class="win">5.5×–5.9× faster build vs P6 · 58.2× L2 / 52.2× IP FLT</span></td>
             </tr>
             <tr>
-              <td><strong>Phase 7 · Isolated 4-Codec Pareto Sweep</strong> (50k×128D Cosine, standalone disk)</td>
-              <td class="num"><code>scalar_u8</code> <strong>89.8 MiB</strong> (<code>0.922</code>) · <code>fp8_e4m3</code> <strong>90.0 MiB</strong> (<code>0.924</code>) · <code>sq4</code> <strong>87.1 MiB</strong> (<code>0.910</code>) · <code>rabitq_1bit_fs</code> <strong>84.8 MiB</strong> (<strong>15.3k QPS</strong>)</td>
-              <td class="num">pgvector 69.3 MiB (9.5k QPS UNF / 290 QPS FLT10%)</td>
-              <td class="num"><span class="win">100% FLT10% recall on u8/fp8/sq4 · 1.6×–52× 4c QPS</span></td>
+              <td><strong>Phase 8 · Isolated 5-Codec Pareto Sweep</strong> (50k×128D Cosine, standalone disk)</td>
+              <td class="num"><code>rabitq_1bit_fs</code> <strong>57.7 MiB</strong> · <code>sq4</code> <strong>60.0 MiB</strong> · <code>scalar_u8</code> <strong>62.7 MiB</strong> · <code>fp8_e4m3</code> <strong>62.8 MiB</strong> · <code>float16</code> <strong>68.7 MiB</strong></td>
+              <td class="num">pgvector 69.4 MiB (7.8k–9.9k QPS UNF / 280–303 QPS FLT10%)</td>
+              <td class="num"><span class="win">All 5 codecs beat pgvector disk (-1.0% to -16.9%) · 1.000 FLT recall</span></td>
             </tr>
             <tr>
-              <td><strong>Phase 7 · Boolean Pushdown &amp; Unified <code>engine='hybrid'</code></strong> (100k M2 / 50k×128D Hybrid)</td>
-              <td class="num"><strong>2.025 ms</strong> <code>flt_grp_bool</code> · <strong>0.583 ms</strong> <code>float8</code> · Hybrid: <strong>0.623 ms</strong> <code>GROUP BY</code> · <strong>0.198 ms</strong> FLT10% (<strong>14,563 QPS</strong>, <code>1.000</code>)</td>
-              <td class="num">4.325 ms <code>flt_grp_bool</code> · 8.089 ms <code>float8</code> · PG Hybrid: 4.378 ms <code>GROUP BY</code> · 10.37 ms FLT10% (286 QPS, <code>0.393</code>)</td>
-              <td class="num"><span class="win">2.14× bool pushdown · 7.03× Hybrid agg · 52.4× Hybrid ANN</span></td>
+              <td><strong>Phase 8 · Unified <code>engine='hybrid'</code></strong> (50k×128D OLTP + Columnar + Vector on 1 table)</td>
+              <td class="num"><strong>0.035 ms</strong> <code>COUNT(*)</code> · <strong>0.592 ms</strong> <code>GROUP BY</code> · <strong>1.420 ms</strong> <code>flt_grp_bool</code> · <strong>0.171 ms</strong> FLT10% (<strong>14,371 QPS</strong>, <code>1.000</code>)</td>
+              <td class="num">1.450 ms <code>COUNT(*)</code> · 4.382 ms <code>GROUP BY</code> · 2.486 ms <code>flt_grp_bool</code> · 9.326 ms FLT10% (296 QPS, <code>0.344</code>)</td>
+              <td class="num"><span class="win">41.4× COUNT(*) · 7.40× GROUP BY · 54.5× Hybrid ANN</span></td>
             </tr>
           </tbody>
         </table>
@@ -3372,6 +3372,29 @@ function buildBenchmarksPage() {
               <td>Measure codecs in isolation and run aggregate and vector queries against one hybrid table.</td>
               <td>At 50k × 128D, standalone WAL-excluded storage was <strong>84.8–90.0 MiB</strong> (67.6–72.8 MiB column assets plus ~17.2 MiB B-tree and value log). Hybrid ran <code>GROUP BY</code> 7.03× and boolean-filtered aggregation 2.07× faster than PostgreSQL. With a 10% ANN filter, it had <strong>52.4× lower p50</strong> and <strong>51.0× higher four-client QPS</strong> than pgvector at TreeDB recall 1.000.</td>
               <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6689" target="_blank" rel="noopener">PR #6689</a><span class="cell-sub"><code>1ce928bb3</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6730" target="_blank" rel="noopener">Phase 8 · #6730</a> · <code>dc3498f58046</code> · idle <code>host111</code> · PostgreSQL 17.12 + pgvector 0.8.7</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Keep idle PostgreSQL FDW IPC sessions alive past 45s, recover stale sockets across collection/KV paths, close active sockets cleanly on shutdown, and use incremental live-write truth in <code>bench_pgvector.py</code>.</td>
+              <td>48s idle-pause SQL session passed with 0 disconnects; <code>200k × 128D --live-writes 100</code> completed cleanly end-to-end with <strong>49.5 ms</strong> live-delta insert and <strong>0.176 ms</strong> post-delta ANN (<code>0.836</code> recall, 5,455 QPS).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6777" target="_blank" rel="noopener">PR #6777</a><span class="cell-sub"><code>d7bf3796c</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Route unfiltered covering-index <code>COUNT(*)</code> through shared O(1) <code>execFastCountStar</code> (<code>liveDocCount</code>, 0 index/value-log reads).</td>
+              <td>On unified 50k × 128D <code>engine='hybrid'</code>, <code>COUNT(*)</code> fell <strong>24.6×</strong> from 0.862 to <strong>0.035 ms</strong> (<strong>41.4× faster</strong> than PostgreSQL 1.450 ms) while preserving <strong>0.171 ms</strong> / <code>1.000</code> recall filtered ANN.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6789" target="_blank" rel="noopener">PR #6789</a><span class="cell-sub"><code>078158b8e</code></span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Advance durable column-asset fallback root before <code>ColumnAssetGC</code> on vector index rebuild so superseded <code>COPY</code> <code>.tca</code> segments are unlinked immediately.</td>
+              <td>At 50k × 128D, all 5 codecs beat pgvector's 69.4 MiB disk (<strong>57.7–68.7 MiB</strong>, <code>scalar_u8</code> <strong>62.7 MiB</strong>, -30.5 MiB vs P7). At 20k × 768D, WAL-excluded disk dropped to <strong>85.0 MiB</strong> (<strong>46.5% smaller</strong> than pgvector's 159.0 MiB).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6778" target="_blank" rel="noopener">PR #6778</a><span class="cell-sub"><code>43fb69b79</code></span></td>
             </tr>
           </tbody>
         </table>
