@@ -3116,19 +3116,19 @@ function buildBenchmarksPage() {
             </tr>
             <tr>
               <td>1</td>
-              <td>Use typed column parts and granule zone maps for unindexed, filtered <code>GROUP BY</code>.</td>
+              <td>Use <code>TypedStorageOwnerColumnPart</code> and granule zone-map pruning for unindexed, filtered <code>GROUP BY</code> on the column and hybrid engines.</td>
               <td>On 500k rows with one client, column fell from 4,157 to <strong>2.47 ms</strong> and hybrid from 182 to <strong>2.02 ms</strong>. At 1M rows, hybrid took <strong>3.47 ms</strong> vs. 42.49 ms for PostgreSQL (12.2×).</td>
               <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6348" target="_blank" rel="noopener">PR #6348</a><span class="cell-sub"><code>b54c48154</code></span></td>
             </tr>
             <tr>
               <td>2</td>
-              <td>Expose <code>scalar_u8</code> and <code>rabitq_1bit</code> reranking through filtered search, the query engine and the FDW.</td>
+              <td>Enable <code>quantized_rerank</code> for <code>scalar_u8</code> and <code>rabitq_1bit</code> in <code>VectorIndexSearcher.SearchFiltered</code>, <code>Collection.SearchVectorIndexFiltered</code>, <code>TreeDB/query</code> and the FDW options and GUCs.</td>
               <td>Unfiltered <code>scalar_u8</code> on 50k × 128D reached <strong>0.211 ms</strong> p50 with one client and <strong>8,114 QPS</strong> with four. At 20k × 768D, <strong>0.472 ms</strong> vs. 115.35 ms for the PostgreSQL heap brute-force scan (244×) at recall@10 = 1.0000.</td>
               <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6355" target="_blank" rel="noopener">PR #6355</a><span class="cell-sub"><code>ff9a1c66a</code></span></td>
             </tr>
             <tr>
               <td>3</td>
-              <td>Skip <code>TXN_END</code> on autocommit point reads. Use the exact updated-column mask and one rollback-safe snapshot for <code>TemplateV1</code> batch updates.</td>
+              <td>Skip <code>TXN_END</code> on autocommit point reads. Derive <code>updated_mask</code> from <code>ExecGetUpdatedCols</code> and <code>ExecGetExtraUpdatedCols</code>. Apply <code>TemplateV1</code> batch updates with one rollback-safe snapshot.</td>
               <td>Single-client 4 KiB point reads fell from 0.157 to <strong>0.086 ms</strong> p50 (raw KV 0.095 ms). Updating 500 payloads took <strong>17.99 ms</strong> vs. 33.98 ms for PostgreSQL (1.89×). Copying 500k rows took <strong>11.18 s</strong> vs. 19.41 s (1.74×).</td>
               <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6366" target="_blank" rel="noopener">PR #6366</a><span class="cell-sub"><code>9e280a979</code></span></td>
             </tr>
