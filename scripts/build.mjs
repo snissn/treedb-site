@@ -3127,7 +3127,7 @@ function buildBenchmarksPage() {
             <tbody>
               <tr>
                 <td><strong><code>fp32</code></strong> (exact)</td>
-                <td class="num">15,127 QPS (<code>293 MiB</code>, 1.00×)</td>
+                <td class="num">15,131 QPS (<code>293 MiB</code>, 1.00×)</td>
                 <td class="num">5,363 QPS (<code>2,930 MiB</code>, 1.00×)</td>
                 <td class="num">6 QPS (<code>671 ms</code> p50)</td>
                 <td>Exact ground-truth baseline &amp; authoritative rerank source.</td>
@@ -3141,10 +3141,10 @@ function buildBenchmarksPage() {
               </tr>
               <tr>
                 <td><strong><code>scalar_u8_alpha</code></strong> (rerank, default)</td>
-                <td class="num"><strong>53,759 QPS</strong> (<code>74 MiB</code>, 3.96×)</td>
+                <td class="num"><strong>56,255 QPS</strong> (<code>74 MiB</code>, 3.96×)</td>
                 <td class="num"><strong>18,518 QPS</strong> (<code>740 MiB</code>, 3.96×)</td>
                 <td class="num">330 QPS (<code>15.8 ms</code> p50)</td>
-                <td><strong>Recommended default:</strong> <code>~4×</code> smaller plane, <code>3.45×–3.55×</code> faster 8T cosine, <code>0.9950</code> Recall@10 on 1% filtered 1M×768D; hits <code>152,870</code> 8T QPS @ <code>100k×128D</code> and <code>123,735</code> 8T QPS L2.</td>
+                <td><strong>Recommended default:</strong> <code>~4×</code> smaller plane, <code>3.45×–3.72×</code> faster 8T cosine, <code>0.9950</code> Recall@10 on 1% filtered 1M×768D; hits <code>152,870</code> 8T QPS @ <code>100k×128D</code> and <code>123,735</code> 8T QPS L2.</td>
               </tr>
               <tr>
                 <td><strong><code>sq4</code></strong> (asymmetric, rerank)</td>
@@ -4719,7 +4719,7 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
 - SQLite WAL (1M docs, 2 idx, \`host111\`): \`1,904,762 docs/s\` (\`2.92x\`; \`7.08M/s\` template-v1 / \`8.08M/s\` JSON at 0 idx fast), \`12.7 B/doc\` compacted (\`12.3x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
 - Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
 - **Quantized Vector Codecs, Zero-Heap Filtered ANN & Hardware SIMD (exclusive bare-metal \`host111\`, AMD Ryzen 7 9700X Zen 5 AVX-512 VNNI, \`snissn/gomap@6f4601f23\` post-\`#6628\`/\`#6629\`/\`#6630\`, cosine \`topK=10\`, \`rerank=40\`):**
-  - \`100k x 768D\` 8T QPS (score plane): \`fp32\` \`15,127 QPS\` (\`293 MiB\`), \`float16 (rerank)\` \`27,491 QPS\` (\`147 MiB\`, \`1.99x\` smaller, near-exact \`<0.002\` Recall@10 delta without rerank), \`scalar_u8_alpha (rerank, default)\` **\`53,759 QPS\`** (\`74 MiB\`, \`3.96x\` smaller; \`152,870\` 8T QPS @ \`100k x 128D\`, \`123,735\` 8T QPS L2), \`sq4 (asymmetric, rerank)\` **\`62,309 QPS\`** (\`4.12x\` vs. \`fp32\`, \`38 MiB\`, \`7.76x\` smaller; \`101,435\` 8T QPS L2).
+  - \`100k x 768D\` 8T QPS (score plane): \`fp32\` \`15,131 QPS\` (\`293 MiB\`), \`float16 (rerank)\` \`27,491 QPS\` (\`147 MiB\`, \`1.99x\` smaller, near-exact \`<0.002\` Recall@10 delta without rerank), \`scalar_u8_alpha (rerank, default)\` **\`56,255 QPS\`** (\`74 MiB\`, \`3.96x\` smaller; \`152,870\` 8T QPS @ \`100k x 128D\`, \`123,735\` 8T QPS L2), \`sq4 (asymmetric, rerank)\` **\`62,309 QPS\`** (\`4.12x\` vs. \`fp32\`, \`38 MiB\`, \`7.76x\` smaller; \`101,435\` 8T QPS L2).
   - \`1M x 768D\` 8T QPS (score plane, \`ef=128\`): \`fp32\` \`5,363 QPS\` (\`2,930 MiB\`), \`float16 (rerank)\` \`8,480 QPS\` (\`1,473 MiB\`, \`0.0000\` recall delta vs. \`fp32\`), \`scalar_u8_alpha (rerank)\` **\`18,518 QPS\`** (\`3.45x\` vs. \`fp32\`, \`740 MiB\`, \`3.96x\` smaller, \`0.9950\` Recall@10 on \`1%\` filtered), \`sq4 (asymmetric, rerank)\` **\`19,697 QPS\`** (\`3.67x\` vs. \`fp32\`, \`382 MiB\`, \`7.68x\` smaller).
   - Filtered ANN (\`0\`-Go-heap mmap'd \`.tca\` \`document_id_hash\` section, \`#6629\`): up to \`185x\` faster at \`100k\`, and **\`60x\` faster** on \`1M x 768D\` \`10%\` filtered (\`sq4 (rerank)\` \`360\` 8T QPS / \`14.7 ms\` p50 vs. \`fp32\` \`6\` 8T QPS / \`671 ms\` p50).
   - Asymmetric \`[min, max]\` \`sq4\` (\`#6630\`): up to \`+25.0 pts\` Recall@10 on ReLU-skewed (\`0.480 -> 0.730\` L2 \`q_only\`, \`0.920 -> 1.0000\` \`rerank64\`), \`+13.4 pts\` outlier, \`+6.2 pts\` clustered.
