@@ -194,7 +194,7 @@ treedb-repo-mcp sync --repo "$(pwd)" --facts ./data/metrics.csv --facts ./data/s
 ```
 
 In GitHub Actions CI, use `uses: snissn/treedb-repo-mcp@v0.16.0` with `publish-remote-range: "true"`. See https://treedb.dev/object-storage (Markdown: https://treedb.dev/object-storage.md).
-- **Shipped Engine Capabilities (`TreeDB/objstore` & Streaming Lakehouse — `snissn/gomap#6582`, `main@08b079f6`):** Zero-SDK-dep `snissn/gomap/TreeDB/objstore` (`(segment_sha256, block_size, block_idx)` RAM `46.7 ns · 0 allocs` / CRC32C disk cache, `ErrRemoteSnapshotStale`, quiesced `SnapshotManifest` compatible with WASM/OPFS `release/manifest.json`), opt-in Hybrid Cold-Remote / Hot-Local R/W (`AllowHybridRemoteReadWrite`, PRs `#6595` `.log` + `#6596` `.tca`), and `PublishIncrementalSnapshot` + runnable `examples/streaming_lakehouse` (PR `#6592`).
+- **Shipped Engine Capabilities (`TreeDB/objstore` & Streaming Lakehouse — `snissn/gomap#6582` + Follow-Ups F1–F4, `main@954e12ca`, `snissn/treedb-repo-mcp#374`):** Zero-SDK-dep `snissn/gomap/TreeDB/objstore` on POSIX + Windows (`(segment_sha256, block_size, block_idx)` RAM `44.5 ns · 0 allocs` / CRC32C disk `8.29 µs`, `ErrRemoteSnapshotStale`, `PublishSnapshot`/`OpenRemoteSnapshot`/`OpenHybridSnapshot`), opt-in Hybrid Cold-Remote / Hot-Local R/W (`AllowHybridRemoteReadWrite`, PRs `#6595`/`#6596`/`#6651`) + cold-tier rehydration (`AllowRemoteRehydration`, PR `#6658`), and bare-metal `host111` verified `examples/streaming_lakehouse --open-hybrid` (`0.675 ms` cold+hot OHLCV, `0.836 ms` Top-5 cosine, `73.2%` delta publish savings, `0.454 ms`/`51.9 ms` HTTP 206 point lookup fetching `1,066 B` / `0.07%` of DB, `18.0 ms`/`17.2 ms` warm disk/RAM replay at `0` origin GETs).
 
 ### Turnkey Demo Kits (`v0.16.0`)
 

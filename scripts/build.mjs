@@ -1837,28 +1837,28 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
 
     <section class="kit-section kit-section--ruled" id="lakehouse-roadmap">
       <div class="kit-section-head kit-section-head--center">
-        <span class="eyebrow">Shipped on <code>snissn/gomap</code> <code>main</code> · <code>#6582</code></span>
+        <span class="eyebrow">Shipped on <code>snissn/gomap</code> <code>main</code> · <code>#6582</code> + Follow-Ups F1–F4</span>
         <h2 class="kit-section-title">From low-level remote segments to a single-binary streaming lakehouse.</h2>
-        <p class="kit-section-lead">TreeDB ships a zero-external-SDK <code>TreeDB/objstore</code> package, opt-in hybrid cold-remote / hot-local read-write (<code>AllowHybridRemoteReadWrite</code> for both <code>.log</code> and <code>.tca</code>), and a runnable single-binary Go streaming lakehouse example (<code>examples/streaming_lakehouse</code>).</p>
+        <p class="kit-section-lead">TreeDB ships a zero-external-SDK <code>TreeDB/objstore</code> package (Linux, macOS, and Windows), opt-in hybrid cold-remote / hot-local read-write with cold-tier rehydration (<code>AllowHybridRemoteReadWrite</code> + <code>AllowRemoteRehydration</code>), and a verified single-binary Go streaming lakehouse (<code>examples/streaming_lakehouse</code>).</p>
       </div>
 
       <div class="tactile-grid-3">
         <article class="tactile-card">
-          <div class="agents-kicker">01 · Core Go Package (Shipped · PR #6589)</div>
+          <div class="agents-kicker">01 · Core Go Package (PRs #6589 / #6651 / #6658)</div>
           <h3 class="tactile-card-title">Zero-Dep <code>TreeDB/objstore</code></h3>
-          <p class="tactile-card-sub">Pure-stdlib HTTP 206 <code>Range</code> client (<code>Accept-Encoding: identity</code>, <code>Content-Range</code>/<code>ETag</code> validation → <code>ErrRemoteSnapshotStale</code>), <code>(segment_sha256, block_size, block_idx)</code>-keyed RAM (<strong>46.7 ns · 0 allocs</strong>) + CRC32C disk cache (<strong>9.27 µs</strong>), singleflight + prefetch, and quiesced <code>SnapshotManifest</code> (<code>PublishSnapshot</code> / <code>OpenRemoteSnapshot</code>) compatible with browser WASM/OPFS manifests.</p>
+          <p class="tactile-card-sub">Pure-stdlib HTTP 206 <code>Range</code> client (<code>Accept-Encoding: identity</code>, <code>Content-Range</code>/<code>ETag</code> validation → <code>ErrRemoteSnapshotStale</code>), <code>(segment_sha256, block_size, block_idx)</code>-keyed RAM (<strong>44.5 ns · 0 allocs</strong>) + CRC32C disk cache (<strong>8.29 µs</strong>), singleflight + prefetch, and quiesced <code>SnapshotManifest</code> (<code>PublishSnapshot</code> / <code>OpenRemoteSnapshot</code> / <code>OpenHybridSnapshot</code>) on POSIX &amp; Windows.</p>
         </article>
 
         <article class="tactile-card">
-          <div class="agents-kicker">02 · Live Cold + Hot Tier (Shipped · PRs #6595 / #6596)</div>
-          <h3 class="tactile-card-title">Opt-In Hybrid Cold-Remote / Hot-Local R/W</h3>
-          <p class="tactile-card-sub">Explicit <code>AllowHybridRemoteReadWrite</code> mode mounting immutable cold S3/R2 <code>.log</code> and <code>.tca</code> segments read-only alongside fresh local writes — with pre-WAL-replay remote wiring, persistent per-lane <code>FileID</code> floors, planner-level remote exclusion, and local-only bloat accounting.</p>
+          <div class="agents-kicker">02 · Live Cold + Hot Tier (PRs #6595 / #6596 / #6651 / #6658)</div>
+          <h3 class="tactile-card-title">Hybrid Cold-Remote / Hot-Local R/W &amp; Rehydration</h3>
+          <p class="tactile-card-sub">Explicit <code>AllowHybridRemoteReadWrite</code> mode mounting immutable cold S3/R2 <code>.log</code> and <code>.tca</code> segments read-only alongside fresh local writes — with pre-WAL-replay remote wiring, persistent per-lane <code>FileID</code> floors, local-only Band-2 bloat accounting, and opt-in <code>AllowRemoteRehydration</code> reporting retired remote segments only after recoverable roots and historical snapshots release them.</p>
         </article>
 
         <article class="tactile-card">
-          <div class="agents-kicker">03 · Streaming Lakehouse Pattern (Shipped · PR #6592)</div>
+          <div class="agents-kicker">03 · Bare-Metal Verified Lakehouse (PRs #6592 / #6651 · <code>host111</code>)</div>
           <h3 class="tactile-card-title">1 Binary vs. 6-Tier Streaming Stacks</h3>
-          <p class="tactile-card-sub">Combine an ACID <code>ProfileCommandWALDurable</code> ledger, micro-batched <code>TreeDB/collections</code> columnar &amp; vector ingest, non-blocking incremental post-<code>Checkpoint()</code> publishing (<code>PublishIncrementalSnapshot</code>), and zero-local-log remote replay in <code>examples/streaming_lakehouse</code>.</p>
+          <p class="tactile-card-sub"><code>examples/streaming_lakehouse</code> (<code>--open-hybrid</code>) measured on bare-metal Ryzen 7 9700X NVMe (<code>gomap@954e12ca</code>, 10k ticks across 3 waves): <strong>0.675 ms</strong> unified cold+hot OHLCV query, <strong>0.836 ms</strong> Top-5 cosine pattern search, <strong>73.2%</strong> incremental delta publish savings, <strong>0.454 ms</strong> / <strong>51.9 ms</strong> (0 ms / 25 ms RTT) cold HTTP 206 point lookup fetching <strong>1,066 B (0.07% of DB)</strong>, and <strong>18.0 ms / 17.2 ms</strong> warm disk/RAM full replay at <strong>0 origin GETs</strong>.</p>
         </article>
       </div>
     </section>
@@ -4708,13 +4708,13 @@ GitHub Actions CI (\`publish-remote-range: "true"\`):
     publish-remote-range: "true"
 \`\`\`
 
-## Shipped Engine Capabilities: Reusable \`TreeDB/objstore\` & Single-Binary Streaming Lakehouse (\`snissn/gomap#6582\`)
+## Shipped Engine Capabilities: Reusable \`TreeDB/objstore\` & Single-Binary Streaming Lakehouse (\`snissn/gomap#6582\` + Follow-Ups F1–F4)
 
-Shipped on \`snissn/gomap\` \`main@08b079f6\` alongside the low-level read-only remote primitives (\`RemoteValueLogSegment\`, \`RemoteColumnAsset\`, \`RebindDurableRootSnapshotLayoutWithRemotePathsV1\`):
+Shipped on \`snissn/gomap\` \`main@954e12ca\` (plus \`snissn/treedb-repo-mcp#374\` deduplicating \`internal/releasepack\` onto \`TreeDB/objstore\`):
 
-1. **O-1 (PR \`#6589\`) — Zero-dep \`TreeDB/objstore\` package:** Pure-stdlib HTTP 206 \`Range\` client (\`Accept-Encoding: identity\`, \`Content-Range\`/\`ETag\` validation -> typed \`ErrRemoteSnapshotStale\`), \`(segment_sha256, block_size, block_idx)\`-keyed shared RAM (\`46.73 ns/op · 0 allocs/op\`) + CRC32C disk block cache (\`9.27 us/op\`), singleflight + parallel prefetch, and quiesced \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\`) compatible with \`TreeDB/readonly\` WASM/OPFS manifests.
-2. **O-2a / O-2b (PRs \`#6595\` / \`#6596\`) — Opt-in Hybrid Cold-Remote / Hot-Local R/W (\`AllowHybridRemoteReadWrite\`):** Mount immutable remote cold \`.log\` (O-2a) and \`.tca\` (O-2b) segments read-only alongside fresh local active writes in one live DB with pre-WAL-replay remote wiring, persistent \`FileID\` floors, planner-level remote exclusion, and local-only bloat accounting.
-3. **O-3 (PR \`#6592\`) — Non-blocking incremental post-\`Checkpoint()\` publish & \`examples/streaming_lakehouse\`:** \`PublishIncrementalSnapshot\` / \`SealedSegmentsSince\` outside \`Checkpoint()\` plus a runnable single-binary Go streaming lakehouse example (ACID \`ProfileCommandWALDurable\` ledger, micro-batched \`TreeDB/collections\` columnar/vector ingest, and zero-local-log remote replay).
+1. **O-1 / F1 / F2 (PRs \`#6589\`, \`#6651\`, \`#6658\`) — Zero-dep \`TreeDB/objstore\` package (POSIX + Windows):** Pure-stdlib HTTP 206 \`Range\` client (\`Accept-Encoding: identity\`, \`Content-Range\`/\`ETag\` validation -> typed \`ErrRemoteSnapshotStale\`), \`(segment_sha256, block_size, block_idx)\`-keyed shared RAM (\`44.48 ns/op · 0 allocs/op\`) + CRC32C disk block cache (\`8.29 us/op\`), singleflight + parallel prefetch, and quiesced \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\` / \`OpenHybridSnapshot\`) compatible with \`TreeDB/readonly\` WASM/OPFS manifests and Windows durable-root snapshot rebind.
+2. **O-2a / O-2b / F1 / F2 (PRs \`#6595\`, \`#6596\`, \`#6651\`, \`#6658\`) — Opt-in Hybrid Cold-Remote / Hot-Local R/W & Cold-Tier Rehydration:** Mount immutable remote cold \`.log\` and \`.tca\` segments read-only alongside fresh local active writes (\`AllowHybridRemoteReadWrite\`) with pre-WAL-replay remote wiring, persistent \`FileID\` floors, local-only Band-2 bloat accounting, and opt-in \`AllowRemoteRehydration\` reporting \`RetiredRemoteSegmentIDs\`/\`Paths\` only after recoverable roots and historical snapshots release them (never calling \`os.Remove\` on remote paths).
+3. **O-3 / F1 / F4 (PRs \`#6592\`, \`#6651\`, bare-metal \`host111\` Ryzen 7 9700X NVMe @ \`954e12ca\`) — \`examples/streaming_lakehouse\` (\`--open-hybrid\`) Scorecard (10,000 ticks, 3 waves):** \`0.675 ms\` unified cold+hot OHLCV query (167 candles), \`0.836 ms\` Top-5 cosine pattern search (163 vectors), \`73.2%\` incremental delta publish savings (\`413.6 KiB\` uploaded vs \`1,545.1 KiB\` logical), \`0.454 ms\` (0 ms RTT) / \`51.9 ms\` (25 ms S3 RTT) cold HTTP 206 selective point lookup fetching \`1,066 B\` (\`0.07%\` of DB) across \`2\` GETs, and \`18.0 ms\` / \`17.2 ms\` warm disk/RAM 10k-tick replay at \`0\` origin GETs (\`12.7x\` / \`13.3x\` faster than 25 ms RTT cold replay).
 `;
 
   const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
