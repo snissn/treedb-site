@@ -3382,7 +3382,7 @@ function buildBenchmarksPage() {
       <div class="section-head" style="margin-bottom:1.25rem;">
         <span class="eyebrow">Suite 05C · Native Pure-Go SQL Engine &amp; <code>pgwire</code></span>
         <h3 class="section-title" style="font-size:1.35rem;">4-Way SQL Engine: PostgreSQL 17 Heap vs. PG 17 + TreeDB FDW vs. TreeDB <code>pgwire</code> vs. Native Go <code>database/sql</code></h3>
-        <p class="suite-meta">Bare-Metal Linux NVMe (<code>host185</code>, i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.12, Go 1.26.3, <code>snissn/gomap#6667</code> / PR #6681 @ <code>c3ec92bc5</code>) · 64,000 × 128 B rows, median of 3 reps, TCP loopback (arms 1–3) · 100% fsync-per-commit parity (<code>ProfileCommandWALDurable</code>)</p>
+        <p class="suite-meta">Bare-Metal Linux NVMe (<code>host185</code>, i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.12 + <code>pgvector 0.8.2</code>, Go 1.26.3, <code>snissn/gomap#6747</code> / PRs #6755/#6757/#6759 @ <code>0a6b27f0e</code>) · 64,000 × 128 B rows, median of 3 reps, TCP loopback (arms 1–3) · 100% fsync-per-commit parity (<code>ProfileCommandWALDurable</code>)</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -3398,99 +3398,120 @@ function buildBenchmarksPage() {
           <tbody>
             <tr>
               <td><strong>Bulk Load (2,000 rows/commit, fsync)</strong></td>
-              <td class="num">184,356 rows/s</td>
-              <td class="num">173,574 rows/s</td>
-              <td class="num"><strong>182,792 rows/s</strong> (1.05× FDW)</td>
-              <td class="num">177,231 rows/s (<strong>16.00 MiB</strong> WAL-excl.)</td>
+              <td class="num">160,743 rows/s</td>
+              <td class="num">145,807 rows/s</td>
+              <td class="num">128,151 rows/s</td>
+              <td class="num"><strong>193,631 rows/s (1.20× PG · 16.00 MiB WAL-excl.)</strong></td>
             </tr>
             <tr>
               <td><strong>1c <code>point</code></strong> (<code>WHERE id = $1</code>)</td>
-              <td class="num">27,814 QPS · 28.1 µs</td>
-              <td class="num">19,358 QPS · 44.2 µs</td>
-              <td class="num">16,636 QPS · 53.3 µs (+30.9%)</td>
-              <td class="num"><strong>45,633 QPS · 19.0 µs (1.64× PG)</strong></td>
+              <td class="num">28,313 QPS · 26.7 µs</td>
+              <td class="num">18,663 QPS · 44.4 µs</td>
+              <td class="num">15,380 QPS · 54.4 µs</td>
+              <td class="num"><strong>59,271 QPS · 15.5 µs (2.09× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>1c <code>hot</code></strong> (<code>WHERE id = $1</code>)</td>
-              <td class="num">30,261 QPS · 26.5 µs</td>
-              <td class="num">18,996 QPS · 44.6 µs</td>
-              <td class="num">15,154 QPS · 53.3 µs (+13.4%)</td>
-              <td class="num"><strong>51,748 QPS · 17.9 µs (1.71× PG)</strong></td>
+              <td class="num">26,204 QPS · 28.6 µs</td>
+              <td class="num">19,319 QPS · 43.0 µs</td>
+              <td class="num">16,171 QPS · 52.2 µs</td>
+              <td class="num"><strong>56,451 QPS · 15.3 µs (2.15× PG)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>1c <code>range8</code></strong> (<code>id &gt;= $1 AND id &lt; $2</code>)</td>
+              <td class="num">21,892 QPS · 36.9 µs</td>
+              <td class="num">14,490 QPS · 59.4 µs</td>
+              <td class="num"><strong>14,768 QPS · 59.8 µs (beats FDW)</strong></td>
+              <td class="num"><strong>37,630 QPS · 25.2 µs (1.72× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>1c <code>secondary</code></strong> (<code>WHERE bucket = $1 ...</code>)</td>
-              <td class="num">21,874 QPS · 37.8 µs</td>
-              <td class="num">13,325 QPS · 65.0 µs</td>
-              <td class="num">13,035 QPS · 68.7 µs (+31.7%)</td>
-              <td class="num"><strong>31,442 QPS · 30.3 µs (1.44× PG)</strong></td>
+              <td class="num">21,922 QPS · 37.4 µs</td>
+              <td class="num">12,235 QPS · 72.5 µs</td>
+              <td class="num"><strong>13,007 QPS · 65.6 µs (beats FDW)</strong></td>
+              <td class="num"><strong>26,247 QPS · 30.5 µs (1.20× PG)</strong></td>
             </tr>
             <tr>
-              <td><strong>1c <code>range128</code></strong> (<code>id &gt;= $1 AND id &lt; $2</code>)</td>
-              <td class="num"><strong>10,750 QPS · 79.8 µs</strong></td>
-              <td class="num">7,183 QPS · 128.1 µs</td>
-              <td class="num"><strong>7,341 QPS · 128.2 µs (+53.5%, beats FDW)</strong></td>
-              <td class="num">5,790 QPS · 175.3 µs</td>
+              <td><strong>1c <code>secondary_keyonly</code></strong> (covering index)</td>
+              <td class="num">22,827 QPS · 36.5 µs</td>
+              <td class="num">15,186 QPS · 57.1 µs</td>
+              <td class="num">13,959 QPS · 61.9 µs</td>
+              <td class="num"><strong>34,459 QPS · 28.1 µs (1.51× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>4c <code>point</code></strong> (<code>WHERE id = $1</code>)</td>
-              <td class="num">82,855 QPS · 38.4 µs</td>
-              <td class="num">55,361 QPS · 58.9 µs</td>
-              <td class="num">40,396 QPS · 74.5 µs (+13.6%)</td>
-              <td class="num"><strong>99,470 QPS · 28.8 µs (1.20× PG)</strong></td>
+              <td class="num">87,485 QPS · 32.8 µs</td>
+              <td class="num">55,067 QPS · 60.7 µs</td>
+              <td class="num">43,821 QPS · 72.4 µs (+8.5%)</td>
+              <td class="num"><strong>112,233 QPS · 26.7 µs (1.28× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>4c <code>hot</code></strong> (<code>WHERE id = $1</code>)</td>
-              <td class="num">81,759 QPS · 34.4 µs</td>
-              <td class="num">54,859 QPS · 58.9 µs</td>
-              <td class="num">42,844 QPS · 72.2 µs (+22.8%)</td>
-              <td class="num"><strong>99,566 QPS · 27.1 µs (1.22× PG)</strong></td>
+              <td class="num">85,544 QPS · 34.2 µs</td>
+              <td class="num">54,274 QPS · 60.7 µs</td>
+              <td class="num">44,334 QPS · 70.2 µs (+3.5%)</td>
+              <td class="num"><strong>110,987 QPS · 25.3 µs (1.30× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>4c <code>range8</code></strong> (<code>id &gt;= $1 AND id &lt; $2</code>)</td>
-              <td class="num">60,403 QPS · 48.2 µs</td>
-              <td class="num">44,735 QPS · 74.7 µs</td>
-              <td class="num">37,414 QPS · 82.6 µs (+6.8%)</td>
-              <td class="num"><strong>92,732 QPS · 36.5 µs (1.54× PG)</strong></td>
+              <td class="num">62,172 QPS · 46.8 µs</td>
+              <td class="num">39,761 QPS · 85.8 µs</td>
+              <td class="num"><strong>40,739 QPS · 77.7 µs (+8.9%, beats FDW)</strong></td>
+              <td class="num"><strong>99,089 QPS · 31.5 µs (1.59× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>4c <code>range128</code></strong> (<code>id &gt;= $1 AND id &lt; $2</code>)</td>
-              <td class="num"><strong>31,760 QPS · 106.0 µs</strong></td>
-              <td class="num">19,631 QPS · 180.8 µs</td>
-              <td class="num"><strong>20,051 QPS · 159.5 µs (+35.4%, beats FDW)</strong></td>
-              <td class="num">17,069 QPS · 194.5 µs</td>
+              <td class="num"><strong>33,010 QPS · 104.8 µs</strong></td>
+              <td class="num">20,247 QPS · 176.2 µs</td>
+              <td class="num">19,025 QPS · 176.3 µs</td>
+              <td class="num">17,658 QPS · 201.6 µs (up to 18.5k)</td>
+            </tr>
+            <tr>
+              <td><strong>4c <code>secondary</code></strong> (<code>WHERE bucket = $1 ...</code>)</td>
+              <td class="num">63,827 QPS · 47.2 µs</td>
+              <td class="num">39,095 QPS · 86.2 µs</td>
+              <td class="num">35,194 QPS · 89.4 µs (+7.7%)</td>
+              <td class="num"><strong>75,643 QPS · 39.4 µs (1.19× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>4c <code>secondary_keyonly</code></strong> (covering index)</td>
-              <td class="num">64,671 QPS · 44.7 µs</td>
-              <td class="num">45,524 QPS · 72.5 µs</td>
-              <td class="num">36,696 QPS · 85.2 µs (+4.1%)</td>
-              <td class="num"><strong>73,287 QPS · 44.6 µs (1.13× PG)</strong></td>
+              <td class="num">61,719 QPS · 48.4 µs</td>
+              <td class="num">43,386 QPS · 77.4 µs</td>
+              <td class="num">35,344 QPS · 88.1 µs</td>
+              <td class="num"><strong>109,300 QPS · 34.8 µs (1.77× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>4c <code>update</code></strong> (durable fsync per commit)</td>
-              <td class="num">601 QPS · 6.62 ms</td>
-              <td class="num">600 QPS · 6.62 ms</td>
-              <td class="num"><strong>619 QPS · 6.59 ms (1.03× PG)</strong></td>
-              <td class="num"><strong>637 QPS · 6.59 ms (1.06× PG)</strong></td>
+              <td class="num">616 QPS · 6.41 ms</td>
+              <td class="num">609 QPS · 6.43 ms</td>
+              <td class="num">597 QPS · 6.38 ms (97% PG)</td>
+              <td class="num"><strong>664 QPS · 6.26 ms (1.08× PG)</strong></td>
             </tr>
             <tr>
               <td><strong>4c <code>mixed_rw</code></strong> (3R+1W, durable fsync)</td>
-              <td class="num">1,802 R / 298 W</td>
-              <td class="num">1,790 R / 296 W</td>
-              <td class="num"><strong>1,815 R / 300 W (beats PG &amp; FDW)</strong></td>
-              <td class="num">1,739 R / 288 W</td>
+              <td class="num">1,813 R / 302 W</td>
+              <td class="num">1,758 R / 293 W</td>
+              <td class="num"><strong>1,778 R / 296 W (beats FDW)</strong></td>
+              <td class="num"><strong>1,881 R / 314 W (beats PG &amp; FDW)</strong></td>
             </tr>
             <tr>
-              <td><strong>Multi-Engine SQL (pure Go, zero PG)</strong></td>
+              <td><strong>Multi-Engine HTAP (64k <code>GROUP BY</code> / Point)</strong></td>
+              <td class="num">7.9 ms p50 · 40.6 µs pt</td>
               <td class="num">—</td>
               <td class="num">—</td>
+              <td class="num"><strong>0.6 ms p50 (13.2× PG) · 28 µs pt (1.45×)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Multi-Engine Vector (50k × 128d HNSW Build)</strong></td>
+              <td class="num">14.17 s (<code>pgvector 0.8.2</code>)</td>
               <td class="num">—</td>
-              <td class="num"><strong>0.6 ms</strong> HTAP <code>GROUP BY</code> (64k) · <strong>0.1 ms</strong> 128d ANN</td>
+              <td class="num">—</td>
+              <td class="num"><strong>11.24 s <code>REINDEX</code> (1.26× faster)</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Wave 3 Native SQL Engine &amp; <code>pgwire</code> (<a class="link-action" href="https://github.com/snissn/gomap/issues/6667" target="_blank" rel="noopener">snissn/gomap#6667</a> / PR #6681 @ <code>c3ec92bc5</code>):</strong> Direct <code>Connector.StreamSelect()</code> + zero-box <code>writeQueryValueDataRow()</code> lifted standalone pure-Go <code>cmd/treedb-pgwire</code> reads <strong>+13% to +53.5%</strong> across every workload — <code>pgwire</code> now <strong>beats PG 17 + TreeDB FDW</strong> on <code>1c/4c range128</code> (<code>7,341 / 20,051</code> vs. <code>7,183 / 19,631 QPS</code>), durable <code>COPY</code> (<code>182.8k</code> vs. <code>173.6k rows/s</code>), <code>1c/4c update</code>, and <code>4c mixed_rw</code>, and <strong>beats PG 17.12 Heap</strong> on <code>4c update</code> (<code>619</code> vs. <code>601 QPS</code>) and <code>4c mixed_rw</code> (<code>1,815 R / 300 W</code> vs. <code>1,802 R / 298 W</code>) with zero PostgreSQL server process. Embedded <code>TreeDB/sql</code> hits <strong>99.5k QPS</strong> <code>4c point/hot</code>, <strong>92.7k QPS</strong> <code>4c range8</code> (<code>1.54×</code> PG), and <strong>31.4k QPS</strong> <code>1c secondary</code> (<code>1.44×</code> PG) at <code>16.00 MiB</code> WAL-excluded disk — plus <code>0.6 ms</code> <code>ENGINE = hybrid</code> <code>column_sidecar</code> <code>GROUP BY</code> (64k rows, with <code>32 µs</code> point reads on the same table) and <code>0.1 ms</code> <code>ENGINE = vector</code> 128d cosine ANN over the same Go <code>database/sql</code> handle. Honest caveats: PG 17 Heap still leads wide 128-row primary ranges (<code>10.8k/31.8k</code> vs. <code>7.3k/20.1k QPS</code> <code>pgwire</code>) and 4c non-covering secondary throughput (<code>58.0k</code> vs. <code>46.3k QPS</code>, though Native Go has lower p50: <code>41.2</code> vs. <code>51.3 µs</code>). Raw JSONL &amp; reproduction: <a class="link-action" href="https://github.com/snissn/gomap/blob/main/examples/postgres_fdw/REPORT.md" target="_blank" rel="noopener">examples/postgres_fdw/REPORT.md</a>.</p>
+      <p class="note-line"><strong>Wave 4 Native SQL Engine &amp; <code>pgwire</code> (<a class="link-action" href="https://github.com/snissn/gomap/issues/6747" target="_blank" rel="noopener">snissn/gomap#6747</a> / PRs #6755, #6757, #6759 @ <code>0a6b27f0e</code>):</strong> Flat pointer-free <code>streamedRows</code> in <code>TreeDB/sql</code> lifted embedded Go <code>database/sql</code> across every multi-row and secondary workload (<code>1c range8</code> <strong>+94.7%</strong>, <code>1c secondary_keyonly</code> <strong>+74.2%</strong>, <code>4c secondary</code> <strong>+63.3%</strong>, <code>4c secondary_keyonly</code> <strong>+49.1%</strong>, <code>1c point</code> <strong>+29.9%</strong>). Native Go <code>database/sql</code> now <strong>beats PostgreSQL 17.12 Heap on 12 of 15 timed cells</strong> — including <code>1c/4c point</code> (<strong>2.09× / 1.28×</strong>), <code>1c/4c hot</code> (<strong>2.15× / 1.30×</strong>), <code>1c/4c range8</code> (<strong>1.72× / 1.59×</strong>, <strong>99.1k QPS</strong>), <code>1c/4c secondary</code> (<strong>1.20× / 1.19×</strong>), <code>1c/4c secondary_keyonly</code> (<strong>1.51× / 1.77×</strong>, <strong>109.3k QPS</strong>), <code>4c update</code> (<strong>1.08×</strong>), <code>4c mixed_rw</code> (<strong>1,881 R / 314 W</strong>), and bulk load (<strong>1.20×</strong>, <code>16.00 MiB</code> WAL-excluded disk). Head-to-head against PostgreSQL 17.12 + <code>pgvector 0.8.2</code> on the same host, pure-Go <code>ENGINE = hybrid</code> delivers <strong>13.2× faster HTAP <code>GROUP BY</code></strong> (<code>0.6 ms</code> vs. <code>7.9 ms</code> p50, with <code>1.45×</code> faster point lookups on the same table) and <code>ENGINE = vector</code> SQL <code>REINDEX TABLE</code> builds a 50k × 128d HNSW index <strong>1.26× faster</strong> (<code>11.24 s</code> vs. <code>14.17 s</code>). Standalone pure-Go <code>cmd/treedb-pgwire</code> beats PG 17 + FDW on <code>1c/4c range8</code>, <code>1c secondary</code>, <code>1c update</code>, and <code>4c mixed_rw</code>, and Wave 4B adds <code>psql</code> introspection helpers + <code>pgx/v5</code>/ORM E2E coverage. Honest caveats: SQL-layer 50k × 128d top-10 cosine ANN currently takes <code>15.8 ms</code> p50 (<code>vector_filtered_ann</code>, recall@10 <code>0.36</code>) vs. <code>pgvector 0.8.2</code> <code>1.0 ms</code> p50 (Wave 5 #1 optimization target), and PG 17 Heap still leads wide 128-row primary ranges (<code>11.5k / 33.0k</code> vs. <code>6.8k / 19.0k QPS</code> <code>pgwire</code>). Raw JSONL &amp; reproduction: <a class="link-action" href="https://github.com/snissn/gomap/blob/main/examples/postgres_fdw/REPORT.md" target="_blank" rel="noopener">examples/postgres_fdw/REPORT.md</a>.</p>
     </section>
 
     <section class="section section--tight" id="core-engine" data-suite="engine">
@@ -5231,10 +5252,11 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
   - Primary 40 MiB range (10k x 4 KiB): \`92.8 ms\` 1c (\`1.24x-1.53x\` vs. PG \`114.9-142.2 ms\`), \`137.3-148.8 ms\` 4c (\`1.15x-1.24x\` vs. PG \`158.1-185.1 ms\`).
   - Scattered secondary 40 MiB range: \`111.9-123.9 ms\` 1c (\`1.39x-1.45x\` vs. PG \`155.1-179.5 ms\`), \`178.3 ms\` 4c unsettled (\`1.06x\` vs. PG \`188.6 ms\`).
   - 512-key random point burst: \`66.0 ms\` 1c (parity vs. PG \`62.3-71.7 ms\`), \`93.3 ms\` 4c unsettled (\`1.26x\` vs. PG \`117.6 ms\`).
-- **4-Way Native SQL Engine & Multi-Engine Showcase (\`snissn/gomap#6667\` / PR #6681 @ \`c3ec92bc5\`, 64,000 x 128 B rows, median of 3 reps, TCP loopback for arms 1-3, 100% fsync-per-commit parity via \`ProfileCommandWALDurable\`, bare-metal \`host185\` i5-11400F, PostgreSQL 17.12, Go 1.26.3):**
-  - **TreeDB \`pgwire\` (\`cmd/treedb-pgwire\`, zero PostgreSQL process):** direct \`Connector.StreamSelect()\` + zero-box \`writeQueryValueDataRow()\` lifted reads \`+13%-+53.5%\` across every workload; \`pgwire\` now beats PG 17 + FDW on \`1c/4c range128\` (**\`7,341 / 20,051 QPS\`** vs. \`7,183 / 19,631 QPS\`), durable \`COPY\` (\`182,792\` vs. \`173,574 rows/s\`), \`1c/4c update\`, and \`4c mixed_rw\`, and beats PG 17.12 Heap on \`4c update\` (**\`619\` vs. \`601 QPS\`**) and \`4c mixed_rw\` (**\`1,815 R / 300 W\`** vs. \`1,802 R / 298 W\`).
-  - **TreeDB Native Go \`database/sql\` (\`TreeDB/sql\`, zero TCP):** \`1c/4c point\` **\`45,633 / 99,470 QPS\`** (\`1.64x / 1.20x\` PG), \`1c/4c hot\` **\`51,748 / 99,566 QPS\`** (\`1.71x / 1.22x\` PG), \`4c range8\` **\`92,732 QPS\`** (\`1.54x\` PG), \`1c secondary\` **\`31,442 QPS\`** (\`1.44x\` PG), \`4c secondary_keyonly\` **\`73,287 QPS\`** (\`1.13x\` PG), \`4c update\` **\`637 QPS\`** (\`1.06x\` PG), \`16.00 MiB\` WAL-excluded post-checkpoint disk, plus pure-Go \`ENGINE = hybrid\` \`column_sidecar\` \`GROUP BY\` (**\`0.6 ms\` p50**, 64k rows, \`32 us\` point reads) and \`ENGINE = vector\` 128d cosine ANN (**\`0.1 ms\` p50**, 4k vectors).
-  - Honest caveats: PG 17.12 Heap still leads wide 128-row primary ranges (\`10,750 / 31,760 QPS\` vs. \`7,341 / 20,051 QPS\` \`pgwire\` and \`5,790 / 17,069 QPS\` Native Go) and 4c non-covering secondary throughput (\`58,047\` vs. \`46,328 QPS\`, though Native Go has lower p50: \`41.2\` vs. \`51.3 us\`).
+- **4-Way Native SQL Engine & Multi-Engine vs PG 17.12 + \`pgvector 0.8.2\` (\`snissn/gomap#6747\` / PRs #6755, #6757, #6759 @ \`0a6b27f0e\`, 64,000 x 128 B rows, median of 3 reps, TCP loopback for arms 1-3, 100% fsync-per-commit parity via \`ProfileCommandWALDurable\`, bare-metal \`host185\` i5-11400F, PostgreSQL 17.12 + \`pgvector 0.8.2\`, Go 1.26.3):**
+  - **TreeDB Native Go \`database/sql\` (\`TreeDB/sql\`, zero TCP):** beats PostgreSQL 17.12 Heap on **12 of 15 timed cells** — \`1c/4c point\` **\`59,271 / 112,233 QPS\`** (\`2.09x / 1.28x\` PG), \`1c/4c hot\` **\`56,451 / 110,987 QPS\`** (\`2.15x / 1.30x\` PG), \`1c/4c range8\` **\`37,630 / 99,089 QPS\`** (\`1.72x / 1.59x\` PG), \`1c/4c secondary\` **\`26,247 / 75,643 QPS\`** (\`1.20x / 1.19x\` PG), \`1c/4c secondary_keyonly\` **\`34,459 / 109,300 QPS\`** (\`1.51x / 1.77x\` PG), \`4c update\` **\`664 QPS\`** (\`1.08x\` PG), \`4c mixed_rw\` **\`1,881 R / 314 W\`** (vs. \`1,813 R / 302 W\`), bulk load **\`193,631 rows/s\`** (\`1.20x\` PG, \`16.00 MiB\` WAL-excluded post-checkpoint disk).
+  - **TreeDB \`pgwire\` (\`cmd/treedb-pgwire\`, zero PostgreSQL process):** beats PG 17 + FDW on \`1c/4c range8\` (**\`14,768 / 40,739 QPS\`**), \`1c secondary\` (**\`13,007 QPS\`**), \`1c update\` (\`298 QPS\`), and \`4c mixed_rw\` (\`1,778 R / 296 W\`); \`4c point/hot\` lifted to \`43,821 / 44,334 QPS\`; Wave 4B adds \`psql\` introspection helpers + \`pgx/v5\`/ORM E2E coverage.
+  - **Multi-Engine Native SQL vs. PostgreSQL 17.12 + \`pgvector 0.8.2\`:** \`ENGINE = hybrid\` HTAP \`GROUP BY dept\` (64k rows) runs in **\`0.6 ms\` p50 / \`0.6 ms\` p95** vs. PG 17.12 **\`7.9 / 8.2 ms\`** (**\`13.2x / 13.7x\` faster**) with **\`1.45x\`** faster point lookups (**\`28 us\`** vs. \`40.6 us\`) on the same table; \`ENGINE = vector\` SQL \`REINDEX TABLE\` builds a 50k x 128d HNSW index in **\`11.24 s\`** vs. \`pgvector 0.8.2\` **\`14.17 s\`** (**\`1.26x\` faster build**).
+  - Honest caveats: SQL-layer 50k x 128d top-10 cosine ANN currently takes \`15.8 ms\` p50 (\`vector_filtered_ann\`, recall@10 \`0.36\`) vs. \`pgvector 0.8.2\` \`1.0 ms\` p50 (Wave 5 #1 optimization target), and PG 17.12 Heap still leads wide 128-row primary ranges (\`11,453 / 33,010 QPS\` vs. \`6,785 / 19,025 QPS\` \`pgwire\` and \`6,313 / 17,658 QPS\` Native Go).
 
 ## 6. Core Storage Engine (1M Scale)
 - MongoDB 9.0.8 (1M BSON, 0..32 idx, \`host111\`): \`41/42\` fg & settled wins (+1 tie; \`1.48x-4.53x\` relaxed/fast fg, up to \`1.76M docs/s\` fast), \`0.38x-0.47x\` post-load allocated disk, \`119/119\` fg & settled producer scaling wins (peak \`2.42M docs/s\` fast).
