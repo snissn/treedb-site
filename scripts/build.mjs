@@ -3293,71 +3293,71 @@ function buildBenchmarksPage() {
       <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> on bare-metal <code>host111</code> (<code>snissn/gomap@5173a14c0</code>). <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s30_deep_bench_refresh_2026-12-05.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
 
       <div class="tactile-card" id="vector-quantized-codecs" style="margin-top:1.75rem;">
-        <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Quantized Vector Codecs · Bare-Metal Zen 5 AVX-512 VNNI &amp; Apple M3 SDOT</div>
-        <h3 class="tactile-card-title">Quantized HNSW Codecs &amp; Zero-Heap Filtered ANN (<code>100k</code> &amp; <code>1M × 768D</code>)</h3>
-        <p class="tactile-card-sub">Persisted <code>column_graph</code> quantized score planes (<code>snissn/gomap@6f4601f23</code>, post-<code>#6628</code> AVX-512 VNNI <code>VPDPBUSD</code>, <code>#6629</code> zero-Go-heap mmap'd <code>.tca</code> <code>document_id_hash</code> filtered ANN, and <code>#6630</code> asymmetric <code>[min, max]</code> <code>sq4</code>) measured on exclusive bare-metal <code>host111</code> (AMD Ryzen 7 9700X Zen 5, 8C/16T, AVX-512 VNNI, 29 GiB RAM, NVMe; cosine, <code>topK=10</code>, <code>rerank=40</code>, <code>M=16</code>, <code>efConst=100</code>).</p>
+        <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Quantized Vector Codecs · Real Cohere 768D · Zen 5 AVX-512 &amp; Apple M3 SDOT</div>
+        <h3 class="tactile-card-title">Quantized HNSW Codecs &amp; Zero-Heap Filtered ANN (<code>Cohere 500k×768D</code> &amp; <code>1M×768D</code>)</h3>
+        <p class="tactile-card-sub">Persisted <code>column_graph</code> quantized score planes (<code>snissn/gomap@c3ec92bc5</code>, post-Wave 4: <code>#6685</code> AVX-512 16-wide FP32 FMA, <code>#6683</code> parallel ingest/rebuild, <code>#6692</code> lock-free <code>q_only</code> 8T scaling, <code>#6690</code> cost-aware <code>1%</code> filtered &amp; cached <code>fp32</code> exact-filter) measured on exclusive bare-metal <code>host111</code> (AMD Ryzen 7 9700X Zen 5, 8C/16T, AVX-512 VNNI, 29 GiB RAM, NVMe; real Cohere Wikipedia <code>500k×768D</code> embeddings, cosine, <code>topK=10</code>, <code>ef=128</code>, <code>rerank=40</code>, <code>M=16</code>, <code>efConst=100</code>).</p>
         <div class="stat-tray stat-tray--4 stat-tray--plain" style="margin:1rem 0 1.25rem;" aria-label="Quantized vector codec highlights">
           <div class="stat-tray-item">
-            <strong>7.68×–7.76×</strong>
-            <span>Smaller score plane (<code>sq4</code>: <code>382 MiB</code> vs. <code>2.86 GiB</code> @ 1M×768D)</span>
+            <strong>26,271 QPS</strong>
+            <span>8T Cohere <code>500k×768D</code> (<code>sq4 q_only</code>, <code>4.04×</code> vs. <code>fp32</code>)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>28,168 QPS</strong>
+            <span>8T <code>1%</code> filtered <code>500k×768D</code> (<code>scalar_u8_alpha</code>, <code>178 µs</code> p50, <code>1.0000</code> recall)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>7.68×</strong>
+            <span>Smaller score plane (<code>sq4</code>: <code>191 MiB</code> vs. <code>1.43 GiB</code> @ 500k; <code>382 MiB</code> @ 1M)</span>
           </div>
           <div class="stat-tray-item">
             <strong>152,870 QPS</strong>
             <span>8T <code>100k×128D</code> cosine (<code>scalar_u8_alpha</code>, <code>3.32×</code> vs. <code>fp32</code>)</span>
-          </div>
-          <div class="stat-tray-item">
-            <strong>19,697 QPS</strong>
-            <span>8T <code>1M×768D</code> cosine (<code>sq4</code> rerank, <code>3.67×</code> vs. <code>fp32</code>)</span>
-          </div>
-          <div class="stat-tray-item">
-            <strong>60×–185×</strong>
-            <span>Faster filtered ANN (0-Go-heap mmap'd doc-ID hash)</span>
           </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Codec / Tier</th>
-                <th class="num">100k×768D 8T QPS (Plane)</th>
-                <th class="num">1M×768D 8T QPS (Plane)</th>
-                <th class="num">1M×768D 10% Filtered 8T</th>
+                <th>Codec / Tier (Cohere <code>500k×768D</code>)</th>
+                <th class="num">Plane (vs. FP32)</th>
+                <th class="num">Unfiltered 8T QPS (Recall@10)</th>
+                <th class="num">1% Filtered 8T QPS (p50, Recall@10)</th>
                 <th>When to Use (Measured Trade-Off)</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong><code>fp32</code></strong> (exact)</td>
-                <td class="num">15,131 QPS (<code>293 MiB</code>, 1.00×)</td>
-                <td class="num">5,363 QPS (<code>2,930 MiB</code>, 1.00×)</td>
-                <td class="num">6 QPS (<code>671 ms</code> p50)</td>
-                <td>Exact ground-truth baseline &amp; authoritative rerank source.</td>
+                <td class="num"><code>1,465 MiB</code> (1.00×)</td>
+                <td class="num">6,508 QPS (<code>0.9650</code>)</td>
+                <td class="num">12,030 QPS (<code>375 µs</code>, <code>1.0000</code>)</td>
+                <td>Exact ground-truth baseline &amp; authoritative rerank source; cached prepared filtered search also hits <code>122</code> 8T QPS on <code>10%</code> filtered.</td>
               </tr>
               <tr>
-                <td><strong><code>float16</code></strong> (rerank)</td>
-                <td class="num">27,491 QPS (<code>147 MiB</code>, 1.99×)</td>
-                <td class="num">8,480 QPS (<code>1,473 MiB</code>, 1.99×)</td>
-                <td class="num">243 QPS (<code>19.5 ms</code> p50)</td>
-                <td>Near-exact precision without rerank (<code>&lt;0.002</code> Recall@10 delta in bare-metal benchmarks; <code>0.0000</code> delta vs. <code>fp32</code> at 1M×768D) at <code>~2×</code> less RAM.</td>
+                <td><strong><code>float16</code></strong> (<code>q_only</code> / rerank)</td>
+                <td class="num"><code>736 MiB</code> (1.99×)</td>
+                <td class="num"><strong>11,911</strong> / 11,445 QPS (<code>0.9650</code>)</td>
+                <td class="num">18,289 / 19,238 QPS (<code>239 µs</code>, <code>0.9980</code> / <code>1.0000</code>)</td>
+                <td>Near-exact precision without rerank (<code>0.0000</code> Recall@10 delta vs. <code>fp32</code> on Cohere 500k unfiltered; <code>&lt;0.002</code> on 1% filtered) at <code>~2×</code> less RAM.</td>
               </tr>
               <tr>
-                <td><strong><code>scalar_u8_alpha</code></strong> (rerank, default)</td>
-                <td class="num"><strong>56,255 QPS</strong> (<code>74 MiB</code>, 3.96×)</td>
-                <td class="num"><strong>18,518 QPS</strong> (<code>740 MiB</code>, 3.96×)</td>
-                <td class="num">330 QPS (<code>15.8 ms</code> p50)</td>
-                <td><strong>Recommended default:</strong> <code>~4×</code> smaller plane, <code>3.45×–3.72×</code> faster 8T cosine, <code>0.9950</code> Recall@10 on 1% filtered 1M×768D; hits <code>152,870</code> 8T QPS @ <code>100k×128D</code> and <code>123,735</code> 8T QPS L2.</td>
+                <td><strong><code>scalar_u8_alpha</code></strong> (<code>q_only</code> / rerank, default)</td>
+                <td class="num"><code>370 MiB</code> (3.96×)</td>
+                <td class="num"><strong>25,499</strong> / <strong>21,813 QPS</strong> (<code>0.9340</code> / <strong><code>0.9650</code></strong>)</td>
+                <td class="num">26,151 / <strong>28,168 QPS</strong> (<code>178 µs</code>, <strong><code>1.0000</code></strong>)</td>
+                <td><strong>Recommended default:</strong> <code>~4×</code> smaller plane, <code>3.35×–3.92×</code> faster 8T cosine with exact <code>fp32</code> Recall@10 (<code>0.9650</code>) when reranked; <code>18,518</code> 8T QPS @ <code>1M×768D</code> &amp; <code>152,870</code> 8T QPS @ <code>100k×128D</code>.</td>
               </tr>
               <tr>
-                <td><strong><code>sq4</code></strong> (asymmetric, rerank)</td>
-                <td class="num"><strong>62,309 QPS</strong> (<code>38 MiB</code>, 7.76×)</td>
-                <td class="num"><strong>19,697 QPS</strong> (<code>382 MiB</code>, 7.68×)</td>
-                <td class="num"><strong>360 QPS</strong> (<code>14.7 ms</code> p50, <strong>60×</strong>)</td>
-                <td><strong>Max density &amp; 8T throughput:</strong> <code>~7.7×</code> smaller plane, <code>3.67×–4.12×</code> faster 8T cosine (<code>101,435</code> 8T QPS L2 @ <code>100k×768D</code>). Asymmetric <code>[min, max]</code> lifts Recall@10 up to <code>+25.0 pts</code> on ReLU-skewed data.</td>
+                <td><strong><code>sq4</code></strong> (asymmetric, <code>q_only</code> / rerank)</td>
+                <td class="num"><strong><code>191 MiB</code> (7.68×)</strong></td>
+                <td class="num"><strong>26,271</strong> / <strong>25,841 QPS</strong> (<code>0.5820</code> / <code>0.8520</code>)</td>
+                <td class="num">26,153 / 21,145 QPS (<code>202 µs</code>, <code>0.9660</code>)</td>
+                <td><strong>Max density &amp; 8T throughput:</strong> <code>7.68×</code> smaller plane (<code>382 MiB</code> @ <code>1M×768D</code>, <code>19,697</code> 8T QPS), <code>348</code> 8T QPS on <code>10%</code> filtered; asymmetric <code>[min, max]</code> lifts Recall@10 up to <code>+25.0 pts</code> on ReLU-skewed data.</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="note-line"><strong>Hardware SIMD &amp; honest caveats:</strong> Runtime-dispatched AVX-512 VNNI (<code>VPDPBUSD</code>, 64 B/iter) accelerates <code>DotSQ4Int8QueryBatch4</code> by <strong>5.61×</strong> @ <code>1536D</code> (<code>136.1 → 24.25 ns</code>) and <strong>3.66×</strong> @ <code>768D</code> (<code>49.74 → 13.60 ns</code>) on Zen 5; Apple M3 ARM64 <code>SDOT</code> delivers <strong>1.83×–2.63×</strong> on <code>scalar_u8</code>/<code>sq4</code> inner loops. On <code>1M×768D</code> unfiltered (<code>ef=128</code>), <code>q_only</code> 8T scaling (<code>2.3k–4.6k</code> QPS) currently trails <code>rerank</code> (<code>8.5k–19.7k</code> QPS) and is an active optimization target.</p>
+        <p class="note-line"><strong>Hardware SIMD &amp; build speed:</strong> Zen 5 runtime-dispatched AVX-512 VNNI (<code>#6628</code>) speeds up <code>DotSQ4Int8QueryBatch4</code> by <strong>5.61×</strong> @ <code>1536D</code> (<code>136.1 → 24.25 ns</code>); AVX-512 16-wide FP32 FMA (<code>#6685</code>) speeds up <code>DotFloat16Fast</code> (<strong>1.84×</strong>, <code>19.82 ns</code>), <code>DotBFloat16Fast/batch4</code> (<strong>1.88×</strong>, <code>65.77 ns</code>), and asymmetric <code>L2SQ4AsymFast/batch4</code> (<strong>1.88×</strong>, <code>174.2 ns</code>); Apple M3 ARM64 <code>SDOT</code> (<code>#6600</code>) delivers <strong>1.83×–2.63×</strong>. Wave 4 also cut <code>768D</code> JSON vector parsing by <strong>2.75×</strong> (<code>#6683</code>; <code>500k×768D</code> ingest in <code>5m36s</code>, HNSW + 3 quantized planes rebuild in <code>2m01s</code>) and eliminated the <code>q_only</code> 8T reader-open cliff (<code>#6692</code>) so <code>q_only</code> now exceeds <code>rerank</code> at 8T across all codecs. Honest caveat: <code>sq4 (q_only)</code> trades recall (<code>0.5820</code> unfiltered on Cohere 500k) for <code>7.68×</code> compression—pair <code>sq4</code> with rerank (<code>0.8520</code> unfiltered / <code>0.9660</code> 1% filtered) or use default <code>scalar_u8_alpha (rerank)</code> for full <code>0.9650</code> parity.</p>
       </div>
 
       <div class="tactile-card" id="treedb-inside-gortex" style="margin-top:1.75rem;">
@@ -4932,12 +4932,11 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
 - MongoDB 9.0.8 (1M BSON, 0..32 idx, \`host111\`): \`41/42\` fg & settled wins (+1 tie; \`1.48x-4.53x\` relaxed/fast fg, up to \`1.76M docs/s\` fast), \`0.38x-0.47x\` post-load allocated disk, \`119/119\` fg & settled producer scaling wins (peak \`2.42M docs/s\` fast).
 - SQLite WAL (1M docs, 2 idx, \`host111\`): \`1,904,762 docs/s\` (\`2.92x\`; \`7.08M/s\` template-v1 / \`8.08M/s\` JSON at 0 idx fast), \`12.7 B/doc\` compacted (\`12.3x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
 - Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
-- **Quantized Vector Codecs, Zero-Heap Filtered ANN & Hardware SIMD (exclusive bare-metal \`host111\`, AMD Ryzen 7 9700X Zen 5 AVX-512 VNNI, \`snissn/gomap@6f4601f23\` post-\`#6628\`/\`#6629\`/\`#6630\`, cosine \`topK=10\`, \`rerank=40\`):**
-  - \`100k x 768D\` 8T QPS (score plane): \`fp32\` \`15,131 QPS\` (\`293 MiB\`), \`float16 (rerank)\` \`27,491 QPS\` (\`147 MiB\`, \`1.99x\` smaller, near-exact \`<0.002\` Recall@10 delta without rerank), \`scalar_u8_alpha (rerank, default)\` **\`56,255 QPS\`** (\`74 MiB\`, \`3.96x\` smaller; \`152,870\` 8T QPS @ \`100k x 128D\`, \`123,735\` 8T QPS L2), \`sq4 (asymmetric, rerank)\` **\`62,309 QPS\`** (\`4.12x\` vs. \`fp32\`, \`38 MiB\`, \`7.76x\` smaller; \`101,435\` 8T QPS L2).
-  - \`1M x 768D\` 8T QPS (score plane, \`ef=128\`): \`fp32\` \`5,363 QPS\` (\`2,930 MiB\`), \`float16 (rerank)\` \`8,480 QPS\` (\`1,473 MiB\`, \`0.0000\` recall delta vs. \`fp32\`), \`scalar_u8_alpha (rerank)\` **\`18,518 QPS\`** (\`3.45x\` vs. \`fp32\`, \`740 MiB\`, \`3.96x\` smaller, \`0.9950\` Recall@10 on \`1%\` filtered), \`sq4 (asymmetric, rerank)\` **\`19,697 QPS\`** (\`3.67x\` vs. \`fp32\`, \`382 MiB\`, \`7.68x\` smaller).
-  - Filtered ANN (\`0\`-Go-heap mmap'd \`.tca\` \`document_id_hash\` section, \`#6629\`): up to \`185x\` faster at \`100k\`, and **\`60x\` faster** on \`1M x 768D\` \`10%\` filtered (\`sq4 (rerank)\` \`360\` 8T QPS / \`14.7 ms\` p50 vs. \`fp32\` \`6\` 8T QPS / \`671 ms\` p50).
-  - Asymmetric \`[min, max]\` \`sq4\` (\`#6630\`): up to \`+25.0 pts\` Recall@10 on ReLU-skewed (\`0.480 -> 0.730\` L2 \`q_only\`, \`0.920 -> 1.0000\` \`rerank64\`), \`+13.4 pts\` outlier, \`+6.2 pts\` clustered.
-  - SIMD kernels: AVX-512 VNNI (\`VPDPBUSD\`, \`#6628\`) speeds up \`DotSQ4Int8QueryBatch4\` by \`5.61x\` @ \`1536D\` (\`136.1 -> 24.25 ns\`) and \`3.66x\` @ \`768D\` (\`49.74 -> 13.60 ns\`); Apple M3 ARM64 \`SDOT\` (\`#6600\`) delivers \`1.83x-2.63x\`. Honest caveat: \`1M x 768D\` \`q_only\` 8T scaling (\`2.3k-4.6k\` QPS) currently trails \`rerank\` (\`8.5k-19.7k\` QPS) and is an active optimization target.
+- **Quantized Vector Codecs, Real Cohere 500k×768D, Zero-Heap Filtered ANN & Hardware SIMD (exclusive bare-metal \`host111\`, AMD Ryzen 7 9700X Zen 5 AVX-512 VNNI, \`snissn/gomap@c3ec92bc5\` post-Wave 4 \`#6685\`/\`#6683\`/\`#6692\`/\`#6690\`, cosine \`topK=10\`, \`ef=128\`, \`rerank=40\`):**
+  - **Real Cohere Wikipedia \`500k x 768D\` Unfiltered 8T QPS (Recall@10, score plane):** \`fp32\` \`6,508 QPS\` (\`0.9650\`, \`1,465 MiB\`), \`float16 (q_only / rerank)\` **\`11,911\` / \`11,445 QPS\`** (**\`0.9650\`** — zero recall loss without rerank, \`736 MiB\`, \`1.99x\` smaller), \`scalar_u8_alpha (q_only / rerank, default)\` **\`25,499\` / \`21,813 QPS\`** (\`0.9340\` / **\`0.9650\`**, \`144-155 us\` p50, \`370 MiB\`, \`3.96x\` smaller), \`sq4 (asymmetric, q_only / rerank)\` **\`26,271\` / \`25,841 QPS\`** (\`0.5820\` / \`0.8520\`, \`191 MiB\`, **\`7.68x\` smaller**).
+  - **Real Cohere Wikipedia \`500k x 768D\` Filtered 8T QPS:** \`1%\` filtered (\`5k\` allow-IDs, cost-aware \`ExactBitmap\` \`#6690\`): \`scalar_u8_alpha (rerank)\` **\`28,168 QPS\`** (\`178 us\` p50, **\`1.0000\`** recall), \`sq4 (q_only / rerank)\` \`26,153\` / \`21,145 QPS\` (\`202-212 us\`, \`0.9660\` rerank), \`float16 (rerank)\` \`19,238 QPS\` (\`245 us\`, \`1.0000\`), \`fp32 (exact)\` **\`12,030 QPS\`** (\`375 us\`, \`1.0000\`, cached prepared pack); \`10%\` filtered (\`50k\` allow-IDs): \`sq4 (rerank)\` \`348 QPS\`, \`scalar_u8_alpha (rerank)\` \`321 QPS\` (\`1.0000\` recall), \`float16 (rerank)\` \`200 QPS\` (\`1.0000\`), \`fp32 (exact)\` \`122 QPS\` (\`26.5 ms\`, \`1.0000\`).
+  - **\`100k\` & \`1M x 768D\` Scale Reference:** \`100k x 128D\` \`scalar_u8_alpha (rerank)\` \`152,870\` 8T QPS; \`100k x 768D\` \`sq4 (rerank)\` \`62,309\` 8T QPS cosine / \`101,435\` L2; \`1M x 768D\` \`sq4 (rerank)\` \`19,697\` 8T QPS (\`382 MiB\`, \`7.68x\` smaller) & \`scalar_u8_alpha (rerank)\` \`18,518\` 8T QPS (\`740 MiB\`, \`3.96x\` smaller).
+  - **SIMD & Ingest/Rebuild:** Zen 5 AVX-512 VNNI (\`#6628\`) \`5.61x\` @ \`1536D\` (\`24.25 ns\`); Zen 5 AVX-512 16-wide FP32 FMA (\`#6685\`) \`1.84x\` \`DotFloat16Fast/1536D\` (\`19.82 ns\`), \`1.88x\` \`DotBFloat16Fast/batch4/1536D\` (\`65.77 ns\`), \`1.88x\` \`L2SQ4AsymFast/batch4/1536D\` (\`174.2 ns\`); Apple M3 ARM64 \`SDOT\` (\`#6600\`) \`1.83x-2.63x\`; \`#6683\` \`2.75x\` faster JSON vector parsing (\`500k x 768D\` ingest \`5m36s\`, HNSW + 3 quantized planes rebuild \`2m01s\`). Honest caveat: \`sq4 (q_only)\` trades recall (\`0.5820\` unfiltered on Cohere 500k) for \`7.68x\` density — pair \`sq4\` with rerank (\`0.8520\` unfiltered / \`0.9660\` 1% filtered) or use default \`scalar_u8_alpha (rerank)\` for exact \`0.9650\` parity.
 - **TreeDB Inside — Replacing \`modernc.org/sqlite\` in Gortex (\`store_treedb\`, \`snissn/gortex@4246d34b8\`, Phase 2B pushdowns \`5059b5ca6\`):** \`100%\` \`storetest.RunConformance\` pass; core-store \`2-11.5x\` speedups (\`2.19x\` bulk ingest, \`11.5x\` point \`GetNode\`, \`4.48x\` batched \`GetNodesByIDs(64)\`, \`7.79x\` \`EdgesWithUnresolvedTarget\`, \`3.15x\` 3-hop BFS, \`3.21x\` concurrent 8R+1W writes with zero \`SQLITE_BUSY\` stalls & \`3.06x\` smaller disk \`27.1\` vs. \`83.2 MB\`). End-to-end \`bench/perf\` (\`host185\` exclusive bare-metal, SQLite \`VACUUM\`+WAL truncate vs. TreeDB \`CompactStorage\`): **\`2.18x-2.51x\` smaller post-compacted DB** — \`gin\` (124f, 9,313n/55,840e) \`126.35 -> 23.61 MB\` (\`13.71 s\`) vs. SQLite \`237.79 -> 51.57 MB\` (\`0.88 s\`, **\`2.18x\` smaller / \`-54.2%\`**, Phase 2B cold-index \`8.49 s\` vs. \`7.86 s\` SQLite); \`nestjs\` (2,803f, 44,147n/211,494e) \`547.35 -> 124.28 MB\` (\`55.65 s\`) vs. SQLite \`468.15 -> 311.41 MB\` (\`4.34 s\`, **\`2.51x\` smaller / \`-60.1%\`**); \`di/nestjs\` (32f, 251n/587e) \`8.99 -> 4.66 MB\` (\`608 ms\`, \`4.00 MB\` \`index.db\` chunk floor per \`gomap#6368\`, \`<0.7 MB\` live) vs. SQLite \`3.12 -> 1.70 MB\` (\`83 ms\`), sweeping every latency metric (\`335\` vs. \`472 ms\` cold, \`3.8\` vs. \`7.6 ms\` search p95, \`0.53\` vs. \`5.6 ms\` impact p95, \`235\` vs. \`348 ms\` incremental). Honest caveats: \`CompactStorage\` currently takes \`13.7 s\` / \`55.6 s\` vs. SQLite \`0.88 s\` / \`4.34 s\` (tracked in \`snissn/gomap\`), and \`store_treedb\` still uses JSON payloads + duplicated secondary index values.
 
 ## 7. Drop-In Compatibility Adapters (OpenSearch 2.19.0, \`@modelcontextprotocol/server-memory\` & \`mem0\` Unified Vector + Graph)
