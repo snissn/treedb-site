@@ -1712,6 +1712,14 @@ h3 code {
   background: var(--bg-secondary);
 }
 
+.phase-history-table {
+  min-width: 38rem;
+}
+
+.phase-history-table td:last-child :is(a, code) {
+  white-space: nowrap;
+}
+
 .data-table th,
 .data-table td {
   padding: 0.85rem 0.95rem;

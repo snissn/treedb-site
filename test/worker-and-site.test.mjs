@@ -417,6 +417,13 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(benchHtml.includes('data-suite-filter="postgres"'), "missing PostgreSQL 17 filter chip on /benchmarks");
   assert.ok(benchHtml.includes("PostgreSQL 17.5 Heap"), "missing PostgreSQL 17.5 Heap comparator label on /benchmarks");
   assert.ok(benchHtml.includes("14.57 ms"), "missing PostgreSQL 17 settled GROUP BY ORDER BY result on /benchmarks");
+  const phaseHistory = benchHtml.match(/<table class="data-table phase-history-table">([\s\S]*?)<\/table>/);
+  assert.ok(phaseHistory, "PostgreSQL phase history must use the shared benchmark table");
+  const phaseGroups = [...phaseHistory[1].matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].map((match) => match[1]);
+  for (const issue of [6322, 6343, 6405, 6480, 6510, 6574, 6678]) {
+    const group = phaseGroups.find((html) => html.includes(`/issues/${issue}"`));
+    assert.ok(group?.includes('scope="rowgroup"') && group.includes("/pull/"), `missing phase group or source for #${issue}`);
+  }
   const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
   assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
   const md1b = benchMd.indexOf("1,000M (1 Billion Row) Bluesky");

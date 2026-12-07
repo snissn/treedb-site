@@ -3088,7 +3088,174 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Phase 2 Table Engines (<a class="link-action" href="https://github.com/snissn/gomap/issues/6343" target="_blank" rel="noopener">snissn/gomap#6343</a>):</strong> Wave 1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6348" target="_blank" rel="noopener">PR #6348</a> @ <code>b54c48154</code>) wired <code>TypedStorageOwnerColumnPart</code> + granule zone-map pruning on <code>engine='column'</code> / <code>'hybrid'</code>, cutting unindexed filtered <code>GROUP BY</code> on 1M rows from <code>4,157 ms</code> / <code>182 ms</code> → <strong><code>3.47 ms</code></strong> (<strong>12.2× faster than PG</strong>). Wave 2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6355" target="_blank" rel="noopener">PR #6355</a> @ <code>ff9a1c66a</code>) enabled <code>scalar_u8</code> &amp; <code>rabitq_1bit</code> <code>quantized_rerank</code> across <code>VectorIndexSearcher.SearchFiltered</code>, <code>Collection.SearchVectorIndexFiltered</code>, <code>TreeDB/query</code>, and <code>postgres_fdw</code> options/GUCs (up to <strong>8,114 QPS</strong> 4c at <code>0.211 ms</code> on 50k×128d and <strong>244× faster than PG</strong> on 20k×768d at <code>recall@10 = 1.0000</code>). Wave 3 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6366" target="_blank" rel="noopener">PR #6366</a> @ <code>9e280a979</code>) landed zero-<code>TXN_END</code> autocommit RO point reads (<code>0.157 → 0.086 ms</code>, beating raw <code>kv</code>), exact <code>ExecGetUpdatedCols</code>+<code>ExecGetExtraUpdatedCols</code> <code>updated_mask</code>, and a rollback-safe single-snapshot <code>TemplateV1</code> batch update path (<code>UPDATE 500 × 4 KiB</code> in <strong><code>17.99 ms</code></strong> vs. <code>33.98 ms</code> PG, <strong>1.89× faster</strong>; <code>COPY 500k × 4 KiB</code> in <code>11.18 s</code> vs. <code>19.41 s</code> PG, <strong>1.74× faster</strong>). Earlier Phase 1 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">snissn/gomap#6322</a>): PRs #6328, #6332, #6333. <strong>Phase 3 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6405" target="_blank" rel="noopener">snissn/gomap#6405</a>):</strong> Wave 1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6428" target="_blank" rel="noopener">PR #6428</a> @ <code>061ed1b60</code>) wired prepared <code>scalar_u8</code>/<code>rabitq</code>/<code>brq</code> flat-pack traversal and AVX2 <code>scoreAllowedOrdinalsScalarU8</code> exact-bitmap rerank (<code>ExactFilterMaxDocs=32,768</code> for <code>scalar_u8</code>), cutting 200k×128d 20k/cat filtered ANN from <code>14.199 ms</code> → <strong><code>1.369 ms</code></strong> (<strong>10.4× faster</strong> than u8 base / <strong>14.6× vs exact</strong>, <code>recall@10 = 1.0000</code>). Wave 2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6446" target="_blank" rel="noopener">PR #6446</a> @ <code>48fa52b3b</code>) parallelized <code>QueryReadyOperator</code> <code>GroupSumInt64</code>/<code>GroupMinInt64</code>/<code>GroupMaxInt64</code>/<code>GroupCountPred1</code> with worker-independent overflow envelopes and specialized dict-key/float64 hot loops, cutting 1M <code>m2_hyb</code> <code>GROUP BY bucket</code> <code>SUM</code>/<code>MAX</code>/<code>MIN</code> to <strong><code>7.15</code> / <code>4.88</code> / <code>3.87 ms</code></strong> (<strong>4.05×–9.02×</strong> vs base, <strong>23.5×–37.6× faster than PG</strong>) and filtered <code>COUNT(*)</code> to <strong><code>2.13 ms</code></strong> (<strong>48.1× faster than PG</strong>). Wave 3 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6449" target="_blank" rel="noopener">PR #6449</a> @ <code>022e0873f</code>) added a TTL-bounded per-session <code>StoredDocumentJSONMaterializer</code> cache and zero-alloc <code>handleGet</code> projection scratch (<strong>3.29× faster</strong> Go <code>EngineHybrid</code> <code>TD1D</code> point lookup: <code>20.668 → 6.291 ms/1k</code>; E2E <code>0.374</code> vs. <code>0.735 ms/op</code> PG, <strong>1.97× faster</strong>). <strong>Phase 4 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6480" target="_blank" rel="noopener">snissn/gomap#6480</a>, clean-room single-SHA <code>57094c0349</code> on idle <code>host111</code>, PG 17.12 + <code>pgvector 0.8.7</code>):</strong> P4-W1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6487" target="_blank" rel="noopener">PR #6487</a> @ <code>57094c0349</code>) added the head-to-head <code>bench_pgvector.py</code> Matrix 3C harness (barrier-synced 4c QPS, independent per-case WAL-excluded disk delta, exact brute-force cosine <code>recall@10</code>): TreeDB <code>engine='vector'</code> beats <code>pgvector 0.8.7</code> HNSW across all 3 scales (up to <strong>99.2× lower p50</strong> and <strong>67.5× higher 4c QPS</strong> on 200k×128D 10% filtered ANN at <code>1.000</code> vs <code>0.098</code> recall, and <strong>2.6× faster build + 8% smaller disk</strong> at 20k×768D). P4-W2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6486" target="_blank" rel="noopener">PR #6486</a> @ <code>86fa52d5b</code>) pushed down <code>float8</code> <code>SUM/MIN/MAX</code> (with exact overflow parity; <code>column</code> <strong>5.49 ms</strong> vs 7.58 ms PG on 100k rows) and batched <code>WHERE pk = ANY($1)</code> / <code>IN (...)</code> via <code>COLL_SUB_MULTI_GET</code> (0.274–0.322 ms for 100 keys). P4-W3 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6491" target="_blank" rel="noopener">PR #6491</a> @ <code>6111b55c6</code>) routed unfiltered <code>EngineRow</code> full scans through zero-copy <code>OpenPrimaryKeyRangeCursor</code> + reusable C <code>page_buf</code>, cutting 40 MiB full scan <strong>20.6×</strong> (<code>332.86 → 16.17 ms</code>) and beating legacy <code>engine='kv'</code> across full (<code>16.17</code> vs <code>19.61 ms</code>), PK-range (<code>16.59</code> vs <code>18.43 ms</code>), and <code>SELECT *</code> (<code>53.46</code> vs <code>54.99 ms</code>). <strong>Phase 5 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6510" target="_blank" rel="noopener">snissn/gomap#6510</a>, clean-room single-SHA <code>c1f3843d41</code> on idle <code>host111</code>, PG 17.12 + <code>pgvector 0.8.7</code>):</strong> P5-W1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6524" target="_blank" rel="noopener">PR #6524</a> @ <code>c1f3843d4</code>) pre-warmed <code>min(4, GOMAXPROCS)</code> pooled <code>VectorIndexSearcher</code>s on rebuild + fair per-worker warmup, eliminating the 4c <code>scalar_u8+rerank64</code> cold-open dip and lifting 200k×128D unfiltered 4c QPS <strong>5.65×</strong> (<code>2,133 → 12,054 QPS</code>, <strong>3.61× faster than pgvector</strong>) and 50k×128D to <strong>14,735 QPS</strong> (<strong>1.55× faster than pgvector</strong>; 200k×128D 10% filtered <strong>10,079 QPS</strong>, <strong>156.3× faster</strong> at <code>1.000</code> vs <code>0.124</code> recall, <strong>3.71× faster build</strong>). P5-W2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6516" target="_blank" rel="noopener">PR #6516</a> @ <code>ae0df85bb</code>) added fast-path <code>float64</code>/<code>float32</code> projected columnar scan decode + zero-closure dense multi-agg dict-key groupby (<strong>3.9×–5.0× faster</strong> in Go; <strong>1.50× faster than PG</strong> on 100k <code>float8</code> <code>SUM/MIN/MAX</code>). P5-W3 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6519" target="_blank" rel="noopener">PR #6519</a> @ <code>2d26f59ce</code>) routed <code>engine='vector'</code> binary <code>float4[]</code> COPY batches through <code>InsertBatchWithStatsValidatedFloat32Projection</code> + little-endian <code>memcpy</code> (<strong>4.36× faster</strong> Go ingest, <strong>1.54× faster</strong> E2E COPY). P5-W4 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6524" target="_blank" rel="noopener">PR #6524</a> @ <code>c1f3843d4</code>) upgraded <code>MULTI_GET</code> to single-snapshot <code>OpenCollectionReadView</code> + batched <code>FetchDocumentsByID</code> + <code>RowFieldProjector</code> (<strong>0.289 ms</strong> projected / <strong>0.381 ms</strong> full 100-key lookup, <strong>0.92×</strong> native PG). <strong>Phase 6 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6574" target="_blank" rel="noopener">snissn/gomap#6574</a>, clean-room single-SHA <code>c6b5b3e2f8</code> on idle <code>host111</code>, PG 17.12 + <code>pgvector 0.8.7</code>):</strong> P6-W1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6578" target="_blank" rel="noopener">PR #6578</a> @ <code>414693b64</code>) pushed down secondary-index <code>ORDER BY pk ASC LIMIT K</code> early-stop via <code>VisitIndexRangeIDs</code> + batched <code>FetchDocumentsByID</code>, cutting <code>sec_idx_limit100</code> <strong>45.4×</strong> (<code>11.082 → 0.244 ms</code>, <strong>1.06× faster than native PG 17.12</strong>). P6-W2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6579" target="_blank" rel="noopener">PR #6579</a> @ <code>455002272</code>) decoded nullable projected columns (<code>EncodingNullableInt64</code>) directly and pooled per-worker fast-filter scratch, speeding up nullable SQL <code>float8</code> <code>SUM/MIN/MAX</code> <strong>9.3×</strong> (<code>5.25 → 0.565 ms</code> <code>column</code> / <strong><code>0.562 ms</code></strong> <code>hybrid</code>, <strong>13.74×–13.81× faster than PG 17.12</strong>). P6-W3 &amp; P6-W4 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6581" target="_blank" rel="noopener">PR #6581</a> @ <code>c9d8f16f2</code>) wired <code>rabitq_1bit_fastscan</code>/<code>sq4</code>/<code>fp8_e4m3</code>, verified multi-metric <code>L2</code> &amp; <code>IP</code> quantized ANN + <code>+100</code> no-rebuild online delta (<code>0.957</code> L2 / <code>0.827</code> IP recall at <code>~1 ms</code>), and exposed <code>vector_representation='cosine_normalized_f32_v1'</code> (single canonical FP32 plane via <code>InsertTypedBatchWithStats</code>), cutting WAL-excl disk <code>-22.6%</code> at 50k×128D (<code>113.8 → 88.1 MiB</code>), <code>-21.8%</code> at 200k×128D (<code>440.0 → 344.1 MiB</code>), and to <strong><code>142.1 MiB</code></strong> at 20k×768D (<strong>10.6% smaller than pgvector</strong>, <strong>3.82× faster build</strong>). <strong>Phase 7 (<a class="link-action" href="https://github.com/snissn/gomap/issues/6678" target="_blank" rel="noopener">snissn/gomap#6678</a>, clean-room single-SHA <code>91c318ae442f</code> on idle <code>host111</code>, PG 17.12 + <code>pgvector 0.8.7</code>):</strong> P7-W1 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6686" target="_blank" rel="noopener">PR #6686</a> @ <code>3cf2b4cbe</code>) pushed down bare boolean <code>Var</code> / <code>NOT Var</code> predicates in <code>ext/collection.c</code> (<code>TreeDB route: collection_agg</code>), cutting 100k <code>flt_grp_float8_sum</code> <strong>3.77×</strong> (<code>7.64 → 2.025 ms</code>, <strong>2.14× faster than PG</strong>). P7-W2 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6688" target="_blank" rel="noopener">PR #6688</a> @ <code>45db6cf6d</code>) added SIMD <code>DotFloat32AsFloat64</code>, parallel frozen-prefix HNSW build for <code>L2</code> &amp; <code>IP</code>, and <code>IP</code> diversity pruning — cutting 50k×128D build <strong>5.5×–5.9×</strong> (<code>12.7 / 13.3 s → 2.32 s L2 / 2.27 s IP</code>, faster than pgvector's <code>2.85 / 2.82 s</code>) and lifting <code>IP</code> unfiltered recall <strong>+18.3 pts</strong> (<code>0.730 → 0.9133</code>). P7-W3 (<a class="link-action" href="https://github.com/snissn/gomap/pull/6689" target="_blank" rel="noopener">PR #6689</a> @ <code>1ce928bb3</code>) added isolated multi-codec Pareto sweeps with exact standalone WAL-excl disk breakdown (50k×128D: <code>84.8–90.0 MiB</code> = <code>67.6–72.8 MiB</code> <code>column_assets</code> + <code>~17.2 MiB</code> B-tree/vlog) and the unified single-table <code>engine='hybrid'</code> showcase (<strong>7.03× faster</strong> <code>GROUP BY</code>, <strong>2.07×</strong> bool-filtered agg, and <strong>52.4× lower p50 / 51.0× higher 4c QPS</strong> 10%-filtered ANN at <code>1.000</code> recall on the exact same table).</p>
+      <h4 id="postgres-phase-history" style="margin:1.5rem 0 0.75rem; font-size:1.05rem;">Table engine results by phase</h4>
+      <div class="table-wrap">
+        <table class="data-table phase-history-table">
+          <thead>
+            <tr>
+              <th>Wave</th>
+              <th>Change</th>
+              <th>Measured result</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6322" target="_blank" rel="noopener">Phase 1 · #6322</a></th>
+            </tr>
+            <tr>
+              <td>1–3</td>
+              <td>Streaming row scans, filtered vector search and exact <code>SUM(bigint)</code> pushdown.</td>
+              <td>Baseline for the row, vector and aggregation comparisons in Matrices 1–3.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6328" target="_blank" rel="noopener">PR #6328</a><br><a class="link-action" href="https://github.com/snissn/gomap/pull/6332" target="_blank" rel="noopener">PR #6332</a><br><a class="link-action" href="https://github.com/snissn/gomap/pull/6333" target="_blank" rel="noopener">PR #6333</a></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6343" target="_blank" rel="noopener">Phase 2 · #6343</a></th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Use typed column parts and granule zone maps for unindexed, filtered <code>GROUP BY</code>.</td>
+              <td>On 500k rows with one client, column fell from 4,157 to <strong>2.47 ms</strong> and hybrid from 182 to <strong>2.02 ms</strong>. At 1M rows, hybrid took <strong>3.47 ms</strong> vs. 42.49 ms for PostgreSQL (12.2×).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6348" target="_blank" rel="noopener">PR #6348</a><span class="cell-sub"><code>b54c48154</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Expose <code>scalar_u8</code> and <code>rabitq_1bit</code> reranking through filtered search, the query engine and the FDW.</td>
+              <td>Unfiltered <code>scalar_u8</code> on 50k × 128D reached <strong>0.211 ms</strong> p50 with one client and <strong>8,114 QPS</strong> with four. At 20k × 768D, <strong>0.472 ms</strong> vs. 115.35 ms for the PostgreSQL heap brute-force scan (244×) at recall@10 = 1.0000.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6355" target="_blank" rel="noopener">PR #6355</a><span class="cell-sub"><code>ff9a1c66a</code></span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Skip <code>TXN_END</code> on autocommit point reads. Use the exact updated-column mask and one rollback-safe snapshot for <code>TemplateV1</code> batch updates.</td>
+              <td>Single-client 4 KiB point reads fell from 0.157 to <strong>0.086 ms</strong> p50 (raw KV 0.095 ms). Updating 500 payloads took <strong>17.99 ms</strong> vs. 33.98 ms for PostgreSQL (1.89×). Copying 500k rows took <strong>11.18 s</strong> vs. 19.41 s (1.74×).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6366" target="_blank" rel="noopener">PR #6366</a><span class="cell-sub"><code>9e280a979</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6405" target="_blank" rel="noopener">Phase 3 · #6405</a></th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Traverse prepared quantized vector indexes and rerank bitmap matches using <code>scalar_u8</code> and AVX2.</td>
+              <td>On 200k × 128D with 20k matching vectors, single-client p50 fell from 14.199 to <strong>1.369 ms</strong> (10.4× vs. the earlier u8 path, 14.6× vs. exact FP32). Recall@10 was <strong>1.0000</strong>.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6428" target="_blank" rel="noopener">PR #6428</a><span class="cell-sub"><code>061ed1b60</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Parallelize grouped integer aggregates and filtered counts. Specialize loops for dictionary keys and floating-point columns.</td>
+              <td>Grouping 1M hybrid rows by bucket took <strong>7.15 ms</strong> for <code>SUM</code>, <strong>4.88 ms</strong> for <code>MAX</code> and <strong>3.87 ms</strong> for <code>MIN</code> (4.05–9.02× vs. the prior TreeDB run, 23.5–37.6× vs. PostgreSQL). Filtered <code>COUNT(*)</code> took <strong>2.13 ms</strong> (48.1× vs. PostgreSQL).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6446" target="_blank" rel="noopener">PR #6446</a><span class="cell-sub"><code>48fa52b3b</code></span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Cache the JSON materializer per session and reuse projection buffers for point lookups.</td>
+              <td>Time for 1,000 hybrid <code>TD1D</code> lookups in Go fell from 20.668 to <strong>6.291 ms</strong> (3.29×). An end-to-end JSONB lookup took <strong>0.374 ms/op</strong> vs. 0.735 ms/op for PostgreSQL (1.97×).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6449" target="_blank" rel="noopener">PR #6449</a><span class="cell-sub"><code>022e0873f</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6480" target="_blank" rel="noopener">Phase 4 · #6480</a> · <code>57094c0349</code> · idle <code>host111</code> · PostgreSQL 17.12 + pgvector 0.8.7</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Compare HNSW indexes with <code>bench_pgvector.py</code>. Matrix 3C synchronizes four clients, measures disk per case excluding WAL, and checks cosine recall@10 against exact search.</td>
+              <td>At 200k × 128D with a 10% filter, TreeDB had <strong>99.2× lower p50</strong> and <strong>67.5× higher four-client QPS</strong> than pgvector (recall 1.000 vs. 0.098). At 20k × 768D, the build was 2.6× faster and used 8% less disk.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6487" target="_blank" rel="noopener">PR #6487</a><span class="cell-sub"><code>57094c0349</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Push down <code>float8 SUM/MIN/MAX</code> with matching overflow behavior. Batch primary-key <code>ANY</code> and <code>IN</code> lookups via <code>COLL_SUB_MULTI_GET</code>.</td>
+              <td>On 100k rows, column aggregation took <strong>5.49 ms</strong> vs. 7.58 ms for PostgreSQL. A 100-key lookup took 0.274–0.322 ms.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6486" target="_blank" rel="noopener">PR #6486</a><span class="cell-sub"><code>86fa52d5b</code></span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Scan <code>EngineRow</code> with a zero-copy primary-key cursor and reuse the C page buffer.</td>
+              <td>The 40 MiB full scan fell from 332.86 to <strong>16.17 ms</strong> (20.6×). Row vs. legacy KV took 16.17 vs. 19.61 ms for a full scan, 16.59 vs. 18.43 ms for a key range, and 53.46 vs. 54.99 ms for <code>SELECT *</code>.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6491" target="_blank" rel="noopener">PR #6491</a><span class="cell-sub"><code>6111b55c6</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6510" target="_blank" rel="noopener">Phase 5 · #6510</a> · <code>c1f3843d41</code> · idle <code>host111</code> · PostgreSQL 17.12 + pgvector 0.8.7</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Warm up to four pooled searchers after rebuild and warm each benchmark worker for <code>scalar_u8</code> with 64-candidate reranking.</td>
+              <td>Unfiltered four-client throughput at 200k × 128D rose from 2,133 to <strong>12,054 QPS</strong> (5.65× its previous throughput, 3.61× pgvector). At 50k × 128D it reached 14,735 QPS (1.55× pgvector). At 200k × 128D with a 10% filter, TreeDB reached <strong>10,079 QPS</strong> (156.3× pgvector, recall 1.000 vs. 0.124). The 200k build was 3.71× faster than pgvector.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6524" target="_blank" rel="noopener">PR #6524</a><span class="cell-sub"><code>c1f3843d4</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Specialize projected float decoding and dictionary-key grouped aggregates.</td>
+              <td>The Go paths ran <strong>3.9–5.0× faster</strong> than before. End-to-end <code>float8 SUM/MIN/MAX</code> on 100k rows ran <strong>1.50× faster than PostgreSQL</strong>.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6516" target="_blank" rel="noopener">PR #6516</a><span class="cell-sub"><code>ae0df85bb</code></span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Use validated float32 projections and little-endian bulk copies for <code>engine='vector'</code> binary <code>float4[]</code> ingest.</td>
+              <td>Go ingest ran <strong>4.36× faster</strong> and end-to-end <code>COPY</code> ran <strong>1.54× faster</strong> than the previous path.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6519" target="_blank" rel="noopener">PR #6519</a><span class="cell-sub"><code>2d26f59ce</code></span></td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Batch <code>MULTI_GET</code> document fetches and projections under one read snapshot.</td>
+              <td>A 100-key lookup took <strong>0.289 ms</strong> with projection and <strong>0.381 ms</strong> for full rows. The reported full-row speed was 0.92× native PostgreSQL.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6524" target="_blank" rel="noopener">PR #6524</a><span class="cell-sub"><code>c1f3843d4</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6574" target="_blank" rel="noopener">Phase 6 · #6574</a> · <code>c6b5b3e2f8</code> · idle <code>host111</code> · PostgreSQL 17.12 + pgvector 0.8.7</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Stop the secondary-index scan once <code>ORDER BY pk ASC LIMIT K</code> has enough keys, then fetch documents in a batch.</td>
+              <td>On 100k rows, the top-100 lookup fell from 11.082 to <strong>0.244 ms</strong> (45.4×). Native PostgreSQL took 0.259 ms.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6578" target="_blank" rel="noopener">PR #6578</a><span class="cell-sub"><code>414693b64</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Decode nullable projected columns directly and reuse filter scratch space per worker.</td>
+              <td>On 100k rows, nullable <code>float8 SUM/MIN/MAX</code> fell from 5.25 to <strong>0.565 ms</strong> on column and <strong>0.562 ms</strong> on hybrid (13.74× and 13.81× faster than PostgreSQL).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6579" target="_blank" rel="noopener">PR #6579</a><span class="cell-sub"><code>455002272</code></span></td>
+            </tr>
+            <tr>
+              <td>3–4</td>
+              <td>Add <code>rabitq_1bit_fastscan</code>, <code>sq4</code>, and <code>fp8_e4m3</code>. Test L2 and inner product after 100 inserts without rebuilding. Store one FP32 plane for <code>cosine_normalized_f32_v1</code>.</td>
+              <td>At 50k × 128D, online recall reached <strong>0.957 L2 / 0.827 IP</strong> at ~1 ms. WAL-excluded disk fell from 113.8 to 88.1 MiB at 50k × 128D and from 440.0 to 344.1 MiB at 200k × 128D. At 20k × 768D, TreeDB used <strong>142.1 MiB</strong> (10.6% less than pgvector) and built 3.82× faster.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6581" target="_blank" rel="noopener">PR #6581</a><span class="cell-sub"><code>c9d8f16f2</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6678" target="_blank" rel="noopener">Phase 7 · #6678</a> · <code>91c318ae442f</code> · idle <code>host111</code> · PostgreSQL 17.12 + pgvector 0.8.7</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Push down bare boolean columns and their negations in FDW aggregates.</td>
+              <td>On 100k rows, <code>flt_grp_float8_sum</code> fell from 7.64 to <strong>2.025 ms</strong> (3.77×), or <strong>2.14× faster</strong> than PostgreSQL.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6686" target="_blank" rel="noopener">PR #6686</a><span class="cell-sub"><code>3cf2b4cbe</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Add SIMD dot products, parallel HNSW builds for L2 and inner product, and inner-product diversity pruning.</td>
+              <td>At 50k × 128D, L2 builds fell from 12.7 to <strong>2.32 s</strong> and IP builds from 13.3 to <strong>2.27 s</strong>. pgvector took 2.85 and 2.82 s respectively. Unfiltered IP recall rose from 0.730 to <strong>0.9133</strong>.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6688" target="_blank" rel="noopener">PR #6688</a><span class="cell-sub"><code>45db6cf6d</code></span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Measure codecs in isolation and run aggregate and vector queries against one hybrid table.</td>
+              <td>At 50k × 128D, standalone WAL-excluded storage was <strong>84.8–90.0 MiB</strong> (67.6–72.8 MiB column assets plus ~17.2 MiB B-tree and value log). Hybrid ran <code>GROUP BY</code> 7.03× and boolean-filtered aggregation 2.07× faster than PostgreSQL. With a 10% ANN filter, it had <strong>52.4× lower p50</strong> and <strong>51.0× higher four-client QPS</strong> than pgvector at TreeDB recall 1.000.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6689" target="_blank" rel="noopener">PR #6689</a><span class="cell-sub"><code>1ce928bb3</code></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="section section--tight" id="four-way-sql" data-suite="postgres">
