@@ -3116,6 +3116,18 @@ function buildBenchmarksPage() {
               <td class="num">1.428 ms <code>COUNT(*)</code> · 4.321 ms <code>GROUP BY</code> · 2.511 ms <code>flt_grp_bool</code> · 9.922 ms FLT10% (304 QPS, <code>0.408</code>)</td>
               <td class="num"><span class="win">38.6× COUNT(*) · 6.82× GROUP BY · 59.8× Hybrid ANN</span></td>
             </tr>
+            <tr>
+              <td><strong>Phase 10 · 100k × 768D Scale Matrix</strong> (<code>scalar_u8</code> / <code>sq4</code> / <code>rabitq_1bit_fs</code>, adaptive rerank)</td>
+              <td class="num"><code>u8</code> <strong>0.630 ms</strong> UNF (<strong>4,682 QPS</strong>, <code>0.794</code>) · <strong>0.653 ms</strong> FLT10% (<strong>4,147 QPS</strong>, <code>1.000</code>) · <strong>421.8 MiB</strong> (<code>sq4</code> <strong>390.8</strong> · <code>1bit</code> <strong>366.4 MiB</strong>)</td>
+              <td class="num">1.345 ms UNF (2,180 QPS, <code>0.706</code>) · 17.514 ms FLT10% (163 QPS, <code>1.000</code>) · 794.3 MiB · 41.60 s build</td>
+              <td class="num"><span class="win">2.13× UNF · 26.8× FLT10% · -46.9% to -53.9% disk · +8.8pt recall</span></td>
+            </tr>
+            <tr>
+              <td><strong>Phase 10 · 500k × 128D Scale Matrix</strong> (<code>scalar_u8</code> / <code>sq4</code> / <code>rabitq_1bit_fs</code>)</td>
+              <td class="num"><code>u8</code> <strong>0.210 ms</strong> UNF (<strong>12,150 QPS</strong>, <code>0.584</code>) · <strong>607.3 MiB</strong> (<code>sq4</code> <strong>558.8</strong> @ <code>0.586</code> · <code>1bit</code> <strong>557.4 MiB</strong>)</td>
+              <td class="num">0.983 ms UNF (2,744 QPS, <code>0.586</code>) · 21.822 ms FLT10% (<code>0.068</code>) · 690.3 MiB</td>
+              <td class="num"><span class="win">4.68× lower UNF p50 · 4.43× 4c QPS · -12.0% to -19.3% disk</span></td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -3335,6 +3347,23 @@ function buildBenchmarksPage() {
               <td>Add adaptive 1-bit default rerank shortlist (<code>max(topK×12, 128)</code>) for <code>rabitq_1bit_fastscan</code> while preserving explicit caller overrides.</td>
               <td>At 50k × 128D (<strong>57.7 MiB</strong>, -16.9% vs pgvector), <code>rabitq_1bit_fastscan+rerank</code> doubled recall from 0.338 → <strong>0.684</strong> UNF and 0.370 → <strong>0.710</strong> FLT10% at <strong>0.192–0.213 ms</strong> p50.</td>
               <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6884" target="_blank" rel="noopener">PR #6884</a><span class="cell-sub"><code>24fb2c4fa</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6913" target="_blank" rel="noopener">Phase 10 · #6913</a> · <code>9a9b337d10e5</code> · idle <code>host111</code> · PostgreSQL 17.12 + pgvector 0.8.7</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>High-D (<code>dims ≥ 512</code>) adaptive rerank shortlist defaults (<code>max(topK×8, 96)</code> for 8/4-bit, <code>max(topK×16, 160)</code> for 1-bit) + streaming scale-ready <code>bench_pgvector.py</code> with PG C-SIMD exact ground truth.</td>
+              <td>At <code>20k × 768D</code>, <code>scalar_u8+rerank</code> lifted UNF recall to <strong>0.942</strong> (beating pgvector <code>0.922</code> by +2.0 pts) at <strong>0.577 ms</strong> (1.14× faster), <strong>1.95 s</strong> build (2.57×), and <strong>85.0 MiB</strong> (-46.5%). At <code>100k × 768D</code>: <strong>0.630 ms</strong> UNF (<strong>4,682 QPS</strong>, <strong>0.794</strong> rec vs pgvector 1.345 ms / <code>0.706</code>), <strong>0.653 ms</strong> FLT10% (<strong>26.8×</strong> lower p50 / <strong>25.4×</strong> 4c QPS @ <code>1.000</code>), <strong>421.8 MiB</strong> (-46.9%; <code>sq4</code> <strong>390.8 MiB</strong> -50.8%; <code>1bit</code> <strong>366.4 MiB</strong> -53.9%). At <code>500k × 128D</code>: <strong>0.210 ms</strong> UNF (<strong>12,150 QPS</strong>, <strong>4.68×</strong> lower p50), <strong>607.3 MiB</strong> (-12.0%; <code>sq4</code> <strong>558.8 MiB</strong> -19.0%; <code>1bit</code> <strong>557.4 MiB</strong> -19.3%).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6931" target="_blank" rel="noopener">PR #6931</a><span class="cell-sub"><code>1d84933b9</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Wire canonical typed vector admission (<code>InsertTypedBatchWithStats</code>) into pure-Go <code>TreeDB/sql</code> <code>INSERT</code> &amp; <code>INSERT ... RETURNING</code> and expose <code>vector_representation = 'cosine_normalized_f32_v1'</code> in <code>CREATE TABLE ... ENGINE = vector</code>.</td>
+              <td>Pure-Go <code>TreeDB/sql</code> now supports topology-only normalized cosine tables with unit-normalized <code>RETURNING</code> projection, string/int document IDs, <code>REINDEX TABLE</code> GC, and <code>quantized_rerank</code>/<code>quantized_only</code>/<code>exact</code> ANN queries (0 <code>goleak</code> leaks).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6932" target="_blank" rel="noopener">PR #6932</a><span class="cell-sub"><code>9a9b337d1</code></span></td>
             </tr>
           </tbody>
         </table>
