@@ -1996,10 +1996,24 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
                 <td class="num">Unsupported</td>
               </tr>
               <tr class="is-highlight">
-                <td><strong>Filtered 10% Vector ANN (100k matches · Wave O-7 SQ4 + Columnar Filter)</strong></td>
-                <td class="num"><strong>3.07 s</strong> SQ4-Rerank (<strong>8.14×</strong> vs FP32 on 64D Gauss) · <strong>4.96–12.6 ms</strong> warm</td>
-                <td class="num"><strong>670.4 ms</strong> clustered / <strong>750.6 ms</strong> isotropic Gauss SQ4-Rerank (<strong>5.85×</strong> vs FP32, <strong>24.5× fewer GETs</strong>) · <strong>4.91–13.9 ms</strong> warm</td>
+                <td><strong>Filtered 10% Vector ANN (100k matches · Wave O-8 BulkL0 + SQ4 + Columnar)</strong></td>
+                <td class="num"><strong>1.63 s</strong> cold (<strong>3.26×</strong> vs O-5) · <strong>4.96–7.79 ms</strong> warm · <strong>1.0000</strong></td>
+                <td class="num"><strong>471.7 ms</strong> cold (<strong>1.29×–1.59× faster than LanceDB</strong>) · <strong>4.91–11.15 ms</strong> warm · <strong>1.0000</strong></td>
                 <td class="num">105.6 ms (0.90) · 128.4 ms (1.00, <code>rf=10</code>) warm · 607–751 ms cold</td>
+                <td class="num">Unsupported</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>Compound <code>AND</code> + <code>Range</code> Filtered ANN (3% · 30k matches, Wave O-8)</strong></td>
+                <td class="num"><strong>1.33 s</strong> cold · <strong>9.54 ms</strong> warm · <strong>1.0000</strong></td>
+                <td class="num"><strong>561.8 ms</strong> cold · <strong>9.39 ms</strong> warm · <strong>1.0000</strong></td>
+                <td class="num">Not tested</td>
+                <td class="num">Unsupported</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>10,000,000-Doc Scale-Up ANN (<code>~15.8 GiB</code>, Wave O-8, 0 local logs)</strong></td>
+                <td class="num">—</td>
+                <td class="num"><strong>2.07 s</strong> unfilt · <strong>2.32 s</strong> 10%-filt (<strong>1.0000</strong>) · <strong>3.22 s</strong> <code>AND</code>+<code>Range</code> · <strong>204–210 ms</strong> warm</td>
+                <td class="num">—</td>
                 <td class="num">Unsupported</td>
               </tr>
               <tr class="is-highlight">
@@ -2017,9 +2031,9 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
                 <td class="num">121.4 ms cold · 13.00 ms warm</td>
               </tr>
               <tr>
-                <td><strong>Live Async Mirror (1.58 GiB Express → Standard)</strong></td>
-                <td class="num">—</td>
-                <td class="num"><strong>8.99 s</strong> initial (176 MiB/s) · <strong>96.2 ms</strong> idempotent (0 B) · <strong>6.06 s</strong> +50k delta</td>
+                <td><strong>Live Async Mirror &amp; Multi-AZ Failover (Express ↔ Standard)</strong></td>
+                <td class="num"><strong>1.26 s</strong> live failover ANN (<strong>1.0000</strong> R@10, 0 errors)</td>
+                <td class="num"><strong>8.99–9.27 s</strong> initial (170–176 MiB/s) · <strong>96.2 ms</strong> idempotent (0 B) · <strong>6.06 s</strong> +50k delta</td>
                 <td class="num">Not built-in</td>
                 <td class="num">Not built-in</td>
               </tr>
@@ -2027,7 +2041,7 @@ treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range</code
           </table>
         </div>
         <div class="tactile-card-foot">
-          <strong>Scale-up takeaways (Wave O-5 <code>d3bed018</code> + Wave O-6 <code>6ed876f46</code> + Wave O-7 <code>50fbc46ea</code>, PRs <code>#6827</code>/<code>#6829</code>/<code>#6843</code>/<code>#6868</code>):</strong> At 1M documents (<code>1.58 GiB</code> on S3), TreeDB's cold open stays flat (<code>32.4–34.6 ms</code> Express / <code>93.8 ms</code> Standard); Wave O-6 demand-paged wavefront remote HNSW + Wave O-7 64-worker <code>ReadRanges</code> + remote SQ4 quantized rerank + multi-part columnar <code>DeclaredScalarFilter</code> eliminate <code>FindByIndex</code> <code>leaf_vlog</code> scans and remote FP32 vector reads during traversal — delivering <strong>333.9–342.5 ms cold unfiltered SQ4-Rerank ANN</strong> (<code>7.6 ms</code> warm, <code>0</code> GETs; <code>367.4 ms</code> exact FP32 with <strong>21× less egress</strong>, <strong>1.8×–2.2× faster than LanceDB</strong>), <strong>195.8 ms cold tiny-filter ANN</strong> (<strong>3.1×–3.8× faster than LanceDB</strong>), and <strong>670.4 ms (clustered) / 750.6 ms (worst-case isotropic 64D Gaussian) cold 10%-filtered SQ4-Rerank ANN</strong> on S3 Express (<strong>5.85× faster</strong> than Exact FP32 <code>4,393.7 ms</code> with <strong>24.5× fewer S3 GETs</strong> at identical Recall@10, and <strong>8.14× faster</strong> on S3 Standard: <code>3.07 s</code> vs <code>25.01 s</code>). Single-row remote <code>col.Get</code> hits <strong>12.35 ms cold</strong> on S3 Express and <strong>6.2–8.3 µs warm</strong> (<strong>3,500×–19,700×</strong> faster warm than DuckDB/LanceDB), warm filtered 10% ANN runs in <strong>4.91–13.9 ms</strong> (<strong>9×–26×</strong> faster than LanceDB), warm BM25 FTS is <strong>65×</strong> faster than LanceDB, and warm <code>GROUP BY</code> is <strong>14.4×</strong> faster than DuckDB and <strong>47×</strong> faster than LanceDB.
+          <strong>Scale-up takeaways (Wave O-5 <code>d3bed018</code> → Wave O-8 <code>40414f595</code>, PRs <code>#6827</code>/<code>#6829</code>/<code>#6843</code>/<code>#6868</code>/<code>#6917</code>/<code>#6922</code>/<code>#6934</code>):</strong> At 1M documents (<code>1.54–1.58 GiB</code> on S3), TreeDB's cold open stays flat (<code>32.4–34.6 ms</code> Express / <code>93.8 ms</code> Standard). Wave O-8 pairs parallel bulk Layer-0 adjacency prefetch (<code>&lt;= 160 MiB</code>, 0 graph S3 GETs during traversal), single-gen <code>RowRef</code> wire reduction (<code>8 MiB</code> vs <code>24 MiB</code>), remote SQ4 quantized rerank, and compound <code>AND</code> + <code>int64</code> <code>Range</code> columnar filters — delivering <strong>471.7 ms cold 10%-filtered ANN</strong> on S3 Express @ <strong>1.0000 Recall@10</strong> (<strong>1.29×–1.59× faster cold than LanceDB <code>607–751 ms</code></strong>; <strong>4.91–11.15 ms warm</strong> = <strong>9.5×–26× faster warm</strong>), <strong>561.8 ms cold compound <code>AND</code>+<code>Range</code> (3%) ANN</strong> @ <strong>1.0000 Recall@10</strong> (<code>9.39 ms</code> warm), <strong>1.33–1.63 s cold filtered ANN</strong> on S3 Standard (<strong>3.26×–3.97× faster than Wave O-5</strong>), <strong>333.9–367.4 ms cold unfiltered ANN</strong> (<strong>1.8×–2.2× faster than LanceDB</strong>), and transparent <code>FailoverBackend</code> S3 Express → S3 Standard outage failover in <strong>1.26 s @ 1.0000 Recall@10</strong> with 0 errors. At <strong>10,000,000 documents (<code>~15.8 GiB</code> on S3 Express, 0 local <code>.log</code>/<code>.tca</code> files)</strong>, TreeDB serves cold unfiltered ANN in <strong>2.07 s</strong> (<code>765.5 MiB</code> wire = <strong>~20× less egress</strong>), cold 10%-filtered ANN (1M matches) in <strong>2.32 s @ 1.0000 Recall@10</strong>, cold compound <code>AND</code>+<code>Range</code> (300k matches) in <strong>3.22 s</strong>, and warm repeats in <strong>204–210 ms</strong>.
         </div>
       </div>
 
@@ -5089,14 +5103,15 @@ Measured directly on the same \`c7i.xlarge\`, same S3 Standard bucket (plus same
 - **LanceDB \`0.42.1\` (native S3):** \`257.60 ms\` cold / \`36.27 ms\` warm point lookup, \`498.5 ms\` cold / \`54.23 ms\` warm filtered ANN @ \`0.34\` Recall@10 (\`826.2 ms\` cold / \`79.89 ms\` warm @ \`0.77\` Recall@10 with \`nprobes=32, refine_factor=10\`), \`555.08 ms\` cold / \`114.59 ms\` warm BM25 FTS, \`163.05 ms\` cold / \`33.09 ms\` warm \`GROUP BY\`, \`155.8 ms\` 5k append.
 - **DuckDB \`2.0.1\` (\`httpfs\` Parquet):** \`75.57 ms\` cold / \`10.54 ms\` warm point lookup, \`83.32 ms\` cold / \`10.32 ms\` warm \`GROUP BY\` (read-only Parquet; no vector ANN, FTS, or transactional writes).
 
-## Wave O-5, O-6 & O-7 Upgrades (\`snissn/gomap@50fbc46ea\`, PRs \`#6761\`–\`#6763\`, \`#6827\`, \`#6829\`, \`#6843\`, \`#6868\`) & 1M-Doc Live AWS S3 Scale-Up
+## Wave O-5 through O-8 Upgrades (\`snissn/gomap@40414f595\`, PRs \`#6761\`–\`#6763\`, \`#6827\`, \`#6829\`, \`#6843\`, \`#6868\`, \`#6917\`, \`#6922\`, \`#6934\`) & 1M / 10M Live AWS S3 Scale-Up
 
 1. **50k Before/After Retest (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\`, 50k docs · 128D):**
    - **Cold Filtered 10% ANN (\`1.0000\` Recall@10, O5-1 + O6-1 \`24×2 MiB\` parallel Range prefetch):** \`3,047 ms -> 242.4 ms\` on S3 Standard (**12.6x faster**, **2.1x–3.4x faster than LanceDB**), \`838.5 ms -> 92.1 ms\` on S3 Express (**9.1x faster**, **5.4x–9.0x faster than LanceDB**); cold unfiltered ANN \`88.1 ms\` Express / \`253.5 ms\` Standard (\`22 us\` warm); warm filtered ANN \`0.34 ms\`.
    - **Remote Single-Row \`col.Get\` (O5-2):** Warm RAM \`10.88 ms -> 8.8 us\` on S3 Standard (**1,240x faster**) and \`12.35 ms -> 11.3 us\` on S3 Express (**1,090x faster**); cold S3 Express \`26.35 ms -> 15.05 ms\` (beating SlateDB \`24.03 ms\`).
    - **Analytical \`GROUP BY\`:** Cold \`80.20 ms -> 29.94 ms\` Standard / \`68.01 ms -> 7.30 ms\` Express (**9.3x faster**); warm \`0.43 ms -> 0.071 ms\`.
-2. **1,000,000-Doc Scale-Up Live AWS S3 Head-to-Head (\`1,000,000\` docs · \`64D\` float32 vectors + JSON + FTS + HNSW + SQ4, \`1.58 GiB\` on S3):**
-   - **TreeDB (\`6ed876f46\` + Wave O-7 \`50fbc46ea\`, S3 Standard / Turnkey S3 Express):** Cold open **\`93.8 ms\` / \`32.4 ms\`** (flat O(1) vs 50k), cold \`col.Get\` \`158.8 ms\` / **\`12.35 ms\`**, warm \`col.Get\` **\`8.3 us\` / \`6.2 us\`**, Wave O-6/O-7 demand-paged remote HNSW + 64-worker \`ReadRanges\` + remote SQ4 quantized rerank + multi-part columnar \`DeclaredScalarFilter\` (0 remote FP32 vector reads during traversal, 0 \`FindByIndex\` \`leaf_vlog\` reads): **\`333.9–342.5 ms\` cold unfiltered SQ4-Rerank ANN** (**\`7.6 ms\` warm**, \`0\` GETs; \`367.4 ms\` exact FP32 with **21x less egress**, **1.8x–2.2x faster than LanceDB**) and **\`195.8 ms\` cold tiny-filter ANN** (**3.1x–3.8x faster than LanceDB**) on S3 Express; cold 10%-filtered SQ4-Rerank + ColumnarFilter ANN **\`670.4 ms\`** (clustered) / **\`750.6 ms\`** (isotropic 64D Gaussian, **5.85x faster** than Exact FP32 \`4,393.7 ms\` with **24.5x fewer S3 GETs** at identical Recall@10; **8.14x faster** on S3 Standard: \`3.07 s\` vs \`25.01 s\`) & **\`4.91–13.9 ms\` warm**; BM25 FTS \`344.3 ms\` / **\`67.7 ms\`** cold & **\`0.53 ms\` / \`0.52 ms\` warm**; \`GROUP BY\` \`289.6 ms\` / **\`29.9 ms\`** cold & **\`0.90 ms\` warm**.
+2. **1,000,000-Doc & 10,000,000-Doc Scale-Up Live AWS S3 Shootout (\`64D\` float32 vectors + JSON + HNSW + SQ4, \`c7i.4xlarge\` \`us-west-2a\` / \`usw2-az1\`):**
+   - **TreeDB 1M (\`40414f595\`, \`1.54–1.58 GiB\` on S3 Standard / Turnkey S3 Express):** Cold open **\`93.8 ms\` / \`32.4 ms\`**, cold \`col.Get\` \`158.8 ms\` / **\`12.35 ms\`**, warm \`col.Get\` **\`8.3 us\` / \`6.2 us\`**; Wave O-8 bulk Layer-0 adjacency + SQ4-Rerank + single-gen \`RowRef\` + compound \`AND\`/\`Range\` columnar filter delivers **\`471.7 ms\` cold 10%-filtered ANN** on S3 Express @ **\`1.0000\` Recall@10** (**1.29x–1.59x faster cold than LanceDB \`607–751 ms\`**, **\`4.91–11.15 ms\` warm**), **\`561.8 ms\` cold compound \`AND\`+\`Range\` (3%) ANN** @ **\`1.0000\` Recall@10** (**\`9.39 ms\` warm**), **\`1.33–1.63 s\` cold filtered ANN** on S3 Standard (**3.26x–3.97x faster than Wave O-5**), **\`333.9–367.4 ms\` cold unfiltered ANN** (**1.8x–2.2x faster than LanceDB**), **\`195.8 ms\` cold tiny-filter ANN**, and live \`FailoverBackend\` S3 Express outage failover to mirrored S3 Standard in **\`1.26 s\` @ \`1.0000\` Recall@10** (\`0\` errors); BM25 FTS \`344.3 ms\` / **\`67.7 ms\`** cold & **\`0.52 ms\` warm**; \`GROUP BY\` \`289.6 ms\` / **\`29.9 ms\`** cold & **\`0.90 ms\` warm**.
+   - **TreeDB 10M (\`40414f595\`, \`~15.8 GiB\` on S3 Express One Zone, \`0\` local \`.log\`/\`.tca\` files):** Cold unfiltered ANN **\`2.07 s\`** (\`483\` GETs, \`765.5 MiB\` wire = **~20x less egress**), cold 10%-filtered ANN (1M matches) **\`2.32 s\` @ \`1.0000\` Recall@10**, cold compound \`AND\`+\`Range\` (300k matches) **\`3.22 s\`**, warm repeats **\`203.7–210.4 ms\`**.
    - **LanceDB \`0.42.1\` (IVF-PQ + FTS, S3 Standard):** \`100.1 ms\` open, \`176.2 ms\` cold / \`122.4 ms\` warm point lookup, \`606.9 ms\` cold / \`105.6 ms\` warm filtered ANN @ \`0.90\` recall (\`751.2 ms\` cold / \`128.4 ms\` warm @ \`1.0000\` recall with \`nprobes=32, refine_factor=10\` — **TreeDB 26x faster warm**), \`485.6 ms\` cold / \`34.27 ms\` warm BM25 FTS (**TreeDB 65x faster warm**), \`101.0 ms\` cold / \`42.51 ms\` warm \`GROUP BY\` (**TreeDB 47x faster warm**), \`331.3 ms\` +50k append.
    - **DuckDB \`2.0.1\` (\`httpfs\` \`234.83 MiB\` ZSTD Parquet, S3 Standard):** \`114.8 ms\` cold / \`28.98 ms\` warm point lookup (**TreeDB 3,500x faster warm**), \`121.4 ms\` cold / \`13.00 ms\` warm \`GROUP BY\` (**TreeDB 14.4x faster warm**).
 3. **Turnkey S3 Express One Zone + Async Multi-AZ Mirror (\`objstore.NewS3ExpressBackend\` + \`objstore.MirrorSnapshot\`, PR \`#6761\`):**
