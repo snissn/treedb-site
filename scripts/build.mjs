@@ -3050,39 +3050,39 @@ function buildBenchmarksPage() {
           <tbody>
             <tr>
               <td><strong>50k × 128D · Unfiltered ANN</strong> (<code>cosine_normalized_f32_v1</code>)</td>
-              <td class="num"><strong>0.193 ms</strong> · <strong>13,360 QPS</strong> 4c (<code>0.922</code>; <code>q_only</code> <strong>15,014 QPS</strong>)</td>
-              <td class="num">0.452 ms · 7,807 QPS 4c (<code>0.918</code>)</td>
-              <td class="num"><span class="win">2.34× lower p50 · 1.71× 4c QPS · 1.20× build</span></td>
+              <td class="num"><strong>0.170 ms</strong> · <strong>14,967 QPS</strong> 4c (<code>0.922</code>; <code>62.7 MiB</code> disk)</td>
+              <td class="num">0.356 ms · 8,402 QPS 4c (<code>0.922</code>; 69.4 MiB)</td>
+              <td class="num"><span class="win">2.09× lower p50 · 1.78× 4c QPS · -9.7% disk</span></td>
             </tr>
             <tr>
               <td><strong>50k × 128D · 10% Filtered ANN</strong> (<code>iterative_scan=relaxed_order</code>)</td>
-              <td class="num"><strong>0.161 ms</strong> · <strong>14,550 QPS</strong> 4c (<code>1.000</code>)</td>
-              <td class="num">11.233 ms · 279.7 QPS 4c (<code>0.328</code>)</td>
-              <td class="num"><span class="win">69.8× lower p50 · 52.0× 4c QPS</span></td>
+              <td class="num"><strong>0.163 ms</strong> · <strong>16,087 QPS</strong> 4c (<code>1.000</code>)</td>
+              <td class="num">10.423 ms · 294.1 QPS 4c (<code>0.324</code>)</td>
+              <td class="num"><span class="win">63.9× lower p50 · 54.7× 4c QPS</span></td>
             </tr>
             <tr>
               <td><strong>20k × 768D · Build &amp; WAL-excl Disk</strong> (<code>cosine_normalized_f32_v1</code>)</td>
-              <td class="num"><strong>1.94 s</strong> · <strong>85.0 MiB</strong></td>
-              <td class="num">5.00 s · 159.0 MiB</td>
-              <td class="num"><span class="win">2.58× faster build · 46.5% smaller</span></td>
+              <td class="num"><strong>2.33 s</strong> · <strong>85.0 MiB</strong> (UNF <code>0.912</code> rec)</td>
+              <td class="num">5.10 s · 159.0 MiB (UNF <code>0.916</code> rec)</td>
+              <td class="num"><span class="win">2.19× faster build · 46.5% smaller</span></td>
             </tr>
             <tr>
               <td><strong>20k × 768D · 10% Filtered ANN</strong> (<code>p50</code> / 1c / 4c QPS · recall)</td>
-              <td class="num"><strong>0.501 ms</strong> · <strong>1,984</strong> / <strong>6,215 QPS</strong> (<code>1.000</code>)</td>
-              <td class="num">2.280 ms · 432.8 / 1,557 QPS (<code>1.000</code>)</td>
-              <td class="num"><span class="win">4.55× lower p50 · 3.99× 4c QPS</span></td>
+              <td class="num"><strong>0.504 ms</strong> · <strong>1,962</strong> / <strong>5,948 QPS</strong> (<code>1.000</code>)</td>
+              <td class="num">2.289 ms · 434.8 / 1,571 QPS (<code>1.000</code>)</td>
+              <td class="num"><span class="win">4.54× lower p50 · 3.79× 4c QPS</span></td>
             </tr>
             <tr>
-              <td><strong>200k × 128D · Unfiltered ANN + Live Writes</strong> (<code>+100</code> no-rebuild)</td>
-              <td class="num"><strong>0.251 ms</strong> · <strong>13,042 QPS</strong> 4c (<code>0.750</code>) · +100 delta <strong>0.176 ms</strong> (<code>0.836</code>)</td>
-              <td class="num">0.625 ms · 5,334 QPS 4c (<code>0.734</code>) · 15.63 s build</td>
-              <td class="num"><span class="win">2.49× lower p50 · 2.45× 4c QPS · 1.34× build · 0 IPC drops</span></td>
+              <td><strong>200k × 128D · Unfiltered ANN + Disk + Live Writes</strong> (<code>+100</code> no-rebuild)</td>
+              <td class="num"><strong>0.188 ms</strong> (<code>0.756</code> rec) · <strong>236.3 MiB</strong> · +100 delta <strong>0.191 ms</strong> (<code>0.850</code>)</td>
+              <td class="num">0.708 ms (<code>0.748</code> rec) · 276.2 MiB · 17.66 s build</td>
+              <td class="num"><span class="win">3.77× lower p50 · -14.4% disk · 1.30× build</span></td>
             </tr>
             <tr>
               <td><strong>200k × 128D · 10% Filtered ANN</strong> (<code>p50</code> / 1c / 4c QPS · recall)</td>
-              <td class="num"><strong>0.269 ms</strong> · <strong>3,621</strong> / <strong>9,764 QPS</strong> (<code>1.000</code>)</td>
-              <td class="num">23.786 ms · 46.3 / 138.6 QPS (<code>0.096</code>)</td>
-              <td class="num"><span class="win">88.4× lower p50 · 70.4× 4c QPS</span></td>
+              <td class="num"><strong>0.294 ms</strong> · <strong>3,187</strong> / <strong>8,651 QPS</strong> (<code>1.000</code>; exact <strong>0.350 ms</strong> / <code>1.000</code>)</td>
+              <td class="num">24.381 ms · 43.5 / 140.0 QPS (<code>0.084</code>)</td>
+              <td class="num"><span class="win">82.9× lower p50 · 61.8× 4c QPS</span></td>
             </tr>
             <tr>
               <td><strong>Phase 7 · Multi-Metric <code>L2</code> &amp; <code>IP</code> Parallel Build + Filtered ANN</strong> (50k×128D)</td>
@@ -3091,16 +3091,16 @@ function buildBenchmarksPage() {
               <td class="num"><span class="win">5.5×–5.9× faster build vs P6 · 58.2× L2 / 52.2× IP FLT</span></td>
             </tr>
             <tr>
-              <td><strong>Phase 8 · Isolated 5-Codec Pareto Sweep</strong> (50k×128D Cosine, standalone disk)</td>
-              <td class="num"><code>rabitq_1bit_fs</code> <strong>57.7 MiB</strong> · <code>sq4</code> <strong>60.0 MiB</strong> · <code>scalar_u8</code> <strong>62.7 MiB</strong> · <code>fp8_e4m3</code> <strong>62.8 MiB</strong> · <code>float16</code> <strong>68.7 MiB</strong></td>
-              <td class="num">pgvector 69.4 MiB (7.8k–9.9k QPS UNF / 280–303 QPS FLT10%)</td>
-              <td class="num"><span class="win">All 5 codecs beat pgvector disk (-1.0% to -16.9%) · 1.000 FLT recall</span></td>
+              <td><strong>Phase 9 · Isolated 5-Codec Pareto Sweep</strong> (50k×128D Cosine, standalone disk)</td>
+              <td class="num"><code>rabitq_1bit_fs</code> <strong>57.7 MiB</strong> (<code>0.684</code>) · <code>sq4</code> <strong>60.0 MiB</strong> (<code>0.908</code>) · <code>scalar_u8</code> <strong>62.7 MiB</strong> (<code>0.922</code>) · <code>fp8_e4m3</code> <strong>62.8 MiB</strong> (<code>0.924</code>) · <code>float16</code> <strong>68.7 MiB</strong> (<code>0.922</code>)</td>
+              <td class="num">pgvector 69.4 MiB (7.8k–8.4k QPS UNF / 283–307 QPS FLT10%)</td>
+              <td class="num"><span class="win">Beats pgvector disk at all 3 scales · 1.000 FLT recall</span></td>
             </tr>
             <tr>
-              <td><strong>Phase 8 · Unified <code>engine='hybrid'</code></strong> (50k×128D OLTP + Columnar + Vector on 1 table)</td>
-              <td class="num"><strong>0.035 ms</strong> <code>COUNT(*)</code> · <strong>0.592 ms</strong> <code>GROUP BY</code> · <strong>1.420 ms</strong> <code>flt_grp_bool</code> · <strong>0.171 ms</strong> FLT10% (<strong>14,371 QPS</strong>, <code>1.000</code>)</td>
-              <td class="num">1.450 ms <code>COUNT(*)</code> · 4.382 ms <code>GROUP BY</code> · 2.486 ms <code>flt_grp_bool</code> · 9.326 ms FLT10% (296 QPS, <code>0.344</code>)</td>
-              <td class="num"><span class="win">41.4× COUNT(*) · 7.40× GROUP BY · 54.5× Hybrid ANN</span></td>
+              <td><strong>Phase 9 · Unified <code>engine='hybrid'</code></strong> (50k×128D OLTP + Columnar + Vector on 1 table)</td>
+              <td class="num"><strong>0.037 ms</strong> <code>COUNT(*)</code> · <strong>0.634 ms</strong> <code>GROUP BY</code> · <strong>1.496 ms</strong> <code>flt_grp_bool</code> · <strong>0.166 ms</strong> FLT10% (<strong>14,988 QPS</strong>, <code>1.000</code>)</td>
+              <td class="num">1.428 ms <code>COUNT(*)</code> · 4.321 ms <code>GROUP BY</code> · 2.511 ms <code>flt_grp_bool</code> · 9.922 ms FLT10% (304 QPS, <code>0.408</code>)</td>
+              <td class="num"><span class="win">38.6× COUNT(*) · 6.82× GROUP BY · 59.8× Hybrid ANN</span></td>
             </tr>
           </tbody>
         </table>
@@ -3292,6 +3292,35 @@ function buildBenchmarksPage() {
               <td>Advance durable column-asset fallback root before <code>ColumnAssetGC</code> on vector index rebuild so superseded <code>COPY</code> <code>.tca</code> segments are unlinked immediately.</td>
               <td>At 50k × 128D, all 5 codecs beat pgvector's 69.4 MiB disk (<strong>57.7–68.7 MiB</strong>, <code>scalar_u8</code> <strong>62.7 MiB</strong>, -30.5 MiB vs P7). At 20k × 768D, WAL-excluded disk dropped to <strong>85.0 MiB</strong> (<strong>46.5% smaller</strong> than pgvector's 159.0 MiB).</td>
               <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6778" target="_blank" rel="noopener">PR #6778</a><span class="cell-sub"><code>43fb69b79</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/6879" target="_blank" rel="noopener">Phase 9 · #6879</a> · <code>e934714fcccf</code> · idle <code>host111</code> · PostgreSQL 17.12 + pgvector 0.8.7</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Preserve default <code>efSearch</code> on <code>quantized_rerank</code> and raise SIMD flat filtered-scan cap (<code>exactMaxDocs</code>) to 32,768 across <code>exact</code> and all quantized codecs.</td>
+              <td><code>scalar_u8+rerank</code> unfiltered recall jumped +12.8 to +19.2 pts across all 3 scales (<strong>0.922</strong> @ 50k×128D, <strong>0.912</strong> @ 20k×768D, <strong>0.756</strong> @ 200k×128D). <code>200k × 128D</code> <code>exact</code> FLT10% fell <strong>21.6×</strong> from 7.566 ms / 0.400 rec to <strong>0.350 ms / 1.000 rec</strong>.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6881" target="_blank" rel="noopener">PR #6881</a><span class="cell-sub"><code>ec422f655</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Retry <code>ColumnAssetGC</code> on <code>ErrColumnAssetGCPlanStale</code> after vector rebuild so concurrent cached-DB flushes do not leave superseded <code>COPY</code> <code>.tca</code> segments behind.</td>
+              <td><code>200k × 128D</code> WAL-excluded disk fell <strong>-80.6 MiB</strong> from 316.9 to <strong>236.3 MiB</strong> (<strong>14.4% smaller</strong> than pgvector's 276.2 MiB) — TreeDB now beats pgvector on disk across all 3 tested scales (50k×128D, 20k×768D, 200k×128D).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6883" target="_blank" rel="noopener">PR #6883</a><span class="cell-sub"><code>29192742a</code></span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Advance column-asset durable fallback on pure-Go SQL <code>REINDEX</code> (fixing an 8-goroutine <code>ModeHashSorted</code> leak in <code>AdvanceColumnAssetDurableFallback</code>) and wire all 8 quantized codecs + <code>hnsw.query_mode</code>/<code>rerank_candidates</code> session options in <code>TreeDB/sql</code>.</td>
+              <td><code>REINDEX TABLE</code>/<code>INDEX</code> in <code>TreeDB/sql</code> now reclaims 100% of superseded <code>.tca</code> segments with zero goroutine leaks under <code>goleak</code>, and supports <code>quantized_rerank</code>/<code>quantized_only</code>/<code>exact</code> session routing.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6882" target="_blank" rel="noopener">PR #6882</a><span class="cell-sub"><code>f215e84a6</code></span></td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Add adaptive 1-bit default rerank shortlist (<code>max(topK×12, 128)</code>) for <code>rabitq_1bit_fastscan</code> while preserving explicit caller overrides.</td>
+              <td>At 50k × 128D (<strong>57.7 MiB</strong>, -16.9% vs pgvector), <code>rabitq_1bit_fastscan+rerank</code> doubled recall from 0.338 → <strong>0.684</strong> UNF and 0.370 → <strong>0.710</strong> FLT10% at <strong>0.192–0.213 ms</strong> p50.</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6884" target="_blank" rel="noopener">PR #6884</a><span class="cell-sub"><code>24fb2c4fa</code></span></td>
             </tr>
           </tbody>
         </table>
