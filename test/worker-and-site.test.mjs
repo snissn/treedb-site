@@ -198,7 +198,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "Multi-Repo Code, Docs &amp; Dependency MCP",
     "Scoped Agentic Memory &amp; Multi-Agent Coordination",
     "Ontology-Grounded Enterprise RAG &amp; PR Review Bot",
-    "95.76 GiB",
+    "94.87 GiB",
     "3,614 MB/s",
     "dict-LUT",
     "snissn/gomap@22a61a380",
@@ -230,7 +230,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "examples/pr-review-demo/",
     'id="footprint-tco"',
     "Footprint &amp; TCO Comparison",
-    "182.34 GiB",
+    "185.79 GiB",
     "0.27×–0.35×",
     "1.53 MiB",
     "255.6 MiB",
@@ -280,7 +280,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "## 5. Scoped Agentic Memory & Multi-Agent Coordination",
     "## 6. Ontology-Grounded Enterprise RAG & PR Review Bot",
     "## Footprint & TCO Comparison",
-    "95.76 GiB",
+    "94.87 GiB",
     "3,614 MB/s",
     "dict-LUT",
     "snissn/gomap@22a61a380",
@@ -301,7 +301,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "14/14",
     "p50=0.89 ms",
     "examples/pr-review-demo/",
-    "182.34 GiB",
+    "185.79 GiB",
     "255.6 MiB",
     "1,123.3 MiB",
     "4,855.8 MiB",
@@ -383,7 +383,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const benchHtml = fs.readFileSync(path.join(DIST, "benchmarks/index.html"), "utf-8");
   assert.ok(benchHtml.includes('data-suite="clickhouse"'), "missing ClickHouse benchmark suite on /benchmarks");
   assert.ok(benchHtml.includes('data-suite-filter="clickhouse"'), "missing ClickHouse filter chip on /benchmarks");
-  assert.ok(benchHtml.includes("ClickHouse 26.11"), "missing ClickHouse 26.11 comparator label on /benchmarks");
+  assert.ok(benchHtml.includes("ClickHouse 26.12"), "missing ClickHouse 26.12 comparator label on /benchmarks");
   for (const label of [
     "Event Volume Breakdown — <code>q1</code>",
     "Filtered Unique-Author Reach — <code>q2</code>",
@@ -397,22 +397,39 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const appJs = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
   assert.ok(appJs.includes("hashchange") && appJs.includes("replaceState"), "app.js must support deep-linkable tab hashes");
   assert.ok(benchHtml.includes("Lossless Column Store"), "missing Lossless Column Store on /benchmarks");
-  assert.ok(benchHtml.includes('id="json-analytics-100m"'), "missing 100M ClickHouse benchmark section on /benchmarks");
-  assert.ok(benchHtml.includes("232.38 s"), "missing 100M TreeDB load time on /benchmarks");
-  assert.ok(benchHtml.includes("268.84 s"), "missing 100M ClickHouse load time on /benchmarks");
   assert.ok(benchHtml.includes('id="json-analytics-1000m"'), "missing 1000M ClickHouse benchmark section on /benchmarks");
-  assert.ok(benchHtml.includes("95.76 GiB"), "missing 1000M TreeDB disk footprint on /benchmarks");
-  assert.ok(benchHtml.includes("182.34 GiB"), "missing Official ClickHouse 1000M disk footprint on /benchmarks");
-  assert.ok(benchHtml.includes("9.63 GiB"), "missing 100M TreeDB disk footprint on /benchmarks");
-  assert.ok(benchHtml.includes("no_aggregate_metadata"), "missing JSONBench-aligned pure-column-scan mode on /benchmarks");
-  assert.ok(benchHtml.includes('id="json-analytics-10m"'), "missing 10M ClickHouse benchmark section on /benchmarks");
+  assert.ok(benchHtml.includes('id="json-analytics-auto-agg"'), "missing Automatic Aggregate Metadata section on /benchmarks");
+  assert.ok(!benchHtml.includes('id="json-analytics-100m"'), "home-box 100M section must be removed from /benchmarks");
+  assert.ok(!benchHtml.includes('id="json-analytics-10m"'), "home-box 10M section must be removed from /benchmarks");
+  assert.ok(benchHtml.includes("Suite 04 · 1,000M"), "missing Suite 04 label for 1,000M");
+  for (const snippet of [
+    "94.87 GiB",
+    "185.79 GiB",
+    "1.96× smaller",
+    "no_aggregate_metadata",
+    "auto_aggregate_metadata",
+    "43.5 ms",
+    "64.7 ms",
+    "692.4 ms",
+    "832.1 ms",
+    "526.6 ms",
+    "550.7 ms",
+    "256.7 ms",
+    "287.9 ms",
+    "368.7 ms",
+    "385.1 ms",
+    "126.1 ms",
+    "135.3 ms",
+    "5.37 ms",
+    "1.08 ms",
+    "52.6 ms",
+    "26.12.1.1997",
+  ]) {
+    assert.ok(benchHtml.includes(snippet), `missing 1B JSONBench snippet ${snippet} on /benchmarks`);
+  }
   const pos1b = benchHtml.indexOf('id="json-analytics-1000m"');
-  const pos100m = benchHtml.indexOf('id="json-analytics-100m"');
-  const pos10m = benchHtml.indexOf('id="json-analytics-10m"');
-  assert.ok(pos1b > 0 && pos1b < pos100m && pos100m < pos10m, "JSON Analytics suites on /benchmarks must be ordered 1B (04A) -> 100M (04B) -> 10M (04C)");
-  assert.ok(benchHtml.includes("Suite 04A · 1,000M"), "missing Suite 04A label for 1,000M");
-  assert.ok(benchHtml.includes("Suite 04B · 100M"), "missing Suite 04B label for 100M");
-  assert.ok(benchHtml.includes("Suite 04C · 10M"), "missing Suite 04C label for 10M");
+  const posAutoAgg = benchHtml.indexOf('id="json-analytics-auto-agg"');
+  assert.ok(pos1b > 0 && pos1b < posAutoAgg, "Automatic Aggregate Metadata section must appear below the main 1B Pure Column Scan section");
   assert.ok(benchHtml.includes('data-suite="postgres"'), "missing PostgreSQL 17 benchmark suite on /benchmarks");
   assert.ok(benchHtml.includes('data-suite-filter="postgres"'), "missing PostgreSQL 17 filter chip on /benchmarks");
   assert.ok(benchHtml.includes("PostgreSQL 17.5 Heap"), "missing PostgreSQL 17.5 Heap comparator label on /benchmarks");
@@ -426,10 +443,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
   const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
   assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
-  const md1b = benchMd.indexOf("1,000M (1 Billion Row) Bluesky");
-  const md100m = benchMd.indexOf("100M Bluesky Lossless Column Store");
-  const md10m = benchMd.indexOf("10M Bluesky Lossless Column Store");
-  assert.ok(md1b > 0 && md1b < md100m && md100m < md10m, "benchmarks.md JSON Analytics must be ordered 1B -> 100M -> 10M");
+  assert.ok(benchMd.includes("1,000M / 1 Billion Row Bluesky on AWS EC2"), "missing 1B EC2 JSON Analytics section in benchmarks.md");
+  assert.ok(benchMd.includes("94.87 GiB") && benchMd.includes("185.79 GiB"), "missing 1B EC2 disk footprint in benchmarks.md");
+  assert.ok(benchMd.includes("Automatic Aggregate Metadata"), "missing Automatic Aggregate Metadata section in benchmarks.md");
+  assert.ok(!benchMd.includes("100M Bluesky Lossless Column Store"), "home-box 100M section must be removed from benchmarks.md");
+  assert.ok(!benchMd.includes("10M Bluesky Lossless Column Store"), "home-box 10M section must be removed from benchmarks.md");
 
   const clickbenchHtml = fs.readFileSync(path.join(DIST, "clickbench/index.html"), "utf-8");
   for (const snippet of [
