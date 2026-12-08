@@ -3595,23 +3595,23 @@ function buildBenchmarksPage() {
       <div class="tactile-card" id="vector-quantized-codecs" style="margin-top:1.75rem;">
         <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Quantized Vector Codecs · Real Cohere 768D · Zen 5 AVX-512 &amp; Apple M3 SDOT</div>
         <h3 class="tactile-card-title">Quantized HNSW Codecs &amp; Zero-Heap Filtered ANN (<code>Cohere 500k×768D</code> &amp; <code>1M×768D</code>)</h3>
-        <p class="tactile-card-sub">Persisted <code>column_graph</code> quantized score planes (<code>snissn/gomap@c3ec92bc5</code>, post-Wave 4: <code>#6685</code> AVX-512 16-wide FP32 FMA, <code>#6683</code> parallel ingest/rebuild, <code>#6692</code> lock-free <code>q_only</code> 8T scaling, <code>#6690</code> cost-aware <code>1%</code> filtered &amp; cached <code>fp32</code> exact-filter) measured on exclusive bare-metal <code>host111</code> (AMD Ryzen 7 9700X Zen 5, 8C/16T, AVX-512 VNNI, 29 GiB RAM, NVMe; real Cohere Wikipedia <code>500k×768D</code> embeddings, cosine, <code>topK=10</code>, <code>ef=128</code>, <code>rerank=40</code>, <code>M=16</code>, <code>efConst=100</code>).</p>
+        <p class="tactile-card-sub">Persisted <code>column_graph</code> quantized score planes (<code>snissn/gomap</code> post-Wave 6: <code>#6890</code> direct-binary <code>BulkInsertFloat32Vectors</code>, <code>#6888</code> lock-free <code>PrepareVectorOrdinalFilter</code> ordinal-bitset filtered ANN, <code>#6889</code> DC-preserving exact-dimension FWHT-rotated <code>sq4</code>, plus Wave 4–5 AVX-512 16-wide FP32 FMA <code>#6685</code>, lock-free <code>q_only</code> 8T scaling <code>#6692</code>, and SIMD HNSW build <code>#6754</code>) measured on exclusive bare-metal <code>host111</code> (AMD Ryzen 7 9700X Zen 5, 8C/16T, AVX-512 VNNI, 29 GiB RAM, NVMe; real Cohere Wikipedia <code>500k×768D</code> embeddings, cosine, <code>topK=10</code>, <code>ef=128</code>, <code>rerank=40</code>, <code>M=16</code>, <code>efConst=100</code>).</p>
         <div class="stat-tray stat-tray--4 stat-tray--plain" style="margin:1rem 0 1.25rem;" aria-label="Quantized vector codec highlights">
           <div class="stat-tray-item">
-            <strong>26,271 QPS</strong>
-            <span>8T Cohere <code>500k×768D</code> (<code>sq4 q_only</code>, <code>4.04×</code> vs. <code>fp32</code>)</span>
+            <strong>28,033 QPS</strong>
+            <span>8T Cohere <code>500k×768D</code> (FWHT <code>sq4</code>; <strong>27,033 QPS</strong> @ <code>0.9700</code> reranked, <code>4.08×</code> vs. <code>fp32</code>)</span>
           </div>
           <div class="stat-tray-item">
-            <strong>28,168 QPS</strong>
-            <span>8T <code>1%</code> filtered <code>500k×768D</code> (<code>scalar_u8_alpha</code>, <code>178 µs</code> p50, <code>1.0000</code> recall)</span>
+            <strong>44,502 QPS</strong>
+            <span>8T <code>1%</code> ordinal-filtered <code>500k×768D</code> (<code>scalar_u8_alpha</code>, <code>79 µs</code> p50; <strong>38,198 QPS</strong> @ <code>1.0000</code> reranked)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>6.67–18.9s</strong>
+            <span><code>500k×768D</code> binary bulk ingest (<code>#6890</code>, CommandWAL durable, <code>18×–50×</code> vs. <code>5m36s</code> JSON)</span>
           </div>
           <div class="stat-tray-item">
             <strong>7.68×</strong>
-            <span>Smaller score plane (<code>sq4</code>: <code>191 MiB</code> vs. <code>1.43 GiB</code> @ 500k; <code>382 MiB</code> @ 1M)</span>
-          </div>
-          <div class="stat-tray-item">
-            <strong>152,870 QPS</strong>
-            <span>8T <code>100k×128D</code> cosine (<code>scalar_u8_alpha</code>, <code>3.32×</code> vs. <code>fp32</code>)</span>
+            <span>Smaller score plane (FWHT <code>sq4</code>: <code>191 MiB</code> vs. <code>1.43 GiB</code> @ 500k; <code>0.9700</code> Recall@10 reranked)</span>
           </div>
         </div>
         <div class="table-wrap">
@@ -3621,7 +3621,7 @@ function buildBenchmarksPage() {
                 <th>Codec / Tier (Cohere <code>500k×768D</code>)</th>
                 <th class="num">Plane (vs. FP32)</th>
                 <th class="num">Unfiltered 8T QPS (Recall@10)</th>
-                <th class="num">1% Filtered 8T QPS (p50, Recall@10)</th>
+                <th class="num">10% / 1% Ordinal-Filtered 8T QPS (p50, Recall@10)</th>
                 <th>When to Use (Measured Trade-Off)</th>
               </tr>
             </thead>
@@ -3629,35 +3629,35 @@ function buildBenchmarksPage() {
               <tr>
                 <td><strong><code>fp32</code></strong> (exact)</td>
                 <td class="num"><code>1,465 MiB</code> (1.00×)</td>
-                <td class="num">6,508 QPS (<code>0.9650</code>)</td>
-                <td class="num">12,030 QPS (<code>375 µs</code>, <code>1.0000</code>)</td>
-                <td>Exact ground-truth baseline &amp; authoritative rerank source; cached prepared filtered search also hits <code>445</code> 8T QPS (<code>8.88 ms</code> p50) on <code>10%</code> filtered (<code>host185</code>, <code>#6753</code>).</td>
+                <td class="num">6,632 QPS (<code>0.9720</code>)</td>
+                <td class="num">860 (<code>3.10 ms</code>) / 21,536 QPS (<code>253 µs</code>, <code>1.0000</code>)</td>
+                <td>Exact ground-truth baseline &amp; authoritative rerank source; doc-ID filtered hits <code>665</code> (<code>5.48 ms</code>) @ 10% and <code>12,824</code> (<code>394 µs</code>) @ 1%.</td>
               </tr>
               <tr>
                 <td><strong><code>float16</code></strong> (<code>q_only</code> / rerank)</td>
                 <td class="num"><code>736 MiB</code> (1.99×)</td>
-                <td class="num"><strong>11,911</strong> / 11,445 QPS (<code>0.9650</code>)</td>
-                <td class="num">18,289 / 19,238 QPS (<code>239 µs</code>, <code>0.9980</code> / <code>1.0000</code>)</td>
-                <td>Near-exact precision without rerank (<code>0.0000</code> Recall@10 delta vs. <code>fp32</code> on Cohere 500k unfiltered; <code>&lt;0.002</code> on 1% filtered) at <code>~2×</code> less RAM.</td>
+                <td class="num"><strong>11,842</strong> / 11,914 QPS (<code>0.9715</code> / <code>0.9720</code>)</td>
+                <td class="num">1,579 (<code>2.38 ms</code>) / 31,847 QPS (<code>151 µs</code>, <code>1.0000</code>)</td>
+                <td>Near-exact precision without rerank (<code>0.0005</code> Recall@10 delta vs. <code>fp32</code> on Cohere 500k unfiltered; <code>1.0000</code> reranked) at <code>~2×</code> less RAM.</td>
               </tr>
               <tr>
                 <td><strong><code>scalar_u8_alpha</code></strong> (<code>q_only</code> / rerank, default)</td>
                 <td class="num"><code>370 MiB</code> (3.96×)</td>
-                <td class="num"><strong>25,499</strong> / <strong>21,813 QPS</strong> (<code>0.9340</code> / <strong><code>0.9650</code></strong>)</td>
-                <td class="num">26,151 / <strong>28,168 QPS</strong> (<code>178 µs</code>, <strong><code>1.0000</code></strong>)</td>
-                <td><strong>Recommended default:</strong> <code>~4×</code> smaller plane, <code>3.35×–3.92×</code> faster 8T cosine with exact <code>fp32</code> Recall@10 (<code>0.9650</code>) when reranked; hits <code>855</code> 8T QPS (<code>5.45 ms</code> p50, <code>1.0000</code> recall) on <code>10%</code> filtered (<code>#6753</code>), <code>18,518</code> 8T QPS @ <code>1M×768D</code>, and <code>152,870</code> 8T QPS @ <code>100k×128D</code>.</td>
+                <td class="num">22,673 / <strong>25,783 QPS</strong> (<code>0.9400</code> / <strong><code>0.9715</code></strong>)</td>
+                <td class="num"><strong>3,336</strong> (<code>1.23 ms</code>) / <strong>38,198 QPS</strong> (<code>88 µs</code>, <strong><code>1.0000</code></strong>)</td>
+                <td><strong>Recommended default:</strong> <code>~4×</code> smaller plane, <code>3.89×</code> faster 8T cosine with exact <code>fp32</code> Recall@10 parity (<code>0.9715</code>); <code>44,502</code> 8T QPS (<code>79 µs</code>) on 1% ordinal-filtered <code>q_only</code>, <code>18,518</code> 8T QPS @ <code>1M×768D</code>, and <code>152,870</code> 8T QPS @ <code>100k×128D</code>.</td>
               </tr>
               <tr>
-                <td><strong><code>sq4</code></strong> (asymmetric, <code>q_only</code> / rerank)</td>
+                <td><strong><code>sq4</code></strong> (FWHT-rotated asymmetric, <code>q_only</code> / rerank)</td>
                 <td class="num"><strong><code>191 MiB</code> (7.68×)</strong></td>
-                <td class="num"><strong>26,271</strong> / <strong>25,841 QPS</strong> (<code>0.5820</code> / <code>0.8520</code>)</td>
-                <td class="num">26,153 / 21,145 QPS (<code>202 µs</code>, <code>0.9660</code>)</td>
-                <td><strong>Max density &amp; 8T throughput:</strong> <code>7.68×</code> smaller plane (<code>382 MiB</code> @ <code>1M×768D</code>, <code>19,697</code> 8T QPS), <code>348</code> 8T QPS on <code>10%</code> filtered; asymmetric <code>[min, max]</code> lifts Recall@10 up to <code>+25.0 pts</code> on ReLU-skewed data.</td>
+                <td class="num"><strong>28,033</strong> / <strong>27,033 QPS</strong> (<code>0.8215</code> / <strong><code>0.9700</code></strong>)</td>
+                <td class="num"><strong>3,518</strong> (<code>1.51 ms</code>) / <strong>37,444 QPS</strong> (<code>119 µs</code>, <strong><code>1.0000</code></strong>)</td>
+                <td><strong>Max density &amp; 8T throughput:</strong> DC-preserving exact-dimension FWHT (<code>#6889</code>, zero padding) lifted real Cohere 500k Recall@10 by <strong><code>+23.95 pts</code></strong> (<code>q_only</code>: <code>0.5820 → 0.8215</code>) and <strong><code>+11.80 pts</code></strong> (<code>rerank40</code>: <code>0.8520 → 0.9700</code>, within <code>0.0020</code> of <code>fp32</code>) at <code>7.68×</code> compression.</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="note-line"><strong>Hardware SIMD &amp; build speed:</strong> Zen 5 runtime-dispatched AVX-512 VNNI (<code>#6628</code>) speeds up <code>DotSQ4Int8QueryBatch4</code> by <strong>5.61×</strong> @ <code>1536D</code> (<code>136.1 → 24.25 ns</code>); AVX-512 16-wide FP32 FMA (<code>#6685</code>) speeds up <code>DotFloat16Fast</code> (<strong>1.84×</strong>, <code>19.82 ns</code>), <code>DotBFloat16Fast/batch4</code> (<strong>1.88×</strong>, <code>65.77 ns</code>), and asymmetric <code>L2SQ4AsymFast/batch4</code> (<strong>1.88×</strong>, <code>174.2 ns</code>); Apple M3 ARM64 <code>SDOT</code> (<code>#6600</code>) delivers <strong>1.83×–2.63×</strong>. Wave 4 also cut <code>768D</code> JSON vector parsing by <strong>2.75×</strong> (<code>#6683</code>; <code>500k×768D</code> ingest in <code>5m36s</code>, HNSW + 3 quantized planes rebuild in <code>2m01s</code>) and eliminated the <code>q_only</code> 8T reader-open cliff (<code>#6692</code>) so <code>q_only</code> now exceeds <code>rerank</code> at 8T across all codecs. Honest caveat: <code>sq4 (q_only)</code> trades recall (<code>0.5820</code> unfiltered on Cohere 500k) for <code>7.68×</code> compression—pair <code>sq4</code> with rerank (<code>0.8520</code> unfiltered / <code>0.9660</code> 1% filtered) or use default <code>scalar_u8_alpha (rerank)</code> for full <code>0.9650</code> parity.</p>
+        <p class="note-line"><strong>Hardware SIMD, bulk ingest &amp; filtered ANN:</strong> Zen 5 runtime-dispatched AVX-512 VNNI (<code>#6628</code>) speeds up <code>DotSQ4Int8QueryBatch4</code> by <strong>5.61×</strong> @ <code>1536D</code> (<code>136.1 → 24.25 ns</code>); AVX-512 16-wide FP32 FMA (<code>#6685</code>) speeds up <code>DotFloat16Fast</code> (<strong>1.84×</strong>, <code>19.82 ns</code>), <code>DotBFloat16Fast/batch4</code> (<strong>1.88×</strong>, <code>65.77 ns</code>), and asymmetric <code>L2SQ4AsymFast/batch4</code> (<strong>1.88×</strong>, <code>174.2 ns</code>); Apple M3 ARM64 <code>SDOT</code> (<code>#6600</code>) delivers <strong>1.83×–2.63×</strong>. Wave 6 replaced JSON ASCII vector parsing with direct-binary <code>BulkInsertFloat32Vectors</code> (<code>#6890</code>; <code>500k×768D</code> CommandWAL-durable ingest dropped from <code>5m36s → 6.67–18.93s</code>, HNSW + 3 quantized planes rebuild in <code>1m40s</code>), added lock-free reusable <code>PrepareVectorOrdinalFilter</code> (<code>#6888</code>; <code>10%</code> filtered p50 dropped <code>3.34 → 1.23 ms</code> and <code>1%</code> filtered hit <code>79–88 µs</code> / <code>38k–44.5k</code> 8T QPS @ <code>1.0000</code> recall), and added exact-dimension FWHT rotation for <code>sq4</code> (<code>#6889</code>; <code>~2.8 µs</code> / <code>0 allocs</code> query rotation, lifting <code>sq4 (rerank40)</code> to <code>0.9700</code> Recall@10 on real Cohere <code>500k×768D</code> while preserving <code>7.68×</code> compression).</p>
       </div>
 
       <div class="tactile-card" id="treedb-inside-gortex" style="margin-top:1.75rem;">
