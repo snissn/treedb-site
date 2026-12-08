@@ -3658,7 +3658,7 @@ function buildBenchmarksPage() {
           </table>
         </div>
         <p class="note-line"><strong>Hardware SIMD, bulk ingest &amp; filtered ANN:</strong> Zen 5 runtime-dispatched AVX-512 VNNI (<code>#6628</code>) speeds up <code>DotSQ4Int8QueryBatch4</code> by <strong>5.61×</strong> @ <code>1536D</code> (<code>136.1 → 24.25 ns</code>); AVX-512 16-wide FP32 FMA (<code>#6685</code>) speeds up <code>DotFloat16Fast</code> (<strong>1.84×</strong>, <code>19.82 ns</code>), <code>DotBFloat16Fast/batch4</code> (<strong>1.88×</strong>, <code>65.77 ns</code>), and asymmetric <code>L2SQ4AsymFast/batch4</code> (<strong>1.88×</strong>, <code>174.2 ns</code>); Apple M3 ARM64 <code>SDOT</code> (<code>#6600</code>) delivers <strong>1.83×–2.63×</strong>. Wave 6 replaced JSON ASCII vector parsing with direct-binary <code>BulkInsertFloat32Vectors</code> (<code>#6890</code>; <code>500k×768D</code> CommandWAL-durable ingest dropped from <code>5m36s → 6.67–18.93s</code>, HNSW + 3 quantized planes rebuild in <code>1m40s</code>), added lock-free reusable <code>PrepareVectorOrdinalFilter</code> (<code>#6888</code>; <code>10%</code> filtered p50 dropped <code>3.34 → 1.23 ms</code> and <code>1%</code> filtered hit <code>79–88 µs</code> / <code>38k–44.5k</code> 8T QPS @ <code>1.0000</code> recall), and added exact-dimension FWHT rotation for <code>sq4</code> (<code>#6889</code>; <code>~2.8 µs</code> / <code>0 allocs</code> query rotation, lifting <code>sq4 (rerank40)</code> to <code>0.9700</code> Recall@10 on real Cohere <code>500k×768D</code> while preserving <code>7.68×</code> compression). Wave 7 wired both into SQL multi-row <code>INSERT</code> and <code>query.VectorOrdinalFilterCache</code> (<code>#6952</code>) and bumped <code>snissn/treedb-repo-mcp#388</code>.</p>
-        <h4 style="margin:1.25rem 0 0.5rem;font-size:0.95rem;">Loopback HTTP Head-to-Head: TreeDB vs. Qdrant <code>1.20.3</code> (Real Cohere <code>500k×768D</code>, <code>host111</code> Zen 5, <code>M=16</code>, <code>efConst=100</code>, <code>efSearch=128</code>)</h4>
+        <h4 style="margin:1.25rem 0 0.5rem;font-size:0.95rem;">Loopback HTTP Head-to-Head: TreeDB (<code>gomap@f119384</code>, Wave 8) vs. Qdrant <code>1.20.3</code> (Real Cohere <code>500k×768D</code>, <code>host111</code> Zen 5, <code>M=16</code>, <code>efConst=100</code>, <code>efSearch=128</code>)</h4>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -3672,32 +3672,32 @@ function buildBenchmarksPage() {
             </thead>
             <tbody>
               <tr>
-                <td><strong>Bulk Ingest (<code>500k×768D</code>)</strong></td>
-                <td class="num"><strong><code>9.87 s</code></strong> (CommandWAL)</td>
-                <td class="num"><code>17.38 s</code> (8T batch upsert)</td>
-                <td class="num"><strong><code>9.87 s</code></strong> vs. <code>11.99 s</code></td>
-                <td><strong>1.21×–1.76× faster ingest</strong> (Qdrant finishes background HNSW indexing faster: <code>56.6 s</code> total vs. TreeDB <code>2m14.6 s</code> building HNSW + both <code>u8</code> &amp; <code>sq4</code> planes).</td>
+                <td><strong>Unfiltered (<code>200</code> queries)</strong></td>
+                <td class="num"><strong>8,977</strong> (<code>0.245 ms</code>, <code>0.9720</code>) / <strong>9,527 QPS</strong> (<code>0.298 ms</code>, <code>0.9690</code>)</td>
+                <td class="num">2,366 QPS (<code>0.706 ms</code>, <code>0.9860</code>)</td>
+                <td class="num"><strong>4,989</strong> (<code>0.472 ms</code>) vs. 589 QPS (<code>2.026 ms</code>)</td>
+                <td><strong>3.79×–4.03× higher 8T QPS</strong> (<code>2.37×–2.88×</code> lower p50) vs. Qdrant <code>scalar_int8</code>; <strong>8.47× higher 8T QPS</strong> on <code>fp32</code>.</td>
               </tr>
               <tr>
-                <td><strong>Unfiltered (<code>200</code> queries)</strong></td>
-                <td class="num"><strong>8,802</strong> (<code>0.254 ms</code>, <code>0.9765</code>) / <strong>9,402 QPS</strong> (<code>0.301 ms</code>, <code>0.9760</code>)</td>
-                <td class="num">2,366 QPS (<code>0.706 ms</code>, <code>0.9860</code>)</td>
-                <td class="num"><strong>4,763</strong> (<code>0.628 ms</code>) vs. 589 QPS (<code>2.026 ms</code>)</td>
-                <td><strong>3.72×–3.97× higher 8T QPS</strong> (<code>2.35×–2.78×</code> lower p50) vs. Qdrant <code>scalar_int8</code>; <strong>8.09× higher 8T QPS</strong> on <code>fp32</code>.</td>
+                <td><strong>10% Filtered (<code>50,000</code> matches, ACORN-1 <code>#6954</code>)</strong></td>
+                <td class="num"><strong>9,307</strong> (<code>0.519 ms</code>, <code>0.9920</code>) / <strong>9,454 QPS</strong> (<code>0.595 ms</code>, <code>0.9920</code>)</td>
+                <td class="num">4,634 QPS (<code>0.565 ms</code>, <code>0.9960</code>)</td>
+                <td class="num"><strong>4,092</strong> (<code>0.914 ms</code>) vs. 1,410 QPS (<code>1.368 ms</code>)</td>
+                <td><strong>2.01×–2.04× higher 8T QPS</strong> vs. Qdrant <code>scalar_int8</code> (<code>3.01×</code> speedup vs. Wave 7 via ACORN-1 2-hop expansion); <strong>2.90× higher 8T QPS</strong> on <code>fp32</code>.</td>
               </tr>
               <tr>
                 <td><strong>1% Filtered (<code>5,000</code> matches)</strong></td>
-                <td class="num"><strong>40,969</strong> (<code>0.121 ms</code>, <code>1.0000</code>) / <strong>39,570 QPS</strong> (<code>0.146 ms</code>, <code>1.0000</code>)</td>
+                <td class="num"><strong>46,246</strong> (<code>0.125 ms</code>, <code>1.0000</code>) / <strong>37,595 QPS</strong> (<code>0.159 ms</code>, <code>1.0000</code>)</td>
                 <td class="num">17,160 QPS (<code>0.211 ms</code>, <code>1.0000</code>)</td>
-                <td class="num"><strong>18,572</strong> (<code>0.275 ms</code>) vs. 8,739 QPS (<code>0.346 ms</code>)</td>
-                <td><strong>2.31×–2.39× higher 8T QPS</strong> (<code>1.74×</code> lower p50) at identical <code>1.0000</code> Recall@10.</td>
+                <td class="num"><strong>19,148</strong> (<code>0.272 ms</code>) vs. 8,739 QPS (<code>0.346 ms</code>)</td>
+                <td><strong>2.19×–2.69× higher 8T QPS</strong> (<code>1.69×</code> lower p50) at identical <code>1.0000</code> Recall@10.</td>
               </tr>
               <tr>
-                <td><strong>10% Filtered (<code>50,000</code> matches)</strong></td>
-                <td class="num">3,093 (<code>1.260 ms</code>, <strong><code>1.0000</code></strong>) / 3,164 QPS (<code>1.645 ms</code>, <code>0.9980</code>)</td>
-                <td class="num"><strong>4,634 QPS</strong> (<code>0.565 ms</code>, <code>0.9960</code>)</td>
-                <td class="num">854 (<code>3.271 ms</code>) vs. <strong>1,410 QPS</strong> (<code>1.368 ms</code>)</td>
-                <td><strong>Honest win for Qdrant (<code>1.46×</code> QPS):</strong> Qdrant's payload-conditioned HNSW edges outrun global bitmap-gated HNSW at 10% selectivity; TreeDB hits <code>1.0000</code> vs. <code>0.9960</code> recall.</td>
+                <td><strong>Bulk Ingest + HNSW Build (<code>500k×768D</code>)</strong></td>
+                <td class="num"><code>9.87–19.5s</code> ingest · <code>1m28.7s</code> rebuild (<code>#6955</code>, HNSW + <code>u8</code> + <code>sq4</code>)</td>
+                <td class="num"><code>17.38 s</code> upsert · <strong><code>56.6 s</code></strong> total (<code>scalar_int8</code>)</td>
+                <td class="num"><code>1m48.3s</code> total vs. <strong><code>1m24.2s</code></strong> (<code>fp32</code>)</td>
+                <td>Wave 8 parallel HNSW build (<code>#6955</code>) cut rebuild <code>1.41×</code> (<code>2m04.7s → 1m28.7s</code> building HNSW + 2 quantized planes); honest remaining edge for Qdrant on single-plane indexing time.</td>
               </tr>
             </tbody>
           </table>
