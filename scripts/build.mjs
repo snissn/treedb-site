@@ -2605,7 +2605,7 @@ function buildBenchmarksPage() {
         <h3 class="tactile-card-title">4-Bundle OKF v0.3 Retrieval, Validation &amp; Lineage Scorecard</h3>
         <p class="tactile-card-sub">Evaluated via <code>benchmarks/doc-retrieval/run_bench.py --okf --okf-upstream-dir</code> across 4 upstream OKF bundles (<code>acme_retail</code>, <code>ga4</code>, <code>stackoverflow</code>, <code>crypto_bitcoin</code> — 78 <code>.md</code> files, 53 concepts, 21 competency queries) with zero new top-level MCP tools.</p>
         <div class="table-wrap" style="margin-top:1rem;">
-          <table class="bench-table">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>Metric (4 Upstream OKF Bundles · 78 <code>.md</code> · 53 Concepts)</th>
@@ -5298,7 +5298,7 @@ pi install npm:@snissn/pi-treedb
 - **SWE-bench Verified (N=20 GitHub issues):** \`15/20 (75.0%)\` vs. \`10/20 (50.0%)\` Vanilla (\`0\` regressions; \`-27.3%\` tokens per solved issue: \`78,184\` vs. \`107,524\`).
 - **Token-Diet v2 (N=8 multi-hop, Gemini):** \`7/8 (87.5%)\` vs. \`6/8 (75.0%)\` Vanilla (\`-15.4%\` tokens/solve; on the 6 tasks both solved: \`8.3\` vs. \`10.2\` turns, \`18.7 s\` vs. \`22.4 s\`).
 - **Mixed-Format Document Retrieval (\`benchmarks/doc-retrieval/RESULTS.md\`, 22 docs across PDF/DOCX/XLSX/PPTX/HTML/EPUB/MD/TEX):** \`20/20\` Recall@1 (\`1.0000\`, \`1.06 ms\` p50), \`4/4\` PDF page ground truth, \`3/3\` caption ground truth, \`2/2\` O(1) outline captions (\`0.80 ms\`), \`4/4\` \`doc_graph\` (\`0.26 ms\`), \`0\` local \`.log\`/\`.tca\` segments and \`0\` warm Range GETs.
-- **Native Open Knowledge Format (OKF v0.3) Consumer (\`snissn/treedb-repo-mcp\` \`main@745a9bcc\`, \`#397\`, 4 upstream bundles — \`acme_retail\`, \`ga4\`, \`stackoverflow\`, \`crypto_bitcoin\`, 78 \`.md\` files, 53 concepts):** \`314.89 ms\` cold sync (\`1,402,948 B\` disk), \`4,500 B\` \`--profile=docs\` \`tools/list\` (\`+11 B\` delta, zero new top-level MCP tools), \`0.39 ms\` p50 / \`0.46 ms\` p95 \`doc_graph(mode="okf")\` (4/4 conformant, \`0\` broken links), \`4/4\` 2-hop lineage (\`0.39 ms\`), and 21-query competency eval **\`Recall@1 = 0.9524\` (\`+0.4762\`), \`Recall@5 = 1.0000\` (\`+0.0952\`), \`MRR@10 = 0.9762\` (\`+0.3095\`)** vs. Raw Markdown FTS5 (\`0.83 ms\` p50). Supports collision-free inline qualifiers (\`okf:type=\`, \`okf:tag=\`, \`okf:trust=\`, \`okf:status=\`, \`okf:fresh\`, \`okf:bundle=\`) and commit-overlay parity.
+- **Native Open Knowledge Format (OKF v0.3) Consumer (\`snissn/treedb-repo-mcp\` \`main@745a9bcc\`, \`#397\`, 4 upstream bundles — \`acme_retail\`, \`ga4\`, \`stackoverflow\`, \`crypto_bitcoin\`, 78 \`.md\` files, 53 concepts):** \`314.89 ms\` cold sync (\`1,402,948 B\` disk), \`4,500 B\` \`--profile=docs\` \`tools/list\` (\`+11 B\` delta, zero new top-level MCP tools), \`0.39 ms\` p50 / \`0.46 ms\` p95 \`doc_graph(mode="okf")\` (4/4 conformant, \`0\` broken links), \`4/4\` 2-hop lineage (\`0.39 ms\`), and 21-query competency eval **\`Recall@1 = 0.9524\` (\`+0.4762\`), \`Recall@5 = 1.0000\` (\`+0.0952\`), \`MRR@10 = 0.9762\` (\`+0.3095\`)** vs. Raw Markdown FTS5 (TreeDB search p50 \`0.83 ms\`). Supports collision-free inline qualifiers (\`okf:type=\`, \`okf:tag=\`, \`okf:trust=\`, \`okf:status=\`, \`okf:fresh\`, \`okf:bundle=\`) and commit-overlay parity.
 - **Infrastructure & laptop survival:** \`14.5x\` smaller search payloads (\`-93.1%\`), the only engine of five (vs. CodeGraph, CodeDB, XERJ, codebase-memory-mcp) to finish indexing both \`kubernetes/kubernetes\` (32k files) and \`torvalds/linux\` (97k files) inside a strict \`4 GiB\` no-swap cap, #1 smallest disk (\`331.73 MiB\`), #1 lowest peak RAM (\`1,106.8 MiB\`), and \`0.48 ms\` / \`0.40 ms\` warm symbol/callers RPC on \`snissn/gomap\`.
 
 ## Multi-Agent Coordination & Peer Overlap Handshake
@@ -5806,8 +5806,19 @@ Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in 
 ## 8. Open Knowledge Format (OKF v0.3) Knowledge Bundles (Landed on \`main\`)
 Available on \`snissn/treedb-repo-mcp\` \`main@745a9bcc\` (\`#397\`, upcoming in the next tagged release after \`v0.18.0\`):
 - Auto-detects OKF v0.3 bundles (\`index.md\`, \`log.md\`, concepts), strips YAML frontmatter with line-exact chunk offsets, indexes OKF §6.4 links into \`doc_edges\`, and evaluates trust tiers (\`attested\` / \`verified\` / \`unverified\`) and presence-aware freshness (\`stale_after\`).
-- Collision-free inline search qualifiers on \`search\` / \`search_code\` (zero new top-level tools): \`okf:type=\`, \`okf:tag=\`, \`okf:trust=\`, \`okf:status=\`, \`okf:fresh\`, and \`okf:bundle=\` (\`okf:bundle=.\` for root-level bundles), with commit-overlay parity.
+- Collision-free inline search qualifiers on \`search\` / \`search_code\` (zero new top-level tools): \`okf:type=\`, \`okf:tag=\`, \`okf:trust=\`, \`okf:status=\` (default excludes deprecated; pass \`okf:status=any\` to include), \`okf:fresh\`, and \`okf:bundle=\` (\`okf:bundle=.\` for root-level bundles), with commit-overlay parity.
 - Zero-FS bundle inventory, conformance, trust/freshness breakdown, and superseded concept maps via \`doc_graph(mode="okf")\` (\`+11 B\` schema delta, keeping \`--profile=docs\` at \`4,500 B\`).
+
+\`\`\`sh
+# Index a local OKF v0.3 bundle folder (built from snissn/treedb-repo-mcp main):
+treedb-repo-mcp sync --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf
+treedb-repo-mcp mcp --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf --profile=docs
+
+# Example MCP search queries (zero extra schema params):
+#   search(query="okf:type=Metric okf:fresh revenue")
+#   search(query="okf:trust=attested okf:bundle=.")
+#   doc_graph(mode="okf", path=".")
+\`\`\`
 `;
 
   const llmsFull = [
