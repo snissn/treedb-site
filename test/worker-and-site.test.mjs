@@ -794,6 +794,10 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchHtml, /10,880/);
   assert.match(benchHtml, /41\.03 GB/);
   assert.match(benchHtml, /\$1\.32/);
+  assert.match(benchHtml, /A\. Indexed Full-Text Search/);
+  assert.match(benchHtml, /B\. No-Index Columnar \/ Parquet Scan/);
+  assert.match(benchHtml, /How to reproduce on AWS/);
+  assert.match(benchHtml, /treedb-searchbench load/);
   assert.match(benchHtml, /4,521\.3 ms/);
   assert.match(benchHtml, /21\.76 GB/);
   assert.match(benchHtml, /\$3\.18/);
