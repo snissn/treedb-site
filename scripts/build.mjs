@@ -3725,16 +3725,16 @@ function buildBenchmarksPage() {
             <tr>
               <td>Mongo API 0..32 Secondary Indexes (1M)</td>
               <td>1,000,000 BSON docs (~1.0 KB, 32 fields), batch 2,500, 8 producers, standalone COW (<code>host111</code> Ryzen 7 9700X NVMe)</td>
-              <td class="num"><strong>1,401,141</strong> @ 0 idx · <strong>1,158,100</strong> @ 2 idx · <strong>149,292</strong> @ 32 idx (relaxed; <strong>1,761,099</strong> fast @ 0 idx)</td>
-              <td class="num">949,310 @ 0 idx · 430,855 @ 2 idx · 38,561 @ 32 idx (MongoDB 9.0.8)</td>
-              <td>Wins <strong>41/42</strong> fg &amp; settled cells (+1 tie at durable idx=0 fg) across 0..32 idx &amp; 3 tiers (1.48×–4.53× relaxed/fast fg; 1.22×–2.58× settled); post-load disk 0.38×–0.47× allocated &amp; 0.27×–0.30× physical du on idx=4..32 (172–258 vs. 611–892 MiB)</td>
+              <td class="num"><strong>1,447,813</strong> fg / <strong>633k</strong> settled @ 0 idx (<strong>1,515k</strong> / <strong>1,056k</strong> native BSON · <strong>1,416k</strong> / <strong>1,095k</strong> <code>template-v1</code>) · <strong>1,213k</strong> @ 2 idx (relaxed; <strong>1,804k</strong> fast raw / <strong>2,005k</strong> fg · <strong>1,406k</strong> settled native BSON @ 0 idx)</td>
+              <td class="num">760,865 fg / 262,552 settled @ 0 idx · 432,289 @ 2 idx · 25,438 @ 32 idx (MongoDB 9.0.8)</td>
+              <td><strong>105/105</strong> clean cells (0 <code>code 16/17/18</code>, 0 warnings); <strong>28/28</strong> fast &amp; <strong>28/28</strong> durable settled wins (<strong>100%</strong>, up to <strong>5.03×</strong> @ 1 idx &amp; <strong>4.91×</strong> @ 2 idx with Zstd v4 Command WAL + BSON retained <code>value_vlog</code>; durable <code>idx=0</code> <strong>804k</strong> / <strong>719k</strong> settled <code>template-v1</code>, <strong>27/28</strong> fg wins); <strong>27/28</strong> relaxed wins (up to <strong>5.15×</strong> settled @ 2 idx)</td>
             </tr>
             <tr>
               <td>Mongo API 1M Reads, Updates &amp; Scaling</td>
-              <td>1,000,000 BSON docs (~1.0 KB, idx=0..2) + 106k–250k adaptive producer sweep (idx=0..32)</td>
-              <td class="num"><strong>230.0k–231.9k</strong> _id r16 · <strong>238.8k–295.7k</strong> age r16 · <strong>128.0k–163.7k</strong> updateOne w32 (relaxed)</td>
-              <td class="num">68.9k–70.5k _id · 41.8k–43.7k age · 57.9k–60.9k updateOne (MongoDB 9.0.8)</td>
-              <td>3.26×–3.37× _id (up to 244.2k gateway / <strong>594.0k</strong> native BSON r32, 8.18×), 2.76×–2.78× email (up to 325.3k native), 5.47×–6.98× age range (up to 443.5k native, 10.63×), 1.37×–3.15× durable w16 vs. w:1,j:true; ping c=64 714k–922k (3.01×–3.90×); <strong>119/119</strong> fg &amp; settled producer scaling wins (peak <strong>2.42M/s</strong> fast, 7.91×)</td>
+              <td>1,000,000 docs (~1.0 KB, idx=0..2) + 250k producer &amp; RW scaling (<code>relaxed</code> / <code>fast</code> / <code>durable</code>, <strong>105/105</strong> clean)</td>
+              <td class="num"><strong>239k–249k</strong> _id r32 (<strong>697.2k</strong> native <code>template-v1</code>) · <strong>27.8k–33.0k</strong> native <code>findAndModify</code> · <strong>471k–612k</strong> durable <code>p=8</code> (<strong>16–17 ms</strong> p95)</td>
+              <td class="num">72.0k–74.0k _id · 26.2k–27.0k <code>findAndModify</code> · 446k durable <code>p=8</code> (MongoDB 9.0.8)</td>
+              <td>Hybrid <code>fixed → stream → fixed</code> durable WAL eliminates 400–528 ms lock-convoy stalls (durable <code>idx=2/4</code> beat MongoDB at every producer count <code>p=1..16</code>); native <code>tier1_find_and_modify</code> jumped <strong>226×–360×</strong> (beating MongoDB <strong>1.03×–1.26×</strong>); ping c=32/64 <strong>2.00M–2.35M</strong> native-wire (<strong>8.55×–9.87×</strong> MongoDB) across all 3 tiers</td>
             </tr>
             <tr>
               <td>Mongo Tier 1 &amp; Tier 2 Deep Bench (Bare-Metal <code>host111</code>)</td>
@@ -3753,9 +3753,9 @@ function buildBenchmarksPage() {
             <tr>
               <td>Indexed Collection Insert &amp; Density (1M)</td>
               <td>1,000,000 docs, batch 16k, 2 secondary indexes (relaxed WAL, <code>host111</code>)</td>
-              <td class="num"><strong>1,904,762 docs/s</strong> · 12.7 B/doc compacted</td>
-              <td class="num">652,742 docs/s · 156.4 B/doc (SQLite WAL)</td>
-              <td><code>template-v1</code> (2.92× insert, 12.3× smaller; <code>fast</code> hits <strong>7,082,153/s</strong> @ 0 idx / 2,203,614/s @ 2 idx, JSON <strong>8,077,544/s</strong> @ 0 idx; <code>durable</code> 1,072,846/s @ 2 idx; JSON hits 1,765,848/s vs. SQLite JSON 581,395/s / 231.4 B/doc)</td>
+              <td class="num"><strong>1,759,324 docs/s</strong> (<code>template-v1</code>) · <strong>1,736,111 docs/s</strong> (BSON) · <strong>11.9 B/doc</strong> exhaustive / <strong>22.0 B/doc</strong> online</td>
+              <td class="num">653,168 docs/s · 156.4 B/doc (SQLite WAL)</td>
+              <td>2.69× insert, <strong>13.1× smaller</strong> exhaustive compact (<strong>19.4×</strong> vs. SQLite JSON 231.4 B/doc; <code>fast</code> @ 0 idx hits <strong>7,818,608/s</strong> JSON / <strong>7,112,376/s</strong> <code>template-v1</code> / <strong>6,706,908/s</strong> BSON &amp; 1,801,477/s BSON @ 2 idx; <code>durable</code> <strong>1,114,703/s</strong> BSON @ 2 idx, <strong>4.18×</strong> SQLite WAL FULL)</td>
             </tr>
             <tr>
               <td>Collection Reads &amp; Concurrency</td>
@@ -3788,7 +3788,7 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> on bare-metal <code>host111</code> (<code>snissn/gomap@5173a14c0</code>). <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s30_deep_bench_refresh_2026-12-05.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
+      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> on bare-metal <code>host111</code> (<code>snissn/gomap@e20103db2</code>). <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
 
       <div class="tactile-card" id="vector-quantized-codecs" style="margin-top:1.75rem;">
         <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Quantized Vector Codecs · Real Cohere 768D · Zen 5 AVX-512 &amp; Apple M3 SDOT</div>
