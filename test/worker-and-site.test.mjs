@@ -408,6 +408,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "185.79 GiB",
     "1.52× smaller",
     "1h 40m 36s",
+    "49m 41.7s",
+    "335,375 rows/s",
     "no_aggregate_metadata",
     "auto_aggregate_metadata",
     "45.2 ms",
