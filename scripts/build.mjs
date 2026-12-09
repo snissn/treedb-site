@@ -1443,6 +1443,126 @@ val, _ := db.Get([]byte("user:42"))</code></pre>
   });
 }
 
+function renderSearchBench1BScorecard() {
+  return `
+      <div class="tactile-card" style="padding:1.15rem 1.25rem; margin-bottom:1.5rem;">
+        <div class="stat-tray stat-tray--4 stat-tray--plain" aria-label="1B S3 cold search headline metrics">
+          <div class="stat-tray-item">
+            <strong>176.1 ms (#1)</strong>
+            <span>Cold geomean (2.93× vs. Datadog BYOC)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>$1.32 (#1)</strong>
+            <span>Total AWS cost (1 mo + 1k searches)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>9.95 GB (#1)</strong>
+            <span>Lowest S3 transfer (3.82× less than BYOC)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>49 / 57 (#1)</strong>
+            <span>#1 cold wins (13/13 group_by · 16/16 recent)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tactile-card tactile-card--flush">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Engine (1B OTel Logs · Live AWS S3 Standard)</th>
+                <th class="num">Cold Geomean</th>
+                <th class="num">Hot Geomean</th>
+                <th class="num">S3 GETs</th>
+                <th class="num">Downloaded</th>
+                <th class="num">Load (core-hr)</th>
+                <th class="num">S3 Storage</th>
+                <th class="num">Total Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-highlight">
+                <td><strong>TreeDB Perf6</strong> (<code>snissn/gomap</code> <code>main</code> incl. <code>#7005</code> + <code>#6960</code>, Pure Go · Indexed)</td>
+                <td class="num"><strong>176.1 ms</strong> (1.00× · #1)</td>
+                <td class="num"><strong>137.2 ms</strong> (#1)</td>
+                <td class="num"><strong>10,880</strong></td>
+                <td class="num"><strong>9.95 GB</strong> (#1 lowest)</td>
+                <td class="num"><strong>3.52</strong></td>
+                <td class="num"><strong>41.03 GB</strong> (#1 indexed)</td>
+                <td class="num"><strong>$1.32</strong> (#1 lowest)</td>
+              </tr>
+              <tr>
+                <td><strong>Datadog BYOC 0.1.36</strong> (Quickwit, Rust · Indexed)</td>
+                <td class="num">515.2 ms (2.93×)</td>
+                <td class="num">338.2 ms</td>
+                <td class="num">26,384</td>
+                <td class="num">37.96 GB</td>
+                <td class="num">7.29</td>
+                <td class="num">45.2 GB</td>
+                <td class="num">$1.83</td>
+              </tr>
+              <tr>
+                <td><strong>ClickHouse OSS 26.10.2</strong> (<code>MergeTree</code> S3 · Indexed)</td>
+                <td class="num">1,343.4 ms (7.63×)</td>
+                <td class="num">894.1 ms</td>
+                <td class="num">64,111</td>
+                <td class="num">51.27 GB</td>
+                <td class="num">2.60</td>
+                <td class="num">62.4 GB</td>
+                <td class="num">$2.54</td>
+              </tr>
+              <tr class="is-highlight">
+                <td><strong>TreeDB <code>--no-index</code></strong> (Pure Go · Zero Text Index, <code>cols.tca + extra.tca</code>)</td>
+                <td class="num"><strong>4,521.3 ms</strong> (#1 no-index · 1.72× vs. DuckDB)</td>
+                <td class="num"><strong>4,460.6 ms</strong></td>
+                <td class="num"><strong>59,915</strong></td>
+                <td class="num"><strong>233.46 GB</strong></td>
+                <td class="num"><strong>2.85</strong></td>
+                <td class="num"><strong>21.76 GB</strong> (#1 smallest)</td>
+                <td class="num"><strong>$3.18</strong> (2.00× &lt; DuckDB)</td>
+              </tr>
+              <tr>
+                <td><strong>ClickHouse <code>CH_NO_INDEX=on</code></strong> (<code>MergeTree</code> S3 · No Text Index)</td>
+                <td class="num">5,698.9 ms (1.26× vs. TreeDB no-idx)</td>
+                <td class="num">5,146.2 ms</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">2.87</td>
+                <td class="num">43.88 GB</td>
+                <td class="num">$4.22+</td>
+              </tr>
+              <tr>
+                <td><strong>OpenSearch 3.8.0</strong> (searchable snapshot · Indexed)</td>
+                <td class="num">6,089.5 ms (34.6×)</td>
+                <td class="num">265.3 ms*</td>
+                <td class="num">10,596</td>
+                <td class="num">88.89 GB</td>
+                <td class="num">13.98</td>
+                <td class="num">85.9 GB</td>
+                <td class="num">$4.83</td>
+              </tr>
+              <tr>
+                <td><strong>DuckDB 2.0.0</strong> (sorted Parquet · No Index)</td>
+                <td class="num">7,768.7 ms (44.1×)</td>
+                <td class="num">6,683.3 ms</td>
+                <td class="num">401,572</td>
+                <td class="num">357.43 GB</td>
+                <td class="num">2.79</td>
+                <td class="num">26.6 GB</td>
+                <td class="num">$6.35</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tactile-card-foot">
+          <p style="margin:0 0 0.5rem;"><strong>Environment &amp; protocol (<code>SearchBench</code> / <code>hippo-20261105</code> · Perf Iteration #6 + <code>--no-index</code>):</strong> Live AWS EC2 <code>m8gd.4xlarge</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>us-east-1</code>), S3 Standard, <code>otel_logs_1b</code> (1,000,000,000 OpenTelemetry logs, <code>41.0 GB</code> raw Parquet / <code>285 GB</code> uncompressed, 100% of all 16 OTel columns), 64 immutable splits, 3 full cold/hot rounds of all 57 shared queries, server stop + OS <code>drop_caches</code> + server restart before every query, <code>DisableDataCache=true</code> (data caches OFF, split footers cached), exact Datadog Hippodrome AWS cost model (<code>$0.92/hr</code> <code>m8gd.4xlarge</code>, decimal-GB <code>$0.023/GB-mo</code>, <code>$0.0004/1k GETs</code>: <code>$0.20</code> ingest + <code>$0.94/mo</code> storage for <code>41.03 GB</code> / <code>38.21 GiB</code> + <code>$0.17</code> per 1,000 cold searches = <strong>$1.32</strong> total; break-even vs. DuckDB at <strong>69</strong> searches vs. Datadog BYOC <code>132</code>). *OpenSearch hot geomean (<code>265.3 ms*</code>) reads local NVMe file cache with <code>0</code> S3 GETs; TreeDB Perf6's S3 hot geomean (<code>137.2 ms</code>) beats it by <code>1.93×</code>.</p>
+          <p style="margin:0 0 0.5rem;"><strong>Clean sweep #1 in BOTH Indexed &amp; No-Index modes:</strong> TreeDB Perf6 takes <strong>#1 overall cold geomean (176.1 ms)</strong> — <strong>2.93× faster</strong> than Datadog BYOC (<code>515.2 ms</code>), <strong>7.63× faster</strong> than ClickHouse (<code>1,343.4 ms</code>), <strong>34.6× faster</strong> than OpenSearch (<code>6,089.5 ms</code>), and <strong>44.1× faster</strong> than DuckDB (<code>7,768.7 ms</code>) — plus <strong>#1 hot geomean (137.2 ms</strong>, <code>2.47×</code> faster than BYOC <code>338.2 ms</code>), <strong>49/57</strong> per-query #1 cold wins (<strong>13/13</strong> <code>group_by</code> and <strong>16/16</strong> <code>recent</code> at <code>1.00×</code> Hippo Cold!), <strong>#1 lowest total AWS cost ($1.32)</strong>, <strong>#1 lowest S3 transfer (9.95 GB</strong>, <code>3.82×</code> less than BYOC <code>37.96 GB</code>), and <code>2.42×</code> fewer S3 GETs than BYOC (<strong>10,880</strong> vs. <code>26,384</code>). By category (cold / hot): <code>count</code> (28q) <strong>195.0 / 147.0 ms</strong>, <code>group_by</code> (13q) <strong>197.2 / 185.4 ms</strong> (<strong>2.77× faster</strong> cold &amp; <strong>2.00× faster</strong> hot than BYOC <code>546.3 / 371.2 ms</code>), and <code>recent</code> (16q) <strong>134.4 / 95.2 ms</strong> (<strong>5.41× faster</strong> cold than BYOC <code>727.2 ms</code>). With <strong>zero text index</strong> (<code>--no-index</code>), TreeDB takes <strong>#1 across all No-Index engines</strong>: <strong>21.76 GB</strong> (<strong>18.2% smaller</strong> than DuckDB's <code>26.6 GB</code> Parquet and <strong>2.02× smaller</strong> than ClickHouse <code>CH_NO_INDEX=on</code> <code>43.88 GB</code>), <strong>4,521.3 ms</strong> cold (<strong>1.26× faster</strong> than ClickHouse No-Index <code>5,698.9 ms</code>, <strong>1.72× faster</strong> than DuckDB <code>7,768.7 ms</code>, and beating indexed OpenSearch <code>6,089.5 ms</code>), <strong>6.70× fewer S3 GETs</strong> than DuckDB (<code>59,915</code> vs. <code>401,572</code>), and <strong>$3.18/mo</strong> (<strong>2.00× cheaper</strong> than DuckDB <code>$6.35</code> and cheaper than ClickHouse No-Index <code>$4.22+</code>).</p>
+          <p style="margin:0;"><strong>Honest caveats &amp; provenance:</strong> Datadog BYOC (Quickwit, Rust) still wins <code>8/57</code> individual cold queries (primarily multi-token phrase counts) and is Indexed-only (Tantivy has no unindexed full-scan fallback); DuckDB is No-Index-only at 1B/S3 (its <code>fts</code> extension rejects Parquet/S3 views and lacks positions/phrases/regex); ClickHouse leads raw ingest CPU (<code>2.60</code> vs. <code>3.52</code> core-hr); OpenSearch's <code>265.3 ms*</code> hot geomean reads local NVMe file cache (<code>0</code> S3 GETs). Harness &amp; adapter: <a href="https://github.com/snissn/searchbench/tree/feat/treedb-adapter" target="_blank" rel="noopener"><code>snissn/searchbench</code> (<code>feat/treedb-adapter</code>)</a> · Trackers: <a href="https://github.com/snissn/gomap/issues/6718" target="_blank" rel="noopener"><code>snissn/gomap#6718</code></a> &amp; <a href="https://github.com/snissn/gomap/issues/6961" target="_blank" rel="noopener"><code>#6961</code></a> (<code>snissn/gomap</code> <code>main</code> incl. <code>#7005</code> + <code>#6960</code>).</p>
+        </div>
+      </div>`;
+}
+
 function buildObjectStoragePage() {
   const bodyHtml = `
     <section class="page-hero">
@@ -2090,6 +2210,15 @@ _, stats, err := objstore.MirrorSnapshot(ctx, express, standard, "prod", objstor
       </div>
     </section>
 
+    <section class="kit-section kit-section--ruled" id="searchbench-1b-s3">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Live AWS S3 Standard · 1,000,000,000 OTel Logs · <code>SearchBench</code> / <code>hippo-20261105</code></span>
+        <h2 class="kit-section-title">1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard.</h2>
+        <p class="kit-section-lead">5-way cold search head-to-head on AWS EC2 <code>m8gd.4xlarge</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>us-east-1</code>) across 64 immutable splits (<code>41.0 GB</code> raw Parquet / <code>285 GB</code> uncompressed) with OS <code>drop_caches</code> + server restart before every query and <code>DisableDataCache=true</code>.</p>
+      </div>
+      ${renderSearchBench1BScorecard()}
+    </section>
+
     <div class="statement-band">
       <div class="statement-band-inner">
         <p class="statement-band-lead">Ready to try it? Wire <a href="/agents">TreeDB for Agents</a> locally or inspect the <a href="/engine">TreeDB Storage Engine</a> and <a href="/benchmarks">Benchmarks</a>.</p>
@@ -2278,6 +2407,7 @@ function buildBenchmarksPage() {
           <button class="suite-tab" type="button" role="tab" data-suite-filter="engine" aria-selected="false" aria-controls="core-engine" tabindex="-1">Core Engine</button>
           <button class="suite-tab" type="button" role="tab" data-suite-filter="compat" aria-selected="false" aria-controls="compat-adapters" tabindex="-1">ES, server-memory &amp; mem0</button>
           <button class="suite-tab" type="button" role="tab" data-suite-filter="observability" aria-selected="false" aria-controls="llm-observability" tabindex="-1">LLM Observability</button>
+          <button class="suite-tab" type="button" role="tab" data-suite-filter="searchbench" aria-selected="false" aria-controls="searchbench-1b-s3" tabindex="-1">1B S3 Search</button>
           <button class="suite-tab" type="button" role="tab" data-suite-filter="all" aria-selected="false" tabindex="-1">All Suites</button>
         </div>
         <a class="suite-ext-link" href="/clickbench">ClickBench 43/43 SQL →</a>
@@ -4418,6 +4548,15 @@ function buildBenchmarksPage() {
       <p class="note-line"><strong>Component microbenchmarks &amp; ingest pipeline:</strong> Opt-in OTLP/HTTP receiver (<code>--otlp-http</code>, zero-dep wire protobuf + pooled <code>snissn/compress/gzip</code>) sustains <strong>516k–562k spans/sec</strong> (<code>p50=15.4 µs</code>, <code>19.4 allocs/span</code>, <code>0%</code> disk amplification); filtered trace listing (<code>ListTraces_Filtered</code>) runs in <strong>5.29 ms/op</strong> on 10k spans via native descending <code>start_ns_desc</code> index; incremental <code>trace-tail</code> reads a <code>217 B</code> delta in <strong>1.29 ms</strong> on a <code>4.18 MiB</code> <code>transcript.jsonl</code> (<code>162 B/session</code> cursor); <code>search_traces</code> + <code>get_trace</code> add <code>+1,127 B</code> to <code>tools/list</code> (within the <code>&lt;25 KB</code> wire budget).</p>
       <p class="note-line"><strong>Honest caveats &amp; follow-up optimizations (<code>#362</code>):</strong> In the 100k same-host H2H on <code>host185</code>, ClickHouse <code>24.8-alpine</code> leads 7d/30d full-scan OLAP rollups (<code>6.09 / 6.81 ms</code> vs. TreeDB uncompacted <code>16.72 / 31.89 ms</code>; <code>#362</code> <code>CompactColumnParts(16k)</code> cuts 100k <code>30d</code> to <strong>15.21 ms</strong> and <code>7d</code> to <strong>10.11 ms</strong> on <code>host171</code>, and selectivity-aware routing runs <code>0.1%</code> 30d rollups in <strong>0.691 ms</strong>) and async MergeTree bulk ingest (<code>57.2k</code> vs. <code>16.4k spans/s</code> durable); ClickHouse RSS (<code>299 MiB</code>) reflects the ClickHouse container alone and excludes Postgres/Redis/Worker in a full 5-service stack. Bounded <code>8 MiB</code> BM25 auto-flush (<code>#362</code>) reduces 100k BM25 bulk-ingest Peak RSS <strong>8.24×</strong> (<code>3,933.75 MiB → 477.2 MiB</code>, <code>5,072 spans/s</code>). On tiny rollup windows (<code>1h</code>/<code>24h</code>), the adaptive router selects <code>start_ns_desc</code> B+Tree scan (<code>0.47 ms</code> / <code>12.10 ms</code>) automatically.</p>
     </section>
+
+    <section class="kit-section kit-section--ruled" id="searchbench-1b-s3" data-suite="searchbench">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">09 · 1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard (<code>SearchBench</code> / <code>hippo-20261105</code>)</span>
+        <h2 class="kit-section-title">1-Billion-Log Cold Search on Live AWS S3 Standard</h2>
+        <p class="kit-section-lead">5-way cold search head-to-head on AWS EC2 <code>m8gd.4xlarge</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>us-east-1</code>) over <code>otel_logs_1b</code> (<code>1,000,000,000</code> logs, <code>41.0 GB</code> Parquet / <code>285 GB</code> uncompressed, 64 immutable splits) with server stop + OS <code>drop_caches</code> + restart before every query and <code>DisableDataCache=true</code>.</p>
+      </div>
+      ${renderSearchBench1BScorecard()}
+    </section>
   `;
 
   return renderShell({
@@ -5202,6 +5341,21 @@ Measured directly on the same \`c7i.xlarge\`, same S3 Standard bucket (plus same
 3. **Turnkey S3 Express One Zone + Async Multi-AZ Mirror (\`objstore.NewS3ExpressBackend\` + \`objstore.MirrorSnapshot\`, PR \`#6761\`):**
    - Pure-stdlib \`NewS3ExpressBackend(S3ExpressConfig{Bucket, Region, AccessKeyID, SecretAccessKey}, ...)\` auto-extracts AZID from \`--<azid>--x-s3\`, exchanges IAM keys via \`GET /?session\` (\`CreateSession\` XML signed with \`s3express\` SigV4), attaches \`x-amz-s3session-token\`, proactively refreshes via singleflight with clock-skew protection and zero background goroutines, and performs a single reactive refresh+retry on HTTP 403.
    - \`objstore.MirrorSnapshot(ctx, express, standard, prefix, opts)\` asynchronously copies only missing content-addressed immutable segments/column assets from S3 Express One Zone to S3 Standard with bounded concurrency, SHA-256 verification, and atomic manifest-last cutover: **\`8.99 s\`** initial 1.58 GiB mirror (**\`176 MiB/s\`**), **\`96.2 ms\`** idempotent repeat (**\`0\` objects / \`0 B\` copied**), and **\`6.06 s\`** +50k incremental delta mirror (\`514.65 / 1,619.32 MiB\`).
+
+## 1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard (\`SearchBench\` / \`hippo-20261105\` · Perf6 + \`--no-index\`)
+
+- **Environment & Protocol:** Live AWS EC2 \`m8gd.4xlarge\` (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, \`us-east-1\`), S3 Standard, \`otel_logs_1b\` (1,000,000,000 OTel logs, \`41.0 GB\` raw Parquet / \`285 GB\` uncompressed, 100% of all 16 OTel columns), 64 immutable splits, 3 full cold/hot rounds of all 57 shared queries, server stop + OS \`drop_caches\` + server restart before every query, \`DisableDataCache=true\` (data caches OFF, split footers cached), exact Datadog Hippodrome AWS cost model (\`$0.92/hr\` \`m8gd.4xlarge\`, decimal-GB \`$0.023/GB-mo\`, \`$0.0004/1k GETs\`).
+- **6-Way Comparison (Indexed & No-Index):**
+  - **TreeDB Perf6 (\`snissn/gomap\` \`main\` incl. \`#7005\` + \`#6960\`, Pure Go · Indexed):** **\`176.1 ms\`** cold (\`1.00x\` **#1 overall**), **\`137.2 ms\`** hot (**#1 overall**), **\`49/57\`** #1 cold wins (**13/13** \`group_by\`, **16/16** \`recent\`), **\`10,880\`** GETs, **\`9.95 GB\`** downloaded (**#1 lowest**), **\`3.52\`** core-hr load (\`$0.20\`, \`27.91 GiB\` peak load RSS), **\`41.03 GB\`** (\`38.21 GiB\`, **#1 smallest indexed**) S3 (\`$0.94/mo\`), \`$0.17\`/1k cold searches, **\`$1.32\`** total (**#1 lowest**, break-even vs. DuckDB at \`69\` searches vs. Datadog BYOC \`132\`).
+  - **Datadog BYOC 0.1.36** (Quickwit, Rust · Indexed): \`515.2 ms\` cold (\`2.93x\`), \`338.2 ms\` hot, \`26,384\` GETs, \`37.96 GB\` downloaded, \`7.29\` core-hr load, \`45.2 GB\` S3, \`$1.83\` total.
+  - **ClickHouse OSS 26.10.2** (\`MergeTree\` S3 · Indexed): \`1,343.4 ms\` cold (\`7.63x\`), \`894.1 ms\` hot, \`64,111\` GETs, \`51.27 GB\` downloaded, \`2.60\` core-hr load, \`62.4 GB\` S3, \`$2.54\` total.
+  - **TreeDB \`--no-index\` (Pure Go · Zero Text Index, \`cols.tca + extra.tca\`):** **\`4,521.3 ms\`** cold (**#1 no-index**, \`1.26x\` faster than ClickHouse No-Index, \`1.72x\` faster than DuckDB, faster than indexed OpenSearch!), **\`4,460.6 ms\`** hot, **\`59,915\`** GETs (\`6.70x\` fewer than DuckDB), **\`233.46 GB\`** downloaded, **\`2.85\`** core-hr load, **\`21.76 GB\`** (**#1 smallest overall**, \`18.2%\` smaller than DuckDB \`26.6 GB\`, \`2.02x\` smaller than ClickHouse No-Index \`43.88 GB\`), **\`$3.18\`** total (**\`2.00x\` cheaper than DuckDB**).
+  - **ClickHouse \`CH_NO_INDEX=on\`** (\`MergeTree\` S3 · No Text Index, 1×57q): \`5,698.9 ms\` cold, \`5,146.2 ms\` hot, \`2.87\` core-hr load, \`43.88 GB\` S3, \`$4.22+\` total (excl. S3 GETs).
+  - **OpenSearch 3.8.0** (searchable snapshot · Indexed): \`6,089.5 ms\` cold (\`34.6x\`), \`265.3 ms*\` hot (local NVMe file cache, 0 S3 GETs), \`10,596\` GETs, \`88.89 GB\` downloaded, \`13.98\` core-hr load, \`85.9 GB\` S3, \`$4.83\` total.
+  - **DuckDB 2.0.0** (sorted Parquet · No Index): \`7,768.7 ms\` cold (\`44.1x\`), \`6,683.3 ms\` hot, \`401,572\` GETs, \`357.43 GB\` downloaded, \`2.79\` core-hr load, \`26.6 GB\` S3, \`$6.35\` total.
+- **Category & Efficiency Highlights:** \`2.93x\` faster cold and \`2.47x\` faster hot than Datadog BYOC, \`7.63x\` faster cold than ClickHouse, \`34.6x\` faster than OpenSearch, \`44.1x\` faster than DuckDB; \`count\` (28q) \`195.0 / 147.0 ms\`, \`group_by\` (13q) \`197.2 / 185.4 ms\` (**13/13 #1**, \`2.77x\` faster cold & \`2.00x\` faster hot than BYOC \`546.3 / 371.2 ms\`), \`recent\` (16q) \`134.4 / 95.2 ms\` (**16/16 #1**, \`5.41x\` faster cold than BYOC \`727.2 ms\`); \`3.82x\` fewer S3 bytes and \`2.42x\` fewer S3 GETs than Datadog BYOC.
+- **Honest Caveats:** Datadog BYOC (Quickwit, Rust) still wins \`8/57\` individual cold queries and is Indexed-only; DuckDB is No-Index-only at 1B/S3; ClickHouse leads raw ingest CPU (\`2.60\` vs. \`3.52\` core-hr); OpenSearch's \`265.3 ms*\` hot geomean reads local NVMe file cache (\`0\` S3 GETs).
+- **Provenance:** https://github.com/snissn/searchbench/tree/feat/treedb-adapter · \`snissn/gomap#6718\` (https://github.com/snissn/gomap/issues/6718).
 `;
 
   const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
@@ -5356,6 +5510,17 @@ Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#2
 - **Live Same-Host H2H vs. ClickHouse 24.8-alpine (\`host185\`, Intel i5-11400F NVMe, 100k 30d LLM spans, 10 tenants, 2k traces × 50 spans):** TreeDB wins point trace waterfalls (\`0.577 ms\` vs. \`6.742 ms\`, \`11.7x\` faster), 1h rollups (\`2.861 ms\` warm / \`2.457 ms\` cold vs. \`4.783 / 14.134 ms\`, \`1.7x-5.7x\` faster), and BM25 full-text search (\`41.17 / 52.38 ms\` vs. \`73.25 / 96.66 ms\`, \`1.78x-1.85x\` faster) in 1 binary (\`327.1 MiB\` RSS). ClickHouse leads 7d/30d full-scan OLAP (\`6.086 / 6.806 ms\` vs. \`16.719 / 31.886 ms\`), async MergeTree ingest (\`57,191\` vs. \`16,392 spans/s\` durable), and active part size (\`2.30 MiB\` vs. \`28.55 MiB\` WAL-excl; \`38 MiB\` container).
 - **3-Tier Encryption at Rest & Engine-Level RLS (\`#324\`, \`#331\`, \`gomap#6338\`, \`gomap#6346\`, \`v0.18.0\`):** Tier-3 engine AEAD frame cipher adds \`0 B/op\`, \`0 allocs/op\` (\`+32 B/frame\`); bare-metal \`host111\` (\`Ryzen 7 9700X\`, 10k spans, 5 tenants) Tier-3 \`traces-db\` A/B adds only \`+0.4%\` disk (\`2.44\` vs. \`2.43 MiB\`, \`+2 B/span\`) and \`+0.8%\` scoped BM25 latency (\`8.73\` vs. \`8.66 ms\`, 30d columnar rollup \`2.65\` vs. \`2.31 ms\`, \`19,386\` vs. \`31,740 spans/s\`); Tier-2 envelope encryption runs at \`1,166-7,078 MB/s\` with \`0.0%\` overhead on redacted 30d rollups (\`3.05\` vs. \`3.19 ms\` on \`host111\`); Engine RLS (\`Get\` \`214 -> 321 ns\`, \`1 -> 2 allocs\`) + adversarial suite verified \`0 cross-tenant leaks\` across plaintext+BM25+columnar and encrypted+envelope+columnar paths (in-place plaintext -> Tier-3 + Engine RLS upgrade verified live on \`host185:7337\`).
 
+## 9. 1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard (\`SearchBench\` / \`hippo-20261105\` · Perf6 + \`--no-index\`)
+Hardware & protocol: Live AWS EC2 \`m8gd.4xlarge\` (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, \`us-east-1\`), S3 Standard, \`otel_logs_1b\` (1,000,000,000 OTel logs, \`41.0 GB\` raw Parquet / \`285 GB\` uncompressed, 100% of all 16 OTel columns), 64 immutable splits, 3 full cold/hot rounds of all 57 shared queries, server stop + OS \`drop_caches\` + server restart before every query, \`DisableDataCache=true\` (data caches OFF, split footers cached), exact Datadog Hippodrome AWS cost model (\`$0.92/hr\` \`m8gd.4xlarge\`, decimal-GB \`$0.023/GB-mo\`, \`$0.0004/1k GETs\`).
+- **TreeDB Perf6 (\`snissn/gomap\` \`main\` incl. \`#7005\` + \`#6960\`, Pure Go · Indexed):** **\`176.1 ms\`** cold (\`1.00x\` **#1 overall**), **\`137.2 ms\`** hot (**#1 overall**), **\`49/57\`** #1 cold wins (**13/13** \`group_by\`, **16/16** \`recent\`), **\`10,880\`** GETs, **\`9.95 GB\`** downloaded (**#1 lowest**), **\`3.52\`** core-hr load (\`$0.20\`, \`27.91 GiB\` peak load RSS), **\`41.03 GB\`** (\`38.21 GiB\`, **#1 smallest indexed**) S3 (\`$0.94/mo\`), \`$0.17\`/1k cold searches, **\`$1.32\`** total (**#1 lowest**, break-even vs. DuckDB at \`69\` searches vs. Datadog BYOC \`132\`).
+- **Datadog BYOC 0.1.36** (Quickwit, Rust · Indexed): \`515.2 ms\` cold (\`2.93x\`), \`338.2 ms\` hot, \`26,384\` GETs, \`37.96 GB\` downloaded, \`7.29\` core-hr load, \`45.2 GB\` S3, \`$1.83\` total.
+- **ClickHouse OSS 26.10.2** (\`MergeTree\` S3 · Indexed): \`1,343.4 ms\` cold (\`7.63x\`), \`894.1 ms\` hot, \`64,111\` GETs, \`51.27 GB\` downloaded, \`2.60\` core-hr load, \`62.4 GB\` S3, \`$2.54\` total.
+- **TreeDB \`--no-index\` (Pure Go · Zero Text Index):** **\`4,521.3 ms\`** cold (**#1 no-index**, \`1.26x\` faster than ClickHouse No-Index, \`1.72x\` faster than DuckDB, faster than indexed OpenSearch!), **\`4,460.6 ms\`** hot, **\`59,915\`** GETs (\`6.70x\` fewer than DuckDB), **\`233.46 GB\`** downloaded, **\`2.85\`** core-hr load, **\`21.76 GB\`** (**#1 smallest overall**, \`18.2%\` smaller than DuckDB \`26.6 GB\`, \`2.02x\` smaller than ClickHouse No-Index \`43.88 GB\`), **\`$3.18\`** total (**\`2.00x\` cheaper than DuckDB**).
+- **ClickHouse \`CH_NO_INDEX=on\`** (\`MergeTree\` S3 · No Text Index, 1×57q): \`5,698.9 ms\` cold, \`5,146.2 ms\` hot, \`2.87\` core-hr load, \`43.88 GB\` S3, \`$4.22+\` total (excl. S3 GETs).
+- **OpenSearch 3.8.0** (searchable snapshot · Indexed): \`6,089.5 ms\` cold (\`34.6x\`), \`265.3 ms*\` hot (local NVMe file cache, 0 S3 GETs), \`10,596\` GETs, \`88.89 GB\` downloaded, \`13.98\` core-hr load, \`85.9 GB\` S3, \`$4.83\` total.
+- **DuckDB 2.0.0** (sorted Parquet · No Index): \`7,768.7 ms\` cold (\`44.1x\`), \`6,683.3 ms\` hot, \`401,572\` GETs, \`357.43 GB\` downloaded, \`2.79\` core-hr load, \`26.6 GB\` S3, \`$6.35\` total.
+- **Category & efficiency highlights:** \`2.93x\` faster cold and \`2.47x\` faster hot than Datadog BYOC, \`7.63x\` faster cold than ClickHouse, \`34.6x\` faster than OpenSearch, \`44.1x\` faster than DuckDB; \`count\` (28q) \`195.0 / 147.0 ms\`, \`group_by\` (13q) \`197.2 / 185.4 ms\` (**13/13 #1**, \`2.77x\` faster cold & \`2.00x\` faster hot than BYOC \`546.3 / 371.2 ms\`), \`recent\` (16q) \`134.4 / 95.2 ms\` (**16/16 #1**, \`5.41x\` faster cold than BYOC \`727.2 ms\`); \`3.82x\` fewer S3 bytes and \`2.42x\` fewer S3 GETs than Datadog BYOC. Harness: https://github.com/snissn/searchbench/tree/feat/treedb-adapter · Trackers: \`snissn/gomap#6718\` & \`#6961\`.
+
 ## Honest Caveats
 - CodeDB (Zig) has the fastest cold indexer (\`0.20 s\` / \`5.33 s\` / \`11.03 s\` / \`105.47 s\`) and fastest warm in-RAM phrase search (\`0.90-5.0 ms\`) when the repo fits comfortably in RAM.
 - XERJ ingests small lexical-only BEIR JSONL corpora faster (\`1.1-2.8 s\`) and leads warm HTTP BM25 search on \`treedb-repo-mcp\`/\`gomap\` (\`1.60 / 6.39 ms\`) when AST call graph is not needed.
@@ -5363,6 +5528,7 @@ Hardware: Apple M3 (\`darwin/arm64\`, 8 cores), \`snissn/treedb-repo-mcp\` (\`#2
 - PostgreSQL 17 FDW (\`examples/postgres_fdw\`) is an experimental prototype for the 3-column \`(id, bucket, payload)\` schema; aggregate pushdown covers \`GROUP BY bucket\` and ungrouped \`COUNT/SUM/MIN/MAX\` over \`id/bucket\` (with 2 MiB pagination and fail-closed fallback to PostgreSQL for joins, \`HAVING\`, \`DISTINCT\`, \`FILTER\`, or payload expressions); 1c point bursts (\`66.0\` vs. \`62.3 ms\` settled PG) and 4c settled 500-row updates (\`50.2\` vs. \`47.3 ms\`) are at parity with native PG Heap.
 - LLM Observability: in the 100k same-host H2H on \`host185\`, ClickHouse \`24.8-alpine\` leads 7d/30d full-scan OLAP rollups (\`6.09 / 6.81 ms\` vs. TreeDB \`16.72 / 31.89 ms\`) and async MergeTree bulk ingest (\`57.2k\` vs. \`16.4k spans/s\` durable); opt-in TreeDB BM25 100k bulk ingest peaks at \`3,933.75 MiB\` RSS. On tiny rollup windows (\`1h\`/\`24h\`), 100 uncompacted columnar parts incur ~19 ms fixed header overhead, where \`start_ns_desc\` B+Tree scan (\`0.47 ms\` / \`12.10 ms\`) is faster.
 - ES-compatible HTTP (\`--enable-es-compat\`, \`f0f5a32\` + \`snissn/gomap@8926faf7\`) trades larger on-disk directories (\`3.43\`, \`27.82\`, \`279.73 MiB\` compacted vs. OpenSearch \`0.86\` / \`8.46\` / \`84.31 MiB\`) and slower \`/_bulk\` ingest and 1M \`match_filter\` (\`13.57\` vs. \`5.84 ms\`) / \`array_range\` (\`11.23\` vs. \`2.36 ms\` on 395k hits, \`1.81x\` faster than Wave 11) for \`4.25x-10.7x\` lower RAM (\`1,123.3\` vs. \`4,855.8 MiB\` at 1M, \`3.65 GiB\` saved) and \`5.8x-8.0x\` faster \`bigint_range\` (\`0.13-0.17 ms\`). \`memory-serve --compat=server-memory\` compacts to \`19.43 MiB\` at 100k (\`1.56x\` smaller than official's unindexed \`30.34 MiB\` JSONL) and \`238.62 MiB\` at 1M (\`24.34 s\`), trading larger uncompacted pre-compaction disk (\`32.06\` -> \`1,278.03 MiB\`) and slower 1k writes for O(1) \`0.12 ms\` \`open_nodes\`, \`3.5x\` lower 1M p95 tail (\`81.44 ms\`), crash durability, and scaling to 1M entities + 1M relations. For \`mem0\` (\`--enable-mem0-api\`, \`f0f5a32\` + \`8926faf7\`), Qdrant Docker leads raw vector ingest (\`2.372 s\` vs. \`7.778 s\` at 50k) and pure vector search latency (\`0.12-0.16 ms\` vs. \`0.28-3.96 ms\`), while TreeDB collapses persistent vector + indexed graph storage into one binary, beats Qdrant+JSON Graph \`4.5x-5.6x\` on 10k/50k scoped graph traversal, uses \`1.42x\` lower 50k RSS (\`416.9\` vs. \`593.6 MiB\`), and compacts to \`2.60 / 21.12 / 106.11 MiB\` (\`6.47x-249.5x\` smaller than Qdrant's \`648.63 / 649.71 / 686.63 MiB\` incl. WAL) with 100% hit parity.
+- 1B OTel Logs Cold Search on Live AWS S3 Standard (\`SearchBench\` / \`hippo-20261105\` · Perf6 + \`--no-index\`): Datadog BYOC 0.1.36 (Quickwit, Rust) still wins \`8/57\` individual cold queries and is Indexed-only; DuckDB is No-Index-only at 1B/S3; ClickHouse leads raw ingest CPU (\`2.60\` vs. \`3.52\` core-hr); OpenSearch's \`265.3 ms*\` hot geomean reads local NVMe file cache (\`0\` S3 GETs).
 `;
 
   const clickbenchMd = `# ClickBench 43/43 (100%) Pure-Go SQL Milestone — TreeDB
