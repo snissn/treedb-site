@@ -178,6 +178,11 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
   </script>
 </head>
 <body>
+  <div class="preview-banner" role="region" aria-label="Pre-Alpha Developer Preview status">
+    <div class="preview-banner-inner">
+      <p class="preview-banner-text"><span class="preview-banner-badge">Pre-Alpha</span>TreeDB is in Pre-Alpha Developer Preview&nbsp;— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on <a class="preview-banner-link" href="https://github.com/snissn/gomap" target="_blank" rel="noopener">GitHub&nbsp;<span aria-hidden="true">→</span></a></p>
+    </div>
+  </div>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand-mark" href="/" aria-label="TreeDB home">
@@ -5101,6 +5106,8 @@ function buildMarkdownPages() {
 
 > TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.
 
+> **Pre-Alpha Developer Preview:** TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. Test it out & share feedback on GitHub: https://github.com/snissn/gomap
+
 TreeDB has insane performance. Check out our [benchmarks](https://treedb.dev/benchmarks).
 
 ## Start with TreeDB-Powered Code Search and Memory for Your Agents
@@ -5669,6 +5676,8 @@ Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in 
     "",
     "Canonical site: https://treedb.dev · Agentic page: https://treedb.dev/agents · Concise index: https://treedb.dev/llms.txt",
     "All pages also support `Accept: text/markdown` content negotiation and direct `.md` URLs (`/index.md`, `/agents.md`, `/use-cases.md`, `/engine.md`, `/object-storage.md`, `/analytics.md`, `/benchmarks.md`, `/clickbench.md`, `/docs.md`).",
+    "",
+    "> **Pre-Alpha Developer Preview:** TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. Test it out & share feedback on GitHub: https://github.com/snissn/gomap",
     "",
     "---",
     "",

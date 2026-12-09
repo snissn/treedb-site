@@ -144,10 +144,30 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     assert.doesNotMatch(html, /pebble/i, `unexpected Pebble reference in dist/${rel}`);
     assert.doesNotMatch(html, /hero-engine\.jpg|hero-agents\.jpg/i, `unexpected hero background image in dist/${rel}`);
     assert.doesNotMatch(html, /JetBrains Mono|class="mono"|fonts\.googleapis\.com/i, `unexpected mono font/class in dist/${rel}`);
+    const bannerIdx = html.indexOf('class="preview-banner"');
+    const headerIdx = html.indexOf('<header class="site-header">');
+    assert.ok(bannerIdx > -1 && bannerIdx < headerIdx, `missing top preview-banner above header in dist/${rel}`);
+    assert.ok(
+      html.includes('<span class="preview-banner-badge">Pre-Alpha</span>') &&
+        html.includes("TreeDB is in Pre-Alpha Developer Preview") &&
+        html.includes("— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on ") &&
+        html.includes('<a class="preview-banner-link" href="https://github.com/snissn/gomap" target="_blank" rel="noopener">GitHub') &&
+        !html.includes("data-preview-dismiss"),
+      `missing Pre-Alpha Developer Preview copy or gomap link in dist/${rel}`,
+    );
     if (rel !== "404.html") {
       assert.ok(html.includes('rel="alternate" type="text/markdown"'), `missing markdown alternate link in dist/${rel}`);
       assert.ok(html.includes('type="application/ld+json"'), `missing JSON-LD in dist/${rel}`);
     }
+  }
+
+  for (const machineDoc of ["index.md", "llms.txt", "llms-full.txt"]) {
+    const content = fs.readFileSync(path.join(DIST, machineDoc), "utf-8");
+    assert.ok(
+      content.includes("TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve.") &&
+        content.includes("https://github.com/snissn/gomap"),
+      `missing Pre-Alpha Developer Preview notice in dist/${machineDoc}`,
+    );
   }
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
