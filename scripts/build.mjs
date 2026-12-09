@@ -3213,9 +3213,9 @@ function buildBenchmarksPage() {
             <tr>
               <td>Mongo API 0..32 Secondary Indexes (1M)</td>
               <td>1,000,000 BSON docs (~1.0 KB, 32 fields), batch 2,500, 8 producers, standalone COW (<code>host111</code> Ryzen 7 9700X NVMe)</td>
-              <td class="num"><strong>1,394,646</strong> fg / <strong>524k</strong> settled @ 0 idx (<strong>1,511k</strong> / <strong>1,066k</strong> native BSON · <strong>1,447k</strong> / <strong>1,106k</strong> <code>template-v1</code>) · <strong>1,261k</strong> @ 2 idx · <strong>105k</strong> <code>template-v1</code> @ 32 idx (relaxed; <strong>1,792k</strong> fast raw / <strong>1,996k</strong> native BSON @ 0 idx)</td>
-              <td class="num">914,017 fg / 319,690 settled @ 0 idx · 419,022 @ 2 idx · 50,797 @ 32 idx (MongoDB 9.0.8)</td>
-              <td><strong>105/105</strong> clean cells (0 <code>code 16/17/18</code>); <strong>28/28</strong> fast &amp; <strong>28/28</strong> relaxed fg / <strong>27/28</strong> settled wins (up to <strong>3.46×</strong> relaxed @ 0 idx, <strong>5.71×</strong> fast @ 1 idx; durable <code>idx=0</code> <strong>793k</strong> / <strong>702k</strong> settled <code>template-v1</code>, <code>idx=4..32</code> 100% fg wins <strong>1.47×–3.06×</strong> &amp; up to <strong>4.32×</strong> settled)</td>
+              <td class="num"><strong>1,447,813</strong> fg / <strong>633k</strong> settled @ 0 idx (<strong>1,515k</strong> / <strong>1,056k</strong> native BSON · <strong>1,416k</strong> / <strong>1,095k</strong> <code>template-v1</code>) · <strong>1,213k</strong> @ 2 idx (relaxed; <strong>1,804k</strong> fast raw / <strong>2,005k</strong> fg · <strong>1,406k</strong> settled native BSON @ 0 idx)</td>
+              <td class="num">760,865 fg / 262,552 settled @ 0 idx · 432,289 @ 2 idx · 25,438 @ 32 idx (MongoDB 9.0.8)</td>
+              <td><strong>105/105</strong> clean cells (0 <code>code 16/17/18</code>, 0 warnings); <strong>28/28</strong> fast &amp; <strong>28/28</strong> durable settled wins (<strong>100%</strong>, up to <strong>5.03×</strong> @ 1 idx &amp; <strong>4.91×</strong> @ 2 idx with Zstd v4 Command WAL + BSON retained <code>value_vlog</code>; durable <code>idx=0</code> <strong>804k</strong> / <strong>719k</strong> settled <code>template-v1</code>, <strong>27/28</strong> fg wins); <strong>27/28</strong> relaxed wins (up to <strong>5.15×</strong> settled @ 2 idx)</td>
             </tr>
             <tr>
               <td>Mongo API 1M Reads, Updates &amp; Scaling</td>
@@ -3241,9 +3241,9 @@ function buildBenchmarksPage() {
             <tr>
               <td>Indexed Collection Insert &amp; Density (1M)</td>
               <td>1,000,000 docs, batch 16k, 2 secondary indexes (relaxed WAL, <code>host111</code>)</td>
-              <td class="num"><strong>1,766,160 docs/s</strong> (<code>template-v1</code>) · <strong>11.9 B/doc</strong> exhaustive / <strong>22.0 B/doc</strong> online</td>
-              <td class="num">657,030 docs/s · 156.4 B/doc (SQLite WAL)</td>
-              <td>2.69× insert, <strong>13.1× smaller</strong> exhaustive compact (<strong>19.4×</strong> vs. SQLite JSON 231.4 B/doc; <code>relaxed</code> @ 0 idx hits <strong>3,961,965/s</strong> JSON / <strong>3,516,174/s</strong> <code>template-v1</code>; <code>fast</code> hits <strong>7,830,854/s</strong> JSON / <strong>7,183,908/s</strong> <code>template-v1</code> @ 0 idx &amp; 2,057,190/s BSON @ 2 idx; <code>durable</code> <strong>851,789/s</strong> @ 2 idx, <strong>3.41×</strong> SQLite WAL FULL)</td>
+              <td class="num"><strong>1,759,324 docs/s</strong> (<code>template-v1</code>) · <strong>1,736,111 docs/s</strong> (BSON) · <strong>11.9 B/doc</strong> exhaustive / <strong>22.0 B/doc</strong> online</td>
+              <td class="num">653,168 docs/s · 156.4 B/doc (SQLite WAL)</td>
+              <td>2.69× insert, <strong>13.1× smaller</strong> exhaustive compact (<strong>19.4×</strong> vs. SQLite JSON 231.4 B/doc; <code>fast</code> @ 0 idx hits <strong>7,818,608/s</strong> JSON / <strong>7,112,376/s</strong> <code>template-v1</code> / <strong>6,706,908/s</strong> BSON &amp; 1,801,477/s BSON @ 2 idx; <code>durable</code> <strong>1,114,703/s</strong> BSON @ 2 idx, <strong>4.18×</strong> SQLite WAL FULL)</td>
             </tr>
             <tr>
               <td>Collection Reads &amp; Concurrency</td>
@@ -3276,7 +3276,7 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> on bare-metal <code>host111</code> (<code>snissn/gomap@1cc623739</code>). <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s34_deep_bench_refresh_2026-12-08.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
+      <p class="note-line"><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> on bare-metal <code>host111</code> (<code>snissn/gomap@e20103db2</code>). <a class="link-action" href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
 
       <div class="tactile-card" id="vector-quantized-codecs" style="margin-top:1.75rem;">
         <div class="agents-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Quantized Vector Codecs · Bare-Metal Zen 5 AVX-512 VNNI &amp; Apple M3 SDOT</div>
