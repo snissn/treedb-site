@@ -491,9 +491,32 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "Latitude.sh",
     "TreeDB/objstore",
     "AllowHybridRemoteReadWrite",
+    'id="searchbench-1b-s3"',
+    "hippo-20261105",
+    "176.1 ms",
+    "137.2 ms",
+    "9.95 GB",
+    "10,880",
+    "$1.32",
+    "3.52",
+    "41.03 GB",
+    "4,521.3 ms",
+    "21.76 GB",
+    "$3.18",
+    "5,698.9 ms",
+    "43.88 GB",
+    "snissn/gomap#6718",
+    "https://github.com/snissn/searchbench/tree/feat/treedb-adapter",
   ]) {
     assert.ok(objectStorageHtml.includes(snippet), `missing ${snippet} on /object-storage`);
   }
+
+  const objectStorageMd = fs.readFileSync(path.join(DIST, "object-storage.md"), "utf-8");
+  for (const snippet of ["hippo-20261105", "176.1 ms", "137.2 ms", "9.95 GB", "10,880", "41.03 GB", "$1.32", "4,521.3 ms", "21.76 GB", "$3.18", "5,698.9 ms", "snissn/gomap#6718"]) {
+    assert.ok(objectStorageMd.includes(snippet), `missing ${snippet} in object-storage.md`);
+  }
+
+  assert.ok(llmsTxt.includes("hippo-20261105") && llmsTxt.includes("176.1 ms") && llmsTxt.includes("9.95 GB") && llmsTxt.includes("41.03 GB") && llmsTxt.includes("$1.32") && llmsTxt.includes("21.76 GB"), "missing 1B S3 SearchBench summary in llms.txt");
 
   const semanticGuardFiles = [
     "index.html",
@@ -761,6 +784,25 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchHtml, /11\.7× faster/);
   assert.match(benchHtml, /0 B\/op · 0 allocs\/op/);
   assert.match(benchHtml, /0 cross-tenant leaks/);
+  assert.match(benchHtml, /id="searchbench-1b-s3"/);
+  assert.match(benchHtml, /data-suite="searchbench"/);
+  assert.match(benchHtml, /data-suite-filter="searchbench"/);
+  assert.match(benchHtml, /hippo-20261105/);
+  assert.match(benchHtml, /176\.1 ms/);
+  assert.match(benchHtml, /137\.2 ms/);
+  assert.match(benchHtml, /9\.95 GB/);
+  assert.match(benchHtml, /10,880/);
+  assert.match(benchHtml, /41\.03 GB/);
+  assert.match(benchHtml, /\$1\.32/);
+  assert.match(benchHtml, /4,521\.3 ms/);
+  assert.match(benchHtml, /21\.76 GB/);
+  assert.match(benchHtml, /\$3\.18/);
+  assert.match(benchHtml, /5,698\.9 ms/);
+  assert.match(benchHtml, /515\.2 ms/);
+  assert.match(benchHtml, /1,343\.4 ms/);
+  assert.match(benchHtml, /6,089\.5 ms/);
+  assert.match(benchHtml, /7,768\.7 ms/);
+  assert.match(benchHtml, /snissn\/gomap#6718/);
 
   const benchMdRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks.md"), env);
   assert.equal(benchMdRes.status, 200);
@@ -803,4 +845,13 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchMdText, /23\.81 ms/);
   assert.match(benchMdText, /0\.589 ms/);
   assert.match(benchMdText, /19\.12 MiB/);
+  assert.match(benchMdText, /1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard/);
+  assert.match(benchMdText, /hippo-20261105/);
+  assert.match(benchMdText, /176\.1 ms/);
+  assert.match(benchMdText, /137\.2 ms/);
+  assert.match(benchMdText, /9\.95 GB/);
+  assert.match(benchMdText, /41\.03 GB/);
+  assert.match(benchMdText, /\$1\.32/);
+  assert.match(benchMdText, /21\.76 GB/);
+  assert.match(benchMdText, /snissn\/gomap#6718/);
 });
