@@ -880,3 +880,28 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchMdText, /21\.76 GB/);
   assert.match(benchMdText, /snissn\/gomap#6718/);
 });
+
+test("OKF v0.3 consumer docs and 4-bundle scorecard stay in sync across HTML, Markdown, and llms.txt", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+
+  const checks = [
+    ["https://treedb.dev/agents", [/id="okf-knowledge-bundles"/, /OKF v0\.3/, /okf:type=/, /doc_graph\(mode="okf"\)/, /4,500 B/, /0\.9524/, /0\.9762/]],
+    ["https://treedb.dev/agents.md", [/OKF v0\.3/, /314\.89 ms/, /4,500 B/, /0\.9524/, /0\.9762/, /okf:bundle=/]],
+    ["https://treedb.dev/benchmarks", [/id="okf-benchmarks"/, /745a9bcc/, /0\.9524/, /0\.4762/, /0\.9762/, /0\.6667/, /0\.39 ms \/ 0\.46 ms/, /314\.89 ms/, /4,500 B/, /Direction A/]],
+    ["https://treedb.dev/benchmarks.md", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /314\.89 ms/, /4,500 B/, /Direction A/]],
+    ["https://treedb.dev/docs", [/id="okf-bundles"/, /href="#okf-bundles"/, /okf:fresh/, /doc_graph\(mode="okf"\)/, /doc-okf-cmd/]],
+    ["https://treedb.dev/docs.md", [/8\. Open Knowledge Format \(OKF v0\.3\)/, /okf:type=/, /doc_graph\(mode="okf"\)/, /4,500 B/]],
+    ["https://treedb.dev/llms.txt", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /`summary`\/`citations`\/`cited_by`\/`path`\/`okf`/]],
+    ["https://treedb.dev/llms-full.txt", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /doc_graph\(mode="okf"\)/]],
+  ];
+
+  for (const [url, patterns] of checks) {
+    const res = await worker.handleRequest(new Request(url), env);
+    assert.equal(res.status, 200, `expected 200 for ${url}`);
+    const body = await res.text();
+    for (const pat of patterns) {
+      assert.match(body, pat, `missing ${pat} in ${url}`);
+    }
+  }
+});
