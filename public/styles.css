@@ -97,6 +97,7 @@ html {
   font-kerning: normal;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  scroll-padding-top: 4.5rem;
 }
 
 body {

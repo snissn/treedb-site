@@ -109,6 +109,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
   assert.ok(css.includes(':root[data-theme="dark"]'), "missing dark theme CSS block");
   assert.ok(css.includes(".theme-toggle"), "missing theme-toggle styles");
+  assert.match(css, /scroll-padding-top\s*:/i, "missing scroll-padding-top for sticky header fragment jumps");
   for (const cls of [".surface-card--green", ".surface-card--subtle", ".surface-card--ivory-rule"]) {
     assert.ok(css.includes(cls), `missing reusable component class ${cls}`);
   }
