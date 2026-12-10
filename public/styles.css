@@ -3845,3 +3845,212 @@ h3 code {
   margin-top: 0.7rem;
   padding-top: 0.6rem;
 }
+
+/* Unified ClickHouse 1B Benchmark Table (SQL + Warm/Cold Sub-Rows + Auto-Aggregate Column) */
+.ch-bench-table {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: collapse;
+}
+
+.ch-bench-table thead th {
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+
+.ch-bench-table .th-sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ch-bench-table .th-sub code {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+[data-suite] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ch-bench-table tbody.ch-query-group + tbody {
+  border-top: 1.5px solid var(--rule-strong);
+}
+
+.ch-bench-table td.ch-query-cell {
+  width: 41%;
+  min-width: 330px;
+  vertical-align: top;
+  border-right: 1px solid var(--rule);
+  border-bottom: 0;
+  padding: 0.75rem 0.9rem;
+}
+
+.ch-query-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.ch-query-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ch-query-code {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: var(--code-pill-bg);
+  color: var(--text);
+  border: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.ch-sql {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  background: var(--bg-code);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 0.77rem;
+  line-height: 1.42;
+  color: var(--text-body);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.ch-sql code {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+  font-family: inherit;
+  color: inherit;
+}
+
+.ch-sql-kw {
+  font-weight: 700;
+  color: var(--accent-secondary);
+}
+
+.ch-bench-table tr.ch-row--warm td:not(.ch-query-cell),
+.ch-bench-table tr.ch-row--load-parallel td:not(.ch-query-cell) {
+  vertical-align: middle;
+  border-bottom: 1px dashed var(--rule);
+  padding-top: 0.62rem;
+  padding-bottom: 0.52rem;
+}
+
+.ch-bench-table tr.ch-row--cold td:not(.ch-query-cell),
+.ch-bench-table tr.ch-row--load-single td:not(.ch-query-cell) {
+  vertical-align: middle;
+  border-bottom: 0;
+  padding-top: 0.52rem;
+  padding-bottom: 0.62rem;
+  background: rgba(232, 232, 194, 0.24);
+}
+
+:root[data-theme="dark"] .ch-bench-table tr.ch-row--cold td:not(.ch-query-cell),
+:root[data-theme="dark"] .ch-bench-table tr.ch-row--load-single td:not(.ch-query-cell) {
+  background: rgba(243, 243, 230, 0.035);
+}
+
+.ch-bench-table td.ch-cache-col,
+.ch-bench-table th.ch-cache-col {
+  width: 76px;
+  white-space: nowrap;
+  text-align: center;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.ch-muted {
+  color: var(--text-dim);
+}
+
+.ch-cache-pill {
+  display: inline-block;
+  padding: 0.12rem 0.46rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  border: 1px solid transparent;
+}
+
+.ch-cache-pill--warm {
+  background: #f5e6c8;
+  color: #6b3f00;
+  border-color: #d9bc86;
+}
+
+.ch-cache-pill--cold {
+  background: #e5e8fa;
+  color: #27298c;
+  border-color: #bcc2ec;
+}
+
+.ch-cache-pill--meta {
+  background: var(--bg-secondary);
+  color: var(--text);
+  border-color: var(--rule-strong);
+}
+
+:root[data-theme="dark"] .ch-cache-pill--warm {
+  background: #2f2514;
+  color: #f4ca7e;
+  border-color: #5c4722;
+}
+
+:root[data-theme="dark"] .ch-cache-pill--cold {
+  background: #1c1f38;
+  color: #aeb1ff;
+  border-color: #3d4175;
+}
+
+.ch-bench-table tbody.ch-summary-group td {
+  vertical-align: middle;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ch-bench-table tbody.ch-summary-group td:first-child {
+  border-right: 1px solid var(--rule);
+}
+
+.ch-bench-table tbody.ch-summary-group tr:last-child td {
+  border-bottom: 0;
+}
+
+.ch-bench-table td.ch-outcome-col {
+  white-space: nowrap;
+}
+
+.ch-bench-table td.ch-shared-metric {
+  text-align: center;
+}
+
+.ch-summary-sub {
+  display: block;
+  margin-top: 0.18rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}

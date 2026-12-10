@@ -406,12 +406,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(benchHtml.includes('data-suite-filter="clickhouse"'), "missing ClickHouse filter chip on /benchmarks");
   assert.ok(benchHtml.includes("ClickHouse 26.12"), "missing ClickHouse 26.12 comparator label on /benchmarks");
   for (const label of [
-    "Event Volume Breakdown — <code>q1</code>",
-    "Filtered Unique-Author Reach — <code>q2</code>",
-    "Hourly Feed Engagement Histogram — <code>q3</code>",
-    "Earliest Post per Author (Top 3) — <code>q4</code>",
-    "Longest Author Activity Span (Top 3) — <code>q5</code>",
-    "Full-Stream Time-of-Day Math Scan — <code>qexpr</code>",
+    "Event Volume Breakdown",
+    "Filtered Unique-Author Reach",
+    "Hourly Feed Engagement Histogram",
+    "Earliest Post per Author (Top 3)",
+    "Longest Author Activity Span (Top 3)",
   ]) {
     assert.ok(benchHtml.includes(label), `missing query label ${label} on /benchmarks`);
   }
@@ -419,10 +418,34 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(appJs.includes("hashchange") && appJs.includes("replaceState"), "app.js must support deep-linkable tab hashes");
   assert.ok(benchHtml.includes("Lossless Column Store"), "missing Lossless Column Store on /benchmarks");
   assert.ok(benchHtml.includes('id="json-analytics-1000m"'), "missing 1000M ClickHouse benchmark section on /benchmarks");
-  assert.ok(benchHtml.includes('id="json-analytics-auto-agg"'), "missing Automatic Aggregate Metadata section on /benchmarks");
+  assert.ok(!benchHtml.includes('id="json-analytics-auto-agg"'), "separate Automatic Aggregate Metadata table section should be consolidated into the single table");
   assert.ok(!benchHtml.includes('id="json-analytics-100m"'), "home-box 100M section must be removed from /benchmarks");
   assert.ok(!benchHtml.includes('id="json-analytics-10m"'), "home-box 10M section must be removed from /benchmarks");
   assert.ok(benchHtml.includes("Suite 04 · 1,000M"), "missing Suite 04 label for 1,000M");
+
+  const clickhouseSuiteMatch = benchHtml.match(/<div id="json-analytics" data-suite="clickhouse">([\s\S]*?)<\/section>\s*<\/div>/);
+  assert.ok(clickhouseSuiteMatch, "missing #json-analytics ClickHouse suite container on /benchmarks");
+  const clickhouseSuiteHtml = clickhouseSuiteMatch[1];
+  const clickhouseTables = clickhouseSuiteHtml.match(/<table\b/g) || [];
+  assert.equal(clickhouseTables.length, 1, "ClickHouse benchmark suite must be simplified to a single table");
+  assert.doesNotMatch(clickhouseSuiteHtml, /\bqexpr\b/i, "ClickHouse benchmark suite must omit qexpr");
+  assert.equal((clickhouseSuiteHtml.match(/class="ch-row--warm"/g) || []).length, 5, "expected 5 Warm query sub-rows (q1-q5)");
+  assert.equal((clickhouseSuiteHtml.match(/class="ch-row--cold"/g) || []).length, 5, "expected 5 Cold query sub-rows (q1-q5)");
+  const posLoad = clickhouseSuiteHtml.indexOf('class="ch-row--load-parallel"');
+  const posQ1 = clickhouseSuiteHtml.indexOf("Event Volume Breakdown");
+  assert.ok(posLoad > 0 && posLoad < posQ1, "Load Time must appear as the first row before q1");
+  assert.ok(clickhouseSuiteHtml.includes("1B Parallel Multi-File Ingest (<code>COPY FROM '&lt;glob&gt;'</code> / <code>IngestFiles</code>)"), "missing parallel ingest label in Load Time row");
+  assert.ok(clickhouseSuiteHtml.includes("1B Bulk Load Time (Durable, Single-Stream)"), "missing single-stream bulk load label in Load Time row");
+  assert.ok(!clickhouseSuiteHtml.includes("ch-auto-col"), "TreeDB Auto-Aggregate column should not have a separate column background color");
+  for (const sqlSnippet of [
+    "data.commit.collection",
+    "FROM</span> bluesky",
+    "DISTINCT</span> data.did",
+    "toHour(fromUnixTimestamp64Micro(data.time_us))",
+    "date_diff('milliseconds'",
+  ]) {
+    assert.ok(clickhouseSuiteHtml.includes(sqlSnippet), `missing SQL snippet ${sqlSnippet} in ClickHouse table`);
+  }
   for (const snippet of [
     "122.55 GiB",
     "94.87 GiB",
@@ -431,7 +454,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "1h 40m 36s",
     "~21.5 min",
     "~775,000 rows/s",
-    "~5.3× faster than ClickHouse",
+    "~5.3× faster",
     "100d36880ea9",
     "49m 41.7s",
     "335,375 rows/s",
@@ -447,18 +470,16 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "15.20 ms",
     "374.9 ms",
     "487.6 ms",
-    "120.0 ms",
-    "155.2 ms",
     "5.34 ms",
+    "816.9 ms",
     "1.04 ms",
     "42.5 ms",
+    "4.95 ms",
+    "370.4 ms",
     "26.12.1.1997",
   ]) {
-    assert.ok(benchHtml.includes(snippet), `missing 1B JSONBench snippet ${snippet} on /benchmarks`);
+    assert.ok(clickhouseSuiteHtml.includes(snippet), `missing 1B JSONBench snippet ${snippet} in ClickHouse suite`);
   }
-  const pos1b = benchHtml.indexOf('id="json-analytics-1000m"');
-  const posAutoAgg = benchHtml.indexOf('id="json-analytics-auto-agg"');
-  assert.ok(pos1b > 0 && pos1b < posAutoAgg, "Automatic Aggregate Metadata section must appear below the main 1B Pure Column Scan section");
   assert.ok(benchHtml.includes('data-suite="postgres"'), "missing PostgreSQL 17 benchmark suite on /benchmarks");
   assert.ok(benchHtml.includes('data-suite-filter="postgres"'), "missing PostgreSQL 17 filter chip on /benchmarks");
   assert.ok(benchHtml.includes("PostgreSQL 17.5 Heap"), "missing PostgreSQL 17.5 Heap comparator label on /benchmarks");
