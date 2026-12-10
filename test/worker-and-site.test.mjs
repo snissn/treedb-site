@@ -538,6 +538,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "3.813 s",
     "2.555 s",
     "19.724 s",
+    "20.345 s",
+    "20.408 s",
     "13.57 s",
     "51.98 GiB",
     "63.95 GiB",
@@ -580,6 +582,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "51.98 GiB",
     "63.95 GiB",
     "67.409 s",
+    "20.345 s",
+    "20.408 s",
     "c6a.4xlarge",
     "11,243.36 ms",
     "845.41 ms",
@@ -590,7 +594,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     !clickbenchMd.includes("Full 100M columnar ClickBench on `hits` is the next milestone"),
     "stale 'next milestone' text must be removed from clickbench.md",
   );
-  for (const snippet of ["4d037d86b", "99,997,497", "370.27 s", "386.03 s", "3.672 s", "13.57 s", "51.98 GiB", "63.95 GiB"]) {
+  for (const snippet of ["4d037d86b", "99,997,497", "370.27 s", "386.03 s", "3.672 s", "19.724 s", "20.345 s", "13.57 s", "51.98 GiB", "63.95 GiB"]) {
     assert.ok(benchMd.includes(snippet), `missing ClickBench 100M ${snippet} in benchmarks.md`);
     assert.ok(llmsTxt.includes(snippet), `missing ClickBench 100M ${snippet} in llms.txt`);
   }
