@@ -1619,6 +1619,7 @@ function renderSearchBench1BScorecard() {
         </div>
         <div class="tactile-card-foot">
           <p style="margin:0 0 0.5rem;"><strong>Protocol &amp; cost model (<code>SearchBench</code> / <code>hippo-20261105</code>):</strong> Live AWS EC2 <code>m8gd.4xlarge</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>us-east-1</code>), S3 Standard, <code>otel_logs_1b</code> (1,000,000,000 OTel logs, <code>41.0 GB</code> raw Parquet / <code>285 GB</code> uncompressed, 100% of all 16 OTel columns), 64 immutable splits, 3 full cold/hot rounds of all 57 shared queries (1×57q for ClickHouse No-Index), server stop + OS <code>drop_caches</code> + server restart before every query, <code>DisableDataCache=true</code>, exact Datadog Hippodrome AWS cost model (<code>$0.92/hr</code> <code>m8gd.4xlarge</code>, decimal-GB <code>$0.023/GB-mo</code>, <code>$0.0004/1k GETs</code>). Datadog BYOC (Tantivy) and OpenSearch (Lucene) are omitted from No-Index because neither supports unindexed full-scan text search.</p>
+          <p style="margin:0 0 0.5rem;"><strong>Native engine path (<code>snissn/gomap#7052</code>, <code>#7053</code>, <code>#7066</code>):</strong> <code>snissn/searchbench</code> (<code>feat/treedb-adapter</code>) now runs directly on TreeDB's native <code>ColumnSplit</code> (<code>T3CS</code>) + unified <code>AutoCodec</code> + O(R) streaming <code>objstore.BuildSplitSetFromParquet</code> path — retiring <strong>2,255 LOC (-27.1%)</strong> of custom columnar/codec/prefetch/Parquet-loader code (<code>cols.go</code> &amp; <code>extra.go</code> <code>-1,482 LOC</code>; zero direct <code>klauspost/compress</code> or <code>minio/minlz</code> deps) with <strong>57/57 exact parity</strong> on real 1M OTel Parquet across both Indexed (<code>cols.tcs</code> <code>-8.3%</code> smaller, origin bytes <code>-7.8%</code> lower) and <code>--no-index</code> (<code>22.09 MB</code>, <code>3.35×</code> smaller than Parquet) modes. For embedded local DBs, first-class parallel Parquet ingest (<code>Collection.IngestFiles</code> / SQL <code>COPY FROM '*.parquet'</code>) sustains up to <strong>322,232 rows/s</strong> (<code>0.58 allocs/row</code>) at a <strong>~30% smaller</strong> WAL-excluded footprint than raw Parquet (<code>16.75 MB</code> vs. <code>24.07 MB</code> on 100k OTel rows, <code>host111</code>).</p>
           <p style="margin:0 0 0.65rem;"><strong>Honest caveats &amp; provenance:</strong> Datadog BYOC still wins <code>3/57</code> individual cold queries (<code>Q11</code>/<code>Q14</code>/<code>Q15</code> 4-token phrase variants, within <code>1.11×–1.21×</code>); ClickHouse leads raw ingest CPU (<code>2.60</code> vs. <code>3.51</code> core-hr); DuckDB has slightly lower no-index load CPU (<code>2.79</code> vs. <code>2.85</code> core-hr). Harness &amp; results: <a href="https://github.com/snissn/searchbench/tree/feat/treedb-adapter" target="_blank" rel="noopener"><code>snissn/searchbench</code> (<code>feat/treedb-adapter</code>)</a> · Trackers: <a href="https://github.com/snissn/gomap/issues/6718" target="_blank" rel="noopener"><code>snissn/gomap#6718</code></a> &amp; <a href="https://github.com/snissn/gomap/issues/7035" target="_blank" rel="noopener"><code>#7035</code></a>.</p>
           <details style="margin:0; border-top:1px solid var(--border); padding-top:0.65rem;">
             <summary style="cursor:pointer; font-weight:600;">How to reproduce on AWS <code>m8gd.4xlarge</code> (S3 Standard)</summary>
@@ -2293,6 +2294,73 @@ standard, err := objstore.NewS3SigV4Backend("https://my-archive.s3.us-west-2.ama
 _, err = objstore.PublishIncrementalSnapshot(ctx, db, localDir, express, "prod", prevManifest, objstore.PublishOptions{})
 _, stats, err := objstore.MirrorSnapshot(ctx, express, standard, "prod", objstore.MirrorOptions{Concurrency: 8})
 // Initial 1.58 GiB mirror: 8.99s (176 MiB/s) · Repeat idempotent mirror: 96.2ms (0 objects / 0 B copied)</code></pre>
+      </div>
+    </section>
+
+    <section class="kit-section kit-section--ruled" id="parquet-column-split">
+      <div class="kit-section-head kit-section-head--center">
+        <span class="eyebrow">Native Split Format &amp; Parquet Ingest · <code>snissn/gomap#7052</code>, <code>#7053</code> &amp; <code>#7066</code></span>
+        <h2 class="kit-section-title">First-Class Parquet Ingest, Unified <code>AutoCodec</code> &amp; Native <code>ColumnSplit</code> (<code>T3CS</code>).</h2>
+        <p class="kit-section-lead">Stream raw Parquet globs directly into immutable SHA-256 content-addressed object-store split sets (<code>cols.tcs</code>, optional cold <code>extra.tcs</code>, optional <code>text_v3.tca</code>, and atomic <code>splitset.json</code>) or local TreeDB collections in pure Go (<code>CGO_ENABLED=0</code>) with O(R) bounded RAM and peak producer FDs = 1.</p>
+      </div>
+
+      <div class="tactile-card" style="padding:1.15rem 1.25rem; margin-bottom:1.5rem;">
+        <div class="stat-tray stat-tray--4 stat-tray--plain" aria-label="Parquet ingest and ColumnSplit metrics">
+          <div class="stat-tray-item">
+            <strong>3.61M rows/s</strong>
+            <span><code>AutoCodec</code> speed (6.11×; 6.58× density)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>322,232 rows/s</strong>
+            <span><code>IngestFiles</code> Parquet (~30% smaller than Parquet)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>361,330 rows/s</strong>
+            <span>O(R) <code>BuildSplitSetFromParquet</code> (16-col OTel + <code>TextV3</code>)</span>
+          </div>
+          <div class="stat-tray-item">
+            <strong>-2,255 LOC</strong>
+            <span>SearchBench retired (-27.1%, 57/57 parity)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tactile-grid-3" style="margin-bottom:1.5rem;">
+        <article class="tactile-card">
+          <div class="agents-kicker">01 · Shared AutoCodec (<code>#7052</code> · <code>b00d82c8d</code>)</div>
+          <h3 class="tactile-card-title">Unified Per-Block Compression (<code>0 allocs/op</code>)</h3>
+          <p class="tactile-card-sub"><code>TreeDB/collections.EncodeAutoBlock</code> / <code>DecodeAutoBlock</code> selects <code>AutoBlockCodecRaw</code>, <code>AutoBlockCodecMinLZ</code>, or <code>AutoBlockCodecZSTD</code> across <code>AutoCodecSpeed</code>, <code>AutoCodecBalanced</code>, and <code>AutoCodecDensity</code> at <code>0 allocs/op</code> steady-state. Benchmarked on <code>host111</code> (AMD Ryzen 7 9700X): up to <strong>3.61M rows/s</strong> (<code>speed</code>, <code>6.11×</code> vs. raw), <strong>2.60M rows/s</strong> (<code>balanced</code>, <code>6.53×</code>), and <strong>2.25M rows/s</strong> (<code>density</code>, <code>6.58×</code>).</p>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker">02 · Native <code>ColumnSplit</code> (<code>T3CS</code> · <code>#7066</code> · <code>336ec5a87</code>)</div>
+          <h3 class="tactile-card-title">Immutable Object-Store Columnar Splits</h3>
+          <p class="tactile-card-sub">Backed by <code>AutoCodec</code> with delta+zigzag <code>int64</code> zone maps &amp; bucketed RLE (<code>GroupByCountRLE</code> / <code>GroupByCountRLEPair</code>), sorted dictionaries with partition ranges, automatic lower-hex nibble packing (<code>TraceId</code>/<code>SpanId</code>), key-interned <code>StringMap</code>, per-block Castagnoli CRC32C payload integrity, and single-Range-GET footer + coalesced parallel prefetch.</p>
+        </article>
+
+        <article class="tactile-card">
+          <div class="agents-kicker">03 · Streaming Builder (<code>#7066</code> · <code>336ec5a87</code>)</div>
+          <h3 class="tactile-card-title">O(R) <code>objstore.BuildSplitSetFromParquet</code></h3>
+          <p class="tactile-card-sub">Single-pass bounded-RAM streaming builder (peak producer FDs = 1) emitting <code>cols.tcs</code>, optional cold <code>extra.tcs</code>, and optional <code>text_v3.tca</code>, uploading SHA-256 content-addressed splits and atomically publishing <code>splitset.json</code>. Measured on <code>host111</code> (16-col OTel Parquet → 4 sorted splits + <code>TextV3</code> + <code>splitset.json</code>): <strong>361,330 rows/s</strong>. Powers <code>snissn/searchbench</code> directly (<strong>-2,255 LOC</strong>, <code>cols.tcs</code> <code>-8.3%</code> smaller, <code>--no-index</code> <code>22.09 MB</code> = <code>3.35×</code> smaller than Parquet).</p>
+        </article>
+      </div>
+
+      <div class="tactile-card">
+        <pre class="code-block"><code>// Stream Parquet globs directly into immutable S3 ColumnSplit (T3CS) + TextV3 splits in O(R) bounded RAM
+manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []string{"data/*.parquet"}, objstore.ParquetSplitBuildOptions{
+    NumSplits: 64,
+    WithinSplitSortKeys: []objstore.ParquetSplitSortKey{
+        {Column: "Timestamp", BucketDiv: 60e9},
+        {Column: "ServiceName"},
+        {Column: "Timestamp"},
+    },
+    TimestampColumn:    "Timestamp",
+    TimestampBucketDiv: 60e9,
+    PartitionColumn:    "ServiceName",
+    TextIndexColumn:    "Body",
+    ColdColumns:        []string{"LogAttributes", "ResourceAttributes"},
+})
+// Emits SHA-256 content-addressed cols.tcs + extra.tcs + text_v3.tca and publishes splitset.json atomically</code></pre>
       </div>
     </section>
 
@@ -5096,6 +5164,7 @@ function buildDocsPage() {
           <a href="#pi-extension">6. Pi Extension</a>
           <a href="#engine-quickstart">7. Go Engine</a>
           <a href="#okf-bundles">8. OKF v0.3 Bundles</a>
+          <a href="#parquet-ingest">9. Parquet Ingest</a>
         </nav>
       </aside>
 
@@ -5238,6 +5307,62 @@ treedb-repo-mcp mcp --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-o
 #   search(query="okf:type=Metric okf:fresh revenue")
 #   search(query="okf:trust=attested okf:bundle=.")
 #   doc_graph(mode="okf", path=".")</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="tactile-card" id="parquet-ingest">
+          <div class="agents-kicker">09 · First-Class Parquet Ingest &amp; ColumnSplit · Landed on <code>snissn/gomap</code> <code>main</code></div>
+          <h2 class="tactile-card-title">Parallel Parquet Ingest, SQL <code>COPY FROM '*.parquet'</code> &amp; <code>ColumnSplit</code> (<code>T3CS</code>)</h2>
+          <p class="tactile-card-sub">Pure-Go (<code>CGO_ENABLED=0</code>) parallel Parquet ingestion for local embedded collections, SQL tables, and immutable object-store split sets — backed by TreeDB's shared <code>AutoCodec</code> (<code>#7052</code> <code>b00d82c8d</code>, <code>#7053</code> <code>e9ce1a5da</code>, <code>#7066</code> <code>336ec5a87</code>):</p>
+          <ul class="tactile-list">
+            <li><strong>Parallel local Parquet ingest (<code>Collection.IngestFiles</code> &amp; SQL <code>COPY</code>):</strong> Row-group-parallel pure-Go ingestion with leaf-level column projection (<code>ParquetColumns</code>), automatic <code>.parquet</code> glob detection, explicit SQL column lists, and <code>ON_ERROR ignore</code>. Zero-conversion fast paths for both typed row/hybrid schemas and columnar/schemaless collections deliver up to <strong>322,232 rows/s</strong> (<code>0.58 allocs/row</code>) and a <strong>16.75 MB</strong> WAL-excluded footprint vs. <strong>24.07 MB</strong> input Parquet (<strong>~30% smaller than Parquet</strong>, 100k OTel rows on <code>host111</code>).</li>
+            <li><strong>Shared <code>AutoCodec</code> (<code>0 allocs/op</code> steady-state):</strong> <code>collections.EncodeAutoBlock</code> / <code>DecodeAutoBlock</code> chooses <code>AutoBlockCodecRaw</code>, <code>AutoBlockCodecMinLZ</code>, or <code>AutoBlockCodecZSTD</code> across <code>AutoCodecSpeed</code> (up to <strong>3.61M rows/s</strong>, <code>6.11×</code>), <code>AutoCodecBalanced</code> (<strong>2.60M rows/s</strong>, <code>6.53×</code>), and <code>AutoCodecDensity</code> (<strong>2.25M rows/s</strong>, <code>6.58×</code>) on <code>host111</code> (Ryzen 7 9700X).</li>
+            <li><strong>O(R) Streaming <code>objstore.BuildSplitSetFromParquet</code> (<code>ColumnSplit</code> <code>T3CS</code>):</strong> Single-pass bounded-RAM builder (peak producer FDs = 1) producing <code>cols.tcs</code>, optional cold <code>extra.tcs</code>, and optional <code>text_v3.tca</code> with per-block Castagnoli CRC32C integrity, delta+zigzag zone maps &amp; bucketed RLE, lower-hex nibble packing, and atomic <code>splitset.json</code> publish at <strong>361,330 rows/s</strong> (16-col OTel Parquet → 4 sorted splits + <code>TextV3</code> on <code>host111</code>).</li>
+          </ul>
+          <div class="tactile-panel" style="margin-top:1.1rem;" data-workbench>
+            <div class="tactile-panel-head">
+              <span class="tactile-panel-label">Parquet Ingest Quickstart</span>
+              <button class="tactile-btn tactile-btn--secondary tactile-btn--sm" type="button" data-copy-active>Copy</button>
+            </div>
+            <div class="tactile-tabs" role="tablist" aria-label="Parquet ingest APIs">
+              <button class="tactile-tab" role="tab" aria-selected="true" aria-controls="doc-pq-go" id="tab-doc-pq-go">Go <code>IngestFiles</code></button>
+              <button class="tactile-tab" role="tab" aria-selected="false" aria-controls="doc-pq-sql" id="tab-doc-pq-sql">SQL <code>COPY</code></button>
+              <button class="tactile-tab" role="tab" aria-selected="false" aria-controls="doc-pq-split" id="tab-doc-pq-split">S3 <code>BuildSplitSetFromParquet</code></button>
+            </div>
+            <div class="tactile-codebox">
+              <div class="tab-panel is-active" id="doc-pq-go" role="tabpanel" aria-labelledby="tab-doc-pq-go">
+<pre><code>// Pure-Go (CGO_ENABLED=0) parallel row-group Parquet ingest with leaf-level column projection
+res, err := col.IngestFiles(ctx, []string{"data/*.parquet"}, collections.IngestFilesOptions{
+	Format:         collections.IngestFilesFormatParquet, // optional: auto-detected for *.parquet
+	ParquetColumns: []string{"_id", "ts", "service", "body"},
+})
+// Measured (host111, 100k OTel rows): up to 322,232 rows/s (0.58 allocs/row), ~30% smaller than Parquet</code></pre>
+              </div>
+              <div class="tab-panel" id="doc-pq-sql" role="tabpanel" aria-labelledby="tab-doc-pq-sql">
+<pre><code>-- Direct Parquet glob ingest via TreeDB/sql (auto-detects .parquet or explicit FORMAT parquet)
+COPY logs FROM '/data/otel/*.parquet' WITH (FORMAT parquet);
+
+-- Explicit column projection + resilient ingest
+COPY logs (_id, ts, service, body) FROM '/data/otel/*.parquet' WITH (FORMAT parquet, ON_ERROR ignore);</code></pre>
+              </div>
+              <div class="tab-panel" id="doc-pq-split" role="tabpanel" aria-labelledby="tab-doc-pq-split">
+<pre><code>// Single-pass O(R) bounded-RAM streaming builder (peak producer FDs = 1) -> cols.tcs + extra.tcs + text_v3.tca
+manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []string{"data/*.parquet"}, objstore.ParquetSplitBuildOptions{
+	NumSplits: 64,
+	WithinSplitSortKeys: []objstore.ParquetSplitSortKey{
+		{Column: "Timestamp", BucketDiv: 60e9},
+		{Column: "ServiceName"},
+		{Column: "Timestamp"},
+	},
+	TimestampColumn:    "Timestamp",
+	TimestampBucketDiv: 60e9,
+	PartitionColumn:    "ServiceName",
+	TextIndexColumn:    "Body",
+	ColdColumns:        []string{"LogAttributes", "ResourceAttributes"},
+})
+// Measured (host111, 16-col OTel Parquet -> 4 sorted splits + TextV3 + splitset.json): 361,330 rows/s</code></pre>
+              </div>
             </div>
           </div>
         </section>
@@ -5593,6 +5718,13 @@ Measured directly on the same \`c7i.xlarge\`, same S3 Standard bucket (plus same
    - Pure-stdlib \`NewS3ExpressBackend(S3ExpressConfig{Bucket, Region, AccessKeyID, SecretAccessKey}, ...)\` auto-extracts AZID from \`--<azid>--x-s3\`, exchanges IAM keys via \`GET /?session\` (\`CreateSession\` XML signed with \`s3express\` SigV4), attaches \`x-amz-s3session-token\`, proactively refreshes via singleflight with clock-skew protection and zero background goroutines, and performs a single reactive refresh+retry on HTTP 403.
    - \`objstore.MirrorSnapshot(ctx, express, standard, prefix, opts)\` asynchronously copies only missing content-addressed immutable segments/column assets from S3 Express One Zone to S3 Standard with bounded concurrency, SHA-256 verification, and atomic manifest-last cutover: **\`8.99 s\`** initial 1.58 GiB mirror (**\`176 MiB/s\`**), **\`96.2 ms\`** idempotent repeat (**\`0\` objects / \`0 B\` copied**), and **\`6.06 s\`** +50k incremental delta mirror (\`514.65 / 1,619.32 MiB\`).
 
+## First-Class Parquet Ingest, Unified \`AutoCodec\` & Native \`ColumnSplit\` (\`T3CS\`) (\`snissn/gomap#7052\`, \`#7053\`, \`#7066\`)
+
+- **Shared \`AutoCodec\` (\`snissn/gomap#7052\` -> \`b00d82c8d\`):** \`TreeDB/collections.EncodeAutoBlock\` / \`DecodeAutoBlock\` (\`AutoBlockCodecRaw\`, \`AutoBlockCodecMinLZ\`, \`AutoBlockCodecZSTD\`; profiles \`AutoCodecSpeed\`, \`AutoCodecBalanced\`, \`AutoCodecDensity\`), \`0 allocs/op\` steady-state. Benchmarked on \`host111\` (AMD Ryzen 7 9700X): up to **\`3.61M rows/s\`** (\`speed\`, \`6.11x\` vs. raw), **\`2.60M rows/s\`** (\`balanced\`, \`6.53x\`), and **\`2.25M rows/s\`** (\`density\`, \`6.58x\`).
+- **Parallel Local Parquet Ingest + SQL \`COPY FROM '*.parquet'\` (\`snissn/gomap#7053\` -> \`e9ce1a5da\`):** Pure-Go (\`CGO_ENABLED=0\`) row-group-parallel Parquet ingestion with leaf-level column projection (\`ParquetColumns\`), automatic \`.parquet\` glob detection, and zero-conversion fast paths for typed row/hybrid schemas and columnar/schemaless collections. Measured on \`host111\` (100k OTel rows): up to **\`322,232 rows/s\`** (\`0.58 allocs/row\`), **\`16.75 MB\`** WAL-excluded footprint vs. **\`24.07 MB\`** input Parquet (**~30% smaller than Parquet**).
+- **Native Immutable \`ColumnSplit\` (\`T3CS\`) + O(R) Streaming \`objstore.BuildSplitSetFromParquet\` (\`snissn/gomap#7066\` -> \`336ec5a87\`):** Native immutable object-store columnar split format backed by \`AutoCodec\`, delta+zigzag \`int64\` with zone maps & bucketed RLE (\`GroupByCountRLE\` / \`GroupByCountRLEPair\`), sorted dictionaries with partition ranges, automatic lower-hex nibble packing (\`TraceId\`/\`SpanId\`), key-interned \`StringMap\`, per-block Castagnoli CRC32C payload integrity, and single-Range-GET footer + coalesced parallel prefetch. \`objstore.BuildSplitSetFromParquet\` streams Parquet globs once in O(R) bounded RAM (peak producer FDs = 1) at **\`361,330 rows/s\`** (\`host111\`, 16-col OTel Parquet -> 4 sorted splits + \`TextV3\` + \`splitset.json\`), emitting SHA-256 content-addressed \`cols.tcs\`, optional cold \`extra.tcs\`, and optional \`text_v3.tca\` with atomic \`splitset.json\` publication.
+- **SearchBench Adapter Simplification (\`snissn/searchbench\` \`feat/treedb-adapter\`):** Retired **\`2,255 LOC (-27.1%)\`** of custom columnar/codec/prefetch/Parquet-loader code (\`cols.go\` & \`extra.go\` \`-1,482 LOC\`; dropped direct \`klauspost/compress\` & \`minio/minlz\` deps) onto native \`ColumnSplit\` + \`AutoCodec\` + \`BuildSplitSetFromParquet\`, verified **\`57/57\` exact parity** on real 1M OTel Parquet across both Indexed (\`cols.tcs\` \`-8.3%\` smaller, origin bytes \`-7.8%\` lower) and \`--no-index\` (\`22.09 MB\`, \`3.35x\` smaller than Parquet) modes.
+
 ## 1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard (\`SearchBench\` / \`hippo-20261105\` · Perf8 + \`--no-index\`)
 
 - **Environment & Protocol:** Live AWS EC2 \`m8gd.4xlarge\` (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, \`us-east-1\`), S3 Standard, \`otel_logs_1b\` (1,000,000,000 OTel logs, \`41.0 GB\` raw Parquet / \`285 GB\` uncompressed, 100% of all 16 OTel columns), 64 immutable splits, 3 full cold/hot rounds of all 57 shared queries, server stop + OS \`drop_caches\` + server restart before every query, \`DisableDataCache=true\` (data caches OFF, split footers cached), exact Datadog Hippodrome AWS cost model (\`$0.92/hr\` \`m8gd.4xlarge\`, decimal-GB \`$0.023/GB-mo\`, \`$0.0004/1k GETs\`).
@@ -5772,6 +5904,7 @@ Hardware & protocol: Live AWS EC2 \`m8gd.4xlarge\` (16 Graviton4 ARM64 vCPUs, 64
 - **OpenSearch 3.8.0** (searchable snapshot · Indexed): \`6,089.5 ms\` cold (\`55.8x\`), \`265.3 ms*\` hot (local NVMe file cache, 0 S3 GETs), \`10,596\` GETs, \`88.89 GB\` downloaded, \`13.98\` core-hr load, \`85.9 GB\` S3, \`$4.83\` total.
 - **DuckDB 2.0.0** (sorted Parquet · No Index): \`7,768.7 ms\` cold (\`71.2x\`), \`6,683.3 ms\` hot, \`401,572\` GETs, \`357.43 GB\` downloaded, \`2.79\` core-hr load, \`26.6 GB\` S3, \`$6.35\` total.
 - **Category & efficiency highlights:** \`4.72x\` faster cold and \`3.96x\` faster hot than Datadog BYOC, \`12.3x\` faster cold than ClickHouse, \`55.8x\` faster than OpenSearch, \`71.2x\` faster than DuckDB; \`count\` (28q) \`101.0 / 77.5 ms\`, \`group_by\` (13q) \`106.8 / 107.4 ms\` (**13/13 #1**, \`5.12x\` faster cold & \`3.46x\` faster hot than BYOC \`546.3 / 371.2 ms\`), \`recent\` (16q) \`127.0 / 84.4 ms\` (**16/16 #1**, \`5.73x\` faster cold & \`6.61x\` faster hot than BYOC \`727.2 / 557.9 ms\`); \`11.7x\` fewer S3 bytes and \`1.82x\` fewer S3 GETs than Datadog BYOC. Harness: https://github.com/snissn/searchbench/tree/feat/treedb-adapter · Trackers: \`snissn/gomap#6718\` & \`#7035\`.
+- **Native Engine Path (\`snissn/gomap#7052\`, \`#7053\`, \`#7066\`):** \`snissn/searchbench\` (\`feat/treedb-adapter\`) now runs directly on TreeDB's native \`ColumnSplit\` (\`T3CS\`) + unified \`AutoCodec\` + O(R) streaming \`objstore.BuildSplitSetFromParquet\` ingest path — retiring **\`2,255 LOC (-27.1%)\`** of custom columnar/codec/prefetch/Parquet-loader code (\`cols.go\` & \`extra.go\` \`-1,482 LOC\`; zero direct \`klauspost/compress\` or \`minio/minlz\` deps) with **\`57/57\` exact parity** on real 1M OTel Parquet across both Indexed (\`cols.tcs\` \`-8.3%\` smaller, origin bytes \`-7.8%\` lower) and \`--no-index\` (\`22.09 MB\`, \`3.35x\` smaller than Parquet) modes. On embedded local DBs, first-class parallel Parquet ingest (\`Collection.IngestFiles\` / SQL \`COPY FROM '*.parquet'\`) sustains up to **\`322,232 rows/s\`** (\`0.58 allocs/row\`) at a **~30% smaller** WAL-excluded footprint than raw Parquet (\`16.75 MB\` vs. \`24.07 MB\` on 100k OTel rows, \`host111\`); \`objstore.BuildSplitSetFromParquet\` builds 16-column OTel Parquet into 4 sorted \`ColumnSplit\` + \`TextV3\` splits at **\`361,330 rows/s\`** (\`host111\`).
 
 ## Honest Caveats
 - CodeDB (Zig) has the fastest cold indexer (\`0.20 s\` / \`5.33 s\` / \`11.03 s\` / \`105.47 s\`) and fastest warm in-RAM phrase search (\`0.90-5.0 ms\`) when the repo fits comfortably in RAM.
@@ -5874,6 +6007,41 @@ treedb-repo-mcp mcp --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-o
 #   search(query="okf:type=Metric okf:fresh revenue")
 #   search(query="okf:trust=attested okf:bundle=.")
 #   doc_graph(mode="okf", path=".")
+\`\`\`
+
+## 9. First-Class Parquet Ingest, Unified \`AutoCodec\` & Native \`ColumnSplit\` (\`T3CS\`) (Landed on \`snissn/gomap\` \`main\`)
+Pure-Go (\`CGO_ENABLED=0\`) parallel Parquet ingestion across embedded collections, SQL \`COPY\`, and immutable S3/object-store split sets (\`snissn/gomap#7052\` \`b00d82c8d\`, \`#7053\` \`e9ce1a5da\`, \`#7066\` \`336ec5a87\`):
+- **Parallel local Parquet ingest (\`Collection.IngestFiles\` & SQL \`COPY FROM '*.parquet'\`):** Row-group-parallel ingestion with leaf-level column projection (\`ParquetColumns\`), automatic \`.parquet\` glob detection, explicit SQL column lists, and \`ON_ERROR ignore\`. Zero-conversion fast paths for typed row/hybrid schemas and columnar/schemaless collections sustain up to **\`322,232 rows/s\`** (\`0.58 allocs/row\`) at **\`16.75 MB\`** WAL-excluded vs. **\`24.07 MB\`** input Parquet (**~30% smaller than Parquet**, 100k OTel rows on \`host111\`).
+- **Shared \`AutoCodec\` (\`0 allocs/op\` steady-state):** \`collections.EncodeAutoBlock\` / \`DecodeAutoBlock\` (\`AutoBlockCodecRaw\`, \`AutoBlockCodecMinLZ\`, \`AutoBlockCodecZSTD\`; profiles \`AutoCodecSpeed\` up to **\`3.61M rows/s\`** / \`6.11x\`, \`AutoCodecBalanced\` **\`2.60M rows/s\`** / \`6.53x\`, \`AutoCodecDensity\` **\`2.25M rows/s\`** / \`6.58x\` on \`host111\` Ryzen 7 9700X).
+- **O(R) Streaming \`objstore.BuildSplitSetFromParquet\` (\`ColumnSplit\` \`T3CS\`):** Single-pass bounded-RAM streaming builder (peak producer FDs = 1) producing \`cols.tcs\`, optional cold \`extra.tcs\`, and optional \`text_v3.tca\` with delta+zigzag \`int64\` zone maps & bucketed RLE (\`GroupByCountRLE\`/\`GroupByCountRLEPair\`), sorted dictionaries with partition ranges, automatic lower-hex nibble packing (\`TraceId\`/\`SpanId\`), key-interned \`StringMap\`, per-block Castagnoli CRC32C payload integrity, single-Range-GET footer + coalesced parallel prefetch, and atomic \`splitset.json\` publish at **\`361,330 rows/s\`** (\`host111\`, 16-col OTel Parquet -> 4 sorted splits + \`TextV3\`).
+
+\`\`\`go
+// 1. Embedded collection parallel Parquet ingest
+res, err := col.IngestFiles(ctx, []string{"data/*.parquet"}, collections.IngestFilesOptions{
+	Format:         collections.IngestFilesFormatParquet,
+	ParquetColumns: []string{"_id", "ts", "service", "body"},
+})
+
+// 2. O(R) bounded-RAM object-store ColumnSplit (T3CS) + TextV3 split-set builder
+manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []string{"data/*.parquet"}, objstore.ParquetSplitBuildOptions{
+	NumSplits: 64,
+	WithinSplitSortKeys: []objstore.ParquetSplitSortKey{
+		{Column: "Timestamp", BucketDiv: 60e9},
+		{Column: "ServiceName"},
+		{Column: "Timestamp"},
+	},
+	TimestampColumn:    "Timestamp",
+	TimestampBucketDiv: 60e9,
+	PartitionColumn:    "ServiceName",
+	TextIndexColumn:    "Body",
+	ColdColumns:        []string{"LogAttributes", "ResourceAttributes"},
+})
+\`\`\`
+
+\`\`\`sql
+-- 3. SQL COPY directly from Parquet globs (supports column lists and ON_ERROR ignore)
+COPY logs FROM '/data/otel/*.parquet' WITH (FORMAT parquet);
+COPY logs (_id, ts, service, body) FROM '/data/otel/*.parquet' WITH (FORMAT parquet, ON_ERROR ignore);
 \`\`\`
 `;
 
