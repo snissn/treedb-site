@@ -243,7 +243,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "Multi-Repo Code, Docs &amp; Dependency MCP",
     "Scoped Agentic Memory &amp; Multi-Agent Coordination",
     "Ontology-Grounded Enterprise RAG &amp; PR Review Bot",
-    "94.87 GiB",
+    "94.80 GiB",
     "3,614 MB/s",
     "dict-LUT",
     "snissn/gomap@22a61a380",
@@ -325,7 +325,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "## 5. Scoped Agentic Memory & Multi-Agent Coordination",
     "## 6. Ontology-Grounded Enterprise RAG & PR Review Bot",
     "## Footprint & TCO Comparison",
-    "94.87 GiB",
+    "94.80 GiB",
     "3,614 MB/s",
     "dict-LUT",
     "snissn/gomap@22a61a380",
@@ -471,37 +471,41 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     assert.ok(clickhouseSuiteHtml.includes(sqlSnippet), `missing SQL snippet ${sqlSnippet} in ClickHouse table`);
   }
   for (const snippet of [
-    "122.55 GiB",
-    "94.87 GiB",
+    "97.94 GiB",
+    "94.80 GiB",
     "185.79 GiB",
-    "1.52× smaller",
-    "1h 40m 36s",
-    "~21m 30s",
-    "~775,000 rows/s",
-    "~5.3× faster",
-    "100d36880ea9",
+    "1.90× smaller",
+    "1.96× smaller",
+    "16m 11s",
+    "1,029,638 rows/s",
+    "7.03× faster",
+    "34m 15s",
+    "a62c87de",
     "no_aggregate_metadata",
     "auto_aggregate_metadata",
-    "45.2 ms",
-    "48.4 ms",
-    "1,137 ms",
-    "837.1 ms",
-    "869.5 ms",
-    "933.8 ms",
-    "519.1 ms",
-    "626.1 ms",
-    "5.18 ms",
-    "12.22 ms",
-    "15.20 ms",
-    "374.9 ms",
-    "411.5 ms",
-    "487.6 ms",
-    "5.34 ms",
-    "816.9 ms",
-    "1.04 ms",
-    "42.5 ms",
-    "4.95 ms",
-    "370.4 ms",
+    "0.079 ms",
+    "44.0 ms",
+    "28.3 ms",
+    "82.8 ms",
+    "571.3 ms",
+    "574.2 ms",
+    "659.2 ms",
+    "604.4 ms",
+    "0.130 ms",
+    "513.1 ms",
+    "25.9 ms",
+    "555.6 ms",
+    "4.48 ms",
+    "4.68 ms",
+    "145.9 ms",
+    "45.7 ms",
+    "333.7 ms",
+    "324.0 ms",
+    "443.2 ms",
+    "384.6 ms",
+    "3.34 ms",
+    "2.74 ms",
+    "9.99 ms",
     "26.12.1.1997",
   ]) {
     assert.ok(clickhouseSuiteHtml.includes(snippet), `missing 1B JSONBench snippet ${snippet} in ClickHouse suite`);
@@ -520,8 +524,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
   assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
   assert.ok(benchMd.includes("1,000M / 1 Billion Row Bluesky on AWS EC2"), "missing 1B EC2 JSON Analytics section in benchmarks.md");
-  assert.ok(benchMd.includes("~21.5 min") && benchMd.includes("~775,000 rows/s") && benchMd.includes("100d36880ea9"), "missing 1B EC2 ~21.5 min durable ingest results in benchmarks.md");
-  assert.ok(benchMd.includes("94.87 GiB") && benchMd.includes("185.79 GiB"), "missing 1B EC2 disk footprint in benchmarks.md");
+  assert.ok(benchMd.includes("16m 11s") && benchMd.includes("1,029,638 rows/s") && benchMd.includes("a62c87de"), "missing 1B EC2 16m 11s durable ingest results in benchmarks.md");
+  assert.ok(benchMd.includes("97.94 GiB") && benchMd.includes("94.80 GiB") && benchMd.includes("185.79 GiB"), "missing 1B EC2 disk footprint in benchmarks.md");
   assert.ok(benchMd.includes("Automatic Aggregate Metadata"), "missing Automatic Aggregate Metadata section in benchmarks.md");
   assert.ok(!benchMd.includes("100M Bluesky Lossless Column Store"), "home-box 100M section must be removed from benchmarks.md");
   assert.ok(!benchMd.includes("10M Bluesky Lossless Column Store"), "home-box 10M section must be removed from benchmarks.md");
