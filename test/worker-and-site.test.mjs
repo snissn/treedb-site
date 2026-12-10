@@ -529,6 +529,28 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const clickbenchHtml = fs.readFileSync(path.join(DIST, "clickbench/index.html"), "utf-8");
   for (const snippet of [
     "ClickBench 43 / 43 (100%) SQL",
+    "99,997,497",
+    "4d037d86b",
+    "370.27 s",
+    "386.03 s",
+    "396.00 s",
+    "3.672 s",
+    "3.813 s",
+    "2.555 s",
+    "19.724 s",
+    "20.345 s",
+    "20.408 s",
+    "13.57 s",
+    "51.98 GiB",
+    "63.95 GiB",
+    "0.127 s",
+    "0.130 s",
+    "0.142 s",
+    "4.040 s",
+    "67.409 s",
+    "RowLocators",
+    "TypedStorageOwnerColumnPart",
+    "c6a.4xlarge",
     "DocumentFormatTemplateV1",
     "845.41 ms",
     "11,243.36 ms",
@@ -536,14 +558,46 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "60,940 rows/s",
     "Q00",
     "Q18",
+    "Q23",
     "Q28",
+    "Q32",
     "Q42",
   ]) {
     assert.ok(clickbenchHtml.includes(snippet), `missing ${snippet} on /clickbench`);
   }
+  assert.ok(
+    !clickbenchHtml.includes("full 100M columnar ClickBench on <code>hits</code> is the next milestone"),
+    "stale 'next milestone' text must be removed from /clickbench",
+  );
   const clickbenchMd = fs.readFileSync(path.join(DIST, "clickbench.md"), "utf-8");
-  assert.ok(clickbenchMd.includes("43 / 43 (100%)"), "missing 43/43 pass rate in clickbench.md");
-  assert.ok(clickbenchMd.includes("11,243.36 ms"), "missing 1M sum in clickbench.md");
+  for (const snippet of [
+    "43 / 43 (100%)",
+    "99,997,497",
+    "4d037d86b",
+    "370.27 s",
+    "386.03 s",
+    "396.00 s",
+    "3.672 s",
+    "13.57 s",
+    "51.98 GiB",
+    "63.95 GiB",
+    "67.409 s",
+    "20.345 s",
+    "20.408 s",
+    "c6a.4xlarge",
+    "11,243.36 ms",
+    "845.41 ms",
+  ]) {
+    assert.ok(clickbenchMd.includes(snippet), `missing ${snippet} in clickbench.md`);
+  }
+  assert.ok(
+    !clickbenchMd.includes("Full 100M columnar ClickBench on `hits` is the next milestone"),
+    "stale 'next milestone' text must be removed from clickbench.md",
+  );
+  for (const snippet of ["4d037d86b", "99,997,497", "370.27 s", "386.03 s", "3.672 s", "19.724 s", "20.345 s", "13.57 s", "51.98 GiB", "63.95 GiB"]) {
+    assert.ok(benchMd.includes(snippet), `missing ClickBench 100M ${snippet} in benchmarks.md`);
+    assert.ok(llmsTxt.includes(snippet), `missing ClickBench 100M ${snippet} in llms.txt`);
+  }
 
   const analyticsHtml = fs.readFileSync(path.join(DIST, "analytics/index.html"), "utf-8");
   for (const layout of ["Row Store", "Hybrid Row + Column Sidecars", "Lossless Column Store"]) {

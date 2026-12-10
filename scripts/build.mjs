@@ -979,7 +979,7 @@ function buildUseCasesPage() {
               <li><strong>1B Bluesky JSONBench (AWS EC2 <code>m6i.8xlarge</code>, 999,999,245 rows, durable, MinLZ):</strong> <strong>~21.5 min</strong> parallel multi-file durable load + checkpoint (<code>~775,000 rows/s</code>, <strong>~5.3× faster</strong> than ClickHouse <code>1h 53m 49s</code> via <code>COPY FROM</code> / <code>IngestFiles</code> at <code>gomap@100d36880ea9</code>; single-stream <strong>1h 40m 36s</strong>, <code>165,679 rows/s</code>, <strong>1.13× faster</strong>) and <strong>122.55 GiB</strong> (<code>131.58 GB</code>) WAL-excluded disk — <strong>1.52× smaller</strong> than same-box official ClickHouse <code>server</code> <code>26.12.1.1997</code> (<code>185.79 GiB</code>); optional ZSTD trims disk further to <code>112.68 GiB</code> (<code>94.87 GiB</code> compacted, <strong>1.96× smaller</strong>).</li>
               <li><strong>Strict pure column scan (<code>no_aggregate_metadata</code>) at 1B:</strong> Sweeps all <strong>6/6</strong> queries warm and cold against ClickHouse 26.12 — Event Volume Breakdown <strong>45.2 ms</strong> warm / <strong>48.4 ms</strong> cold (<strong>3.83× / 4.65×</strong>), Filtered Unique-Author Reach <strong>837.1 ms</strong> / <strong>933.8 ms</strong> (<strong>3.57× / 3.55×</strong>), Hourly Feed Engagement Histogram <strong>519.1 ms</strong> / <strong>626.1 ms</strong> (<strong>1.99× / 11.2×</strong>), Earliest Post per Author (Top 3) <strong>5.18 ms</strong> / <strong>15.20 ms</strong> (<strong>73.9× / 70.2×</strong>), and Full-Stream Time-of-Day Math Scan <strong>120.0 ms</strong> / <strong>155.2 ms</strong> (<strong>9.60× / 64.1×</strong>).</li>
               <li><strong>Default automatic aggregate metadata (<code>auto_aggregate_metadata</code>):</strong> Maintains compact per-part summaries (~<code>0.1%</code> of DB size) automatically on write/compaction — accelerating Event Volume Breakdown to <strong>5.34 ms</strong> (<strong>32.4×</strong> vs. ClickHouse) and Hourly Feed Engagement Histogram to <strong>1.04 ms</strong> warm / <strong>42.5 ms</strong> cold (<strong>993×</strong> vs. ClickHouse) with identical result hashes.</li>
-              <li><strong>ClickBench SQL &amp; pure-Go FSST columnar filter:</strong> <strong>43/43</strong> official analytical SQL parity in pure Go (<code>TreeDB/sql</code> → <code>TreeDB/query</code>), plus a pure-Go FSST string codec at <strong>3,614 MB/s</strong> decode with compressed-domain dict-LUT <code>LIKE</code>/<code>IN</code> columnar filtering.</li>
+              <li><strong>ClickBench 100M Hybrid Columnar SQL &amp; pure-Go FSST columnar filter:</strong> <strong>43/43 (100%)</strong> official analytical SQL queries pass on the full 100M (<code>99,997,497</code> rows, 105-column <code>hits</code>) dataset in pure Go (<code>TreeDB/sql</code> → <code>TreeDB/query</code>, <code>CGO_ENABLED=0</code>, AWS EC2 <code>m6i.8xlarge</code>, <code>snissn/gomap@4d037d86b</code>) in <strong>370.27 s</strong> best-of-3 sum (<strong>386.03 s</strong> med, <strong>3.672 s</strong> geomean, <code>51.98 GiB</code> post-load / <code>63.95 GiB</code> post-compaction WAL-excl., <code>13.57 s</code> reopen), plus a pure-Go FSST string codec at <strong>3,614 MB/s</strong> decode with compressed-domain dict-LUT <code>LIKE</code>/<code>IN</code> columnar filtering.</li>
             </ul>
           </details>
           <div class="stat-tray stat-tray--3" style="margin-top:auto;">
@@ -993,13 +993,13 @@ function buildUseCasesPage() {
             </div>
             <div class="stat-tray-item">
               <strong>43 / 43</strong>
-              <span>ClickBench SQL</span>
+              <span>100M ClickBench SQL</span>
             </div>
           </div>
           <div class="usecase-card-actions">
             <a class="link-action" href="/analytics">Analytics layouts →</a>
             <a class="link-action" href="/benchmarks#json-analytics-1000m">1B JSONBench →</a>
-            <a class="link-action" href="/clickbench">ClickBench 43/43 →</a>
+            <a class="link-action" href="/clickbench">ClickBench 100M (43/43) →</a>
           </div>
         </article>
 
@@ -2407,7 +2407,7 @@ function buildAnalyticsPage() {
       <p class="page-hero-lead">Skip ETL pipelines into ClickHouse. Pick Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection inside one embedded TreeDB process.</p>
       <div class="page-hero-actions">
         <a class="tactile-btn tactile-btn--primary" href="/benchmarks#json-analytics">View 1B EC2 Benchmarks →</a>
-        <a class="tactile-btn tactile-btn--secondary" href="/clickbench">ClickBench 43/43 SQL →</a>
+        <a class="tactile-btn tactile-btn--secondary" href="/clickbench">ClickBench 100M (43/43) →</a>
         <a class="tactile-btn tactile-btn--secondary" href="/engine">Explore /engine</a>
       </div>
     </section>
@@ -2564,7 +2564,7 @@ function buildBenchmarksPage() {
           <button class="suite-tab" type="button" role="tab" data-suite-filter="searchbench" aria-selected="false" aria-controls="searchbench-1b-s3" tabindex="-1">1B S3 Search</button>
           <button class="suite-tab" type="button" role="tab" data-suite-filter="all" aria-selected="false" tabindex="-1">All Suites</button>
         </div>
-        <a class="suite-ext-link" href="/clickbench">ClickBench 43/43 SQL →</a>
+        <a class="suite-ext-link" href="/clickbench">ClickBench 100M · 43/43 SQL →</a>
       </div>
     </section>
 
@@ -3155,6 +3155,7 @@ function buildBenchmarksPage() {
       </div>
       <p class="note-line"><strong>* TreeDB Auto | JSONBench Compliant:</strong> Each cell shows <strong>TreeDB Auto</strong> (<code>auto_aggregate_metadata</code>, left) beside <strong>JSONBench Compliant</strong> pure scan (<code>no_aggregate_metadata</code>, right), with matching <code>ClickHouse / TreeDB</code> ratios in <strong>Ratio</strong>. Out of the box, TreeDB automatically maintains compact per-part rollup summaries (~<code>0.1%</code> of DB size, zero materialized views to configure, 100% snapshot-consistent) that accelerate supported <code>GROUP BY</code> queries (<code>q1</code>, <code>q3</code>) with bit-exact SHA-256 parity. Because official JSONBench rules disallow pre-aggregated rollups, the right-hand value disables them for a strict pure column scan — beating ClickHouse on all <strong>5 of 5</strong> queries warm and cold. <strong>Honest caveat on <code>q1</code> Cold (Auto):</strong> On this pre-compacted 1B DB, <code>q1</code>'s cold rollup reader ran single-threaded (<code>worker_count: 1</code>) over <code>93.7 MB</code> across 587 parts (555 cold EBS file misses → <code>1,137 ms</code> vs. <code>48.4 ms</code> parallel pure scan) before warming to <code>5.34 ms</code> (<code>32.4×</code>); parallelizing &amp; compacting cold rollup reads is tracked for the next 1B rerun.</p>
       <p class="note-line"><strong>Methodology:</strong> Both systems ran on the same AWS EC2 <code>m6i.8xlarge</code> host (32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS) against the 1,000-file Bluesky corpus (<code>125 GiB</code> compressed; TreeDB <code>999,999,245</code> rows vs. ClickHouse <code>999,999,258</code> rows). Load Time uses parallel multi-file <code>COPY FROM '&lt;glob&gt;'</code> / <code>Collection.IngestFiles</code> (<code>~775,000 rows/s</code> with full durable Command WAL at <code>gomap@100d36880ea9</code>, <code>#7041</code>/<code>#7042</code>/<code>#7045</code>/<code>#7047</code>; single-stream durable load is <code>1h 40m 36s</code> / <code>165,679 rows/s</code> vs. ClickHouse <code>1h 53m 49s</code> / <code>146,435 rows/s</code>). Durable Disk Footprint is WAL-excluded (MinLZ lossless JSON + columns); optional ZSTD compacts storage further to <code>94.87 GiB</code> (<code>1.96×</code> smaller). Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
+      <p class="note-line"><strong>100M ClickBench <code>hits</code> SQL Milestone (43 / 43 PASS):</strong> On the same AWS EC2 <code>m6i.8xlarge</code> class hardware (<code>snissn/gomap@4d037d86b</code>, PRs <code>#7075</code>/<code>#7077</code>/<code>#7114</code>, pure Go <code>CGO_ENABLED=0</code>), TreeDB's embedded hybrid columnar SQL engine passes all <strong>43 / 43</strong> official ClickBench queries on <code>99,997,497</code> 105-column rows in <strong>370.27 s</strong> best-of-3 sum (<strong>386.03 s</strong> median, <strong>3.672 s</strong> geomean, <strong>14/43 &lt; 2 s</strong>, <strong>27/43 &lt; 5 s</strong>, <strong>13.57 s</strong> clean reopen, <strong>51.98 GiB</strong> post-load / <strong>63.95 GiB</strong> post-compaction WAL-excluded disk). <a class="link-action" href="/clickbench">View full 100M ClickBench 43/43 scorecard &amp; caveats →</a></p>
     </section>
     </div>
 
@@ -4864,73 +4865,105 @@ function buildBenchmarksPage() {
   });
 }
 
-function buildClickBenchPage() {
-  const clickBenchRows = [
-    ["Q00", 0.0, 0.0, 0.03, 0.0, "parallel_projected_scan", 1],
-    ["Q01", 18.75, 17.56, 234.93, 228.34, "parallel_projected_scan", 1],
-    ["Q02", 18.42, 17.55, 235.02, 234.34, "parallel_projected_scan", 1],
-    ["Q03", 17.35, 17.26, 233.88, 233.54, "parallel_projected_scan", 1],
-    ["Q04", 19.58, 18.74, 252.33, 250.83, "parallel_projected_scan", 1],
-    ["Q05", 19.16, 18.75, 238.73, 237.93, "parallel_projected_scan", 1],
-    ["Q06", 17.72, 17.52, 232.58, 232.07, "parallel_projected_scan", 1],
-    ["Q07", 18.04, 17.6, 236.91, 236.04, "parallel_projected_scan", 5],
-    ["Q08", 21.0, 20.92, 258.25, 255.94, "parallel_projected_scan", 10],
-    ["Q09", 20.57, 20.52, 263.23, 261.25, "parallel_projected_scan", 10],
-    ["Q10", 18.3, 18.08, 240.09, 239.6, "parallel_projected_scan", 10],
-    ["Q11", 18.34, 18.2, 241.27, 241.17, "parallel_projected_scan", 10],
-    ["Q12", 18.95, 18.79, 239.11, 237.99, "parallel_projected_scan", 10],
-    ["Q13", 20.06, 19.94, 248.87, 248.49, "parallel_projected_scan", 10],
-    ["Q14", 18.62, 18.39, 244.38, 241.7, "parallel_projected_scan", 10],
-    ["Q15", 19.67, 19.09, 248.23, 246.38, "parallel_projected_scan", 10],
-    ["Q16", 19.85, 19.67, 260.63, 257.3, "parallel_projected_scan", 10],
-    ["Q17", 19.38, 19.04, 254.33, 253.24, "parallel_projected_scan", 10],
-    ["Q18", 23.62, 23.52, 339.2, 330.27, "parallel_projected_scan", 10],
-    ["Q19", 17.83, 17.72, 340.35, 237.23, "parallel_projected_scan", 0],
-    ["Q20", 17.83, 17.48, 235.19, 233.69, "parallel_projected_scan", 1],
-    ["Q21", 18.14, 17.67, 239.09, 238.28, "parallel_projected_scan", 1],
-    ["Q22", 19.41, 18.97, 243.62, 242.54, "parallel_projected_scan", 10],
-    ["Q23", 17.67, 17.41, 240.56, 237.45, "late_materialized_topn", 10],
-    ["Q24", 18.24, 18.12, 239.19, 236.66, "late_materialized_topn", 10],
-    ["Q25", 17.92, 17.63, 236.79, 235.37, "late_materialized_topn", 10],
-    ["Q26", 18.82, 17.95, 238.21, 234.78, "late_materialized_topn", 10],
-    ["Q27", 19.3, 19.14, 251.06, 250.77, "parallel_projected_scan", 2],
-    ["Q28", 27.56, 27.15, 338.16, 336.22, "parallel_projected_scan", 2],
-    ["Q29", 21.76, 21.67, 274.68, 271.9, "parallel_projected_scan", 1],
-    ["Q30", 19.57, 19.16, 249.93, 248.7, "parallel_projected_scan", 10],
-    ["Q31", 22.08, 21.74, 258.29, 255.14, "parallel_projected_scan", 10],
-    ["Q32", 38.74, 37.56, 506.74, 506.08, "parallel_projected_scan", 10],
-    ["Q33", 20.83, 20.28, 292.56, 286.13, "parallel_projected_scan", 10],
-    ["Q34", 21.47, 21.28, 310.43, 309.22, "parallel_projected_scan", 10],
-    ["Q35", 21.22, 21.13, 271.74, 271.68, "parallel_projected_scan", 10],
-    ["Q36", 20.03, 20.01, 287.95, 287.22, "parallel_projected_scan", 10],
-    ["Q37", 19.25, 19.2, 268.65, 267.61, "parallel_projected_scan", 10],
-    ["Q38", 20.63, 19.34, 264.34, 263.02, "parallel_projected_scan", 10],
-    ["Q39", 20.69, 19.15, 345.65, 340.41, "parallel_projected_scan", 10],
-    ["Q40", 20.16, 19.84, 271.28, 270.99, "parallel_projected_scan", 10],
-    ["Q41", 19.82, 19.64, 270.11, 270.01, "parallel_projected_scan", 0],
-    ["Q42", 19.07, 18.87, 266.79, 264.55, "parallel_projected_scan", 10],
-  ];
+const CLICKBENCH_HOT_COLUMNS = [
+  "WatchID",
+  "Title",
+  "EventTime",
+  "EventDate",
+  "CounterID",
+  "ClientIP",
+  "RegionID",
+  "UserID",
+  "URL",
+  "Referer",
+  "IsRefresh",
+  "ResolutionWidth",
+  "MobilePhone",
+  "MobilePhoneModel",
+  "TraficSourceID",
+  "SearchEngineID",
+  "SearchPhrase",
+  "AdvEngineID",
+  "WindowClientWidth",
+  "WindowClientHeight",
+  "IsLink",
+  "IsDownload",
+  "DontCountHits",
+  "RefererHash",
+  "URLHash",
+];
 
-  const all43RowsHtml = clickBenchRows
+// [id, best100mSec, med100mSec, cold100mSec, route100m, rows100m, med1mMs, best1mMs, med100kMs, best100kMs]
+const CLICKBENCH_ROWS = [
+  ["Q00", 0.130178362, 0.134195863, 1.164916991, "columnar_scan", 1, 0.03, 0.0, 0.0, 0.0],
+  ["Q01", 1.487770884, 1.489260775, 1.489260775, "columnar_scan", 1, 234.93, 228.34, 18.75, 17.56],
+  ["Q02", 0.127129739, 0.127430369, 0.130428477, "columnar_scan", 1, 235.02, 234.34, 18.42, 17.55],
+  ["Q03", 1.66219567, 1.673530383, 1.673530383, "columnar_scan", 1, 233.88, 233.54, 17.35, 17.26],
+  ["Q04", 2.003710573, 2.024994564, 2.024994564, "columnar_scan", 1, 252.33, 250.83, 19.58, 18.74],
+  ["Q05", 7.184641727, 7.791295589, 8.709570127, "columnar_scan", 1, 238.73, 237.93, 19.16, 18.75],
+  ["Q06", 1.7952639, 1.797419266, 2.462569974, "columnar_scan", 1, 232.58, 232.07, 17.72, 17.52],
+  ["Q07", 1.460708508, 1.462575354, 1.462575354, "columnar_scan", 18, 236.91, 236.04, 18.04, 17.6],
+  ["Q08", 2.422630983, 2.428606875, 2.76003251, "columnar_scan", 10, 258.25, 255.94, 21.0, 20.92],
+  ["Q09", 16.789697611, 17.962333202, 19.285914491, "columnar_scan", 10, 263.23, 261.25, 20.57, 20.52],
+  ["Q10", 2.554907344, 2.786104196, 2.786104196, "columnar_scan", 10, 240.09, 239.6, 18.3, 18.08],
+  ["Q11", 2.439685491, 2.599491399, 2.439685491, "columnar_scan", 10, 241.27, 241.17, 18.34, 18.2],
+  ["Q12", 5.321042933, 6.307683927, 5.321042933, "column_sidecar", 10, 239.11, 237.99, 18.95, 18.79],
+  ["Q13", 14.010632991, 15.780653968, 14.010632991, "columnar_scan", 10, 248.87, 248.49, 20.06, 19.94],
+  ["Q14", 6.962202851, 7.2192155, 6.962202851, "columnar_scan", 10, 244.38, 241.7, 18.62, 18.39],
+  ["Q15", 19.724460903, 19.804803835, 21.818391611, "columnar_scan", 10, 248.23, 246.38, 19.67, 19.09],
+  ["Q16", 23.529566603, 24.179090889, 26.516258433, "columnar_scan", 10, 260.63, 257.3, 19.85, 19.67],
+  ["Q17", 20.678244156, 20.705053123, 20.678244156, "columnar_scan", 10, 254.33, 253.24, 19.38, 19.04],
+  ["Q18", 48.893041406, 49.511456852, 53.77681527, "columnar_scan", 10, 339.2, 330.27, 23.62, 23.52],
+  ["Q19", 1.471188586, 1.482443336, 1.482443336, "columnar_scan", 4, 340.35, 237.23, 17.83, 17.72],
+  ["Q20", 2.824578522, 2.943382404, 2.824578522, "columnar_scan", 1, 235.19, 233.69, 17.83, 17.48],
+  ["Q21", 3.131558212, 3.21748172, 3.131558212, "columnar_scan", 10, 239.09, 238.28, 18.14, 17.67],
+  ["Q22", 3.242839488, 3.248302828, 3.242839488, "columnar_scan", 10, 243.62, 242.54, 19.41, 18.97],
+  ["Q23", 4.039504764, 4.049451331, 4.27258593, "late_materialized_topn", 10, 240.56, 237.45, 17.67, 17.41],
+  ["Q24", 2.178089798, 3.300936889, 3.509279342, "columnar_scan", 10, 239.19, 236.66, 18.24, 18.12],
+  ["Q25", 1.823959369, 1.831868261, 1.842778837, "columnar_scan", 10, 236.79, 235.37, 17.92, 17.63],
+  ["Q26", 2.364097226, 2.778982331, 3.395154468, "columnar_scan", 10, 238.21, 234.78, 18.82, 17.95],
+  ["Q27", 3.385743059, 3.40986978, 3.40986978, "columnar_scan", 25, 251.06, 250.77, 19.3, 19.14],
+  ["Q28", 13.959924949, 14.376668642, 14.60964977, "columnar_scan", 25, 338.16, 336.22, 27.56, 27.15],
+  ["Q29", 0.141647505, 0.143064902, 0.146067288, "columnar_scan", 1, 274.68, 271.9, 21.76, 21.67],
+  ["Q30", 7.5286957, 7.539163183, 7.539163183, "columnar_scan", 10, 249.93, 248.7, 19.57, 19.16],
+  ["Q31", 10.214997754, 10.618606786, 10.214997754, "columnar_scan", 10, 258.29, 255.14, 22.08, 21.74],
+  ["Q32", 67.409022259, 73.223791593, 73.223791593, "columnar_scan", 10, 506.74, 506.08, 38.74, 37.56],
+  ["Q33", 17.1841573, 17.568569171, 17.1841573, "column_sidecar", 10, 292.56, 286.13, 20.83, 20.28],
+  ["Q34", 20.500346141, 20.55888104, 20.500346141, "columnar_scan", 10, 310.43, 309.22, 21.47, 21.28],
+  ["Q35", 16.961075868, 17.158746035, 17.158746035, "columnar_scan", 10, 271.74, 271.68, 21.22, 21.13],
+  ["Q36", 2.203422552, 2.217095305, 2.226297068, "columnar_scan", 10, 287.95, 287.22, 20.03, 20.01],
+  ["Q37", 1.88087927, 1.885109904, 1.885109904, "columnar_scan", 10, 268.65, 267.61, 19.25, 19.2],
+  ["Q38", 1.724047517, 1.726881768, 1.726881768, "columnar_scan", 10, 264.34, 263.02, 20.63, 19.34],
+  ["Q39", 2.178579284, 2.20479433, 2.178579284, "columnar_scan", 10, 345.65, 340.41, 20.69, 19.15],
+  ["Q40", 1.520647733, 1.527161218, 1.569427547, "columnar_scan", 10, 271.28, 270.99, 20.16, 19.84],
+  ["Q41", 1.515664785, 1.516729022, 1.528805138, "columnar_scan", 10, 270.11, 270.01, 19.82, 19.64],
+  ["Q42", 1.709520352, 1.713316147, 1.722512994, "columnar_scan", 10, 266.79, 264.55, 19.07, 18.87],
+];
+
+function buildClickBenchPage() {
+  const all43RowsHtml = CLICKBENCH_ROWS
     .map(
-      ([id, m100, b100, m1m, b1m, route, rc]) => `            <tr>
+      ([id, b100m, m100m, c100m, route100m, rows100m, m1m, _b1m, m100k]) => `            <tr>
               <td><strong><code>${id}</code></strong></td>
-              <td class="num">${m100.toFixed(2)} ms</td>
-              <td class="num">${b100.toFixed(2)} ms</td>
-              <td class="num"><strong>${m1m.toFixed(2)} ms</strong></td>
-              <td class="num">${b1m.toFixed(2)} ms</td>
-              <td><code>${route}</code></td>
-              <td class="num">${rc}</td>
+              <td class="num"><strong>${b100m.toFixed(3)} s</strong></td>
+              <td class="num">${m100m.toFixed(3)} s</td>
+              <td class="num">${c100m.toFixed(3)} s</td>
+              <td><code>${route100m}</code></td>
+              <td class="num">${rows100m}</td>
+              <td class="num">${m1m.toFixed(2)} ms</td>
+              <td class="num">${m100k.toFixed(2)} ms</td>
               <td><strong>PASS</strong></td>
             </tr>`,
     )
     .join("\n");
 
+  const hotColumnsHtml = CLICKBENCH_HOT_COLUMNS.map((col) => `<code>${col}</code>`).join(", ");
+
   const bodyHtml = `
     <section class="page-hero">
-      <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Pure-Go Embedded SQL Milestone · <code>CGO_ENABLED=0</code></div>
+      <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>100M Hybrid Columnar SQL Milestone · Pure Go <code>CGO_ENABLED=0</code></div>
       <h1 class="page-hero-title">ClickBench 43 / 43 (100%) SQL</h1>
-      <p class="page-hero-lead">All 43 official ClickBench analytical SQL queries execute end-to-end through TreeDB's embedded pure-Go <code>database/sql</code> driver (<code>TreeDB/sql</code> → <code>TreeDB/query</code>) on real 105-column <code>hits</code> rows — zero CGO, zero external query daemon.</p>
+      <p class="page-hero-lead">All 43 official ClickBench analytical SQL queries pass end-to-end on the full <strong>100M (<code>99,997,497</code> rows, 105 columns)</strong> <code>hits</code> dataset through TreeDB's embedded pure-Go <code>database/sql</code> driver (<code>TreeDB/sql</code> → <code>TreeDB/query</code>) in durable hybrid columnar mode — <strong>370.27 s</strong> best-of-3 sum (<strong>3.672 s</strong> geomean, <strong>14/43 under 2 s</strong>, <strong>27/43 under 5 s</strong>), zero CGO, zero external query daemon.</p>
       <div class="page-hero-actions">
         <a class="tactile-btn tactile-btn--primary" href="/benchmarks#json-analytics">JSONBench 1B (EC2) →</a>
         <a class="tactile-btn tactile-btn--secondary" href="/analytics">Three Storage Layouts</a>
@@ -4940,22 +4973,22 @@ function buildClickBenchPage() {
 
     <section class="kit-section" style="padding-top:0; padding-bottom:1.25rem;">
       <div class="tactile-card" style="padding:1.15rem 1.25rem;">
-        <div class="stat-tray stat-tray--4 stat-tray--plain" aria-label="ClickBench 43/43 headline metrics">
+        <div class="stat-tray stat-tray--4 stat-tray--plain" aria-label="ClickBench 100M 43/43 headline metrics">
           <div class="stat-tray-item">
             <strong>43 / 43 (100%)</strong>
-            <span>Official ClickBench SQL queries PASS</span>
+            <span>Official ClickBench SQL PASS (<code>99,997,497</code> rows)</span>
           </div>
           <div class="stat-tray-item">
-            <strong>11.24 s</strong>
-            <span>1M 43-query sum (<code>845.41 ms</code> @ 100k)</span>
+            <strong>370.27 s</strong>
+            <span>100M best-of-3 sum (<code>386.03 s</code> med · <code>396.00 s</code> cold)</span>
           </div>
           <div class="stat-tray-item">
-            <strong>251.06 ms</strong>
-            <span>1M median query (<code>19.38 ms</code> @ 100k)</span>
+            <strong>3.672 s</strong>
+            <span>100M geomean (<code>2.555 s</code> median · <code>27/43 &lt; 5 s</code>)</span>
           </div>
           <div class="stat-tray-item">
-            <strong>60,940 rows/s</strong>
-            <span>1M wide-row load (<code>423.18 MiB</code> disk)</span>
+            <strong>51.98 GiB</strong>
+            <span>Post-load WAL-excl. disk (<code>13.57 s</code> reopen · <code>4.74×</code> smaller)</span>
           </div>
         </div>
       </div>
@@ -4963,132 +4996,198 @@ function buildClickBenchPage() {
 
     <section class="section section--tight" id="clickbench-summary">
       <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Bare-Metal Verification · host111 (AMD Ryzen 7 9700X, 8C/16T)</span>
-        <h2 class="section-title" style="font-size:1.55rem;">100k &amp; 1M Real <code>hits</code> Dataset Summary</h2>
-        <p class="suite-meta"><code>snissn/gomap@e2d6fe66b</code> · <code>go1.26.0</code> · <code>CGO_ENABLED=0</code> · <code>ProfileFast</code> · <code>DocumentFormatTemplateV1</code> (105-column row store) · <code>MaxMemoryBytes = 1 GiB</code> · 3 attempts/query</p>
-        <p class="section-sub">Measured on bare-metal Linux NVMe (AMD Ryzen 7 9700X, 8C/16T, 29 GiB RAM) streaming real rows from the official ClickBench <code>hits.tsv.gz</code> dataset (105 columns per row) into a fresh TreeDB <code>DocumentFormatTemplateV1</code> collection, checkpointing to disk, and running all 43 official ClickBench SQL queries via standard Go <code>database/sql</code>.</p>
+        <span class="eyebrow">100k → 1M → 100M Scale Progression · EC2 <code>m6i.8xlarge</code> (Hybrid Columnar) &amp; Bare-Metal <code>host111</code> (Row Store)</span>
+        <h2 class="section-title" style="font-size:1.55rem;">100M Hybrid Columnar Milestone &amp; 100k / 1M Baselines</h2>
+        <p class="suite-meta"><strong>100M Hybrid:</strong> <code>snissn/gomap@4d037d86b</code> (PRs <code>#7075</code>, <code>#7077</code>, <code>#7114</code>) · Go 1.26 · <code>CGO_ENABLED=0</code> · AWS EC2 <code>m6i.8xlarge</code> (32 vCPU Intel Xeon Ice Lake, 128 GiB RAM, <code>350 GiB gp3</code> EBS <code>6000 IOPS / 750 MB/s</code>, <code>us-east-1</code>) · <code>-engine hybrid -hybrid-columns auto -profile durable -compression minlz</code> · <code>ORDER BY (CounterID, EventDate, UserID)</code> · <code>-tries 3</code></p>
+        <p class="section-sub">The <strong>100M (<code>99,997,497</code> rows)</strong> milestone runs the full official 105-column ClickBench <code>hits</code> dataset in TreeDB's durable <code>hybrid</code> HTAP engine — storing all 105 columns in the durable row store (<code>value_vlog</code> + <code>leaf_vlog</code> + <code>index.db</code>) for full <code>SELECT *</code>, point lookups, and OLTP mutations alongside 25 auto-selected hot columnar sidecars (<code>TypedStorageOwnerColumnPart</code>). Bare-metal <code>host111</code> (AMD Ryzen 7 9700X, 8C/16T, 29 GiB RAM, <code>snissn/gomap@e2d6fe66b</code>, <code>ProfileFast</code>) <code>100k</code> and <code>1M</code> <code>DocumentFormatTemplateV1</code> row-store baselines are retained alongside for end-to-end scale progression.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Metric (Official <code>hits.tsv.gz</code>, 105 Columns)</th>
-              <th class="num">100,000 Rows (100k)</th>
-              <th class="num">1,000,000 Rows (1M)</th>
+              <th>Metric (Official <code>hits</code>, 105 Columns)</th>
+              <th class="num">100M Hybrid (<code>99,997,497</code> rows · EC2 <code>m6i.8xlarge</code>)</th>
+              <th class="num">1M Row Store (<code>host111</code>)</th>
+              <th class="num">100k Row Store (<code>host111</code>)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
+              <td><strong>Storage Layout &amp; Durability</strong></td>
+              <td class="num"><strong>Hybrid</strong> (<code>25</code> hot cols + 105-col row store · <code>durable</code> · <code>minlz</code>)</td>
+              <td class="num"><code>DocumentFormatTemplateV1</code> (105-col row store · <code>ProfileFast</code>)</td>
+              <td class="num"><code>DocumentFormatTemplateV1</code> (105-col row store · <code>ProfileFast</code>)</td>
+            </tr>
+            <tr>
               <td><strong>Official ClickBench SQL Pass Rate</strong></td>
+              <td class="num"><strong>43 / 43 (100%)</strong> (0 errors, 0 timeouts)</td>
               <td class="num"><strong>43 / 43 (100%)</strong></td>
               <td class="num"><strong>43 / 43 (100%)</strong></td>
             </tr>
             <tr>
-              <td><strong>End-to-End Load + Flush + Checkpoint</strong></td>
-              <td class="num"><strong>1.74 s</strong> (57,463 rows/s)</td>
+              <td><strong>Bulk Load + Checkpoint</strong></td>
+              <td class="num"><strong>~45 min</strong> (~37,000 rows/s, 16 parallel shards, durable, 7–20 GiB RSS)</td>
               <td class="num"><strong>16.41 s</strong> (60,940 rows/s)</td>
+              <td class="num"><strong>1.74 s</strong> (57,463 rows/s)</td>
+            </tr>
+            <tr>
+              <td><strong>Clean Database Reopen (<code>Open()</code>)</strong></td>
+              <td class="num"><strong>13.57 s</strong> (<strong>74.4× faster</strong> than pre-<code>#7077</code> 1,008.76 s via parallel CRC32)</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
             </tr>
             <tr>
               <td><strong>WAL-Excluded Disk Footprint</strong></td>
-              <td class="num"><strong>48.71 MiB</strong> (510.8 B/row)</td>
+              <td class="num"><strong>51.98 GiB</strong> post-load (<code>16 GiB</code> cols + <code>35 GiB</code> <code>value_vlog</code> + <code>899 MiB</code> <code>leaf_vlog</code> + <code>49 MiB</code> <code>index.db</code>; <strong>4.74× smaller</strong> than pre-<code>#7075</code> <code>246 GiB</code>)<br /><strong>63.95 GiB</strong> WAL-excl. (<code>63.96 GiB</code> total) post-compaction</td>
               <td class="num"><strong>423.18 MiB</strong> (443.7 B/row)</td>
+              <td class="num"><strong>48.71 MiB</strong> (510.8 B/row)</td>
+            </tr>
+            <tr>
+              <td><strong>Total 43-Query Runtime (Sum of Best-of-3 / Hot)</strong></td>
+              <td class="num"><strong>370.27 s</strong></td>
+              <td class="num"><strong>11,062.06 ms</strong> (11.06 s)</td>
+              <td class="num"><strong>829.27 ms</strong> (0.83 s)</td>
             </tr>
             <tr>
               <td><strong>Total 43-Query Runtime (Sum of Medians)</strong></td>
-              <td class="num"><strong>845.41 ms</strong> (0.85 s)</td>
+              <td class="num"><strong>386.03 s</strong></td>
               <td class="num"><strong>11,243.36 ms</strong> (11.24 s)</td>
+              <td class="num"><strong>845.41 ms</strong> (0.85 s)</td>
             </tr>
             <tr>
-              <td><strong>Total 43-Query Runtime (Sum of Best-of-3)</strong></td>
-              <td class="num"><strong>829.27 ms</strong> (0.83 s)</td>
-              <td class="num"><strong>11,062.06 ms</strong> (11.06 s)</td>
+              <td><strong>Total 43-Query Runtime (Sum of Attempt 1 / Cold)</strong></td>
+              <td class="num"><strong>396.00 s</strong></td>
+              <td class="num">—</td>
+              <td class="num">—</td>
             </tr>
             <tr>
-              <td><strong>Median Query Latency (Across 43 Queries)</strong></td>
-              <td class="num"><strong>19.38 ms</strong></td>
-              <td class="num"><strong>251.06 ms</strong></td>
+              <td><strong>Geomean Query Latency (Best / Median)</strong></td>
+              <td class="num"><strong>3.672 s</strong> / <strong>3.813 s</strong></td>
+              <td class="num">—</td>
+              <td class="num">—</td>
             </tr>
             <tr>
-              <td><strong>p90 Query Latency (Across 43 Queries)</strong></td>
-              <td class="num"><strong>21.70 ms</strong></td>
-              <td class="num"><strong>332.62 ms</strong></td>
+              <td><strong>Median Query Latency (Best / Median)</strong></td>
+              <td class="num"><strong>2.555 s</strong> / <strong>2.943 s</strong></td>
+              <td class="num"><strong>251.06 ms</strong> (med)</td>
+              <td class="num"><strong>19.38 ms</strong> (med)</td>
+            </tr>
+            <tr>
+              <td><strong>p90 Query Latency (Best / Median)</strong></td>
+              <td class="num"><strong>19.724 s</strong> / <strong>19.805 s</strong><br /><span style="font-size:0.85em; color:var(--text-muted);">rank 38/43 · <code>20.345 s</code> / <code>20.408 s</code> interpolated</span></td>
+              <td class="num"><strong>332.62 ms</strong> (med, interp.)</td>
+              <td class="num"><strong>21.70 ms</strong> (med, interp.)</td>
+            </tr>
+            <tr>
+              <td><strong>Fastest &amp; Sub-5s Distribution (Best)</strong></td>
+              <td class="num"><code>Q02</code> <strong>0.127 s</strong> · <code>Q00</code> <strong>0.130 s</strong> · <code>Q29</code> <strong>0.142 s</strong><br /><strong>14 / 43</strong> under <code>2 s</code> · <strong>27 / 43</strong> under <code>5 s</code></td>
+              <td class="num"><code>Q00</code> 0.00 ms</td>
+              <td class="num"><code>Q00</code> 0.00 ms</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>Honest disclosure &amp; next milestone:</strong> This milestone validates <strong>100% SQL parity (43/43)</strong> and row-store execution speed on TreeDB's embedded pure-Go <code>TreeDB/sql</code> → <code>TreeDB/query</code> engine over <code>DocumentFormatTemplateV1</code> (row-oriented slotted template storage, pre-columnar projection for the 105-column <code>hits</code> table). It is <strong>not</strong> yet a 100M columnar ClickBench submission — full 100M columnar ClickBench on <code>hits</code> is the next milestone, building on the same lossless column engine already sweeping ClickHouse 6/6 on the 1B Bluesky JSONBench.</p>
+      <details class="workload-details" style="margin-top:1.15rem;">
+        <summary>25 Auto-Selected Hot Analytical Columns (<code>TypedStorageOwnerColumnPart</code>) + Full 105-Column HTAP Row Store</summary>
+        <p style="margin:0.65rem 0 0; color:var(--text-body); line-height:1.6;">With <code>-engine hybrid -hybrid-columns auto</code>, TreeDB automatically projects 25 hot analytical columns into compressed columnar sidecars (${hotColumnsHtml}) while retaining all 105 columns in the durable row store (<code>value_vlog</code> + <code>leaf_vlog</code> + <code>index.db</code>) so full-row <code>SELECT *</code>, primary-key point lookups, and transactional mutations run in the same embedded database.</p>
+      </details>
+      <p class="note-line"><strong>Honest disclosure &amp; hardware/architecture caveats:</strong> (1) Measured on AWS EC2 <code>m6i.8xlarge</code> (32 vCPU / 128 GiB RAM), which differs from ClickBench's reference <code>c6a.4xlarge</code> (16 vCPU / 32 GiB RAM); this is an internal verified TreeDB milestone run, not an official ClickBench leaderboard submission yet. (2) TreeDB runs in <code>-engine hybrid -hybrid-columns auto</code> HTAP mode storing all 105 columns in the durable row store (<code>35 GiB</code> <code>value_vlog</code>) alongside 25 hot columnar sidecars (<code>16 GiB</code> <code>column_assets</code>; <code>51.98 GiB</code> post-load / <code>63.95 GiB</code> post-compaction WAL-excluded), rather than a pure-columnar-only engine. (3) High-cardinality full-table group-by queries like <code>Q32</code> (<code>67.41 s</code> best, <code>~91.7 GiB</code> peak RSS for 100M unique <code>(WatchID, ClientIP)</code> groups) and <code>Q18</code> (<code>48.89 s</code> best) remain the main optimization targets for pure-columnar parity; a reference <code>c6a.4xlarge</code> 32 GiB RAM submission will require disk-spilling hash aggregation and full-columnar mode. (4) <code>Q23</code> and <code>Q32</code> were verified in the final <code>v5</code> pass on the exact same 100M database after adding sorted <code>RowLocators</code> late-materialization and parallel merge <code>releaseMemory()</code> (all optimizations merged in <a class="link-action" href="https://github.com/snissn/gomap/pull/7114" target="_blank" rel="noopener"><code>snissn/gomap#7114</code></a> alongside <a class="link-action" href="https://github.com/snissn/gomap/pull/7075" target="_blank" rel="noopener"><code>#7075</code></a> and <a class="link-action" href="https://github.com/snissn/gomap/pull/7077" target="_blank" rel="noopener"><code>#7077</code></a>).</p>
     </section>
 
     <section class="section section--tight" id="clickbench-highlights">
       <div class="section-head" style="margin-bottom:1.5rem;">
         <span class="eyebrow">Key Query Highlights</span>
-        <h2 class="section-title" style="font-size:1.55rem;">Representative Queries Across Fast Paths &amp; Complex SQL</h2>
-        <p class="section-sub">From zero-payload <code>COUNT(*)</code> metadata reads to multi-key <code>GROUP BY</code>, regex extraction, 90-expression scalar projections, and <code>DATE_TRUNC</code> time bucketing.</p>
+        <h2 class="section-title" style="font-size:1.55rem;">Representative 100M Queries Across Fast Paths &amp; Complex SQL</h2>
+        <p class="section-sub">From sub-150 ms columnar metadata aggregates and 90-expression scalar projections to 17.6M-unique sharded distinct counts, late-materialized <code>SELECT *</code> Top-N, regex extraction, and 100M-group stress tests.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
               <th>Query</th>
-              <th>SQL Shape &amp; Engine Fast Path</th>
-              <th class="num">100k Med / Best</th>
+              <th>SQL Shape &amp; Engine Fast Path (100M Hybrid)</th>
+              <th class="num">100M Best / Med</th>
               <th class="num">1M Med / Best</th>
+              <th class="num">100k Med / Best</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><strong><code>Q00</code></strong></td>
-              <td><code>SELECT COUNT(*) FROM hits</code> — zero-payload document count fast path</td>
-              <td class="num"><strong>0.00 ms</strong> / 0.00 ms</td>
-              <td class="num"><strong>0.03 ms</strong> / 0.00 ms</td>
+              <td><code>SELECT COUNT(*) FROM hits</code> — columnar aggregate metadata fast path</td>
+              <td class="num"><strong>0.130 s</strong> / 0.134 s</td>
+              <td class="num">0.03 ms / 0.00 ms</td>
+              <td class="num">0.00 ms / 0.00 ms</td>
             </tr>
             <tr>
               <td><strong><code>Q02</code></strong></td>
-              <td><code>SUM(AdvEngineID), COUNT(*), AVG(ResolutionWidth)</code> — parallel scalar aggregate fast path</td>
-              <td class="num"><strong>18.42 ms</strong> / 17.55 ms</td>
-              <td class="num"><strong>235.02 ms</strong> / 234.34 ms</td>
+              <td><code>SUM(AdvEngineID), COUNT(*), AVG(ResolutionWidth)</code> — metadata scalar aggregate</td>
+              <td class="num"><strong>0.127 s</strong> / 0.127 s</td>
+              <td class="num">235.02 ms / 234.34 ms</td>
+              <td class="num">18.42 ms / 17.55 ms</td>
             </tr>
             <tr>
               <td><strong><code>Q04</code></strong></td>
-              <td><code>COUNT(DISTINCT UserID)</code> — high-cardinality distinct hash aggregation</td>
-              <td class="num"><strong>19.58 ms</strong> / 18.74 ms</td>
-              <td class="num"><strong>252.33 ms</strong> / 250.83 ms</td>
+              <td><code>COUNT(DISTINCT UserID)</code> — 17.6M uniques, 64-shard pointer-free hash</td>
+              <td class="num"><strong>2.004 s</strong> / 2.025 s</td>
+              <td class="num">252.33 ms / 250.83 ms</td>
+              <td class="num">19.58 ms / 18.74 ms</td>
             </tr>
             <tr>
               <td><strong><code>Q18</code></strong></td>
-              <td><code>GROUP BY UserID, extract(minute FROM EventTime), SearchPhrase</code> + Top-10 heap</td>
-              <td class="num"><strong>23.62 ms</strong> / 23.52 ms</td>
-              <td class="num"><strong>339.20 ms</strong> / 330.27 ms</td>
+              <td><code>GROUP BY UserID, extract(minute FROM EventTime), SearchPhrase</code> + Top-10</td>
+              <td class="num"><strong>48.893 s</strong> / 49.511 s</td>
+              <td class="num">339.20 ms / 330.27 ms</td>
+              <td class="num">23.62 ms / 23.52 ms</td>
             </tr>
             <tr>
-              <td><strong><code>Q22</code></strong></td>
-              <td><code>Title LIKE '%Google%' AND URL NOT LIKE '%.google.%'</code> + <code>COUNT(DISTINCT UserID)</code></td>
-              <td class="num"><strong>19.41 ms</strong> / 18.97 ms</td>
-              <td class="num"><strong>243.62 ms</strong> / 242.54 ms</td>
+              <td><strong><code>Q19</code></strong></td>
+              <td><code>SELECT UserID FROM hits WHERE UserID = 435090932899640449</code> — point lookup</td>
+              <td class="num"><strong>1.471 s</strong> / 1.482 s</td>
+              <td class="num">340.35 ms / 237.23 ms</td>
+              <td class="num">17.83 ms / 17.72 ms</td>
+            </tr>
+            <tr>
+              <td><strong><code>Q20</code></strong></td>
+              <td><code>SELECT COUNT(*) FROM hits WHERE URL LIKE '%google%'</code> — substring columnar scan</td>
+              <td class="num"><strong>2.825 s</strong> / 2.943 s</td>
+              <td class="num">235.19 ms / 233.69 ms</td>
+              <td class="num">17.83 ms / 17.48 ms</td>
+            </tr>
+            <tr>
+              <td><strong><code>Q23</code></strong></td>
+              <td><code>SELECT * ... WHERE URL LIKE '%google%' ORDER BY EventTime LIMIT 10</code> — late-materialized Top-N via sorted <code>RowLocators</code></td>
+              <td class="num"><strong>4.040 s</strong> / 4.049 s</td>
+              <td class="num">240.56 ms / 237.45 ms</td>
+              <td class="num">17.67 ms / 17.41 ms</td>
             </tr>
             <tr>
               <td><strong><code>Q28</code></strong></td>
               <td><code>REGEXP_REPLACE(Referer, ...)</code> + <code>AVG(length(Referer))</code> + <code>HAVING COUNT(*) &gt; 100000</code></td>
-              <td class="num"><strong>27.56 ms</strong> / 27.15 ms</td>
-              <td class="num"><strong>338.16 ms</strong> / 336.22 ms</td>
+              <td class="num"><strong>13.960 s</strong> / 14.377 s</td>
+              <td class="num">338.16 ms / 336.22 ms</td>
+              <td class="num">27.56 ms / 27.15 ms</td>
             </tr>
             <tr>
               <td><strong><code>Q29</code></strong></td>
-              <td>90 simultaneous <code>SUM(ResolutionWidth + k)</code> expressions in one parallel scan</td>
-              <td class="num"><strong>21.76 ms</strong> / 21.67 ms</td>
-              <td class="num"><strong>274.68 ms</strong> / 271.90 ms</td>
+              <td>90 simultaneous <code>SUM(ResolutionWidth + k)</code> expressions via aggregate metadata</td>
+              <td class="num"><strong>0.142 s</strong> / 0.143 s</td>
+              <td class="num">274.68 ms / 271.90 ms</td>
+              <td class="num">21.76 ms / 21.67 ms</td>
             </tr>
             <tr>
               <td><strong><code>Q32</code></strong></td>
-              <td>Full-table high-cardinality <code>GROUP BY WatchID, ClientIP</code> + Top-10 sort</td>
-              <td class="num"><strong>38.74 ms</strong> / 37.56 ms</td>
-              <td class="num"><strong>506.74 ms</strong> / 506.08 ms</td>
+              <td>Full-table high-cardinality <code>GROUP BY WatchID, ClientIP</code> (100M unique groups) + Top-10</td>
+              <td class="num"><strong>67.409 s</strong> / 73.224 s</td>
+              <td class="num">506.74 ms / 506.08 ms</td>
+              <td class="num">38.74 ms / 37.56 ms</td>
             </tr>
             <tr>
-              <td><strong><code>Q42</code></strong></td>
-              <td><code>DATE_TRUNC('minute', EventTime)</code> + multi-predicate date range + <code>LIMIT 10 OFFSET 1000</code></td>
-              <td class="num"><strong>19.07 ms</strong> / 18.87 ms</td>
-              <td class="num"><strong>266.79 ms</strong> / 264.55 ms</td>
+              <td><strong><code>Q36–Q42</code></strong></td>
+              <td>Filtered <code>CounterID = 62</code> + <code>EventDate</code> range + <code>DATE_TRUNC</code> + <code>OFFSET</code> (7 queries; <code>Q42</code> <code>1.710 s</code> / <code>1.713 s</code>)</td>
+              <td class="num"><strong>1.516 s – 2.203 s</strong> best</td>
+              <td class="num">264.34 – 345.65 ms</td>
+              <td class="num">19.07 – 20.69 ms</td>
             </tr>
           </tbody>
         </table>
@@ -5099,19 +5198,20 @@ function buildClickBenchPage() {
       <div class="section-head" style="margin-bottom:1.5rem;">
         <span class="eyebrow">Full 43-Query Scorecard</span>
         <h2 class="section-title" style="font-size:1.55rem;">All 43 Official ClickBench Queries (<code>Q00–Q42</code>)</h2>
-        <p class="section-sub">Every query executed unmodified from the official ClickBench SQL suite (<code>Q00</code> through <code>Q42</code>), 3 attempts each, with route reported directly from <code>EXPLAIN</code>.</p>
+        <p class="section-sub">Every query executed unmodified from the official ClickBench SQL suite (<code>Q00</code> through <code>Q42</code>), <code>-tries 3</code>, with 100M <code>EXPLAIN</code> route and exact result row count alongside the <code>1M</code> and <code>100k</code> bare-metal row-store medians.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
               <th>Query</th>
-              <th class="num">100k Med</th>
-              <th class="num">100k Best</th>
-              <th class="num">1M Med</th>
-              <th class="num">1M Best</th>
-              <th><code>EXPLAIN</code> Route</th>
-              <th class="num">1M Rows</th>
+              <th class="num">100M Best</th>
+              <th class="num">100M Med</th>
+              <th class="num">100M Cold (Try 1)</th>
+              <th>100M <code>EXPLAIN</code> Route</th>
+              <th class="num">100M Rows</th>
+              <th class="num">1M Med (Row)</th>
+              <th class="num">100k Med (Row)</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -5124,19 +5224,19 @@ ${all43RowsHtml}
   `;
 
   return renderShell({
-    title: "ClickBench 43/43 SQL Milestone — TreeDB",
+    title: "ClickBench 100M (43/43 SQL) Hybrid Columnar Milestone — TreeDB",
     description:
-      "TreeDB passes 43/43 (100%) official ClickBench SQL queries in pure Go (database/sql, CGO_ENABLED=0) on bare-metal Ryzen 7 9700X at 100k (845.41 ms total) and 1M (11.24 s total) real hits rows.",
+      "TreeDB passes 43/43 (100%) official ClickBench SQL queries on the full 100M (99,997,497-row) hits dataset in pure Go (CGO_ENABLED=0) on AWS EC2 m6i.8xlarge in 370.27 s best-of-3 sum (3.672 s geomean, 51.98 GiB post-load WAL-excl. disk), alongside 100k and 1M bare-metal baselines.",
     canonicalPath: "/clickbench",
     markdownPath: "/clickbench.md",
     currentNav: "benchmarks",
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "TechArticle",
-      headline: "TreeDB ClickBench 43/43 (100%) Pure-Go SQL Milestone",
+      headline: "TreeDB ClickBench 100M (43/43) Pure-Go Hybrid Columnar SQL Milestone",
       url: "https://treedb.dev/clickbench",
       description:
-        "Verified bare-metal ClickBench 43/43 SQL benchmark results for TreeDB's embedded pure-Go SQL engine at 100k and 1M real hits rows.",
+        "Verified 100M (99,997,497 rows) AWS EC2 m6i.8xlarge ClickBench 43/43 hybrid columnar SQL benchmark results for TreeDB's embedded pure-Go SQL engine, alongside bare-metal 100k and 1M row-store baselines.",
     },
     bodyHtml,
   });
@@ -6021,7 +6121,7 @@ treedb-repo-mcp sync
 - [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees).
 - [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine (microsecond \`_id\` point reads + 6/6 wins vs. ClickHouse 26.12 on 1B Bluesky events).
 - [Benchmarks](https://treedb.dev/benchmarks) (\`/benchmarks.md\`): Full bare-metal numbers and honest caveats across all suites (coding agents, 5-way & 4 GiB survival, ClickHouse, PostgreSQL 17, MongoDB 9, SQLite, vectors, OpenSearch, \`server-memory\`, and \`mem0\` unified vector + graph).
-- [ClickBench 43/43 SQL Milestone](https://treedb.dev/clickbench) (\`/clickbench.md\`): 43/43 (100%) official ClickBench SQL queries passing in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`, \`CGO_ENABLED=0\`) on bare-metal 100k (\`845.41 ms\` sum) & 1M (\`11.24 s\` sum) real \`hits\` rows.
+- [ClickBench 100M (43/43 SQL) Milestone](https://treedb.dev/clickbench) (\`/clickbench.md\`): 43/43 (100%) official ClickBench SQL queries passing in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`, \`CGO_ENABLED=0\`) on full 100M (\`99,997,497\` rows) \`hits\` in durable hybrid columnar mode on AWS EC2 \`m6i.8xlarge\` (\`370.27 s\` best-of-3 / \`386.03 s\` med sum, \`3.672 s\` geomean, \`13.57 s\` reopen, \`51.98 GiB\` post-load / \`63.95 GiB\` post-compaction WAL-excl. disk), plus bare-metal \`100k\` (\`845.41 ms\`) & \`1M\` (\`11.24 s\`) row-store baselines.
 - [Docs](https://treedb.dev/docs) (\`/docs.md\`): Install, \`repos.toml\`, \`ref\` overlays, \`agent_memories\`, Pi extension, and Go engine profiles.
 `;
 
@@ -6093,7 +6193,7 @@ Store full lossless JSON documents alongside compressed analytical columns and a
 - **1B Bluesky JSONBench (AWS EC2 \`m6i.8xlarge\`, 999,999,245 rows, durable, MinLZ):** \`~21.5 min\` parallel multi-file durable load + checkpoint (\`~775,000 rows/s\`, \`~5.3x\` faster than ClickHouse \`1h 53m 49s\` via \`COPY FROM\` / \`IngestFiles\` at \`gomap@100d36880ea9\`; single-stream \`1h 40m 36s\`, \`165,679 rows/s\`, \`1.13x\` faster than ClickHouse and \`1.23x\` faster than ZSTD \`2h 03m 50s\`) and \`122.55 GiB\` (\`131.58 GB\`, \`131.6 B/row\`) WAL-excluded disk (\`1.52x\` smaller than same-box official ClickHouse \`server\` \`26.12.1.1997\` \`185.79 GiB\`; optional ZSTD: \`112.68 GiB\` uncompacted / \`94.87 GiB\` compacted, \`1.96x\` smaller).
 - **Strict pure column scan (\`no_aggregate_metadata\`) at 1B:** Sweeps all \`6/6\` queries warm and cold vs. ClickHouse 26.12 — Event Volume Breakdown \`45.2 ms\` warm / \`48.4 ms\` cold (\`3.83x\` / \`4.65x\`), Filtered Unique-Author Reach \`837.1 ms\` / \`933.8 ms\` (\`3.57x\` / \`3.55x\`), Hourly Feed Engagement Histogram \`519.1 ms\` / \`626.1 ms\` (\`1.99x\` / \`11.2x\`), Earliest Post per Author (Top 3, dynamic Top-K zone-map pruning) \`5.18 ms\` / \`15.20 ms\` (\`73.9x\` / \`70.2x\`), Longest Author Activity Span \`374.9 ms\` / \`487.6 ms\` (\`1.50x\` / \`1.63x\`), and Full-Stream Time-of-Day Math Scan \`120.0 ms\` / \`155.2 ms\` (\`9.60x\` / \`64.1x\`).
 - **Default automatic aggregate metadata (\`auto_aggregate_metadata\`):** Accelerates Event Volume Breakdown to \`5.34 ms\` warm (\`8.5x\` faster than Pure Scan, \`32.4x\` faster than ClickHouse) and Hourly Feed Engagement Histogram to \`1.04 ms\` warm / \`42.5 ms\` cold (\`499x\` faster than Pure Scan, \`993x\` faster than ClickHouse) with identical result hashes (~0.1% of DB size).
-- **ClickBench & pure-Go FSST columnar filter:** \`43/43\` SQL parity in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`), plus a pure-Go FSST codec at \`3,614 MB/s\` decode and compressed-domain dict-LUT \`LIKE\`/\`IN\` columnar filtering.
+- **ClickBench 100M Hybrid Columnar & pure-Go FSST columnar filter:** \`43/43 (100%)\` official ClickBench SQL parity on full 100M (\`99,997,497\` rows, 105 cols) \`hits\` in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`, AWS EC2 \`m6i.8xlarge\`, \`snissn/gomap@4d037d86b\`: \`370.27 s\` best / \`386.03 s\` med sum, \`3.672 s\` geomean, \`13.57 s\` reopen, \`51.98 GiB\` post-load / \`63.95 GiB\` post-compaction WAL-excl.), plus a pure-Go FSST codec at \`3,614 MB/s\` decode and compressed-domain dict-LUT \`LIKE\`/\`IN\` columnar filtering.
 - Links: https://treedb.dev/analytics · https://treedb.dev/benchmarks · https://treedb.dev/clickbench
 
 ## 2. Document / MongoDB-Compatible Database
@@ -6403,7 +6503,7 @@ Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native
     - **Longest Author Activity Span (Top 3)** (\`SELECT data.did AS user_id, date_diff('milliseconds', MIN(fromUnixTimestamp64Micro(data.time_us)), MAX(fromUnixTimestamp64Micro(data.time_us))) AS activity_span FROM bluesky WHERE data.kind = 'commit' AND data.commit.operation = 'create' AND data.commit.collection = 'app.bsky.feed.post' GROUP BY user_id ORDER BY activity_span DESC LIMIT 3\`): Warm **\`374.9 ms\`** pure / **\`370.4 ms\`** auto-agg vs. \`562 ms\` ClickHouse (**\`1.50x\`** pure · **\`1.52x\`** auto-agg); Cold **\`487.6 ms\`** pure vs. \`795 ms\` (**\`1.63x\`**).
   - **Automatic Aggregate Metadata (\`auto_aggregate_metadata\`, enabled by default in TreeDB):** Automatically maintains compact per-part summary buckets (~0.1% of database size, negligible ingest overhead) for low-cardinality \`GROUP BY\` patterns with zero materialized views to define or refresh, staying 100% snapshot-consistent across inserts, updates, deletes, and compaction with identical bit-exact SHA-256 result hashes.
 
-- **ClickBench 43/43 SQL Milestone (\`TreeDB/sql\` -> \`TreeDB/query\`, pure Go \`CGO_ENABLED=0\`):** 43/43 (100%) official ClickBench queries pass on bare-metal \`host111\` (Ryzen 7 9700X, \`DocumentFormatTemplateV1\` row store): \`845.41 ms\` 43-query sum (\`19.38 ms\` med) at 100k rows and \`11.24 s\` sum (\`251.06 ms\` med) at 1M rows. Full breakdown: https://treedb.dev/clickbench (\`/clickbench.md\`).
+- **ClickBench 100M (43/43 SQL) Hybrid Columnar Milestone (\`TreeDB/sql\` -> \`TreeDB/query\`, pure Go \`CGO_ENABLED=0\`, \`snissn/gomap@4d037d86b\`, PRs \`#7075\`/\`#7077\`/\`#7114\`):** **43/43 (100%)** official ClickBench queries pass (\`0\` errors, \`0\` timeouts, \`-tries 3\`) on the full **100M (\`99,997,497\` rows, 105 columns)** \`hits\` dataset on AWS EC2 \`m6i.8xlarge\` (32 vCPU Ice Lake, 128 GiB RAM, \`350 GiB gp3\`, \`-engine hybrid -hybrid-columns auto -profile durable -compression minlz\`, \`ORDER BY (CounterID, EventDate, UserID)\`): **\`370.27 s\`** best-of-3 sum (**\`386.03 s\`** med, **\`396.00 s\`** cold), **\`3.672 s\`** geomean (\`2.555 s\` median, \`19.724 s\` rank-38 p90 / \`20.345 s\` interpolated, \`14/43 < 2 s\`, \`27/43 < 5 s\`), **\`~45 min\`** durable 16-shard load (\`~37,000 rows/s\`), **\`13.57 s\`** clean \`Open()\` reopen (\`74.4x\` faster than pre-\`#7077\` \`1,008.76 s\`), and **\`51.98 GiB\`** post-load WAL-excl. disk (\`16 GiB\` 25 hot \`column_assets\` + \`35 GiB\` 105-col \`value_vlog\` + \`899 MiB\` \`leaf_vlog\` + \`49 MiB\` \`index.db\`, \`4.74x\` smaller than pre-\`#7075\` \`246 GiB\`; \`63.95 GiB\` WAL-excl. / \`63.96 GiB\` total post-compaction). Bare-metal \`host111\` (\`DocumentFormatTemplateV1\` row store) progression baselines: \`845.41 ms\` sum (\`19.38 ms\` med) at 100k rows and \`11.24 s\` sum (\`251.06 ms\` med) at 1M rows. Caveats: internal verified \`m6i.8xlarge\` (128 GiB RAM) HTAP milestone run (not an official \`c6a.4xlarge\` 32 GiB ClickBench leaderboard submission yet); high-cardinality \`Q32\` (\`67.41 s\` best, \`~91.7 GiB\` peak RSS) and \`Q18\` (\`48.89 s\` best) need disk-spilling hash aggregation + full-columnar mode for 32 GiB RAM parity. Full breakdown: https://treedb.dev/clickbench (\`/clickbench.md\`).
 
 ## 5. PostgreSQL 17 Foreign Data Wrapper (2.0 GiB Heavy Corpus: 500k x 4 KiB Incompressible, 50 Buckets)
 Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, Go 1.26.3, \`snissn/gomap@14f005079\` & \`e4d2770f9\`, shared native-wire owner over \`AF_UNIX\`). Kernel \`strace -f\` verified commit-durability parity: \`1.05 fdatasync/commit\` (\`ProfileCommandWALDurable\`) vs. \`1.00 fdatasync/commit\` (PostgreSQL \`fsync=on\`, \`synchronous_commit=on\`, \`full_page_writes=on\`).
@@ -6491,40 +6591,67 @@ Hardware & protocol: Live AWS EC2 \`m8gd.4xlarge\` (16 Graviton4 ARM64 vCPUs, 64
 - 1B OTel Logs Cold Search on Live AWS S3 Standard (\`SearchBench\` / \`hippo-20261105\` · Perf8 + \`--no-index\`): Datadog BYOC 0.1.36 (Quickwit, Rust) still wins \`3/57\` individual cold queries (\`Q11\`/\`Q14\`/\`Q15\`, \`1.11x–1.21x\`) and is Indexed-only; DuckDB is No-Index-only at 1B/S3; ClickHouse leads raw ingest CPU (\`2.60\` vs. \`3.51\` core-hr); OpenSearch's \`265.3 ms*\` hot geomean reads local NVMe file cache (\`0\` S3 GETs).
 `;
 
-  const clickbenchMd = `# ClickBench 43/43 (100%) Pure-Go SQL Milestone — TreeDB
+  const clickbenchMdRows = CLICKBENCH_ROWS.map(
+    ([id, b100m, m100m, c100m, route100m, rows100m, m1m, _b1m, m100k]) =>
+      `| \`${id}\` | ${b100m.toFixed(3)} s | ${m100m.toFixed(3)} s | ${c100m.toFixed(3)} s | \`${route100m}\` | ${rows100m} | ${m1m.toFixed(2)} ms | ${m100k.toFixed(2)} ms | PASS |`,
+  ).join("\n");
 
-> All 43 official ClickBench analytical SQL queries execute end-to-end through TreeDB's embedded pure-Go \`database/sql\` driver (\`TreeDB/sql\` -> \`TreeDB/query\`, \`CGO_ENABLED=0\`) on real 105-column \`hits\` rows.
+  const clickbenchMd = `# ClickBench 43/43 (100%) — 100M Pure-Go Hybrid Columnar SQL Milestone — TreeDB
 
-## Bare-Metal Verification (\`host111\`, AMD Ryzen 7 9700X 8C/16T)
+> All 43 official ClickBench analytical SQL queries pass end-to-end on the full **100M (\`99,997,497\` rows, 105 columns)** \`hits\` dataset through TreeDB's embedded pure-Go \`database/sql\` driver (\`TreeDB/sql\` -> \`TreeDB/query\`, \`CGO_ENABLED=0\`) in durable hybrid columnar mode — **\`370.27 s\`** best-of-3 sum (**\`3.672 s\`** geomean, **\`14/43 < 2 s\`**, **\`27/43 < 5 s\`**), zero CGO, zero external daemon.
+
+## 100M Hybrid Columnar Verification (AWS EC2 \`m6i.8xlarge\`)
+
+- **Build & Engine:** \`snissn/gomap@4d037d86b\` (PRs \`#7075\`, \`#7077\`, \`#7114\` merged on \`main\`), Go 1.26, \`CGO_ENABLED=0\`, \`TreeDB/sql\` -> \`TreeDB/query\`.
+- **Hardware & Configuration:** AWS EC2 \`m6i.8xlarge\` (32 vCPUs Intel Xeon Ice Lake, 128 GiB RAM, \`350 GiB gp3\` EBS \`6000 IOPS / 750 MB/s\`, \`us-east-1\`), official ClickBench 105-column \`hits\` dataset (\`99,997,497\` rows), \`-engine hybrid -hybrid-columns auto -profile durable -compression minlz\`, \`ORDER BY (CounterID, EventDate, UserID)\`, \`-tries 3\`.
+- **25 Auto-Selected Hot Analytical Columns (\`TypedStorageOwnerColumnPart\`):** ${CLICKBENCH_HOT_COLUMNS.map((c) => `\`${c}\``).join(", ")}. All 105 columns remain stored in the durable row store (\`value_vlog\` + \`leaf_vlog\` + \`index.db\`) for full HTAP (\`SELECT *\`, point lookups, OLTP mutations).
+- **Ingest, Reopen & Disk:**
+  - Pass rate: **\`43 / 43 (100%)\`** (\`0\` errors, \`0\` timeouts)
+  - Durable bulk load (16 parallel shards, \`99,997,497\` rows): **\`~45 min\`** (\`~37,000 rows/s\` full 105-column HTAP durable ingest, peak RSS \`7–20 GiB\`)
+  - Clean database reopen \`Open()\` (parallel CRC32 verification via \`#7077\`): **\`13.57 s\`** (\`74.4x\` faster than pre-\`#7077\` \`1,008.76 s\`)
+  - Post-load WAL-excluded disk: **\`51.98 GiB\`** (\`16 GiB\` \`column_assets\` + \`35 GiB\` \`value_vlog\` + \`899 MiB\` \`leaf_vlog\` + \`49 MiB\` \`index.db\` — \`4.74x\` smaller than pre-\`#7075\` \`246 GiB\`); **\`63.95 GiB\`** WAL-excluded (\`63.96 GiB\` total) after background L0->L1 compaction segments.
+- **43-Query SQL Scorecard (\`-tries 3\`):**
+  - Sum of Best-of-3 (Hot): **\`370.27 s\`**
+  - Sum of Medians: **\`386.03 s\`**
+  - Sum of Attempt 1 (Cold): **\`396.00 s\`**
+  - Geomean (Best / Median): **\`3.672 s\`** / **\`3.813 s\`**
+  - Median Query (Best / Median): **\`2.555 s\`** / **\`2.943 s\`**
+  - p90 Query (Best / Median): **\`19.724 s\`** / **\`19.805 s\`** (rank 38/43, \`floor(0.9*(N-1))\`; linear-interpolated p90 matching 100k/1M baselines: **\`20.345 s\`** / **\`20.408 s\`**)
+  - Fastest Queries (Best): \`Q02\` **\`0.127 s\`**, \`Q00\` **\`0.130 s\`**, \`Q29\` (90 \`SUM()\`s) **\`0.142 s\`**
+  - Sub-2s / Sub-5s Queries (Best): **\`14 / 43\`** under \`2 s\` · **\`27 / 43\`** under \`5 s\`
+
+## Representative 100M Highlights (Best / Median)
+
+- **\`Q00\`** (\`COUNT(*)\`, metadata fast path): \`0.130 s\` / \`0.134 s\`
+- **\`Q02\`** (\`SUM\`, \`COUNT(*)\`, \`AVG\` metadata agg): \`0.127 s\` / \`0.127 s\`
+- **\`Q04\`** (\`COUNT(DISTINCT UserID)\`, 17.6M uniques, 64-shard pointer-free hash): \`2.004 s\` / \`2.025 s\`
+- **\`Q18\`** (\`GROUP BY UserID, extract(minute FROM EventTime), SearchPhrase\` Top-10): \`48.893 s\` / \`49.511 s\`
+- **\`Q19\`** (point lookup \`UserID = 435090932899640449\`): \`1.471 s\` / \`1.482 s\`
+- **\`Q20\`** (\`URL LIKE '%google%'\`): \`2.825 s\` / \`2.943 s\`
+- **\`Q23\`** (\`SELECT * ... WHERE URL LIKE '%google%' ORDER BY EventTime LIMIT 10\`, late-materialized Top-N via \`RowLocators\`): \`4.040 s\` / \`4.049 s\`
+- **\`Q28\`** (\`REGEXP_REPLACE(Referer, ...)\` + \`AVG(length(Referer))\` + \`HAVING\`): \`13.960 s\` / \`14.377 s\`
+- **\`Q29\`** (90 simultaneous \`SUM(ResolutionWidth + k)\` projections): \`0.142 s\` / \`0.143 s\`
+- **\`Q32\`** (\`GROUP BY WatchID, ClientIP\`, 100M unique groups): \`67.409 s\` / \`73.224 s\`
+- **\`Q36–Q42\`** (filtered \`CounterID = 62\` + \`EventDate\` range + \`OFFSET\`): \`1.516 s – 2.203 s\` best (\`Q42\` \`1.710 s\` / \`1.713 s\`)
+
+## Bare-Metal Row-Store Baselines (\`host111\`, AMD Ryzen 7 9700X 8C/16T)
 
 - **Build & Engine:** \`snissn/gomap@e2d6fe66b\`, \`go1.26.0\`, \`CGO_ENABLED=0\`, \`ProfileFast\`, \`DocumentFormatTemplateV1\` (105-column slotted row store), \`MaxMemoryBytes = 1 GiB\`, 3 attempts per query.
-- **100,000 real \`hits\` rows (100k):**
-  - Pass rate: **\`43 / 43 (100%)\`** (0 errors)
-  - Load + flush + checkpoint: **\`1.74 s\`** (\`57,463 rows/s\`)
-  - WAL-excluded disk: **\`48.71 MiB\`** (\`510.8 B/row\`)
-  - 43-query sum: **\`845.41 ms\`** median (\`829.27 ms\` best) · Median query **\`19.38 ms\`** · p90 **\`21.70 ms\`**
-- **1,000,000 real \`hits\` rows (1M):**
-  - Pass rate: **\`43 / 43 (100%)\`** (0 errors)
-  - Load + flush + checkpoint: **\`16.41 s\`** (\`60,940 rows/s\`)
-  - WAL-excluded disk: **\`423.18 MiB\`** (\`443.7 B/row\`)
-  - 43-query sum: **\`11,243.36 ms\` (\`11.24 s\`)** median (\`11,062.06 ms\` / \`11.06 s\` best) · Median query **\`251.06 ms\`** · p90 **\`332.62 ms\`**
+- **100,000 real \`hits\` rows (100k):** \`43 / 43 (100%)\` PASS · Load **\`1.74 s\`** (\`57,463 rows/s\`) · WAL-excl. disk **\`48.71 MiB\`** (\`510.8 B/row\`) · 43-query sum **\`845.41 ms\`** median (\`829.27 ms\` best) · Median query **\`19.38 ms\`** · p90 **\`21.70 ms\`** (interpolated)
+- **1,000,000 real \`hits\` rows (1M):** \`43 / 43 (100%)\` PASS · Load **\`16.41 s\`** (\`60,940 rows/s\`) · WAL-excl. disk **\`423.18 MiB\`** (\`443.7 B/row\`) · 43-query sum **\`11,243.36 ms\` (\`11.24 s\`)** median (\`11,062.06 ms\` / \`11.06 s\` best) · Median query **\`251.06 ms\`** · p90 **\`332.62 ms\`** (interpolated)
 
-## Key Query Highlights (100k Med / 1M Med)
+## All 43 Official ClickBench Queries (\`Q00–Q42\`)
 
-- **\`Q00\`** (\`COUNT(*)\`, zero-payload fast path): \`0.00 ms\` / \`0.03 ms\` (\`0.00 ms\` best)
-- **\`Q02\`** (\`SUM\`, \`COUNT(*)\`, \`AVG\` scalar aggregate): \`18.42 ms\` / \`235.02 ms\`
-- **\`Q04\`** (\`COUNT(DISTINCT UserID)\`): \`19.58 ms\` / \`252.33 ms\`
-- **\`Q18\`** (\`GROUP BY UserID, extract(minute FROM EventTime), SearchPhrase\` Top-10): \`23.62 ms\` / \`339.20 ms\`
-- **\`Q22\`** (\`LIKE '%Google%' AND NOT LIKE '%.google.%'\` + \`COUNT(DISTINCT UserID)\`): \`19.41 ms\` / \`243.62 ms\`
-- **\`Q28\`** (\`REGEXP_REPLACE(Referer, ...)\` + \`AVG(length(Referer))\` + \`HAVING\`): \`27.56 ms\` / \`338.16 ms\`
-- **\`Q29\`** (90 simultaneous \`SUM(ResolutionWidth + k)\` projections): \`21.76 ms\` / \`274.68 ms\`
-- **\`Q32\`** (High-cardinality \`GROUP BY WatchID, ClientIP\` Top-10): \`38.74 ms\` / \`506.74 ms\`
-- **\`Q42\`** (\`DATE_TRUNC('minute', EventTime)\` + date range + \`OFFSET 1000\`): \`19.07 ms\` / \`266.79 ms\`
+| Query | 100M Best | 100M Med | 100M Cold (Try 1) | 100M Route | 100M Rows | 1M Med (Row) | 100k Med (Row) | Status |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- |
+${clickbenchMdRows}
 
-## Honest Caveats & Next Milestone
+## Honest Disclosure & Hardware/Architecture Caveats
 
-- This milestone measures TreeDB's embedded pure-Go \`TreeDB/sql\` -> \`TreeDB/query\` engine over the row-oriented \`DocumentFormatTemplateV1\` store (pre-columnar projection for the 105-column \`hits\` schema).
-- Full 100M columnar ClickBench on \`hits\` is the next milestone, extending the lossless column engine that already sweeps ClickHouse 6/6 on the 1B Bluesky JSONBench (https://treedb.dev/benchmarks).
+- Measured on AWS EC2 \`m6i.8xlarge\` (32 vCPU / 128 GiB RAM), which differs from ClickBench's reference \`c6a.4xlarge\` (16 vCPU / 32 GiB RAM); this is an internal verified TreeDB milestone run, not an official ClickBench leaderboard submission yet.
+- TreeDB runs in \`-engine hybrid -hybrid-columns auto\` HTAP mode storing all 105 columns in the durable row store (\`35 GiB\` \`value_vlog\`) alongside 25 hot columnar sidecars (\`16 GiB\` \`column_assets\`, \`51.98 GiB\` post-load / \`63.95 GiB\` post-compaction WAL-excluded), rather than a pure-columnar-only engine.
+- High-cardinality full-table group-by queries like \`Q32\` (\`67.41 s\` best, \`~91.7 GiB\` peak RSS for 100M unique \`(WatchID, ClientIP)\` groups) and \`Q18\` (\`48.89 s\` best) remain the main optimization targets for pure-columnar parity (\`c6a.4xlarge\` 32 GiB RAM submission will require disk-spilling hash aggregation and full-columnar mode).
+- \`Q23\` and \`Q32\` were verified in the final \`v5\` pass on the exact same 100M database after adding sorted \`RowLocators\` late-materialization and parallel merge \`releaseMemory()\` (all optimizations merged in \`snissn/gomap#7114\`).
 `;
 
   const docsMd = `# TreeDB & TreeDB for Agents — Documentation
