@@ -945,3 +945,134 @@ test("OKF v0.3 consumer docs and 4-bundle scorecard stay in sync across HTML, Ma
   assert.equal(htmlRowMatch[1], mdRowMatch[1], "Recall@1 TreeDB value mismatch between HTML and Markdown");
   assert.equal(htmlRowMatch[2], mdRowMatch[2], "Recall@1 FTS5 baseline mismatch between HTML and Markdown");
 });
+
+test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay in sync across HTML, Markdown, and llms.txt", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+
+  const checks = [
+    [
+      "https://treedb.dev/docs",
+      [
+        /id="parquet-ingest"/,
+        /href="#parquet-ingest"/,
+        /IngestFilesFormatParquet/,
+        /ParquetColumns/,
+        /COPY logs FROM '\/data\/otel\/\*\.parquet' WITH \(FORMAT parquet\);/,
+        /ON_ERROR ignore/,
+        /objstore\.BuildSplitSetFromParquet/,
+        /322,232 rows\/s/,
+        /361,330 rows\/s/,
+        /3\.61M rows\/s/,
+        /ColumnSplit/,
+        /T3CS/,
+      ],
+    ],
+    [
+      "https://treedb.dev/docs.md",
+      [
+        /## 9\. First-Class Parquet Ingest/,
+        /IngestFilesFormatParquet/,
+        /COPY logs FROM '\/data\/otel\/\*\.parquet' WITH \(FORMAT parquet\);/,
+        /objstore\.BuildSplitSetFromParquet/,
+        /322,232 rows\/s/,
+        /361,330 rows\/s/,
+        /3\.61M rows\/s/,
+        /T3CS/,
+      ],
+    ],
+    [
+      "https://treedb.dev/object-storage",
+      [
+        /id="parquet-column-split"/,
+        /EncodeAutoBlock/,
+        /AutoCodecSpeed/,
+        /ColumnSplit/,
+        /T3CS/,
+        /GroupByCountRLE/,
+        /objstore\.BuildSplitSetFromParquet/,
+        /361,330 rows\/s/,
+        /322,232 rows\/s/,
+        /2,255 LOC/,
+        /57\/57 exact parity/,
+      ],
+    ],
+    [
+      "https://treedb.dev/object-storage.md",
+      [
+        /First-Class Parquet Ingest, Unified `AutoCodec` & Native `ColumnSplit` \(`T3CS`\)/,
+        /EncodeAutoBlock/,
+        /GroupByCountRLE/,
+        /objstore\.BuildSplitSetFromParquet/,
+        /361,330 rows\/s/,
+        /322,232 rows\/s/,
+        /2,255 LOC/,
+        /57\/57/,
+      ],
+    ],
+    [
+      "https://treedb.dev/benchmarks",
+      [
+        /Native engine path/,
+        /ColumnSplit/,
+        /T3CS/,
+        /AutoCodec/,
+        /objstore\.BuildSplitSetFromParquet/,
+        /2,255 LOC/,
+        /57\/57 exact parity/,
+        /322,232 rows\/s/,
+        /16\.75 MB/,
+        /24\.07 MB/,
+      ],
+    ],
+    [
+      "https://treedb.dev/benchmarks.md",
+      [
+        /Native Engine Path/,
+        /ColumnSplit/,
+        /T3CS/,
+        /AutoCodec/,
+        /objstore\.BuildSplitSetFromParquet/,
+        /2,255 LOC/,
+        /322,232 rows\/s/,
+        /361,330 rows\/s/,
+      ],
+    ],
+    [
+      "https://treedb.dev/llms.txt",
+      [
+        /First-Class Parquet Ingest, Unified `AutoCodec` & Native `ColumnSplit` \(`T3CS`\)/,
+        /b00d82c8d/,
+        /e9ce1a5da/,
+        /336ec5a87/,
+        /3\.61M rows\/s/,
+        /322,232 rows\/s/,
+        /361,330 rows\/s/,
+        /2,255 LOC/,
+        /IngestFilesFormatParquet/,
+        /COPY logs FROM '\/data\/otel\/\*\.parquet' WITH \(FORMAT parquet\);/,
+        /objstore\.BuildSplitSetFromParquet/,
+      ],
+    ],
+    [
+      "https://treedb.dev/llms-full.txt",
+      [
+        /First-Class Parquet Ingest/,
+        /ColumnSplit/,
+        /T3CS/,
+        /objstore\.BuildSplitSetFromParquet/,
+        /322,232 rows\/s/,
+        /361,330 rows\/s/,
+      ],
+    ],
+  ];
+
+  for (const [url, patterns] of checks) {
+    const res = await worker.handleRequest(new Request(url), env);
+    assert.equal(res.status, 200, `expected 200 for ${url}`);
+    const body = await res.text();
+    for (const pat of patterns) {
+      assert.match(body, pat, `missing ${pat} in ${url}`);
+    }
+  }
+});
