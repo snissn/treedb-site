@@ -429,6 +429,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "185.79 GiB",
     "1.52× smaller",
     "1h 40m 36s",
+    "~21.5 min",
+    "~775,000 rows/s",
+    "~5.3× faster than ClickHouse",
+    "100d36880ea9",
     "49m 41.7s",
     "335,375 rows/s",
     "no_aggregate_metadata",
@@ -469,6 +473,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
   assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
   assert.ok(benchMd.includes("1,000M / 1 Billion Row Bluesky on AWS EC2"), "missing 1B EC2 JSON Analytics section in benchmarks.md");
+  assert.ok(benchMd.includes("~21.5 min") && benchMd.includes("~775,000 rows/s") && benchMd.includes("100d36880ea9"), "missing 1B EC2 ~21.5 min durable ingest results in benchmarks.md");
   assert.ok(benchMd.includes("94.87 GiB") && benchMd.includes("185.79 GiB"), "missing 1B EC2 disk footprint in benchmarks.md");
   assert.ok(benchMd.includes("Automatic Aggregate Metadata"), "missing Automatic Aggregate Metadata section in benchmarks.md");
   assert.ok(!benchMd.includes("100M Bluesky Lossless Column Store"), "home-box 100M section must be removed from benchmarks.md");
