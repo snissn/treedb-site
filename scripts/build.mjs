@@ -89,7 +89,7 @@ treedb-repo-mcp sync</code></pre>
 function enhanceTablesHtml(html) {
   let out = html.replace(
     /<div class="((?:tactile-)?table-wrap)"(?![^>]*role=)/g,
-    '<div class="$1" tabindex="0" role="region" aria-label="Scrollable data table"',
+    '<div class="$1" role="region" aria-label="Data table"',
   );
   out = out.replace(/<table class="((?:data|tactile)-table)([^"]*)">([\s\S]*?)<\/table>/g, (match, baseCls, restCls, inner) => {
     const theadMatch = inner.match(/<thead>[\s\S]*?<\/thead>/);
@@ -2935,228 +2935,226 @@ function buildBenchmarksPage() {
 
     <div id="json-analytics" data-suite="clickhouse">
     <section class="section section--tight" id="json-analytics-1000m">
-      <div class="section-head" style="margin-bottom:1.5rem;">
-        <span class="eyebrow">Suite 04 · 1,000M (1 Billion Row) JSON Analytics on AWS EC2 m6i.8xlarge</span>
-        <h2 class="section-title" style="font-size:1.55rem;">1,000M (1 Billion Row) JSON Analytics vs. ClickHouse 26.12</h2>
-        <p class="suite-meta">Bluesky 1,000M Event Stream (1,000 × <code>.json.gz</code>, <code>125 GiB</code> compressed) · AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS)</p>
-        <p class="section-sub">Head-to-head on the same AWS EC2 <code>m6i.8xlarge</code> instance: TreeDB Lossless Column Store (<code>durable</code>, <code>column-shredded</code> + <code>semantic-stream-v1</code>, <strong>MinLZ</strong>, <code>999,999,245</code> rows) in both strict JSONBench <strong>pure column scan</strong> mode (<code>no_aggregate_metadata</code>) and default <strong>automatic aggregate metadata</strong> mode (<code>auto_aggregate_metadata</code>, ~<code>0.1%</code> of DB size, zero materialized views) versus official ClickHouse <code>server</code> <code>26.12.1.1997</code> (<code>JSONBench/clickhouse/ddl.sql</code> + <code>benchmark.sh</code>, <code>ZSTD(1)</code>, <code>999,999,258</code> rows). TreeDB MinLZ sweeps every dimension at 1B rows — loading <strong>~5.3× faster</strong> via parallel multi-file durable ingest (<strong>~21.5 min</strong> / <code>~775,000 rows/s</code>), storing <strong>1.52× less disk</strong> (<strong>122.55 GiB</strong> vs. <strong>185.79 GiB</strong>; optional ZSTD compacts to <strong>94.87 GiB</strong>, <strong>1.96× smaller</strong>), and winning all <strong>5 of 5</strong> JSONBench queries both warm and cold with 100% bit-exact SHA-256 hash parity.</p>
+      <div class="section-head">
+        <span class="eyebrow">Suite 04 · 1,000M (1 Billion Row) JSON Analytics</span>
+        <h2 class="section-title" style="font-size:1.55rem;">1B Row Bluesky JSON Analytics vs. ClickHouse 26.12</h2>
+        <p class="suite-meta">1,000 × <code>.json.gz</code> (125 GiB compressed) · AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3)</p>
+        <p class="section-sub">Same-host comparison of TreeDB Lossless Column Store (durable, MinLZ) versus official ClickHouse <code>server</code> <code>26.12.1.1997</code> (ZSTD). TreeDB loads <strong>~5.3× faster</strong>, uses <strong>1.52× less disk</strong>, and beats ClickHouse on all <strong>5 of 5</strong> JSONBench queries warm (up to <strong>993×</strong>) and <strong>5 of 5</strong> both warm and cold in strict no-rollup pure-scan mode with bit-exact SHA-256 parity.</p>
       </div>
       <div class="table-wrap">
-        <table class="data-table ch-bench-table table--no-sticky-col">
+        <table class="data-table ch-bench-table ch-ingest-table table--no-sticky-col">
+          <colgroup>
+            <col class="ch-col-query" />
+            <col class="ch-col-cache" />
+            <col class="ch-col-ch" />
+            <col class="ch-col-tdb" />
+            <col class="ch-col-ratio" />
+          </colgroup>
           <thead>
             <tr>
-              <th>JSONBench Workload &amp; SQL<span class="th-sub">1,000M Bluesky rows · bit-exact SHA-256 parity</span></th>
-              <th class="ch-cache-col">Mode</th>
-              <th class="num">TreeDB Pure Scan<span class="th-sub"><code>no_aggregate_metadata</code> · MinLZ</span></th>
-              <th class="num">TreeDB Auto-Aggregate<span class="th-sub"><code>auto_aggregate_metadata</code></span></th>
-              <th class="num">ClickHouse 26.12<span class="th-sub"><code>server</code> · ZSTD(1)</span></th>
-              <th>vs. ClickHouse<span class="th-sub">Pure · Auto-agg</span></th>
+              <th>Load &amp; Storage</th>
+              <th class="ch-cache-col" aria-label="Mode"></th>
+              <th class="num">ClickHouse</th>
+              <th class="num">TreeDB</th>
+              <th>Ratio</th>
             </tr>
           </thead>
           <tbody class="ch-query-group">
-            <tr class="ch-row--load-parallel">
-              <td class="ch-query-cell" rowspan="2">
+            <tr class="ch-row--single ch-row--load-parallel">
+              <td class="ch-query-cell">
                 <div class="ch-query-head">
                   <span class="ch-query-title">Load Time</span>
-                  <code class="ch-query-code">1B rows</code>
                 </div>
                 <pre class="ch-sql"><code><span class="ch-sql-kw">COPY</span> bluesky <span class="ch-sql-kw">FROM</span> '/data/bluesky/*.json.gz'
 <span class="ch-sql-kw">WITH</span> (<span class="ch-sql-kw">FORMAT</span> json);</code></pre>
-                <span class="ch-summary-sub">1,000 × <code>.json.gz</code> (<code>125 GiB</code> compressed), full durable Command WAL + checkpoint (<code>gomap@100d36880ea9</code>)</span>
               </td>
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--meta">Parallel</span></td>
-              <td class="num ch-shared-metric" colspan="2">
-                <strong>~21.5 min</strong> <span style="font-size:0.8rem;color:var(--text-muted);">(~775,000 rows/s)</span>
-                <span class="cell-sub">1B Parallel Multi-File Ingest (<code>COPY FROM '&lt;glob&gt;'</code> / <code>IngestFiles</code>)</span>
-              </td>
-              <td class="num">1h 53m 49s<span class="cell-sub">146,435 rows/s</span></td>
-              <td class="ch-outcome-col"><strong>~5.3× faster</strong><span class="cell-sub">~4.7× vs. single-stream</span></td>
-            </tr>
-            <tr class="ch-row--load-single">
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--meta">Single</span></td>
-              <td class="num ch-shared-metric" colspan="2">
-                <strong>1h 40m 36s</strong> <span style="font-size:0.8rem;color:var(--text-muted);">(165,679 rows/s)</span>
-                <span class="cell-sub">1B Bulk Load Time (Durable, Single-Stream)</span>
-              </td>
-              <td class="num">1h 53m 49s<span class="cell-sub">146,435 rows/s</span></td>
-              <td class="ch-outcome-col"><strong>1.13× faster</strong><span class="cell-sub">1.23× vs. ZSTD</span></td>
+              <td class="ch-cache-col"></td>
+              <td class="num"><strong>1h 53m 49s</strong></td>
+              <td class="num"><strong>~21m 30s</strong></td>
+              <td class="ch-outcome-col"><strong>~5.3× faster</strong></td>
             </tr>
           </tbody>
           <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2">
-                <div class="ch-query-head">
-                  <span class="ch-query-title">Event Volume Breakdown</span>
-                  <code class="ch-query-code">q1</code>
+            <tr class="ch-row--single">
+              <td class="ch-query-cell">
+                <div class="ch-query-head" style="margin-bottom:0;">
+                  <span class="ch-query-title">Durable Disk Footprint</span>
                 </div>
-                <pre class="ch-sql"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
-       COUNT(*) <span class="ch-sql-kw">AS</span> count
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">GROUP BY</span> event
-<span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
               </td>
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--warm">Warm</span></td>
-              <td class="num"><strong>45.2 ms</strong><span class="cell-sub">med 54.7 ms</span></td>
-              <td class="num"><strong>5.34 ms</strong><span class="cell-sub">auto-agg · 8.5× vs. scan</span></td>
-              <td class="num">173 ms<span class="cell-sub">med 175 ms</span></td>
-              <td class="ch-outcome-col"><strong>3.83×</strong> pure · <strong>32.4×</strong> auto</td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--cold">Cold</span></td>
-              <td class="num"><strong>48.4 ms</strong></td>
-              <td class="num"><span class="ch-muted">—</span></td>
-              <td class="num">225 ms</td>
-              <td class="ch-outcome-col"><strong>4.65×</strong> pure</td>
-            </tr>
-          </tbody>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2">
-                <div class="ch-query-head">
-                  <span class="ch-query-title">Filtered Unique-Author Reach</span>
-                  <code class="ch-query-code">q2</code>
-                </div>
-                <pre class="ch-sql"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
-       COUNT(*) <span class="ch-sql-kw">AS</span> count,
-       COUNT(<span class="ch-sql-kw">DISTINCT</span> data.did) <span class="ch-sql-kw">AS</span> users
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit'
-  <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-<span class="ch-sql-kw">GROUP BY</span> event
-<span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--warm">Warm</span></td>
-              <td class="num"><strong>837.1 ms</strong><span class="cell-sub">med 839.7 ms</span></td>
-              <td class="num"><strong>816.9 ms</strong><span class="cell-sub">pure-scan path</span></td>
-              <td class="num">2,985 ms<span class="cell-sub">med 2,993 ms</span></td>
-              <td class="ch-outcome-col"><strong>3.57×</strong> pure · <strong>3.65×</strong> auto</td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--cold">Cold</span></td>
-              <td class="num"><strong>933.8 ms</strong></td>
-              <td class="num"><span class="ch-muted">—</span></td>
-              <td class="num">3,316 ms</td>
-              <td class="ch-outcome-col"><strong>3.55×</strong> pure</td>
-            </tr>
-          </tbody>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2">
-                <div class="ch-query-head">
-                  <span class="ch-query-title">Hourly Feed Engagement Histogram</span>
-                  <code class="ch-query-code">q3</code>
-                </div>
-                <pre class="ch-sql"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
-       toHour(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> hour_of_day,
-       COUNT(*) <span class="ch-sql-kw">AS</span> count
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit'
-  <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-  <span class="ch-sql-kw">AND</span> data.commit.collection <span class="ch-sql-kw">IN</span> (
-    'app.bsky.feed.post',
-    'app.bsky.feed.repost',
-    'app.bsky.feed.like'
-  )
-<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day
-<span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--warm">Warm</span></td>
-              <td class="num"><strong>519.1 ms</strong><span class="cell-sub">med 652.4 ms</span></td>
-              <td class="num"><strong>1.04 ms</strong><span class="cell-sub">auto-agg · 499× vs. scan</span></td>
-              <td class="num">1,033 ms<span class="cell-sub">med 1,109 ms</span></td>
-              <td class="ch-outcome-col"><strong>1.99×</strong> pure · <strong>993×</strong> auto</td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--cold">Cold</span></td>
-              <td class="num"><strong>626.1 ms</strong></td>
-              <td class="num"><strong>42.5 ms</strong><span class="cell-sub">auto-agg · 14.7× vs. scan</span></td>
-              <td class="num">6,992 ms</td>
-              <td class="ch-outcome-col"><strong>11.2×</strong> pure · <strong>165×</strong> auto</td>
-            </tr>
-          </tbody>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2">
-                <div class="ch-query-head">
-                  <span class="ch-query-title">Earliest Post per Author (Top 3)</span>
-                  <code class="ch-query-code">q4</code>
-                </div>
-                <pre class="ch-sql"><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id,
-       MIN(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> first_post_ts
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit'
-  <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-  <span class="ch-sql-kw">AND</span> data.commit.collection = 'app.bsky.feed.post'
-<span class="ch-sql-kw">GROUP BY</span> user_id
-<span class="ch-sql-kw">ORDER BY</span> first_post_ts <span class="ch-sql-kw">ASC</span>
-<span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--warm">Warm</span></td>
-              <td class="num"><strong>5.18 ms</strong><span class="cell-sub">med 5.34 ms</span></td>
-              <td class="num"><strong>4.95 ms</strong><span class="cell-sub">Top-K zone-map prune</span></td>
-              <td class="num">383 ms<span class="cell-sub">med 386 ms</span></td>
-              <td class="ch-outcome-col"><strong>73.9×</strong> pure · <strong>77.4×</strong> auto</td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--cold">Cold</span></td>
-              <td class="num"><strong>15.20 ms</strong></td>
-              <td class="num"><span class="ch-muted">—</span></td>
-              <td class="num">1,067 ms</td>
-              <td class="ch-outcome-col"><strong>70.2×</strong> pure</td>
-            </tr>
-          </tbody>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2">
-                <div class="ch-query-head">
-                  <span class="ch-query-title">Longest Author Activity Span (Top 3)</span>
-                  <code class="ch-query-code">q5</code>
-                </div>
-                <pre class="ch-sql"><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id,
-       date_diff('milliseconds',
-         MIN(fromUnixTimestamp64Micro(data.time_us)),
-         MAX(fromUnixTimestamp64Micro(data.time_us))) <span class="ch-sql-kw">AS</span> activity_span
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit'
-  <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-  <span class="ch-sql-kw">AND</span> data.commit.collection = 'app.bsky.feed.post'
-<span class="ch-sql-kw">GROUP BY</span> user_id
-<span class="ch-sql-kw">ORDER BY</span> activity_span <span class="ch-sql-kw">DESC</span>
-<span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--warm">Warm</span></td>
-              <td class="num"><strong>374.9 ms</strong><span class="cell-sub">med 375.7 ms</span></td>
-              <td class="num"><strong>370.4 ms</strong><span class="cell-sub">pure-scan path</span></td>
-              <td class="num">562 ms<span class="cell-sub">med 598 ms</span></td>
-              <td class="ch-outcome-col"><strong>1.50×</strong> pure · <strong>1.52×</strong> auto</td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--cold">Cold</span></td>
-              <td class="num"><strong>487.6 ms</strong></td>
-              <td class="num"><span class="ch-muted">—</span></td>
-              <td class="num">795 ms</td>
-              <td class="ch-outcome-col"><strong>1.63×</strong> pure</td>
-            </tr>
-          </tbody>
-          <tbody class="ch-summary-group">
-            <tr class="table-group-row">
-              <th scope="rowgroup" colspan="6">Durable Storage (1,000M Rows)</th>
-            </tr>
-            <tr>
-              <td>
-                <strong>Durable Disk Footprint (WAL-Excluded)</strong>
-                <span class="ch-summary-sub">Lossless JSON documents + compressed analytical columns (pre-compact MinLZ)</span>
-              </td>
-              <td class="ch-cache-col"><span class="ch-cache-pill ch-cache-pill--meta">MinLZ</span></td>
-              <td class="num ch-shared-metric" colspan="2"><strong>122.55 GiB</strong><span class="cell-sub">+~0.1% auto-agg metadata</span></td>
-              <td class="num">185.79 GiB<span class="cell-sub">ZSTD(1)</span></td>
+              <td class="ch-cache-col"></td>
+              <td class="num"><strong>185.79 GiB</strong></td>
+              <td class="num"><strong>122.55 GiB</strong></td>
               <td class="ch-outcome-col"><strong>1.52× smaller</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="note-line"><strong>About <code>auto_aggregate_metadata</code>:</strong> Enabled by default in TreeDB, automatic per-part aggregate metadata records compact summary buckets (~<code>0.1%</code> of DB size, negligible ingest overhead) as each immutable column part is sealed — accelerating low-cardinality <code>GROUP BY</code> queries (<code>q1</code>, <code>q3</code>) with zero materialized views to define or refresh, 100% snapshot consistency across writes and compaction, and identical bit-exact SHA-256 hashes. <code>no_aggregate_metadata</code> disables it strictly for apples-to-apples pure-column-scan parity; cells marked <code>—</code> in the Cold Auto-Agg column indicate cold auto-aggregate was separately timed on <code>q3</code> (<code>42.5 ms</code>), while <code>q2</code>/<code>q4</code>/<code>q5</code> run on the same pure-scan / dynamic Top-K path.</p>
-      <p class="note-line"><strong>Methodology &amp; codec selection:</strong> Both systems ran on the same AWS EC2 <code>m6i.8xlarge</code> host (32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS) against the 1,000-file Bluesky JSONBench corpus (<code>125 GiB</code> compressed). Parallel multi-file durable ingest (<code>Collection.IngestFiles</code> / SQL <code>COPY FROM '&lt;glob&gt;'</code> at <code>gomap@100d36880ea9</code>, incorporating <code>#7041</code> single-pass compaction reclamation, <code>#7042</code> <code>vlog_rid_watermark.json</code> clean reopen, <code>#7045</code> <code>128 MiB</code> S2 WAL cap, <code>#7047</code> parallel <code>TCS1PartImage</code> pre-encoding + <code>96 MiB</code> batching, and <code>snissn/JSONBench#67–#68</code>) progressed from <code>49m 41.7s</code> (<code>335,375 rows/s</code>, <code>2.29×</code>) and <code>~30m 04s</code> (<code>~554,000 rows/s</code>, <code>3.79×</code>) to <strong>~21.5 min</strong> (<code>~775,000 rows/s</code>, <strong>~5.3× faster than ClickHouse</strong>). MinLZ is the recommended default; storage-first deployments can opt into ZSTD for <code>112.68 GiB</code> uncompacted / <code>94.87 GiB</code> post-compaction (<code>1.96×</code> smaller). Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
+      <div class="table-wrap" style="margin-top:1.35rem;">
+        <table class="data-table ch-bench-table table--no-sticky-col">
+          <colgroup>
+            <col class="ch-col-query" />
+            <col class="ch-col-cache" />
+            <col class="ch-col-ch" />
+            <col class="ch-col-tdb" />
+            <col class="ch-col-ratio" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th><span class="ch-query-th-inner"><span>Query</span><button class="ch-sql-toggle-all" type="button" data-sql-toggle-all aria-expanded="false">Expand SQL</button></span></th>
+              <th class="ch-cache-col">Cache</th>
+              <th class="num">ClickHouse</th>
+              <th class="num"><span class="ch-pair"><span>TreeDB Auto</span><span class="ch-sep" aria-hidden="true">|</span><span>JSONBench Compliant*</span></span></th>
+              <th>Ratio</th>
+            </tr>
+          </thead>
+          <tbody class="ch-query-group">
+            <tr class="ch-row--warm">
+              <td class="ch-query-cell" rowspan="2">
+                <div class="ch-query-head">
+                  <span class="ch-query-tag">Q1</span>
+                  <span class="ch-query-title">Event Volume Breakdown</span>
+                </div>
+                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, COUNT(*) <span class="ch-sql-kw">AS</span> count
+<span class="ch-sql-kw">FROM</span> bluesky
+<span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
+              </td>
+              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
+              <td class="num"><strong>173 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>5.34 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>45.2 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>32.4×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>3.83×</strong></span></td>
+            </tr>
+            <tr class="ch-row--cold">
+              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
+              <td class="num"><strong>225 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>1,137 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>48.4 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>0.20×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>4.65×</strong></span></td>
+            </tr>
+          </tbody>
+          <tbody class="ch-query-group">
+            <tr class="ch-row--warm">
+              <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
+                <div class="ch-query-head">
+                  <span class="ch-query-tag">Q2</span>
+                  <span class="ch-query-title">Filtered Unique-Author Reach</span>
+                  <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
+                </div>
+                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, COUNT(*), <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
+<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
+<span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
+                <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, COUNT(*) <span class="ch-sql-kw">AS</span> count,
+       COUNT(<span class="ch-sql-kw">DISTINCT</span> data.did) <span class="ch-sql-kw">AS</span> users
+<span class="ch-sql-kw">FROM</span> bluesky
+<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
+<span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
+              </td>
+              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
+              <td class="num"><strong>2,985 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>816.9 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>837.1 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>3.65×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>3.57×</strong></span></td>
+            </tr>
+            <tr class="ch-row--cold">
+              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
+              <td class="num"><strong>3,316 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>869.5 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>933.8 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>3.81×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>3.55×</strong></span></td>
+            </tr>
+          </tbody>
+          <tbody class="ch-query-group">
+            <tr class="ch-row--warm">
+              <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
+                <div class="ch-query-head">
+                  <span class="ch-query-tag">Q3</span>
+                  <span class="ch-query-title">Hourly Feed Engagement Histogram</span>
+                  <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
+                </div>
+                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>, COUNT(*)
+<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
+<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
+                <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
+       toHour(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> hour_of_day,
+       COUNT(*) <span class="ch-sql-kw">AS</span> count
+<span class="ch-sql-kw">FROM</span> bluesky
+<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
+  <span class="ch-sql-kw">AND</span> data.commit.collection <span class="ch-sql-kw">IN</span> ('app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like')
+<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
+              </td>
+              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
+              <td class="num"><strong>1,033 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>1.04 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>519.1 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>993×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>1.99×</strong></span></td>
+            </tr>
+            <tr class="ch-row--cold">
+              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
+              <td class="num"><strong>6,992 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>42.5 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>626.1 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>165×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>11.2×</strong></span></td>
+            </tr>
+          </tbody>
+          <tbody class="ch-query-group">
+            <tr class="ch-row--warm">
+              <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
+                <div class="ch-query-head">
+                  <span class="ch-query-tag">Q4</span>
+                  <span class="ch-query-title">Earliest Post per Author (Top 3)</span>
+                  <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
+                </div>
+                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id, MIN(<button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>) <span class="ch-sql-kw">AS</span> first_post_ts
+<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
+<span class="ch-sql-kw">GROUP BY</span> user_id <span class="ch-sql-kw">ORDER BY</span> first_post_ts <span class="ch-sql-kw">ASC</span> <span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
+                <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id,
+       MIN(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> first_post_ts
+<span class="ch-sql-kw">FROM</span> bluesky
+<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
+  <span class="ch-sql-kw">AND</span> data.commit.collection = 'app.bsky.feed.post'
+<span class="ch-sql-kw">GROUP BY</span> user_id <span class="ch-sql-kw">ORDER BY</span> first_post_ts <span class="ch-sql-kw">ASC</span> <span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
+              </td>
+              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
+              <td class="num"><strong>383 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>4.95 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>5.18 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>77.4×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>73.9×</strong></span></td>
+            </tr>
+            <tr class="ch-row--cold">
+              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
+              <td class="num"><strong>1,067 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>12.22 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>15.20 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>87.3×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>70.2×</strong></span></td>
+            </tr>
+          </tbody>
+          <tbody class="ch-query-group">
+            <tr class="ch-row--warm">
+              <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
+                <div class="ch-query-head">
+                  <span class="ch-query-tag">Q5</span>
+                  <span class="ch-query-title">Longest Author Activity Span (Top 3)</span>
+                  <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
+                </div>
+                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id, date_diff(<button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>) <span class="ch-sql-kw">AS</span> activity_span
+<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
+<span class="ch-sql-kw">GROUP BY</span> user_id <span class="ch-sql-kw">ORDER BY</span> activity_span <span class="ch-sql-kw">DESC</span> <span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
+                <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id,
+       date_diff('milliseconds', MIN(fromUnixTimestamp64Micro(data.time_us)),
+                 MAX(fromUnixTimestamp64Micro(data.time_us))) <span class="ch-sql-kw">AS</span> activity_span
+<span class="ch-sql-kw">FROM</span> bluesky
+<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
+  <span class="ch-sql-kw">AND</span> data.commit.collection = 'app.bsky.feed.post'
+<span class="ch-sql-kw">GROUP BY</span> user_id <span class="ch-sql-kw">ORDER BY</span> activity_span <span class="ch-sql-kw">DESC</span> <span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
+              </td>
+              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
+              <td class="num"><strong>562 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>370.4 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>374.9 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>1.52×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>1.50×</strong></span></td>
+            </tr>
+            <tr class="ch-row--cold">
+              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
+              <td class="num"><strong>795 ms</strong></td>
+              <td class="num"><span class="ch-pair"><strong>411.5 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>487.6 ms</strong></span></td>
+              <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>1.93×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>1.63×</strong></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-line"><strong>* TreeDB Auto | JSONBench Compliant:</strong> Each cell shows <strong>TreeDB Auto</strong> (<code>auto_aggregate_metadata</code>, left) beside <strong>JSONBench Compliant</strong> pure scan (<code>no_aggregate_metadata</code>, right), with matching <code>ClickHouse / TreeDB</code> ratios in <strong>Ratio</strong>. Out of the box, TreeDB automatically maintains compact per-part rollup summaries (~<code>0.1%</code> of DB size, zero materialized views to configure, 100% snapshot-consistent) that accelerate supported <code>GROUP BY</code> queries (<code>q1</code>, <code>q3</code>) with bit-exact SHA-256 parity. Because official JSONBench rules disallow pre-aggregated rollups, the right-hand value disables them for a strict pure column scan — beating ClickHouse on all <strong>5 of 5</strong> queries warm and cold. <strong>Honest caveat on <code>q1</code> Cold (Auto):</strong> On this pre-compacted 1B DB, <code>q1</code>'s cold rollup reader ran single-threaded (<code>worker_count: 1</code>) over <code>93.7 MB</code> across 587 parts (555 cold EBS file misses → <code>1,137 ms</code> vs. <code>48.4 ms</code> parallel pure scan) before warming to <code>5.34 ms</code> (<code>32.4×</code>); parallelizing &amp; compacting cold rollup reads is tracked for the next 1B rerun.</p>
+      <p class="note-line"><strong>Methodology:</strong> Both systems ran on the same AWS EC2 <code>m6i.8xlarge</code> host (32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS) against the 1,000-file Bluesky corpus (<code>125 GiB</code> compressed; TreeDB <code>999,999,245</code> rows vs. ClickHouse <code>999,999,258</code> rows). Load Time uses parallel multi-file <code>COPY FROM '&lt;glob&gt;'</code> / <code>Collection.IngestFiles</code> (<code>~775,000 rows/s</code> with full durable Command WAL at <code>gomap@100d36880ea9</code>, <code>#7041</code>/<code>#7042</code>/<code>#7045</code>/<code>#7047</code>; single-stream durable load is <code>1h 40m 36s</code> / <code>165,679 rows/s</code> vs. ClickHouse <code>1h 53m 49s</code> / <code>146,435 rows/s</code>). Durable Disk Footprint is WAL-excluded (MinLZ lossless JSON + columns); optional ZSTD compacts storage further to <code>94.87 GiB</code> (<code>1.96×</code> smaller). Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
     </section>
     </div>
 
@@ -5388,6 +5386,583 @@ manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []
   });
 }
 
+function buildPalettePage() {
+  const bluePresets = [
+    {
+      id: "sky-cerulean",
+      name: "Sky Cerulean",
+      badge: "Recommended",
+      pressed: "true",
+      lightMain: "#0b75b8",
+      lightHover: "#008ee0",
+      lightSoft: "#c8eaff",
+      lightTint: "#edf7fd",
+      darkMain: "#3cb4ff",
+      darkHover: "#6ec9ff",
+      darkSoft: "#152b3a",
+      darkTint: "#142029",
+      meta: "OKLCH H=245° · 4.57:1 on ivory · 4.94:1 on white · #00aaff hue family",
+    },
+    {
+      id: "deep-azure",
+      name: "Deep Azure",
+      badge: "AA 5.2:1",
+      pressed: "false",
+      lightMain: "#0c6ca8",
+      lightHover: "#1282c8",
+      lightSoft: "#c3ebff",
+      lightTint: "#ebf6fc",
+      darkMain: "#38aef5",
+      darkHover: "#6bc5fa",
+      darkSoft: "#142936",
+      darkTint: "#131f27",
+      meta: "OKLCH H=245° · 5.22:1 on ivory · exact #c3ebff soft surface",
+    },
+    {
+      id: "electric-sky",
+      name: "Electric Sky",
+      badge: "#00aaff Hover",
+      pressed: "false",
+      lightMain: "#007ec7",
+      lightHover: "#00aaff",
+      lightSoft: "#c3ebff",
+      lightTint: "#eaf7ff",
+      darkMain: "#29b6ff",
+      darkHover: "#66ccff",
+      darkSoft: "#122c3d",
+      darkTint: "#111f2a",
+      meta: "OKLCH H=245° · 4.04:1 on ivory · vivid #00aaff hover + #c3ebff soft",
+    },
+    {
+      id: "pacific-teal",
+      name: "Pacific Teal-Blue",
+      badge: "Near Green",
+      pressed: "false",
+      lightMain: "#0e789c",
+      lightHover: "#1492bc",
+      lightSoft: "#c5eef7",
+      lightTint: "#ebf7fa",
+      darkMain: "#36b9e0",
+      darkHover: "#68cdeb",
+      darkSoft: "#142a33",
+      darkTint: "#121f25",
+      meta: "OKLCH H=229° · 4.65:1 on ivory · analogous bridge to #2d9e2c green",
+    },
+    {
+      id: "crisp-cobalt",
+      name: "Crisp Cobalt",
+      badge: "Editorial",
+      pressed: "false",
+      lightMain: "#1568b5",
+      lightHover: "#1f80db",
+      lightSoft: "#cce8ff",
+      lightTint: "#edf5fd",
+      darkMain: "#52a8ff",
+      darkHover: "#7fc0ff",
+      darkSoft: "#17273b",
+      darkTint: "#141d29",
+      meta: "OKLCH H=252° · 5.29:1 on ivory · cooler ink without purple cast",
+    },
+    {
+      id: "legacy-indigo",
+      name: "Legacy Indigo",
+      badge: "Before",
+      pressed: "false",
+      lightMain: "#3435b4",
+      lightHover: "#4748cc",
+      lightSoft: "#dcdcfa",
+      lightTint: "#f2f2fc",
+      darkMain: "#7b7df2",
+      darkHover: "#9a9cf7",
+      darkSoft: "#23233d",
+      darkTint: "#1c1c2e",
+      meta: "OKLCH H=274° · old default — compare directly against warm ivory",
+    },
+  ];
+
+  const bluePresetsHtml = bluePresets
+    .map(
+      (p) => `
+          <button
+            class="blue-preset-btn"
+            type="button"
+            data-blue-preset="${p.id}"
+            data-preset-label="${p.name}"
+            data-light-main="${p.lightMain}"
+            data-light-hover="${p.lightHover}"
+            data-light-soft="${p.lightSoft}"
+            data-light-tint="${p.lightTint}"
+            data-dark-main="${p.darkMain}"
+            data-dark-hover="${p.darkHover}"
+            data-dark-soft="${p.darkSoft}"
+            data-dark-tint="${p.darkTint}"
+            aria-pressed="${p.pressed}"
+          >
+            <span class="blue-preset-head">
+              <span class="blue-preset-name">${p.name}</span>
+              <span class="blue-preset-badge">${p.badge}</span>
+            </span>
+            <span class="blue-preset-swatches" aria-hidden="true">
+              <span style="background:${p.lightMain};" title="Light main ${p.lightMain}"></span>
+              <span style="background:${p.lightHover};" title="Light hover ${p.lightHover}"></span>
+              <span style="background:${p.lightSoft};" title="Light soft ${p.lightSoft}"></span>
+              <span style="background:${p.darkMain};" title="Dark main ${p.darkMain}"></span>
+            </span>
+            <span class="blue-preset-meta">${p.meta}</span>
+          </button>`,
+    )
+    .join("");
+
+  const bodyHtml = `
+    <div class="palette-page">
+      <section class="page-hero">
+        <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Design System · Color Theory Specimen</div>
+        <h1 class="page-hero-title">TreeDB Color Palette &amp; Site Components</h1>
+        <p class="page-hero-lead">OKLCH-calibrated expansion of the TreeDB visual system: warm ivory canvas (<code>107°</code>), botanical green primary (<code>143°</code>), sky-cerulean blue secondary (<code>245°</code>), and warm crimson red (<code>27°</code>). Toggle Light/Dark in the header and click any Blue preset below to live-test every component on the page.</p>
+        <div class="palette-row-flex" style="margin-top:1.1rem; justify-content:center;">
+          <a class="tactile-btn tactile-btn--primary" href="#blue-explorer">Iterate Secondary Blue</a>
+          <a class="tactile-btn tactile-btn--secondary" href="/benchmarks#clickhouse">View Red Warm Row on /benchmarks</a>
+          <a class="link-action" href="#component-kit">Jump to Component Kit →</a>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="blue-explorer">
+        <div class="section-head">
+          <span class="eyebrow">01 · Color Theory &amp; Secondary Blue Iteration</span>
+          <h2 class="section-title" style="font-size:1.5rem;">Perceptual OKLCH Triad + Live Secondary Blue Switcher</h2>
+          <p class="section-sub">Old <code>--accent-secondary</code> (<code>#3435b4</code>, OKLCH <code>274°</code>) sat in cold indigo-violet and clashed with warm yellow-ivory <code>#f7f7ea</code>. Shifting to the <code>#00aaff</code> cerulean family (<code>242°–245°</code>) gives a crisp <code>+102°</code> sky counterpart to TreeDB green (<code>143°</code>), while soft blue <code>#c8eaff</code> / <code>#c3ebff</code> matches <code>--bg-secondary</code> (<code>#e8e8c2</code>) at identical OKLCH lightness (<code>0.92</code>) and chroma (<code>0.05</code>). Completing the triad at <code>27°</code> produces Warm Crimson (<code>#c32f2c</code> / <code>#fcebe8</code>) for warm rows and semantic alerts.</p>
+        </div>
+
+        <div class="palette-theory-grid">
+          <div class="tactile-card">
+            <div class="agents-kicker">Interactive Preview · Active Secondary Blue</div>
+            <p class="tactile-card-sub" style="margin-bottom:0.85rem;">Active preset: <strong data-blue-active-summary>Sky Cerulean (Light: #0b75b8 · hover #008ee0 · soft #c8eaff)</strong>. Click any option to update every eyebrow, link, focus ring, CLI prompt, button, and callout on this page live:</p>
+            <div class="palette-blue-bar" role="group" aria-label="Secondary blue presets">
+              ${bluePresetsHtml}
+            </div>
+          </div>
+
+          <div class="palette-wheel-card">
+            <svg class="palette-wheel-svg" viewBox="0 0 240 240" role="img" aria-label="OKLCH perceptual hue triad showing Ivory 107°, Green 143°, Cerulean Blue 245°, and Warm Crimson Red 27°">
+              <circle cx="120" cy="120" r="88" fill="none" stroke="var(--rule-strong)" stroke-width="1.5" stroke-dasharray="4 4" />
+              <circle cx="120" cy="120" r="56" fill="none" stroke="var(--rule)" stroke-width="1" />
+              <polygon points="198,160 50,173 83,40" fill="none" stroke="var(--border-hard)" stroke-width="1.75" stroke-linejoin="round" />
+              <line x1="120" y1="120" x2="94" y2="204" stroke="var(--rule-strong)" stroke-width="1.5" stroke-dasharray="3 3" />
+              <circle cx="94" cy="204" r="10" fill="#e8e8c2" stroke="var(--border-hard)" stroke-width="2" />
+              <circle cx="50" cy="173" r="14" fill="var(--accent)" stroke="var(--border-hard)" stroke-width="2" />
+              <circle cx="83" cy="40" r="14" fill="var(--accent-secondary)" stroke="var(--border-hard)" stroke-width="2" />
+              <circle cx="198" cy="160" r="14" fill="var(--accent-red)" stroke="var(--border-hard)" stroke-width="2" />
+              <circle cx="126" cy="32" r="7" fill="#3435b4" stroke="var(--border-hard)" stroke-width="1.5" opacity="0.55" />
+              <text x="50" y="199" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">Green 143°</text>
+              <text x="72" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-secondary)">Blue 245°</text>
+              <text x="195" y="187" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-red)">Red 27°</text>
+              <text x="115" y="226" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text-muted)">Ivory 107°</text>
+              <text x="166" y="34" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--text-dim)">Old 274°</text>
+              <text x="120" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">OKLCH</text>
+              <text x="120" y="131" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text-muted)">Triad</text>
+            </svg>
+            <p class="palette-wheel-caption">Perceptual triangle across <strong>Green (143°)</strong>, <strong>Blue (245°)</strong>, and <strong>Red (27°)</strong> grounded on warm <strong>Ivory (107°)</strong> paper.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="tokens">
+        <div class="section-head">
+          <span class="eyebrow">02 · Design Tokens</span>
+          <h2 class="section-title" style="font-size:1.5rem;">Complete Surface, Ink &amp; 3-Accent Token Ladder</h2>
+          <p class="section-sub">Every accent family shares an identical 4-step structure: <code>base</code> (AA text / fill), <code>hover</code> (brighter interactive step), <code>soft</code> (OKLCH <code>L=0.92</code> matching <code>--bg-secondary</code>), and <code>tint</code> (subtle row &amp; callout wash).</p>
+        </div>
+
+        <h3 style="margin:0 0 0.7rem; font-size:1.02rem;">Neutrals &amp; Surfaces</h3>
+        <div class="palette-swatch-grid">
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--bg); color:var(--text);"><span>Aa</span><span>Canvas</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Page Background</span>
+              <span class="swatch-token">--bg</span>
+              <span class="swatch-hex">Light #f7f7ea · Dark #111310</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--bg-secondary); color:var(--text);"><span>Aa</span><span>Recessed</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Secondary Surface</span>
+              <span class="swatch-token">--bg-secondary</span>
+              <span class="swatch-hex">Light #e8e8c2 · Dark #1b1e19</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--surface); color:var(--text);"><span>Aa</span><span>Elevated</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Card &amp; Table Surface</span>
+              <span class="swatch-token">--surface</span>
+              <span class="swatch-hex">Light #ffffff · Dark #171a15</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--text); color:var(--bg);"><span>Aa</span><span>18.2:1</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Primary &amp; Body Ink</span>
+              <span class="swatch-token">--text / --text-body</span>
+              <span class="swatch-hex">#0b0b0b · #171718 / #f3f3e6</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin:1.45rem 0 0.7rem; font-size:1.02rem;">Primary Green (Botanical Leaf · OKLCH 143°)</h3>
+        <div class="palette-swatch-grid">
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent); color:var(--accent-ink);"><span>Primary</span><span>CTA</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Green Base</span>
+              <span class="swatch-token">--accent</span>
+              <span class="swatch-hex">Light #2d9e2c · Dark #35b434</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-hover); color:var(--accent-ink);"><span>Hover</span><span>Active</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Green Hover</span>
+              <span class="swatch-token">--accent-hover</span>
+              <span class="swatch-hex">Light #35b434 · Dark #43c942</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-soft); color:var(--text);"><span>Soft</span><span>L=0.93</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Green Soft</span>
+              <span class="swatch-token">--accent-soft</span>
+              <span class="swatch-hex">Light #d6f1d4 · Dark #1a2b19</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-tint); color:var(--accent);"><span>Tint</span><span>Wash</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Green Row / Callout</span>
+              <span class="swatch-token">--accent-tint</span>
+              <span class="swatch-hex">Light #eef8ed · Dark #172216</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin:1.45rem 0 0.7rem; font-size:1.02rem;">Secondary Blue (Sky Cerulean · OKLCH 245° — Live-Synced Above)</h3>
+        <div class="palette-swatch-grid">
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-secondary); color:var(--accent-secondary-ink);"><span>Secondary</span><span>AA</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Blue Base</span>
+              <span class="swatch-token">--accent-secondary</span>
+              <span class="swatch-hex" data-live-blue-hex="main">#0b75b8</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-secondary-hover); color:var(--accent-secondary-ink);"><span>Hover</span><span>Vivid</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Blue Hover</span>
+              <span class="swatch-token">--accent-secondary-hover</span>
+              <span class="swatch-hex" data-live-blue-hex="hover">#008ee0</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-secondary-soft); color:var(--text);"><span>Soft</span><span>L=0.92</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Blue Soft</span>
+              <span class="swatch-token">--accent-secondary-soft</span>
+              <span class="swatch-hex" data-live-blue-hex="soft">#c8eaff</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-secondary-tint); color:var(--accent-secondary);"><span>Tint</span><span>Wash</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Blue Row / Callout</span>
+              <span class="swatch-token">--accent-secondary-tint</span>
+              <span class="swatch-hex" data-live-blue-hex="tint">#edf7fd</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin:1.45rem 0 0.7rem; font-size:1.02rem;">Warm / Semantic Red (Warm Crimson · OKLCH 27° — Used for Benchmark Warm Rows)</h3>
+        <div class="palette-swatch-grid">
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-red); color:var(--accent-red-ink);"><span>Warm</span><span>5.17:1</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Red Base</span>
+              <span class="swatch-token">--accent-red</span>
+              <span class="swatch-hex">Light #c32f2c · Dark #f36358</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-red-hover); color:var(--accent-red-ink);"><span>Hover</span><span>Active</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Red Hover</span>
+              <span class="swatch-token">--accent-red-hover</span>
+              <span class="swatch-hex">Light #d94139 · Dark #f78177</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-red-soft); color:var(--text);"><span>Soft</span><span>L=0.92</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Red Soft</span>
+              <span class="swatch-token">--accent-red-soft</span>
+              <span class="swatch-hex">Light #ffdcd6 · Dark #321c1a</span>
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-chip" style="background:var(--accent-red-tint); color:var(--accent-red);"><span>Warm Row</span><span>4.83:1</span></div>
+            <div class="swatch-meta">
+              <span class="swatch-role">Red Row / Callout</span>
+              <span class="swatch-token">--accent-red-tint</span>
+              <span class="swatch-hex">Light #fcebe8 · Dark #261918</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="statement-band" style="margin:1.5rem 0;">
+        <div class="statement-band-inner">
+          <p class="statement-band-lead">Full-bleed Statement Band: TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.</p>
+        </div>
+      </div>
+
+      <section class="section section--tight" id="component-kit">
+        <div class="section-head">
+          <span class="eyebrow">03 · Site Component Kitchen Sink</span>
+          <h2 class="section-title" style="font-size:1.5rem;">Every Element Used Across <code>treedb.dev</code></h2>
+          <p class="section-sub">Typography, eyebrows, inline code, links, focus outlines, tactile buttons, filter tabs, cards, stat trays, semantic callouts, CLI workbenches, and benchmark tables — all wired directly to the live tokens.</p>
+        </div>
+
+        <div class="palette-specimen-grid">
+          <div class="tactile-card">
+            <span class="eyebrow">Eyebrow Kicker (--accent-secondary)</span>
+            <h2 style="margin:0.35rem 0 0.45rem; font-size:1.45rem; line-height:1.18;">Heading Scale &amp; Running Prose</h2>
+            <p style="margin:0 0 0.75rem; color:var(--text-body);">Body copy uses <code>--text-body</code> with inline code pills like <code>auto_aggregate_metadata</code> and <code>ProfileCommandWALDurable</code>. Secondary metadata uses <span style="color:var(--text-muted);">--text-muted</span> and <span style="color:var(--text-dim);">--text-dim</span>.</p>
+            <div class="palette-row-flex" style="margin-bottom:0.85rem;">
+              <a class="link-action" href="#blue-explorer">Primary Action Link →</a>
+              <a class="link-action" href="/benchmarks#clickhouse">Inspect ClickHouse Table →</a>
+            </div>
+            <p class="note-line" style="margin-top:0;"><strong>Footnote (<code>.note-line</code>):</strong> Honest caveats and methodology notes sit in muted ink below tables and cards.</p>
+          </div>
+
+          <div class="tactile-card">
+            <span class="eyebrow">Buttons, Pills, Tabs &amp; Focus Ring</span>
+            <div class="palette-row-flex" style="margin:0.65rem 0 0.9rem;">
+              <button class="tactile-btn tactile-btn--primary" type="button">Primary Green</button>
+              <button class="tactile-btn tactile-btn--blue" type="button">Secondary Blue</button>
+              <button class="tactile-btn tactile-btn--red" type="button">Warm Red</button>
+              <button class="tactile-btn tactile-btn--secondary" type="button">Surface</button>
+              <button class="tactile-btn tactile-btn--secondary tactile-btn--sm palette-focus-demo" type="button">Focus Ring</button>
+            </div>
+            <div class="palette-row-flex" style="margin-bottom:0.95rem;">
+              <span class="semantic-pill semantic-pill--green">Green · Pass</span>
+              <span class="semantic-pill semantic-pill--blue">Blue · Info</span>
+              <span class="semantic-pill semantic-pill--red">Red · Warm</span>
+              <span class="semantic-pill semantic-pill--ivory">Ivory · Neutral</span>
+            </div>
+            <div class="suite-tabs" role="tablist" aria-label="Specimen tabs">
+              <button class="suite-tab" type="button" role="tab" aria-selected="true">Active Suite Tab</button>
+              <button class="suite-tab" type="button" role="tab" aria-selected="false">Inactive Tab</button>
+              <button class="suite-tab" type="button" role="tab" aria-selected="false">ClickHouse 1B</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-specimen-grid--3 palette-specimen-grid" style="margin-top:1.25rem;">
+          <div class="semantic-callout semantic-callout--green">
+            <strong>Primary Green Callout</strong>
+            Verified durability &amp; benchmark wins (<code>5/5</code> SHA-256 parity).
+          </div>
+          <div class="semantic-callout semantic-callout--blue">
+            <strong>Secondary Blue Callout</strong>
+            Links, eyebrows, CLI prompts, focus outlines, and informational guidance.
+          </div>
+          <div class="semantic-callout semantic-callout--red">
+            <strong>Warm Red Callout</strong>
+            Warm-cache benchmark rows, latency alerts, and high-attention caveats.
+          </div>
+        </div>
+
+        <div class="palette-specimen-grid" style="margin-top:1.25rem;">
+          <div class="tactile-card tactile-card--ivory">
+            <div class="agents-kicker">Tactile Card (Ivory) + Stat Tray</div>
+            <h3 class="tactile-card-title" style="font-size:1.18rem;">1B Row Summary Strip</h3>
+            <p class="tactile-card-sub" style="margin-top:0.35rem;">Recessed ivory card pairing a 4-column tabular stat tray with tactile checklist bullets as used on <code>/agents</code> and <code>/use-cases</code>.</p>
+            <div class="stat-tray stat-tray--4" style="margin-top:0.85rem;">
+              <div class="stat-tray-item"><strong>~21m 30s</strong><span>Parallel Load</span></div>
+              <div class="stat-tray-item"><strong>122.55 GiB</strong><span>Disk Footprint</span></div>
+              <div class="stat-tray-item"><strong>1.04 ms</strong><span>Q3 Warm</span></div>
+              <div class="stat-tray-item"><strong>993×</strong><span>vs. ClickHouse</span></div>
+            </div>
+            <ul class="tactile-list" style="margin-top:1rem;">
+              <li><strong>Zero motion baseline:</strong> crisp <code>2px</code> borders and hard offset shadows with no animation jitter.</li>
+              <li><strong>Accessible contrast:</strong> all 3 accent bases meet WCAG AA against ivory canvas and white surfaces.</li>
+              <li><strong>Theme parity:</strong> light &amp; dark palettes share matching OKLCH hue angles and contrast tiers.</li>
+            </ul>
+          </div>
+
+          <div class="tactile-card">
+            <div class="agents-kicker">CLI Command Strip + Tabbed Workbench</div>
+            <div class="cmd-bar" style="margin-top:0.55rem; margin-bottom:0.9rem;">
+              <code><span class="cmd-prompt">$</span>${INSTALL_CMD}</code>
+              <button class="copy-btn" type="button" data-copy-text="${INSTALL_CMD}">Copy</button>
+            </div>
+            ${renderClientWorkbench("palette")}
+          </div>
+        </div>
+
+        <div class="palette-specimen-grid" style="margin-top:1.25rem;">
+          <div class="surface-card surface-card--green" style="padding:1.15rem 1.25rem;">
+            <span class="eyebrow">Legacy / Optional Sheet</span>
+            <h3 style="margin:0.3rem 0 0.35rem; font-size:1.08rem;"><code>.surface-card--green</code></h3>
+            <p style="margin:0; font-size:0.92rem; color:var(--text-muted);">2px primary green border card used on focal sheets.</p>
+          </div>
+          <div class="surface-card surface-card--subtle" style="padding:1.15rem 1.25rem;">
+            <span class="eyebrow">Legacy / Optional Sheet</span>
+            <h3 style="margin:0.3rem 0 0.35rem; font-size:1.08rem;"><code>.surface-card--subtle</code></h3>
+            <p style="margin:0; font-size:0.92rem; color:var(--text-muted);">Quiet neutral hairline sheet for secondary context blocks.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="table-specimens">
+        <div class="section-head">
+          <span class="eyebrow">04 · Benchmark Table Specimen (Warm Red + Cold Blue Rows)</span>
+          <h2 class="section-title" style="font-size:1.5rem;">ClickHouse 1B Table with Paired Columns, Warm Crimson &amp; Cold Cerulean Rows</h2>
+          <p class="section-sub">Warm rows use pale <code>--row-warm</code> (<code>#fdf3f1</code> light / <code>#201918</code> dark) and Cold rows use pale <code>--row-cold</code> (<code>#f3f9fe</code> light / <code>#151d22</code> dark), keeping <code>WARM</code> and <code>COLD</code> labels in the same neutral text ink.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table ch-bench-table table--no-sticky-col">
+            <colgroup>
+              <col class="ch-col-query" />
+              <col class="ch-col-cache" />
+              <col class="ch-col-ch" />
+              <col class="ch-col-tdb" />
+              <col class="ch-col-ratio" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th><span class="ch-query-th-inner"><span>Query</span><button class="ch-sql-toggle-all" type="button" data-sql-toggle-all aria-expanded="false">Expand SQL</button></span></th>
+                <th class="ch-cache-col">Cache</th>
+                <th class="num">ClickHouse</th>
+                <th class="num"><span class="ch-pair"><span>TreeDB Auto</span><span class="ch-sep" aria-hidden="true">|</span><span>JSONBench Compliant*</span></span></th>
+                <th>Ratio</th>
+              </tr>
+            </thead>
+            <tbody class="ch-query-group">
+              <tr class="ch-row--warm">
+                <td class="ch-query-cell" rowspan="2">
+                  <div class="ch-query-head">
+                    <span class="ch-query-tag">Q1</span>
+                    <span class="ch-query-title">Event Volume Breakdown</span>
+                  </div>
+                  <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, COUNT(*) <span class="ch-sql-kw">AS</span> count
+<span class="ch-sql-kw">FROM</span> bluesky
+<span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
+                </td>
+                <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
+                <td class="num"><strong>173 ms</strong></td>
+                <td class="num"><span class="ch-pair"><strong>5.34 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>45.2 ms</strong></span></td>
+                <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>32.4×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>3.83×</strong></span></td>
+              </tr>
+              <tr class="ch-row--cold">
+                <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
+                <td class="num"><strong>225 ms</strong></td>
+                <td class="num"><span class="ch-pair"><strong>1,137 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>48.4 ms</strong></span></td>
+                <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>0.20×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>4.65×</strong></span></td>
+              </tr>
+            </tbody>
+            <tbody class="ch-query-group">
+              <tr class="ch-row--warm">
+                <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
+                  <div class="ch-query-head">
+                    <span class="ch-query-tag">Q3</span>
+                    <span class="ch-query-title">Hourly Feed Engagement Histogram</span>
+                    <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
+                  </div>
+                  <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>, COUNT(*)
+<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
+<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
+                  <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
+       toHour(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> hour_of_day,
+       COUNT(*) <span class="ch-sql-kw">AS</span> count
+<span class="ch-sql-kw">FROM</span> bluesky
+<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
+  <span class="ch-sql-kw">AND</span> data.commit.collection <span class="ch-sql-kw">IN</span> ('app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like')
+<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
+                </td>
+                <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
+                <td class="num"><strong>1,033 ms</strong></td>
+                <td class="num"><span class="ch-pair"><strong>1.04 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>519.1 ms</strong></span></td>
+                <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>993×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>1.99×</strong></span></td>
+              </tr>
+              <tr class="ch-row--cold">
+                <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
+                <td class="num"><strong>6,992 ms</strong></td>
+                <td class="num"><span class="ch-pair"><strong>42.5 ms</strong><span class="ch-sep" aria-hidden="true">|</span><strong>626.1 ms</strong></span></td>
+                <td class="ch-outcome-col"><span class="ch-pair ch-pair--ratio"><strong>165×</strong><span class="ch-sep" aria-hidden="true">|</span><strong>11.2×</strong></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap" style="margin-top:1.35rem;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Standard Data Table</th>
+                <th>Role</th>
+                <th class="num">Light Hex</th>
+                <th class="num">Dark Hex</th>
+                <th>Contrast (Light / Dark)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="row-highlight">
+                <td><strong>Primary Green</strong></td>
+                <td>CTAs, brand mark, active underlines</td>
+                <td class="num"><code>#2d9e2c</code></td>
+                <td class="num"><code>#35b434</code></td>
+                <td>3.48:1 white · 6.87:1 dark</td>
+              </tr>
+              <tr>
+                <td><strong>Secondary Blue</strong></td>
+                <td>Eyebrows, links, CLI <code>$</code>, focus rings</td>
+                <td class="num"><code data-live-blue-light="main">#0b75b8</code></td>
+                <td class="num"><code data-live-blue-dark="main">#3cb4ff</code></td>
+                <td>4.57:1 ivory · 8.15:1 dark</td>
+              </tr>
+              <tr>
+                <td><strong>Warm Red</strong></td>
+                <td>Warm benchmark rows, alerts, caveats</td>
+                <td class="num"><code>#c32f2c</code></td>
+                <td class="num"><code>#f36358</code></td>
+                <td>5.17:1 ivory · 5.99:1 dark</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  `;
+
+  return renderShell({
+    title: "Color Palette & Component Kit — TreeDB",
+    description:
+      "Expanded OKLCH color palette (warm ivory, botanical green, sky-cerulean secondary blue, warm crimson red) and live site component specimen for treedb.dev.",
+    canonicalPath: "/pallette",
+    markdownPath: "/pallette.md",
+    currentNav: "",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: "TreeDB Color Palette & Component Kit",
+      url: "https://treedb.dev/pallette",
+      description: "Expanded OKLCH color palette and UI component specimen for treedb.dev.",
+    },
+    bodyHtml,
+  });
+}
+
 function buildNotFoundPage() {
   const bodyHtml = `
     <section class="section">
@@ -6087,6 +6662,20 @@ COPY logs (_id, ts, service, body) FROM '/data/otel/*.parquet' WITH (FORMAT parq
     "",
   ].join("\n");
 
+  const palletteMd = `# TreeDB Color Palette & Component Kit
+
+> **Pre-Alpha Developer Preview:** TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. Test it out & share feedback on GitHub: https://github.com/snissn/gomap
+
+## OKLCH Color Theory System
+
+- **Canvas & Surfaces (Warm Ivory · OKLCH 107°):** Light \`#f7f7ea\` / \`#e8e8c2\` / \`#ffffff\` · Dark \`#111310\` / \`#1b1e19\` / \`#171a15\`
+- **Primary Green (Botanical Leaf · OKLCH 143°):** Light \`#2d9e2c\` / hover \`#35b434\` / soft \`#d6f1d4\` / tint \`#eef8ed\` · Dark \`#35b434\` / hover \`#43c942\` / soft \`#1a2b19\` / tint \`#172216\`
+- **Secondary Blue (Sky Cerulean · OKLCH 245°):** Light \`#0b75b8\` / hover \`#008ee0\` / soft \`#c8eaff\` / tint \`#edf7fd\` · Dark \`#3cb4ff\` / hover \`#6ec9ff\` / soft \`#152b3a\` / tint \`#142029\`
+- **Warm / Semantic Red (Warm Crimson · OKLCH 27°):** Light \`#c32f2c\` / hover \`#d94139\` / soft \`#ffdcd6\` / tint \`#fcebe8\` · Dark \`#f36358\` / hover \`#f78177\` / soft \`#321c1a\` / tint \`#261918\`
+
+Interactive specimen with live Blue Secondary presets and all site components: https://treedb.dev/pallette
+`;
+
   return [
     ["index.md", indexMd],
     ["agents.md", agentsMd],
@@ -6097,6 +6686,7 @@ COPY logs (_id, ts, service, body) FROM '/data/otel/*.parquet' WITH (FORMAT parq
     ["benchmarks.md", benchmarksMd],
     ["clickbench.md", clickbenchMd],
     ["docs.md", docsMd],
+    ["pallette.md", palletteMd],
     ["llms-full.txt", llmsFull],
   ];
 }
@@ -6106,6 +6696,7 @@ function main() {
   fs.mkdirSync(DIST_DIR, { recursive: true });
   copyRecursive(PUBLIC_DIR, DIST_DIR);
 
+  const paletteHtml = buildPalettePage();
   const htmlPages = [
     ["index.html", buildHomePage()],
     ["agents/index.html", buildAgentsPage()],
@@ -6116,6 +6707,8 @@ function main() {
     ["benchmarks/index.html", buildBenchmarksPage()],
     ["clickbench/index.html", buildClickBenchPage()],
     ["docs/index.html", buildDocsPage()],
+    ["pallette/index.html", paletteHtml],
+    ["palette/index.html", paletteHtml],
     ["404.html", buildNotFoundPage()],
   ];
 

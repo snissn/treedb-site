@@ -72,6 +72,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "benchmarks/index.html",
     "clickbench/index.html",
     "docs/index.html",
+    "pallette/index.html",
+    "palette/index.html",
     "404.html",
     "index.md",
     "agents.md",
@@ -82,6 +84,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "benchmarks.md",
     "clickbench.md",
     "docs.md",
+    "pallette.md",
     "llms.txt",
     "llms-full.txt",
     "styles.css",
@@ -104,9 +107,29 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
-  for (const token of ["#f7f7ea", "#e8e8c2", "#0b0b0b", "#171718", "#35b434", "#3435b4", "#111310", "#171a15", "#f3f3e6", "#7b7df2"]) {
+  for (const token of [
+    "#f7f7ea",
+    "#e8e8c2",
+    "#0b0b0b",
+    "#171718",
+    "#2d9e2c",
+    "#35b434",
+    "#0b75b8",
+    "#c8eaff",
+    "#c32f2c",
+    "#fcebe8",
+    "#111310",
+    "#171a15",
+    "#f3f3e6",
+    "#3cb4ff",
+    "#f36358",
+    "#261918",
+  ]) {
     assert.ok(css.toLowerCase().includes(token), `missing required color token ${token}`);
   }
+  assert.ok(css.includes("tr.ch-row--warm") && css.includes("--row-warm"), "warm benchmark row must use --row-warm");
+  assert.ok(css.includes("tr.ch-row--cold") && css.includes("--row-cold"), "cold benchmark row must use --row-cold");
+  assert.ok(!css.includes("overscroll-behavior-x: contain"), "tables must not trap horizontal trackpad scroll");
   assert.ok(css.includes(':root[data-theme="dark"]'), "missing dark theme CSS block");
   assert.ok(css.includes(".theme-toggle"), "missing theme-toggle styles");
   assert.match(css, /scroll-padding-top\s*:/i, "missing scroll-padding-top for sticky header fragment jumps");
@@ -138,6 +161,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "benchmarks/index.html",
     "clickbench/index.html",
     "docs/index.html",
+    "pallette/index.html",
     "404.html",
   ];
   for (const rel of htmlPages) {
@@ -427,15 +451,15 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(clickhouseSuiteMatch, "missing #json-analytics ClickHouse suite container on /benchmarks");
   const clickhouseSuiteHtml = clickhouseSuiteMatch[1];
   const clickhouseTables = clickhouseSuiteHtml.match(/<table\b/g) || [];
-  assert.equal(clickhouseTables.length, 1, "ClickHouse benchmark suite must be simplified to a single table");
+  assert.equal(clickhouseTables.length, 2, "ClickHouse benchmark suite must have 2 tables (Table 1: Load + Disk, Table 2: q1-q5 queries)");
   assert.doesNotMatch(clickhouseSuiteHtml, /\bqexpr\b/i, "ClickHouse benchmark suite must omit qexpr");
   assert.equal((clickhouseSuiteHtml.match(/class="ch-row--warm"/g) || []).length, 5, "expected 5 Warm query sub-rows (q1-q5)");
   assert.equal((clickhouseSuiteHtml.match(/class="ch-row--cold"/g) || []).length, 5, "expected 5 Cold query sub-rows (q1-q5)");
-  const posLoad = clickhouseSuiteHtml.indexOf('class="ch-row--load-parallel"');
+  const posLoad = clickhouseSuiteHtml.indexOf("ch-row--load-parallel");
+  const posDisk = clickhouseSuiteHtml.indexOf("Durable Disk Footprint");
   const posQ1 = clickhouseSuiteHtml.indexOf("Event Volume Breakdown");
-  assert.ok(posLoad > 0 && posLoad < posQ1, "Load Time must appear as the first row before q1");
-  assert.ok(clickhouseSuiteHtml.includes("1B Parallel Multi-File Ingest (<code>COPY FROM '&lt;glob&gt;'</code> / <code>IngestFiles</code>)"), "missing parallel ingest label in Load Time row");
-  assert.ok(clickhouseSuiteHtml.includes("1B Bulk Load Time (Durable, Single-Stream)"), "missing single-stream bulk load label in Load Time row");
+  assert.ok(posLoad > 0 && posLoad < posDisk && posDisk < posQ1, "Table 1 (Load Time + Disk Footprint) must appear before Table 2 (q1-q5)");
+  assert.ok(!clickhouseSuiteHtml.includes("ch-row--load-single"), "Single-stream load row should be omitted in favor of parallel COPY FROM");
   assert.ok(!clickhouseSuiteHtml.includes("ch-auto-col"), "TreeDB Auto-Aggregate column should not have a separate column background color");
   for (const sqlSnippet of [
     "data.commit.collection",
@@ -452,23 +476,25 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "185.79 GiB",
     "1.52× smaller",
     "1h 40m 36s",
-    "~21.5 min",
+    "~21m 30s",
     "~775,000 rows/s",
     "~5.3× faster",
     "100d36880ea9",
-    "49m 41.7s",
-    "335,375 rows/s",
     "no_aggregate_metadata",
     "auto_aggregate_metadata",
     "45.2 ms",
     "48.4 ms",
+    "1,137 ms",
     "837.1 ms",
+    "869.5 ms",
     "933.8 ms",
     "519.1 ms",
     "626.1 ms",
     "5.18 ms",
+    "12.22 ms",
     "15.20 ms",
     "374.9 ms",
+    "411.5 ms",
     "487.6 ms",
     "5.34 ms",
     "816.9 ms",

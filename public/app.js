@@ -15,6 +15,8 @@
     }
   };
 
+  let syncBluePresetForTheme = null;
+
   const applyTheme = (theme) => {
     const effective = theme === "dark" ? "dark" : "light";
     const root = document.documentElement;
@@ -29,6 +31,9 @@
       btn.setAttribute("aria-label", nextLabel);
       btn.setAttribute("title", nextLabel);
     });
+    if (typeof syncBluePresetForTheme === "function") {
+      syncBluePresetForTheme(effective);
+    }
   };
 
   if (themeToggles.length > 0) {
@@ -281,6 +286,110 @@
       if (activate(hash)) return;
     }
   };
+
+  // 4. Interactive Secondary Blue Explorer (/pallette)
+  const bluePresetButtons = Array.from(document.querySelectorAll("[data-blue-preset]"));
+  let activeBluePresetBtn =
+    bluePresetButtons.find((btn) => btn.getAttribute("aria-pressed") === "true") || bluePresetButtons[0] || null;
+
+  syncBluePresetForTheme = (theme) => {
+    if (!activeBluePresetBtn) return;
+    const isDark = (theme || document.documentElement.dataset.theme) === "dark";
+    const prefix = isDark ? "dark" : "light";
+    const main = activeBluePresetBtn.dataset[`${prefix}Main`];
+    const hover = activeBluePresetBtn.dataset[`${prefix}Hover`];
+    const soft = activeBluePresetBtn.dataset[`${prefix}Soft`];
+    const tint = activeBluePresetBtn.dataset[`${prefix}Tint`];
+    const root = document.documentElement;
+    if (main) root.style.setProperty("--accent-secondary", main);
+    if (hover) root.style.setProperty("--accent-secondary-hover", hover);
+    if (soft) root.style.setProperty("--accent-secondary-soft", soft);
+    if (tint) root.style.setProperty("--accent-secondary-tint", tint);
+
+    const status = document.querySelector("[data-blue-active-summary]");
+    if (status) {
+      status.textContent = `${activeBluePresetBtn.dataset.presetLabel} (${isDark ? "Dark" : "Light"}: ${main} · hover ${hover} · soft ${soft})`;
+    }
+    const hexMap = {
+      main,
+      hover,
+      soft,
+      tint,
+    };
+    document.querySelectorAll("[data-live-blue-hex]").forEach((el) => {
+      const slot = el.getAttribute("data-live-blue-hex");
+      if (slot && hexMap[slot]) el.textContent = hexMap[slot];
+    });
+    document.querySelectorAll("[data-live-blue-light]").forEach((el) => {
+      const slot = el.getAttribute("data-live-blue-light");
+      const val = activeBluePresetBtn.dataset[`light${slot[0].toUpperCase()}${slot.slice(1)}`];
+      if (val) el.textContent = val;
+    });
+    document.querySelectorAll("[data-live-blue-dark]").forEach((el) => {
+      const slot = el.getAttribute("data-live-blue-dark");
+      const val = activeBluePresetBtn.dataset[`dark${slot[0].toUpperCase()}${slot.slice(1)}`];
+      if (val) el.textContent = val;
+    });
+  }
+
+  if (bluePresetButtons.length > 0) {
+    bluePresetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeBluePresetBtn = btn;
+        bluePresetButtons.forEach((b) => {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        syncBluePresetForTheme(document.documentElement.dataset.theme);
+      });
+    });
+    syncBluePresetForTheme(document.documentElement.dataset.theme);
+  }
+
+  // 5. Uniform-Height Expandable SQL Blocks (.ch-bench-table)
+  document.querySelectorAll(".ch-bench-table").forEach((table) => {
+    const groups = Array.from(table.querySelectorAll("[data-sql-expandable]"));
+    if (groups.length === 0) return;
+    const toggleAllBtn = table.querySelector("[data-sql-toggle-all]");
+
+    const setGroupExpanded = (cell, expanded) => {
+      const compact = cell.querySelector(".ch-sql--compact");
+      const full = cell.querySelector(".ch-sql--full");
+      const collapseBtn = cell.querySelector(".ch-sql-collapse");
+      if (compact) compact.hidden = expanded;
+      if (full) full.hidden = !expanded;
+      if (collapseBtn) collapseBtn.hidden = !expanded;
+      cell.dataset.sqlExpanded = expanded ? "true" : "false";
+      cell.querySelectorAll("[data-sql-toggle]").forEach((btn) => {
+        btn.setAttribute("aria-expanded", expanded ? "true" : "false");
+      });
+    };
+
+    const syncToggleAll = () => {
+      if (!toggleAllBtn) return;
+      const allExpanded = groups.every((g) => g.dataset.sqlExpanded === "true");
+      toggleAllBtn.setAttribute("aria-expanded", allExpanded ? "true" : "false");
+      toggleAllBtn.textContent = allExpanded ? "Collapse SQL" : "Expand SQL";
+    };
+
+    groups.forEach((cell) => {
+      cell.querySelectorAll("[data-sql-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = cell.dataset.sqlExpanded !== "true";
+          setGroupExpanded(cell, next);
+          syncToggleAll();
+        });
+      });
+    });
+
+    if (toggleAllBtn) {
+      toggleAllBtn.addEventListener("click", () => {
+        const allExpanded = groups.every((g) => g.dataset.sqlExpanded === "true");
+        const next = !allExpanded;
+        groups.forEach((cell) => setGroupExpanded(cell, next));
+        syncToggleAll();
+      });
+    }
+  });
 
   syncFromHash();
   window.addEventListener("hashchange", syncFromHash);

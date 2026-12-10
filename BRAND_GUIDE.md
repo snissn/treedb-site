@@ -13,8 +13,9 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/object-storage`, `/ana
 | **Elevated Surface** | `--surface` | `#ffffff` | Tactile cards, codeboxes, secondary buttons, TOC & benchmark sheets |
 | **Primary Text** | `--text` | `#0b0b0b` | Headings (`h1`–`h4`), brand wordmark (`Tree`), primary numbers, strong emphasis (`18.2:1` on `--bg`) |
 | **Body Text** | `--text-body` | `#171718` | Running prose, table cells, descriptions (`16.6:1` on `--bg`) |
-| **Primary Accent** | `--accent` | `#2d9e2c` | Primary CTA buttons (paired with `#ffffff` text), brand mark disks, `DB` wordmark accent, active nav & tab underlines (hover `#35b434`) |
-| **Secondary Accent** | `--accent-secondary` | `#3435b4` | Eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings (`8.4:1` on `--bg`) |
+| **Primary Accent** | `--accent` | `#2d9e2c` | Primary CTA buttons (paired with `#ffffff` text), brand mark disks, `DB` wordmark accent, active nav & tab underlines (hover `#35b434`, soft `#d6f1d4`, tint `#eef8ed`) |
+| **Secondary Accent (Blue)** | `--accent-secondary` | `#0b75b8` | Sky-cerulean (OKLCH `245°`, aligned with `#00aaff` / `#c8eaff`): eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings (`4.57:1` on `--bg`, `4.94:1` on `--surface`; hover `#008ee0`, soft `#c8eaff`, tint `#edf7fd`) |
+| **Warm / Semantic Red** | `--accent-red` | `#c32f2c` | Warm crimson (OKLCH `27°`, balanced triad with Green `143°` & Blue `245°`): benchmark `Warm` cache rows (tint `#fcebe8`, label `4.83:1` AA), high-attention alerts & caveats (`5.17:1` on `--bg`; hover `#d94139`, soft `#ffdcd6`) |
 
 ### Dark Mode (`:root[data-theme="dark"]`, System-default or User-selected)
 
@@ -25,8 +26,9 @@ Canonical visual system for **TreeDB** (`/`, `/engine`, `/object-storage`, `/ana
 | **Elevated Surface** | `--surface` | `#171a15` | Tactile cards, codeboxes, secondary buttons, TOC & benchmark sheets |
 | **Primary Text** | `--text` | `#f3f3e6` | Warm ivory headings, wordmark (`Tree`), primary metrics |
 | **Body Text** | `--text-body` | `#e2e2d4` | Running prose, table cells, descriptions |
-| **Primary Accent** | `--accent` | `#35b434` | Primary CTAs (paired with `#081208` ink), brand mark disks, `DB` wordmark accent (hover `#43c942`) |
-| **Secondary Accent** | `--accent-secondary` | `#7b7df2` | Eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings |
+| **Primary Accent** | `--accent` | `#35b434` | Primary CTAs (paired with `#081208` ink), brand mark disks, `DB` wordmark accent (hover `#43c942`, soft `#1a2b19`, tint `#172216`) |
+| **Secondary Accent (Blue)** | `--accent-secondary` | `#3cb4ff` | Sky-cerulean eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings (`8.15:1` on `--bg`; hover `#6ec9ff`, soft `#152b3a`, tint `#142029`) |
+| **Warm / Semantic Red** | `--accent-red` | `#f36358` | Warm crimson benchmark `Warm` cache rows (tint `#261918`, label `5.46:1`), alerts & caveats (`5.99:1` on `--bg`; hover `#f78177`, soft `#321c1a`) |
 
 - **Theme Persistence & Zero-FOUC:** Default preference is `system` (tracks `prefers-color-scheme: dark`), overrideable via the header `System | Light | Dark` control (`localStorage` key `treedb-theme`), applied synchronously in `<head>` before stylesheet paint.
 

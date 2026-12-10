@@ -33,6 +33,10 @@ npm run dev        # Local Cloudflare workerd preview
 
 ## Deploy
 
+Production deploys to `treedb.dev` **automatically** on every push/merge to `main` via **Cloudflare Workers Builds** (Git Integration — typically live within ~40 seconds of push).
+
+For local pre-flight checks or manual deploys:
+
 ```sh
 npm run deploy:dry-run
 npm run deploy

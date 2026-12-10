@@ -13,6 +13,8 @@ const MARKDOWN_ALTERNATES: Record<string, string> = {
   "/benchmarks": "/benchmarks.md",
   "/clickbench": "/clickbench.md",
   "/docs": "/docs.md",
+  "/pallette": "/pallette.md",
+  "/palette": "/pallette.md",
 };
 
 function normalizeRoute(pathname: string): string {
