@@ -3600,6 +3600,72 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
+      <h4 id="phase11-execution-tiers" style="margin:1.5rem 0 0.5rem; font-size:1.05rem;">Phase 11 · 4-Tier Execution Layer Comparison (In-Process Go vs. <code>nativewire</code> TCP vs. <code>postgres_fdw</code> vs. <code>pgvector 0.8.7</code>)</h4>
+      <p class="suite-meta" style="margin-top:0; margin-bottom:0.75rem;">Same single-SHA build (<code>964f9973ccf3</code>) on idle <code>host111</code> · identical synthetic clustered Cosine dataset &amp; <code>M=16, efConstruction=64, efSearch=64</code> · shows exact transport/SQL overhead from bare in-process Go (<code>VectorIndexSearcher</code>) → <code>nativewire</code> binary TCP (<code>127.0.0.1</code>) → PostgreSQL 17.12 FDW → <code>pgvector 0.8.7</code>. (Note: <code>nativewire</code> normalized quantized route currently runs <code>scalar_u8+rerank</code> and <code>exact</code>; <code>sq4+rerank</code> runs via In-Process Go and <code>postgres_fdw</code>.)</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Scale &amp; Mode (Phase 11 · <code>964f9973ccf3</code>)</th>
+              <th class="num">TreeDB In-Process Go<br />(<code>VectorIndexSearcher</code>)</th>
+              <th class="num">TreeDB <code>nativewire</code><br />(TCP <code>127.0.0.1</code>)</th>
+              <th class="num">PG 17 + TreeDB FDW<br />(Unix IPC)</th>
+              <th class="num">PG 17 + <code>pgvector 0.8.7</code><br />(HNSW)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>500k × 128D</strong> (<code>scalar_u8</code>) · <strong>UNF</strong></td>
+              <td class="num"><strong>0.078 ms</strong> · <strong>31,794</strong> 4c QPS<span class="cell-sub">12.6× p50 · 10.8× QPS vs PG</span></td>
+              <td class="num"><strong>0.219 ms</strong> · <strong>12,377</strong> 4c QPS<span class="cell-sub">4.50× p50 · 4.21× QPS vs PG</span></td>
+              <td class="num"><strong>0.209 ms</strong> · <strong>12,771</strong> 4c QPS<span class="cell-sub">4.72× p50 · 4.34× QPS vs PG</span></td>
+              <td class="num">0.986 ms · 2,940 4c QPS</td>
+            </tr>
+            <tr>
+              <td><strong>500k × 128D</strong> (<code>scalar_u8</code>) · <strong>FLT10%</strong> (50k elig.)</td>
+              <td class="num"><strong>0.342 ms</strong> · <strong>7,790</strong> 4c QPS · <code>1.000</code><span class="cell-sub">63.4× p50 · 53.5× QPS vs PG</span></td>
+              <td class="num">1.702 ms · <strong>10,944</strong> 4c QPS<span class="cell-sub"><code>exact</code>: 0.202 ms / 15,230 QPS</span></td>
+              <td class="num"><strong>0.481 ms</strong> · <strong>4,968</strong> 4c QPS · <code>1.000</code><span class="cell-sub">45.0× p50 · 34.1× QPS vs PG</span></td>
+              <td class="num">21.666 ms · 146 4c QPS · <code>0.066</code></td>
+            </tr>
+            <tr>
+              <td><strong>100k × 768D</strong> (FWHT <code>sq4</code>) · <strong>UNF</strong></td>
+              <td class="num"><strong>0.230 ms</strong> · <strong>11,646</strong> 4c QPS · <code>0.792</code><span class="cell-sub"><code>sq4_only</code>: 0.118 ms / 23,409 QPS</span></td>
+              <td class="num"><strong>0.320 ms</strong> · <strong>8,452</strong> 4c QPS (<code>exact</code>)<span class="cell-sub">4.08× p50 · 3.85× QPS vs PG</span></td>
+              <td class="num"><strong>0.676 ms</strong> · <strong>4,100</strong> 4c QPS · <code>0.744</code><span class="cell-sub">1.93× p50 · +7.2pt rec vs PG</span></td>
+              <td class="num">1.304 ms · 2,194 4c QPS · <code>0.672</code></td>
+            </tr>
+            <tr>
+              <td><strong>100k × 768D</strong> (FWHT <code>sq4</code>) · <strong>FLT10%</strong> (10k elig.)</td>
+              <td class="num"><strong>0.243 ms</strong> · <strong>14,681</strong> 4c QPS · <code>1.000</code><span class="cell-sub">72.5× p50 · 91.8× QPS vs PG</span></td>
+              <td class="num"><strong>0.340 ms</strong> · <strong>14,447</strong> 4c QPS (<code>exact</code>)<span class="cell-sub">51.8× p50 · 90.3× QPS vs PG</span></td>
+              <td class="num"><strong>0.741 ms</strong> · <strong>3,874</strong> 4c QPS · <code>1.000</code><span class="cell-sub">23.8× p50 · 24.2× QPS vs PG</span></td>
+              <td class="num">17.615 ms · 160 4c QPS · <code>1.000</code></td>
+            </tr>
+            <tr>
+              <td><strong>1,000,000 × 128D</strong> (<code>scalar_u8</code>) · <strong>UNF</strong></td>
+              <td class="num"><strong>0.094 ms</strong> · <strong>31,979</strong> 4c QPS<span class="cell-sub">13.0× p50 · 16.0× QPS vs PG</span></td>
+              <td class="num"><strong>0.263 ms</strong> · <strong>13,629</strong> 4c QPS<span class="cell-sub">4.64× p50 · 6.81× QPS vs PG</span></td>
+              <td class="num"><strong>0.214 ms</strong> · <strong>11,747</strong> 4c QPS<span class="cell-sub">5.71× p50 · 5.87× QPS vs PG</span></td>
+              <td class="num">1.221 ms · 2,001 4c QPS</td>
+            </tr>
+            <tr>
+              <td><strong>1,000,000 × 128D</strong> (FWHT <code>sq4</code>) · <strong>FLT10%</strong> (100k elig.)</td>
+              <td class="num"><strong>1.626 ms</strong> · <strong>1,514</strong> 4c QPS · <code>1.000</code><span class="cell-sub">17.3× p50 · 12.3× QPS vs PG</span></td>
+              <td class="num"><code>exact</code> 4c: <strong>13,718</strong> QPS<span class="cell-sub"><code>sq4+rerank</code> via In-Proc / FDW</span></td>
+              <td class="num"><strong>1.858 ms</strong> · <strong>800</strong> 4c QPS · <code>1.000</code><span class="cell-sub">15.1× p50 · 6.50× QPS vs PG</span></td>
+              <td class="num">28.069 ms · 123 4c QPS · <code>0.053</code></td>
+            </tr>
+            <tr>
+              <td><strong>Durable Load</strong> (<code>500k × 128D</code> / <code>1M × 128D</code>)</td>
+              <td class="num"><strong>4.17 s</strong> / <strong>22.94 s</strong><span class="cell-sub">UpsertTypedDocuments</span></td>
+              <td class="num">Same durable engine<span class="cell-sub">23.97 s / 60.86 s build</span></td>
+              <td class="num">47.71 s / 100.28 s<span class="cell-sub">PG COPY text parse + IPC</span></td>
+              <td class="num">18.42 s / 42.34 s<span class="cell-sub">31.82 s / 71.75 s HNSW build</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <h4 id="postgres-phase-history" style="margin:1.5rem 0 0.75rem; font-size:1.05rem;">Table engine results by phase</h4>
       <div class="table-wrap">
         <table class="data-table phase-history-table">
