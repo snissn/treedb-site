@@ -3580,10 +3580,22 @@ function buildBenchmarksPage() {
               <td class="num"><span class="win">2.13× UNF · 26.8× FLT10% · -46.9% to -53.9% disk · +8.8pt recall</span></td>
             </tr>
             <tr>
-              <td><strong>Phase 10 · 500k × 128D Scale Matrix</strong> (<code>scalar_u8</code> / <code>sq4</code> / <code>rabitq_1bit_fs</code>)</td>
-              <td class="num"><code>u8</code> <strong>0.210 ms</strong> UNF (<strong>12,150 QPS</strong>, <code>0.584</code>) · <strong>607.3 MiB</strong> (<code>sq4</code> <strong>558.8</strong> @ <code>0.586</code> · <code>1bit</code> <strong>557.4 MiB</strong>)</td>
-              <td class="num">0.983 ms UNF (2,744 QPS, <code>0.586</code>) · 21.822 ms FLT10% (<code>0.068</code>) · 690.3 MiB</td>
-              <td class="num"><span class="win">4.68× lower UNF p50 · 4.43× 4c QPS · -12.0% to -19.3% disk</span></td>
+              <td><strong>Phase 11 · 500k × 128D Byte-Aware Filtered ANN</strong> (<code>scalar_u8</code>, <code>50k</code> eligible FLT10%)</td>
+              <td class="num"><strong>0.209 ms</strong> UNF (<strong>12,771 QPS</strong>) · <strong>0.481 ms</strong> FLT10% (<strong>4,968 QPS</strong>, <code>1.000</code>) · <strong>586.6 MiB</strong> · <strong>24.44 s</strong> build</td>
+              <td class="num">0.986 ms UNF (2,940 QPS) · 21.666 ms FLT10% (146 QPS, <code>0.066</code>) · 690.4 MiB · 31.82 s build</td>
+              <td class="num"><span class="win">45.0× FLT10% · 4.72× UNF · -15.0% disk · 1.30× build</span></td>
+            </tr>
+            <tr>
+              <td><strong>Phase 11 · 1,000,000 × 128D Scale Matrix</strong> (<code>scalar_u8</code> &amp; <code>sq4</code> FWHT, 100k eligible FLT10%)</td>
+              <td class="num"><code>u8</code> <strong>0.214 ms</strong> UNF (<strong>11,747 QPS</strong>) · <strong>1,178.6 MiB</strong> · <strong>48.09 s</strong> build · <code>sq4</code> <strong>1,103.5 MiB</strong> · <strong>1.858 ms</strong> FLT10% (<code>1.000</code>)</td>
+              <td class="num">1.221 ms UNF (2,001 QPS) · 28.069 ms FLT10% (123 QPS, <code>0.053</code>) · 1,380.3 MiB · 71.75 s build</td>
+              <td class="num"><span class="win">5.71× UNF · 15.1× FLT10% @ 1.000 · -14.6% to -20.1% disk · 1.49× build</span></td>
+            </tr>
+            <tr>
+              <td><strong>Phase 11 · 100k × 768D FWHT-Rotated <code>sq4</code></strong> (<code>Float32VectorsFlat</code> + Wave 6 FWHT)</td>
+              <td class="num"><strong>9.67 s</strong> build · <strong>401.8 MiB</strong> · <strong>0.676 ms</strong> UNF (<strong>4,100 QPS</strong>, <code>0.744</code>) · <strong>0.741 ms</strong> FLT10% (<strong>3,874 QPS</strong>, <code>1.000</code>)</td>
+              <td class="num">41.56 s build · 794.3 MiB · 1.304 ms UNF (2,194 QPS, <code>0.672</code>) · 17.615 ms FLT10% (160 QPS, <code>1.000</code>)</td>
+              <td class="num"><span class="win">4.30× build · -49.4% disk · +7.2pt UNF recall · 23.8× FLT10%</span></td>
             </tr>
           </tbody>
         </table>
@@ -3821,6 +3833,23 @@ function buildBenchmarksPage() {
               <td>Wire canonical typed vector admission (<code>InsertTypedBatchWithStats</code>) into pure-Go <code>TreeDB/sql</code> <code>INSERT</code> &amp; <code>INSERT ... RETURNING</code> and expose <code>vector_representation = 'cosine_normalized_f32_v1'</code> in <code>CREATE TABLE ... ENGINE = vector</code>.</td>
               <td>Pure-Go <code>TreeDB/sql</code> now supports topology-only normalized cosine tables with unit-normalized <code>RETURNING</code> projection, string/int document IDs, <code>REINDEX TABLE</code> GC, and <code>quantized_rerank</code>/<code>quantized_only</code>/<code>exact</code> ANN queries (0 <code>goleak</code> leaks).</td>
               <td><a class="link-action" href="https://github.com/snissn/gomap/pull/6932" target="_blank" rel="noopener">PR #6932</a><span class="cell-sub"><code>9a9b337d1</code></span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="table-group-row">
+              <th scope="rowgroup" colspan="4"><a class="link-action" href="https://github.com/snissn/gomap/issues/7192" target="_blank" rel="noopener">Phase 11 · #7192</a> · <code>964f9973ccf3</code> · idle <code>host111</code> · PostgreSQL 17.12 + pgvector 0.8.7</th>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Make <code>TreeDB/collections</code> <code>planFilteredVectorRouteForScoreBytes</code> codec/dimension byte-budget aware (8 MiB quantized / 16 MiB FP32 SIMD scan cap) and remove the hardcoded FDW <code>exactMaxDocs</code> override so all engines share one planner.</td>
+              <td><code>500k × 128D</code> <code>scalar_u8</code> FLT10% (<code>50k</code> eligible) dropped <strong>29.0×</strong> from 13.934 ms / <code>0.288</code> rec to <strong>0.481 ms / 1.000 rec</strong> (<strong>45.0×</strong> lower p50 / <strong>34.1×</strong> 4c QPS vs pgvector 21.666 ms / <code>0.066</code>). At <code>1M × 128D</code>, <code>sq4</code> FLT10% (<code>100k</code> eligible) hit <strong>1.858 ms / 1.000 rec</strong> (<strong>15.1×</strong> faster than pgvector 28.069 ms / <code>0.053</code>).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/7196" target="_blank" rel="noopener">PR #7196</a><span class="cell-sub"><code>ae303983c</code></span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Wire Wave 6 contiguous <code>Float32VectorsFlat</code> carrier into FDW atomic <code>InsertTypedBatchWithStats</code> and match the server's 10-minute <code>COLL_SUB_REBUILD_VECTOR</code> deadline in <code>ext/client.c</code> (plus Wave 6 FWHT-rotated <code>sq4</code>).</td>
+              <td>Unlocked full <strong>1,000,000 × 128D</strong> head-to-head: <strong>48.09 s</strong> build (<strong>1.49×</strong> vs pgvector 71.75 s), <strong>1,178.6 MiB</strong> (<code>-14.6%</code>; <code>sq4</code> <strong>1,103.5 MiB</strong> <code>-20.1%</code>), <strong>0.214 ms</strong> UNF (<strong>5.71×</strong> p50 / <strong>11,747</strong> 4c QPS). At <code>100k × 768D</code>, FWHT <code>sq4</code> hit <strong>9.67 s</strong> build (<strong>4.30×</strong>), <strong>401.8 MiB</strong> (<code>-49.4%</code>), <strong>0.676 ms</strong> UNF (<code>0.744</code> vs pgvector <code>0.672</code>), <strong>0.741 ms</strong> FLT10% (<strong>23.8×</strong>).</td>
+              <td><a class="link-action" href="https://github.com/snissn/gomap/pull/7197" target="_blank" rel="noopener">PR #7197</a><span class="cell-sub"><code>964f9973c</code></span></td>
             </tr>
           </tbody>
         </table>
