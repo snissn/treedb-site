@@ -1,11 +1,27 @@
 #!/usr/bin/env node
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, wheelStops, collections, defaultCollection } from "../public/palette-colors.js";
+import { measureHarmony, patterns } from "../public/palette.js";
+
+// The first option in each group is the preview default.
+const lighterFirst = ([original, lighter, ...rest]) => [lighter, original, ...rest];
+const studioDefault = collections[defaultCollection];
+const studioBrand = brandGreen(studioDefault.green[2].split(" ")[0]);
+const [darkGreen, darkBright] = studioDefault.green[3].split(" ");
+const studioDarkBrand = brandGreen(darkGreen, "dark", darkBright);
+const greens = [studioDefault.green, ...greenScale];
+const blues = [studioDefault.blue, ...blueScale];
+const reds = [studioDefault.red, ...lighterFirst(crimsonScale)];
+const papers = [studioDefault.paper, collections.Sunrise.paper, ...lighterFirst(ivoryScale)];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC_DIR = path.join(ROOT, "public");
 const DIST_DIR = path.join(ROOT, "dist");
+const favicon = fs.readFileSync(path.join(PUBLIC_DIR, "favicon.svg"), "utf8");
+const faviconVersion = createHash("sha256").update(favicon).digest("hex").slice(0, 12);
 
 const INSTALL_CMD = "curl -fsSL https://treedb.dev/install.sh | sh";
 const AGENT_PROMPT = "Follow https://treedb.dev/llms.txt to install treedb-repo-mcp, wire its search and scoped-memory skills (treedb-repo-mcp setup), and index this workspace.";
@@ -29,6 +45,15 @@ function btreeIcon(size = 32) {
     `<img class="brand-logo brand-logo--light" src="/treedb-logo-light.svg" width="${size}" height="${size}" alt="" aria-hidden="true">` +
     `<img class="brand-logo brand-logo--dark" src="/treedb-logo-dark.svg" width="${size}" height="${size}" alt="" aria-hidden="true">`
   );
+}
+
+// Inline the canonical artwork once so both studio marks can follow live swatches.
+function studioIcon(size, includeArtwork = false) {
+  const artwork = includeArtwork
+    ? fs.readFileSync(path.join(PUBLIC_DIR, "treedb-logo-light.svg"), "utf8")
+        .replace("<svg ", '<svg id="studio-tree" ')
+    : '<use href="#studio-tree"/>';
+  return `<svg class="brand-logo" width="${size}" height="${size}" aria-hidden="true">${artwork}</svg>`;
 }
 
 function renderClientWorkbench(prefix = "home") {
@@ -132,6 +157,9 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
     ? `\n  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`
     : "";
 
+  const paletteRoute = canonicalPath === "/pallette";
+  const lightCanvas = paletteRoute ? studioDefault.paper[2].split(" ")[0] : "#f7f7ea";
+  const darkCanvas = paletteRoute ? studioDefault.paper[3].split(" ")[0] : "#111310";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -139,7 +167,7 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title>
   <meta name="description" content="${description}">
-  <meta name="theme-color" content="#f7f7ea">
+  <meta name="theme-color" content="${lightCanvas}">
   <link rel="canonical" href="${canonicalUrl}">${mdLinkTag}
   <meta property="og:type" content="website">
   <meta property="og:title" content="${title}">
@@ -154,7 +182,8 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
   <meta name="twitter:image" content="${ogImage}">
   <meta name="go-import" content="treedb.dev git https://github.com/snissn/treedb">
   <meta name="go-source" content="treedb.dev https://github.com/snissn/treedb https://github.com/snissn/treedb/tree/main{/dir} https://github.com/snissn/treedb/blob/main{/dir}/{file}#L{line}">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg?v=${faviconVersion}" type="image/svg+xml"
+        data-light="/favicon-light.svg?v=${faviconVersion}" data-dark="/favicon-dark.svg?v=${faviconVersion}">
   <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
   <script>
@@ -167,10 +196,10 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
       r.dataset.theme=t;
       r.style.colorScheme=t;
       var m=document.querySelector('meta[name="theme-color"]');
-      if(m)m.setAttribute("content",t==="dark"?"#111310":"#f7f7ea");
+      if(m)m.setAttribute("content",t==="dark"?"${darkCanvas}":"${lightCanvas}");
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css">${ldTag}
+  <link rel="stylesheet" href="/styles.css">${paletteRoute ? '\n  <link rel="modulepreload" href="/palette.js">' : ""}${ldTag}
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5V8HL2L"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -187,7 +216,7 @@ function renderShell({ title, description, canonicalPath, markdownPath, currentN
   <header class="site-header">
     <div class="header-inner">
       <a class="brand-mark" href="/" aria-label="TreeDB home">
-        ${btreeIcon(32)}
+        ${paletteRoute ? studioIcon(32, true) : btreeIcon(32)}
         <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
       </a>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
@@ -217,7 +246,7 @@ ${enhancedBodyHtml}
   <footer class="site-footer">
     <div class="footer-brand">
       <a class="brand-mark brand-mark--sm" href="/" aria-label="TreeDB home">
-        ${btreeIcon(22)}
+        ${paletteRoute ? studioIcon(22) : btreeIcon(22)}
         <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
       </a>
       <span>· MIT Licensed · Compressed B+Tree Storage &amp; Local Agent Indexing</span>
@@ -5610,513 +5639,365 @@ manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []
 }
 
 function buildPalettePage() {
-  const bluePresets = [
-    {
-      id: "sky-cerulean",
-      name: "Sky Cerulean",
-      badge: "Recommended",
-      pressed: "true",
-      lightMain: "#0b75b8",
-      lightHover: "#008ee0",
-      lightSoft: "#c8eaff",
-      lightTint: "#edf7fd",
-      darkMain: "#3cb4ff",
-      darkHover: "#6ec9ff",
-      darkSoft: "#152b3a",
-      darkTint: "#142029",
-      meta: "OKLCH H=245° · 4.57:1 on ivory · 4.94:1 on white · #00aaff hue family",
-    },
-    {
-      id: "deep-azure",
-      name: "Deep Azure",
-      badge: "AA 5.2:1",
-      pressed: "false",
-      lightMain: "#0c6ca8",
-      lightHover: "#1282c8",
-      lightSoft: "#c3ebff",
-      lightTint: "#ebf6fc",
-      darkMain: "#38aef5",
-      darkHover: "#6bc5fa",
-      darkSoft: "#142936",
-      darkTint: "#131f27",
-      meta: "OKLCH H=245° · 5.22:1 on ivory · exact #c3ebff soft surface",
-    },
-    {
-      id: "electric-sky",
-      name: "Electric Sky",
-      badge: "#00aaff Hover",
-      pressed: "false",
-      lightMain: "#007ec7",
-      lightHover: "#00aaff",
-      lightSoft: "#c3ebff",
-      lightTint: "#eaf7ff",
-      darkMain: "#29b6ff",
-      darkHover: "#66ccff",
-      darkSoft: "#122c3d",
-      darkTint: "#111f2a",
-      meta: "OKLCH H=245° · 4.04:1 on ivory · vivid #00aaff hover + #c3ebff soft",
-    },
-    {
-      id: "pacific-teal",
-      name: "Pacific Teal-Blue",
-      badge: "Near Green",
-      pressed: "false",
-      lightMain: "#0e789c",
-      lightHover: "#1492bc",
-      lightSoft: "#c5eef7",
-      lightTint: "#ebf7fa",
-      darkMain: "#36b9e0",
-      darkHover: "#68cdeb",
-      darkSoft: "#142a33",
-      darkTint: "#121f25",
-      meta: "OKLCH H=229° · 4.65:1 on ivory · analogous bridge to #2d9e2c green",
-    },
-    {
-      id: "crisp-cobalt",
-      name: "Crisp Cobalt",
-      badge: "Editorial",
-      pressed: "false",
-      lightMain: "#1568b5",
-      lightHover: "#1f80db",
-      lightSoft: "#cce8ff",
-      lightTint: "#edf5fd",
-      darkMain: "#52a8ff",
-      darkHover: "#7fc0ff",
-      darkSoft: "#17273b",
-      darkTint: "#141d29",
-      meta: "OKLCH H=252° · 5.29:1 on ivory · cooler ink without purple cast",
-    },
-    {
-      id: "legacy-indigo",
-      name: "Legacy Indigo",
-      badge: "Before",
-      pressed: "false",
-      lightMain: "#3435b4",
-      lightHover: "#4748cc",
-      lightSoft: "#dcdcfa",
-      lightTint: "#f2f2fc",
-      darkMain: "#7b7df2",
-      darkHover: "#9a9cf7",
-      darkSoft: "#23233d",
-      darkTint: "#1c1c2e",
-      meta: "OKLCH H=274° · old default — compare directly against warm ivory",
-    },
-  ];
+  function presetGroup(family, label, options) {
+    const buttons = options.map(([id, name, light, dark], i) => {
+      const sample = (colors) => colors.split(" ")[0];
+      return `
+        <button type="button" data-${family}-preset="${id}" data-light="${light}" data-dark="${dark}" aria-pressed="${i === 0}"
+                style="--sample-light:${sample(light)};--sample-dark:${sample(dark)}">
+          <span aria-hidden="true"></span>${name}
+        </button>`;
+    }).join("");
+    return `
+      <div class="palette-presets" data-preset-group="${family}" role="group" aria-labelledby="${family}-label">
+        <strong id="${family}-label">${label}</strong>
+        <div class="palette-options">${buttons}</div>
+      </div>`;
+  }
 
-  const bluePresetsHtml = bluePresets
-    .map(
-      (p) => `
-          <button
-            class="blue-preset-btn"
-            type="button"
-            data-blue-preset="${p.id}"
-            data-preset-label="${p.name}"
-            data-light-main="${p.lightMain}"
-            data-light-hover="${p.lightHover}"
-            data-light-soft="${p.lightSoft}"
-            data-light-tint="${p.lightTint}"
-            data-dark-main="${p.darkMain}"
-            data-dark-hover="${p.darkHover}"
-            data-dark-soft="${p.darkSoft}"
-            data-dark-tint="${p.darkTint}"
-            aria-pressed="${p.pressed}"
-          >
-            <span class="blue-preset-head">
-              <span class="blue-preset-name">${p.name}</span>
-              <span class="blue-preset-badge">${p.badge}</span>
-            </span>
-            <span class="blue-preset-swatches" aria-hidden="true">
-              <span style="background:${p.lightMain};" title="Light main ${p.lightMain}"></span>
-              <span style="background:${p.lightHover};" title="Light hover ${p.lightHover}"></span>
-              <span style="background:${p.lightSoft};" title="Light soft ${p.lightSoft}"></span>
-              <span style="background:${p.darkMain};" title="Dark main ${p.darkMain}"></span>
-            </span>
-            <span class="blue-preset-meta">${p.meta}</span>
-          </button>`,
-    )
-    .join("");
+  const copyIcon = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+    <rect x="7" y="7" width="11" height="11" rx="2"/><path d="M13 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h1"/>
+  </svg>`;
+  const accents = [
+    [greens[0][1], "Actions and results", "--accent", '<path d="M5 19C-1 6 13 7 20 3c1 13-4 20-15 16Z"/><path d="m3 22 12-12" fill="none"/>'],
+    [blues[0][1], "Links and info", "--accent-secondary", '<path d="M12 2C10 6 4 11 4 15a8 8 0 0 0 16 0c0-4-6-9-8-13Z"/><path d="M8 15q0 3 3 3" fill="none"/>'],
+    [reds[0][1], "Warm runs &amp; alerts", "--accent-red", '<path d="M12 2c1 7-7 8-5 13q-2-1-2-4C-2 28 29 25 19 9q0 3-3 4c2-4 0-8-4-11Z"/>'],
+  ];
+  const base = [papers[0][1], "Surfaces and text", "--bg-secondary", '<path d="m2 8 10-5 10 5-10 5Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5" fill="none"/>'];
+
+  const families = { "--accent": "green", "--accent-secondary": "blue", "--accent-red": "red", "--bg-secondary": "paper" };
+
+  function colorRow([name, role, color, icon], tokens, labels) {
+    const cells = tokens.map((token, index) => `
+      <td style="background:var(${token})">
+        <span class="palette-step">${labels[index]}</span>
+        <div class="swatch-controls">
+          <label class="swatch-picker" title="Pick a color for ${token}">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m14 6 4-4a3 3 0 0 1 4 4l-4 4M11 5l8 8M12 7 3 16v3l-1 3 3-1h3l9-9"/>
+            </svg>
+            <input type="color" aria-label="Pick ${token} color">
+          </label>
+          <input type="text" class="swatch-hex" aria-label="Edit ${token} hex" spellcheck="false" autocapitalize="off" autocomplete="off">
+          <button type="button" class="palette-chip" data-token="${token}">
+            <span data-value>${token}</span>${copyIcon}
+          </button>
+        </div>
+      </td>`).join("");
+    return `
+      <tr data-family="${families[color]}">
+        <th scope="row">
+          <div class="palette-family">
+            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="var(${color})" stroke="var(--text)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${icon}</svg>
+            <div><strong data-preset-name="${families[color]}">${name}</strong><span>${role}</span></div>
+            <button type="button" data-lock="${families[color]}" aria-pressed="false" aria-label="Lock ${role.toLowerCase()}">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0"/><path class="lock-closed" d="M17 7v3M12 15v2"/>
+              </svg>
+            </button>
+          </div>
+        </th>${cells}
+      </tr>`;
+  }
+  const scales = ["Base", "Bright", "Soft", "Tint"];
+  const neutrals = ["Canvas", "Recessed", "Surface", "Text"];
+  const columns = (label, names) => `<tr><th scope="col">${label}</th>${names.map((name) => `<th scope="col">${name}</th>`).join("")}</tr>`;
+  const accentRows = accents.map((family) =>
+    colorRow(family, ["", "-bright", "-soft", "-tint"].map((suffix) => family[2] + suffix), scales),
+  ).join("");
+
+  const q1 = [
+    ["Warm", "173", ["44.0", "3.93"], ["0.079", "2,190"]],
+    ["Cold", "225", ["82.8", "2.72"], ["28.3", "7.94"]],
+  ];
+  const time = (ms) => `<span class="bench-time">${ms}<span class="ch-unit"> ms</span></span>`;
+  function reading([ms, speedup]) {
+    // Each quarter of the bar is one decade, from 1× through 10,000×.
+    const width = 25 * Math.log10(Number(speedup.replaceAll(",", "")));
+    return `<span class="bench-result" style="--gain:${width.toFixed(2)}%">
+      ${time(ms)}
+      <strong class="bench-speed">${speedup}×</strong>
+    </span>`;
+  }
+  function metrics(cache, clickhouse, scan, auto) {
+    const mobileLabel = (label) => cache === "Warm" ? `<span class="bench-mobile" aria-hidden="true">${label}</span>` : "";
+    return `
+      <th scope="row" class="ch-cache-col"><span class="ch-mode-label">${cache}</span></th>
+      <td class="num">${mobileLabel("ClickHouse")}${time(clickhouse)}</td>
+      <td class="num bench-scan">${mobileLabel("TreeDB<br>JSONBench")}${reading(scan)}</td>
+      <td class="num bench-auto">${mobileLabel("TreeDB Auto<br>Default")}${reading(auto)}</td>`;
+  }
+
+  const themes = Object.keys(collections);
+  function collectionButton(name) {
+    const strips = Object.values(collections[name]).map(([, , light, dark]) =>
+      `<i style="--sample-light:${light.split(" ")[0]};--sample-dark:${dark.split(" ")[0]}"></i>`
+    ).join("");
+    return `<button type="button" data-collection="${name}" aria-pressed="${name === defaultCollection}">
+      <span aria-hidden="true">${strips}</span>${name}</button>`;
+  }
+
+  function noticeIcon(token, mark, shape = '<circle cx="10" cy="10" r="9"/>') {
+    return `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"
+      fill="var(${token}-icon)" stroke="var(${token}-icon-ink, var(${token}-ink))" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      ${shape}<path d="${mark}" fill="none" stroke-width="2"/>
+    </svg>`;
+  }
+
+  function contrastTable(title, entries, showHover) {
+    return `<table class="label-ratios" aria-label="${title} label contrast">
+      <thead><tr><th>${title}</th><th>Text</th><th>Contrast</th>${showHover ? "<th>Hover</th>" : ""}</tr></thead>
+      <tbody>${entries.map(([key, label]) => `
+        <tr data-label-pair="${key}">
+          <th scope="row">${label}<small></small></th><td></td><td></td>${showHover ? "<td><span></span><small></small></td>" : ""}
+        </tr>`).join("")}</tbody>
+    </table>`;
+  }
+
+  const specimen = `
+    <div class="palette-mini">
+      <div class="mini-nav"><strong>Tree<span class="brand-wordmark-db">DB</span></strong><a href="#table-specimens">Benchmarks</a><a href="/docs">Docs</a></div>
+      <h3>Event volume breakdown</h3>
+      <code><b>SELECT</b> COUNT(*) <b>FROM</b> bluesky</code>
+      <table data-layout="stacked" aria-label="Q1 run times and speedup vs. ClickHouse">
+        <thead><tr><th>Cache</th><th>ClickHouse</th><th>TreeDB Auto</th></tr></thead>
+        <tbody>${q1.map(([cache, baseline, , auto]) =>
+          `<tr><th scope="row">${cache}</th><td>${time(baseline)}</td><td>${reading(auto)}</td></tr>`
+        ).join("")}</tbody>
+      </table>
+      <div class="mini-footer"><span>Warm runs may reuse cached data.</span><a class="tactile-btn tactile-btn--primary" href="#table-specimens">View results ↓</a></div>
+    </div>`;
 
   const bodyHtml = `
-    <div class="palette-page">
-      <section class="page-hero">
-        <div class="page-hero-kicker"><span class="agents-kicker-dot" aria-hidden="true"></span>Design System · Color Theory Specimen</div>
-        <h1 class="page-hero-title">TreeDB Color Palette &amp; Site Components</h1>
-        <p class="page-hero-lead">OKLCH-calibrated expansion of the TreeDB visual system: warm ivory canvas (<code>107°</code>), botanical green primary (<code>143°</code>), sky-cerulean blue secondary (<code>245°</code>), and warm crimson red (<code>27°</code>). Toggle Light/Dark in the header and click any Blue preset below to live-test every component on the page.</p>
-        <div class="palette-row-flex" style="margin-top:1.1rem; justify-content:center;">
-          <a class="tactile-btn tactile-btn--primary" href="#blue-explorer">Iterate Secondary Blue</a>
-          <a class="tactile-btn tactile-btn--secondary" href="/benchmarks#clickhouse">View Red Warm Row on /benchmarks</a>
-          <a class="link-action" href="#component-kit">Jump to Component Kit →</a>
-        </div>
-      </section>
-
-      <section class="section section--tight" id="blue-explorer">
-        <div class="section-head">
-          <span class="eyebrow">01 · Color Theory &amp; Secondary Blue Iteration</span>
-          <h2 class="section-title" style="font-size:1.5rem;">Perceptual OKLCH Triad + Live Secondary Blue Switcher</h2>
-          <p class="section-sub">Old <code>--accent-secondary</code> (<code>#3435b4</code>, OKLCH <code>274°</code>) sat in cold indigo-violet and clashed with warm yellow-ivory <code>#f7f7ea</code>. Shifting to the <code>#00aaff</code> cerulean family (<code>242°–245°</code>) gives a crisp <code>+102°</code> sky counterpart to TreeDB green (<code>143°</code>), while soft blue <code>#c8eaff</code> / <code>#c3ebff</code> matches <code>--bg-secondary</code> (<code>#e8e8c2</code>) at identical OKLCH lightness (<code>0.92</code>) and chroma (<code>0.05</code>). Completing the triad at <code>27°</code> produces Warm Crimson (<code>#c32f2c</code> / <code>#fcebe8</code>) for warm rows and semantic alerts.</p>
-        </div>
-
-        <div class="palette-theory-grid">
-          <div class="tactile-card">
-            <div class="agents-kicker">Interactive Preview · Active Secondary Blue</div>
-            <p class="tactile-card-sub" style="margin-bottom:0.85rem;">Active preset: <strong data-blue-active-summary>Sky Cerulean (Light: #0b75b8 · hover #008ee0 · soft #c8eaff)</strong>. Click any option to update every eyebrow, link, focus ring, CLI prompt, button, and callout on this page live:</p>
-            <div class="palette-blue-bar" role="group" aria-label="Secondary blue presets">
-              ${bluePresetsHtml}
-            </div>
+    <div class="palette-page" data-format="hex">
+      <section id="tokens" aria-labelledby="palette-title">
+        <div class="palette-heading">
+          <div>
+            <h1 id="palette-title">Palette studio</h1>
+            <p><span><a href="#harmony">Harmony ↓</a><a href="#compare">Compare ↓</a><a href="#table-specimens">Table ↓</a><a href="#component-kit">Components ↓</a></span></p>
           </div>
+          <div class="palette-tools">
+            <button type="button" class="tactile-btn" data-undo disabled>Undo</button>
+            <button type="button" class="tactile-btn" data-reset title="Restore ${defaultCollection} in both themes and clear locks">Reset</button>
+            <div role="group" aria-label="Swatch format" class="palette-format">
+              <button type="button" data-format="hex" aria-pressed="true">Hex</button>
+              <button type="button" data-format="css" aria-pressed="false">CSS variable</button>
+            </div>
+            <button class="tactile-btn tactile-btn--primary" data-palette-copy type="button" title="Copy all colors for this theme">${copyIcon}Copy CSS</button>
+          </div>
+        </div>
 
-          <div class="palette-wheel-card">
-            <svg class="palette-wheel-svg" viewBox="0 0 240 240" role="img" aria-label="OKLCH perceptual hue triad showing Ivory 107°, Green 143°, Cerulean Blue 245°, and Warm Crimson Red 27°">
-              <circle cx="120" cy="120" r="88" fill="none" stroke="var(--rule-strong)" stroke-width="1.5" stroke-dasharray="4 4" />
-              <circle cx="120" cy="120" r="56" fill="none" stroke="var(--rule)" stroke-width="1" />
-              <polygon points="198,160 50,173 83,40" fill="none" stroke="var(--border-hard)" stroke-width="1.75" stroke-linejoin="round" />
-              <line x1="120" y1="120" x2="94" y2="204" stroke="var(--rule-strong)" stroke-width="1.5" stroke-dasharray="3 3" />
-              <circle cx="94" cy="204" r="10" fill="#e8e8c2" stroke="var(--border-hard)" stroke-width="2" />
-              <circle cx="50" cy="173" r="14" fill="var(--accent)" stroke="var(--border-hard)" stroke-width="2" />
-              <circle cx="83" cy="40" r="14" fill="var(--accent-secondary)" stroke="var(--border-hard)" stroke-width="2" />
-              <circle cx="198" cy="160" r="14" fill="var(--accent-red)" stroke="var(--border-hard)" stroke-width="2" />
-              <circle cx="126" cy="32" r="7" fill="#3435b4" stroke="var(--border-hard)" stroke-width="1.5" opacity="0.55" />
-              <text x="50" y="199" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">Green 143°</text>
-              <text x="72" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-secondary)">Blue 245°</text>
-              <text x="195" y="187" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-red)">Red 27°</text>
-              <text x="115" y="226" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text-muted)">Ivory 107°</text>
-              <text x="166" y="34" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--text-dim)">Old 274°</text>
-              <text x="120" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">OKLCH</text>
-              <text x="120" y="131" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text-muted)">Triad</text>
+        <div class="palette-collections" role="group" aria-label="Starting palettes">${themes.map(collectionButton).join("")}</div>
+        <div class="editor-help">
+          <strong data-active></strong>
+          <span data-edit-hint>Editing a base rebuilds its row. Bright sets button hovers and notice icons. Brand adapts to the theme.</span>
+          <button class="brand-swatch" type="button" data-token="--brand-green">Brand <span data-value>${studioBrand}</span>${copyIcon}</button>
+        </div>
+        <p class="palette-alert" role="status" hidden></p>
+        <div class="palette-sheet">
+          <table class="palette-matrix" aria-label="Accent colors">
+            <thead>${columns("Accent colors", scales)}</thead>
+            <tbody>${accentRows}</tbody>
+          </table>
+          <table class="palette-matrix" aria-label="Neutral colors">
+            <thead>${columns("Paper &amp; Ink", neutrals)}</thead>
+            <tbody>${colorRow(base, ["--bg", "--bg-secondary", "--surface", "--text"], neutrals)}</tbody>
+          </table>
+          <div class="paper-controls">
+            <div class="palette-format" role="group" aria-label="Paper &amp; Ink mode" aria-describedby="paper-hint">
+              <button type="button" data-paper-mode="manual" aria-pressed="false">Manual</button>
+              <button type="button" data-paper-mode="harmonized" aria-pressed="true">Harmonized</button>
+            </div>
+            <span id="paper-hint" data-paper-hint>Harmonized derives the other three colors from Canvas and the palette. Manual restores your swatches.</span>
+            <span class="paper-contrast">Min. text contrast <b data-paper-contrast></b></span>
+          </div>
+        </div>
+
+        <details class="palette-details">
+          <summary>Individual color presets</summary>
+          <div id="blue-explorer">
+            ${presetGroup("blue", "Blue preset", blues)}
+            ${presetGroup("green", "Green preset", greens)}
+            ${presetGroup("red", "Red preset", reds)}
+            ${presetGroup("paper", "Paper &amp; Ink", papers)}
+          </div>
+        </details>
+        <div class="palette-sheet palette-harmony" id="harmony" role="region" aria-labelledby="harmony-heading">
+          <div class="palette-wheel" style="--wheel-stops:${wheelStops}" aria-hidden="true">
+            <svg viewBox="-120 -120 240 240" fill="none">
+              <circle r="110" fill="var(--surface)" opacity=".83"/>
+              <circle r="100" stroke="var(--rule-strong)" stroke-width="5" pathLength="360" stroke-dasharray="0.7 9.3"/>
+              <circle r="50" stroke="var(--rule-strong)"/>
+              <polygon data-target-line stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="5 4"/>
+              <polygon data-actual-line stroke="var(--text)" stroke-width="2.5"/>
+              ${[...accents, base].map(([, , color], i) => `
+                <g data-point="${families[color]}">
+                  <line stroke="var(--text)" stroke-width="1.5"/>
+                  <circle r="14" fill="var(--surface)" stroke="var(--text)" stroke-width="1.5"/>
+                  <circle r="12" fill="var(${i === 3 ? "--bg" : color})"/>
+                  <text text-anchor="middle" y="5" font-size="16" font-weight="700" fill="var(${i === 3 ? "--bg" : color}-label)">${i + 1}</text>
+                </g>`).join("")}
             </svg>
-            <p class="palette-wheel-caption">Perceptual triangle across <strong>Green (143°)</strong>, <strong>Blue (245°)</strong>, and <strong>Red (27°)</strong> grounded on warm <strong>Ivory (107°)</strong> paper.</p>
+          </div>
+          <div class="harmony-summary">
+            <h2 id="harmony-heading">Color harmony <span>· Closest match</span></h2>
+            <div aria-live="polite" aria-atomic="true">
+              <strong data-match></strong>
+              <p data-description></p>
+              <p class="harmony-error">Average gap difference <b data-error></b></p>
+            </div>
+            <div class="harmony-key" aria-hidden="true"><span>Accents</span><span>Closest pattern</span></div>
+            <p class="wheel-note">Distance from center shows chroma. The canvas (4) contributes to the mix.</p>
+          </div>
+          <div class="harmony-mix">
+            <table class="harmony-measures" aria-label="OKLCH colors and estimated relative area">
+              <thead><tr><th>Color</th><th>Hue</th><th>Chroma</th><th>Lightness</th><th>Weight</th></tr></thead>
+              <tbody>${[...accents, base].map(([name, , color], i) => `
+                <tr data-accent="${families[color]}">
+                  <th scope="row"><span class="harmony-dot" style="background:var(${i === 3 ? "--bg" : color});color:var(${i === 3 ? "--bg" : color}-label)">${i + 1}</span><span data-preset-name="${families[color]}">${name}</span></th>
+                  <td data-angle data-metric="Hue"></td><td data-chroma data-metric="Chroma"></td>
+                  <td data-lightness data-metric="Lightness"></td>
+                  <td data-metric="Weight"><input data-weight type="number" min="0" max="100" value="${[10, 7, 3, 80][i]}" aria-label="Estimated area weight for ${families[color]}"></td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+            <div class="weight-strip" aria-hidden="true">${["--accent", "--accent-secondary", "--accent-red", "--bg"].map((color) => `<i style="background:var(${color})"></i>`).join("")}</div>
+            <p><span data-mix></span><br>Weights estimate relative area and change these averages only.</p>
+          </div>
+        </div>
+        <details class="palette-details">
+          <summary>How harmony is calculated</summary>
+          <div class="palette-readings">
+            <div>
+              <p>Hue is the angle on the OKLCH wheel. Chroma runs from neutral at the center to 0.22 at the outer guide, expanding to fit more saturated colors. Lightness runs from black (0%) to white (100%).</p>
+              <p>Only the three accents define the triangle. We sort their hue gaps and each pattern’s targets, then average the absolute differences. An exact match is 0°. A close fit describes the geometry. Judge the visual result in the previews.</p>
+              <p data-gaps></p>
+              <p>All three Sunrise palettes share Lime Leaf green and keep Base and Bright the same in both themes. Sunrise Mix moves blue halfway toward a 120° triad. Sunrise Triad spaces all three hues 120° apart.</p>
+              <p><strong>Harmonized Paper &amp; Ink</strong> keeps Canvas fixed. On light paper, Recessed blends the canvas tint with green, red and the complement of blue. Surface is white on near-white paper. On dark paper, Recessed and Surface share a faint green and blue tint, with Recessed slightly lighter. Text takes a trace of blue.</p>
+              <p>The studio checks Text against Canvas, Recessed and Surface after rounding to hex. It adjusts the generated colors to keep all three ratios at or above 4.5∶1. The lowest ratio appears beside the mode selector.</p>
+              <p>Weights estimate the relative area of the four colors. Adjust them from 0 to 100 to see weighted averages of lightness and chroma. The weights are normalized to any total and leave the hue match unchanged.</p>
+            </div>
+            <div class="table-wrap" role="region" aria-label="Harmony comparisons">
+              <table class="data-table">
+                <thead><tr><th>Pattern</th><th class="num">Target gaps</th><th class="num">Avg. difference</th></tr></thead>
+                <tbody>${patterns.map(({ name, gaps }) => `
+                  <tr><th scope="row">${name}</th><td class="num">${gaps.join("° · ")}°</td><td class="num" data-pattern-error></td></tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+        <details class="palette-details">
+          <summary>Contrast and hue</summary>
+          <div class="palette-readings">
+            <div>
+              <p>Compare each base color against the canvas and surface. Aim for at least 4.5∶1 for normal text.</p>
+              <p>The logo nodes and “DB” use brand green. Light mode keeps 70% of the base green’s HSL lightness. Dark mode goes one step above Bright, adding 8 percentage points of OKLCH lightness up to white. Buttons and benchmark headings use Base.</p>
+              <p>Lagoon and Fjord sit 24° below and 30° above Pacific Teal on the OKLCH wheel. For green, red and ivory, Lighter and Deeper adjust lightness. Softer reduces chroma.</p>
+            </div>
+            <div class="table-wrap" role="region" aria-label="Contrast measurements">
+              <table class="data-table">
+                <thead><tr><th>Color</th><th class="num">Hue</th><th class="num">Canvas</th><th class="num">Surface</th></tr></thead>
+                <tbody>${accents.map(([name, , color]) => `
+                  <tr data-measure="${color}">
+                    <th scope="row" data-preset-name="${families[color]}">${name}</th>
+                    <td class="num" data-hue></td><td class="num" data-canvas></td><td class="num" data-surface></td>
+                  </tr>`).join("")}
+                  <tr data-measure="--brand-green"><th scope="row">Brand green</th><td class="num" data-hue></td><td class="num" data-canvas></td><td class="num" data-surface></td></tr>
+                  <tr data-measure="--text"><th scope="row">Text</th><td class="num" data-hue></td><td class="num" data-canvas></td><td class="num" data-surface></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+        <div class="palette-feedback" role="status" aria-atomic="true"></div>
+      </section>
+
+      <section id="compare" aria-labelledby="compare-heading">
+        <div class="palette-heading">
+          <h2 id="compare-heading">Compare palettes</h2>
+          <a href="#tokens">Edit colors ↑</a>
+        </div>
+        <div class="palette-compare">
+          <div>
+            <div class="compare-label">
+              <strong>Live · <span data-live-name></span></strong>
+              <button class="tactile-btn" type="button" data-pin>Pin a copy</button>
+            </div>
+            ${specimen}
+          </div>
+          <div>
+            <div class="compare-label">
+              <label for="reference">Compare with</label>
+              <select id="reference">
+                ${themes.map((name) => `<option${name === "Sunrise" ? " selected" : ""}>${name}</option>`).join("")}
+                <option value="pinned" hidden>Pinned copy</option>
+              </select>
+            </div>
+            ${specimen}
           </div>
         </div>
       </section>
 
-      <section class="section section--tight" id="tokens">
-        <div class="section-head">
-          <span class="eyebrow">02 · Design Tokens</span>
-          <h2 class="section-title" style="font-size:1.5rem;">Complete Surface, Ink &amp; 3-Accent Token Ladder</h2>
-          <p class="section-sub">Every accent family shares an identical 4-step structure: <code>base</code> (AA text / fill), <code>hover</code> (brighter interactive step), <code>soft</code> (OKLCH <code>L=0.92</code> matching <code>--bg-secondary</code>), and <code>tint</code> (subtle row &amp; callout wash).</p>
+      <section id="table-specimens" aria-labelledby="table-heading" data-layout="stacked">
+        <div class="palette-heading">
+          <h2 id="table-heading">Benchmark table</h2>
+          <div class="palette-format bench-layouts" role="group" aria-label="Benchmark layout">
+            <button type="button" data-bench-layout="stacked" aria-pressed="true">Stacked</button>
+            <button type="button" data-bench-layout="paired" aria-pressed="false">Paired</button>
+            <button type="button" data-bench-layout="bars" aria-pressed="false">Bars</button>
+          </div>
+          <p id="bench-key">Query time and speedup vs. ClickHouse<span class="bench-scale">Log scale from 1× to 10,000×</span></p>
         </div>
-
-        <h3 style="margin:0 0 0.7rem; font-size:1.02rem;">Neutrals &amp; Surfaces</h3>
-        <div class="palette-swatch-grid">
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--bg); color:var(--text);"><span>Aa</span><span>Canvas</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Page Background</span>
-              <span class="swatch-token">--bg</span>
-              <span class="swatch-hex">Light #f7f7ea · Dark #111310</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--bg-secondary); color:var(--text);"><span>Aa</span><span>Recessed</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Secondary Surface</span>
-              <span class="swatch-token">--bg-secondary</span>
-              <span class="swatch-hex">Light #e8e8c2 · Dark #1b1e19</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--surface); color:var(--text);"><span>Aa</span><span>Elevated</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Card &amp; Table Surface</span>
-              <span class="swatch-token">--surface</span>
-              <span class="swatch-hex">Light #ffffff · Dark #171a15</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--text); color:var(--bg);"><span>Aa</span><span>18.2:1</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Primary &amp; Body Ink</span>
-              <span class="swatch-token">--text / --text-body</span>
-              <span class="swatch-hex">#0b0b0b · #171718 / #f3f3e6</span>
-            </div>
-          </div>
-        </div>
-
-        <h3 style="margin:1.45rem 0 0.7rem; font-size:1.02rem;">Primary Green (Botanical Leaf · OKLCH 143°)</h3>
-        <div class="palette-swatch-grid">
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent); color:var(--accent-ink);"><span>Primary</span><span>CTA</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Green Base</span>
-              <span class="swatch-token">--accent</span>
-              <span class="swatch-hex">Light #2d9e2c · Dark #35b434</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-hover); color:var(--accent-ink);"><span>Hover</span><span>Active</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Green Hover</span>
-              <span class="swatch-token">--accent-hover</span>
-              <span class="swatch-hex">Light #35b434 · Dark #43c942</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-soft); color:var(--text);"><span>Soft</span><span>L=0.93</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Green Soft</span>
-              <span class="swatch-token">--accent-soft</span>
-              <span class="swatch-hex">Light #d6f1d4 · Dark #1a2b19</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-tint); color:var(--accent);"><span>Tint</span><span>Wash</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Green Row / Callout</span>
-              <span class="swatch-token">--accent-tint</span>
-              <span class="swatch-hex">Light #eef8ed · Dark #172216</span>
-            </div>
-          </div>
-        </div>
-
-        <h3 style="margin:1.45rem 0 0.7rem; font-size:1.02rem;">Secondary Blue (Sky Cerulean · OKLCH 245° — Live-Synced Above)</h3>
-        <div class="palette-swatch-grid">
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-secondary); color:var(--accent-secondary-ink);"><span>Secondary</span><span>AA</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Blue Base</span>
-              <span class="swatch-token">--accent-secondary</span>
-              <span class="swatch-hex" data-live-blue-hex="main">#0b75b8</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-secondary-hover); color:var(--accent-secondary-ink);"><span>Hover</span><span>Vivid</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Blue Hover</span>
-              <span class="swatch-token">--accent-secondary-hover</span>
-              <span class="swatch-hex" data-live-blue-hex="hover">#008ee0</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-secondary-soft); color:var(--text);"><span>Soft</span><span>L=0.92</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Blue Soft</span>
-              <span class="swatch-token">--accent-secondary-soft</span>
-              <span class="swatch-hex" data-live-blue-hex="soft">#c8eaff</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-secondary-tint); color:var(--accent-secondary);"><span>Tint</span><span>Wash</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Blue Row / Callout</span>
-              <span class="swatch-token">--accent-secondary-tint</span>
-              <span class="swatch-hex" data-live-blue-hex="tint">#edf7fd</span>
-            </div>
-          </div>
-        </div>
-
-        <h3 style="margin:1.45rem 0 0.7rem; font-size:1.02rem;">Warm / Semantic Red (Warm Crimson · OKLCH 27° — Used for Benchmark Warm Rows)</h3>
-        <div class="palette-swatch-grid">
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-red); color:var(--accent-red-ink);"><span>Warm</span><span>5.17:1</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Red Base</span>
-              <span class="swatch-token">--accent-red</span>
-              <span class="swatch-hex">Light #c32f2c · Dark #f36358</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-red-hover); color:var(--accent-red-ink);"><span>Hover</span><span>Active</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Red Hover</span>
-              <span class="swatch-token">--accent-red-hover</span>
-              <span class="swatch-hex">Light #d94139 · Dark #f78177</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-red-soft); color:var(--text);"><span>Soft</span><span>L=0.92</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Red Soft</span>
-              <span class="swatch-token">--accent-red-soft</span>
-              <span class="swatch-hex">Light #ffdcd6 · Dark #321c1a</span>
-            </div>
-          </div>
-          <div class="swatch-card">
-            <div class="swatch-chip" style="background:var(--accent-red-tint); color:var(--accent-red);"><span>Warm Row</span><span>4.83:1</span></div>
-            <div class="swatch-meta">
-              <span class="swatch-role">Red Row / Callout</span>
-              <span class="swatch-token">--accent-red-tint</span>
-              <span class="swatch-hex">Light #fcebe8 · Dark #261918</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div class="statement-band" style="margin:1.5rem 0;">
-        <div class="statement-band-inner">
-          <p class="statement-band-lead">Full-bleed Statement Band: TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.</p>
-        </div>
-      </div>
-
-      <section class="section section--tight" id="component-kit">
-        <div class="section-head">
-          <span class="eyebrow">03 · Site Component Kitchen Sink</span>
-          <h2 class="section-title" style="font-size:1.5rem;">Every Element Used Across <code>treedb.dev</code></h2>
-          <p class="section-sub">Typography, eyebrows, inline code, links, focus outlines, tactile buttons, filter tabs, cards, stat trays, semantic callouts, CLI workbenches, and benchmark tables — all wired directly to the live tokens.</p>
-        </div>
-
-        <div class="palette-specimen-grid">
-          <div class="tactile-card">
-            <span class="eyebrow">Eyebrow Kicker (--accent-secondary)</span>
-            <h2 style="margin:0.35rem 0 0.45rem; font-size:1.45rem; line-height:1.18;">Heading Scale &amp; Running Prose</h2>
-            <p style="margin:0 0 0.75rem; color:var(--text-body);">Body copy uses <code>--text-body</code> with inline code pills like <code>auto_aggregate_metadata</code> and <code>ProfileCommandWALDurable</code>. Secondary metadata uses <span style="color:var(--text-muted);">--text-muted</span> and <span style="color:var(--text-dim);">--text-dim</span>.</p>
-            <div class="palette-row-flex" style="margin-bottom:0.85rem;">
-              <a class="link-action" href="#blue-explorer">Primary Action Link →</a>
-              <a class="link-action" href="/benchmarks#clickhouse">Inspect ClickHouse Table →</a>
-            </div>
-            <p class="note-line" style="margin-top:0;"><strong>Footnote (<code>.note-line</code>):</strong> Honest caveats and methodology notes sit in muted ink below tables and cards.</p>
-          </div>
-
-          <div class="tactile-card">
-            <span class="eyebrow">Buttons, Pills, Tabs &amp; Focus Ring</span>
-            <div class="palette-row-flex" style="margin:0.65rem 0 0.9rem;">
-              <button class="tactile-btn tactile-btn--primary" type="button">Primary Green</button>
-              <button class="tactile-btn tactile-btn--blue" type="button">Secondary Blue</button>
-              <button class="tactile-btn tactile-btn--red" type="button">Warm Red</button>
-              <button class="tactile-btn tactile-btn--secondary" type="button">Surface</button>
-              <button class="tactile-btn tactile-btn--secondary tactile-btn--sm palette-focus-demo" type="button">Focus Ring</button>
-            </div>
-            <div class="palette-row-flex" style="margin-bottom:0.95rem;">
-              <span class="semantic-pill semantic-pill--green">Green · Pass</span>
-              <span class="semantic-pill semantic-pill--blue">Blue · Info</span>
-              <span class="semantic-pill semantic-pill--red">Red · Warm</span>
-              <span class="semantic-pill semantic-pill--ivory">Ivory · Neutral</span>
-            </div>
-            <div class="suite-tabs" role="tablist" aria-label="Specimen tabs">
-              <button class="suite-tab" type="button" role="tab" aria-selected="true">Active Suite Tab</button>
-              <button class="suite-tab" type="button" role="tab" aria-selected="false">Inactive Tab</button>
-              <button class="suite-tab" type="button" role="tab" aria-selected="false">ClickHouse 1B</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="palette-specimen-grid--3 palette-specimen-grid" style="margin-top:1.25rem;">
-          <div class="semantic-callout semantic-callout--green">
-            <strong>Primary Green Callout</strong>
-            Verified durability &amp; benchmark wins (<code>5/5</code> SHA-256 parity).
-          </div>
-          <div class="semantic-callout semantic-callout--blue">
-            <strong>Secondary Blue Callout</strong>
-            Links, eyebrows, CLI prompts, focus outlines, and informational guidance.
-          </div>
-          <div class="semantic-callout semantic-callout--red">
-            <strong>Warm Red Callout</strong>
-            Warm-cache benchmark rows, latency alerts, and high-attention caveats.
-          </div>
-        </div>
-
-        <div class="palette-specimen-grid" style="margin-top:1.25rem;">
-          <div class="tactile-card tactile-card--ivory">
-            <div class="agents-kicker">Tactile Card (Ivory) + Stat Tray</div>
-            <h3 class="tactile-card-title" style="font-size:1.18rem;">1B Row Summary Strip</h3>
-            <p class="tactile-card-sub" style="margin-top:0.35rem;">Recessed ivory card pairing a 4-column tabular stat tray with tactile checklist bullets as used on <code>/agents</code> and <code>/use-cases</code>.</p>
-            <div class="stat-tray stat-tray--4" style="margin-top:0.85rem;">
-              <div class="stat-tray-item"><strong>16m 11s</strong><span>Parallel Load</span></div>
-              <div class="stat-tray-item"><strong>97.94 GiB</strong><span>Disk Footprint</span></div>
-              <div class="stat-tray-item"><strong>0.130 ms</strong><span>Q3 Warm</span></div>
-              <div class="stat-tray-item"><strong>7,946×</strong><span>vs. ClickHouse</span></div>
-            </div>
-            <ul class="tactile-list" style="margin-top:1rem;">
-              <li><strong>Zero motion baseline:</strong> crisp <code>2px</code> borders and hard offset shadows with no animation jitter.</li>
-              <li><strong>Accessible contrast:</strong> all 3 accent bases meet WCAG AA against ivory canvas and white surfaces.</li>
-              <li><strong>Theme parity:</strong> light &amp; dark palettes share matching OKLCH hue angles and contrast tiers.</li>
-            </ul>
-          </div>
-
-          <div class="tactile-card">
-            <div class="agents-kicker">CLI Command Strip + Tabbed Workbench</div>
-            <div class="cmd-bar" style="margin-top:0.55rem; margin-bottom:0.9rem;">
-              <code><span class="cmd-prompt">$</span>${INSTALL_CMD}</code>
-              <button class="copy-btn" type="button" data-copy-text="${INSTALL_CMD}">Copy</button>
-            </div>
-            ${renderClientWorkbench("palette")}
-          </div>
-        </div>
-
-        <div class="palette-specimen-grid" style="margin-top:1.25rem;">
-          <div class="surface-card surface-card--green" style="padding:1.15rem 1.25rem;">
-            <span class="eyebrow">Legacy / Optional Sheet</span>
-            <h3 style="margin:0.3rem 0 0.35rem; font-size:1.08rem;"><code>.surface-card--green</code></h3>
-            <p style="margin:0; font-size:0.92rem; color:var(--text-muted);">2px primary green border card used on focal sheets.</p>
-          </div>
-          <div class="surface-card surface-card--subtle" style="padding:1.15rem 1.25rem;">
-            <span class="eyebrow">Legacy / Optional Sheet</span>
-            <h3 style="margin:0.3rem 0 0.35rem; font-size:1.08rem;"><code>.surface-card--subtle</code></h3>
-            <p style="margin:0; font-size:0.92rem; color:var(--text-muted);">Quiet neutral hairline sheet for secondary context blocks.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="section section--tight" id="table-specimens">
-        <div class="section-head">
-          <span class="eyebrow">04 · Benchmark Table Specimen (Warm Red + Cold Blue Rows)</span>
-          <h2 class="section-title" style="font-size:1.5rem;">ClickHouse 1B Table with Paired Columns, Warm Crimson &amp; Cold Cerulean Rows</h2>
-          <p class="section-sub">Warm rows use pale <code>--row-warm</code> (<code>#fdf3f1</code> light / <code>#201918</code> dark) and Cold rows use pale <code>--row-cold</code> (<code>#f3f9fe</code> light / <code>#151d22</code> dark), keeping <code>WARM</code> and <code>COLD</code> labels in the same neutral text ink.</p>
-        </div>
-
-        <div class="table-wrap">
-          <table class="data-table ch-bench-table table--no-sticky-col">
+        <div class="table-wrap" role="region" aria-label="Warm and cold queries on the Bluesky dataset">
+          <table class="data-table ch-bench-table table--no-sticky-col" aria-describedby="bench-key bench-note">
             <colgroup>
               <col class="ch-col-query" />
               <col class="ch-col-cache" />
               <col class="ch-col-ch" />
-              <col class="ch-col-tdb-auto" />
               <col class="ch-col-tdb-pure" />
-              <col class="ch-col-ratio-auto" />
-              <col class="ch-col-ratio-pure" />
+              <col class="ch-col-tdb-auto" />
             </colgroup>
             <thead>
-              <tr class="ch-thead-group">
-                <th rowspan="2"><span class="ch-query-th-inner"><span>Query</span><button class="ch-sql-toggle-all" type="button" data-sql-toggle-all aria-expanded="false">Expand SQL</button></span></th>
-                <th class="ch-cache-col" rowspan="2">Cache</th>
-                <th class="num" rowspan="2">ClickHouse</th>
-                <th class="ch-group-th" colspan="2">TreeDB</th>
-                <th class="ch-group-th" colspan="2">Ratio</th>
-              </tr>
-              <tr class="ch-thead-sub">
-                <th class="num ch-sub-th ch-sub-th--first">Auto</th>
-                <th class="num ch-sub-th">JSONBench*</th>
-                <th class="num ch-sub-th ch-sub-th--first">Auto</th>
-                <th class="num ch-sub-th">JSONBench*</th>
+              <tr>
+                <th scope="col"><span class="ch-query-th-inner"><span>Query</span><button class="ch-sql-toggle-all" type="button" data-sql-toggle-all aria-expanded="false">Expand SQL</button></span></th>
+                <th scope="col" class="ch-cache-col">Cache</th>
+                <th scope="col" class="num">ClickHouse <small>Baseline</small></th>
+                <th scope="col" class="bench-scan">TreeDB JSONBench <small>Column scan</small></th>
+                <th scope="col" class="bench-auto">TreeDB Auto <small>Default · Aggregate metadata</small></th>
               </tr>
             </thead>
             <tbody class="ch-query-group">
               <tr class="ch-row--warm">
-                <td class="ch-query-cell" rowspan="2">
-                  <div class="ch-query-head">
+                <th scope="rowgroup" class="ch-query-cell" rowspan="2" aria-labelledby="bench-q1">
+                  <div class="ch-query-head" id="bench-q1">
                     <span class="ch-query-tag">Q1</span>
                     <span class="ch-query-title">Event Volume Breakdown</span>
                   </div>
-                  <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, COUNT(*) <span class="ch-sql-kw">AS</span> count
+                  <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
+       COUNT(*) <span class="ch-sql-kw">AS</span> count
 <span class="ch-sql-kw">FROM</span> bluesky
 <span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
-                </td>
-                <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
-                <td class="num"><strong>173 ms</strong></td>
-                <td class="num ch-sub-cell--first"><strong>0.079 ms</strong></td>
-                <td class="num ch-sub-cell--pure"><strong>44.0 ms</strong></td>
-                <td class="num ch-outcome-col ch-sub-cell--first"><strong>2,190×</strong></td>
-                <td class="num ch-outcome-col ch-sub-cell--pure"><strong>3.93×</strong></td>
+                </th>
+                ${metrics(...q1[0])}
               </tr>
               <tr class="ch-row--cold">
-                <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
-                <td class="num"><strong>225 ms</strong></td>
-                <td class="num ch-sub-cell--first"><strong>28.3 ms</strong></td>
-                <td class="num ch-sub-cell--pure"><strong>82.8 ms</strong></td>
-                <td class="num ch-outcome-col ch-sub-cell--first"><strong>7.94×</strong></td>
-                <td class="num ch-outcome-col ch-sub-cell--pure"><strong>2.72×</strong></td>
+                ${metrics(...q1[1])}
               </tr>
             </tbody>
             <tbody class="ch-query-group">
               <tr class="ch-row--warm">
-                <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
-                  <div class="ch-query-head">
+                <th scope="rowgroup" class="ch-query-cell" rowspan="2" aria-labelledby="bench-q3" data-sql-expandable data-sql-expanded="false">
+                  <div class="ch-query-head" id="bench-q3">
                     <span class="ch-query-tag">Q3</span>
                     <span class="ch-query-title">Hourly Feed Engagement Histogram</span>
                     <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
                   </div>
-                  <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>, COUNT(*)
-<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
-<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
+                  <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
+       <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" aria-label="Expand full SQL for Q3" title="Expand full SQL">…</button>, COUNT(*)
+<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" aria-label="Expand full SQL for Q3" title="Expand full SQL">…</button>
+<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day
+<span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
                   <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
        toHour(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> hour_of_day,
        COUNT(*) <span class="ch-sql-kw">AS</span> count
@@ -6124,79 +6005,83 @@ function buildPalettePage() {
 <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
   <span class="ch-sql-kw">AND</span> data.commit.collection <span class="ch-sql-kw">IN</span> ('app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like')
 <span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
-                </td>
-                <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
-                <td class="num"><strong>1,033 ms</strong></td>
-                <td class="num ch-sub-cell--first"><strong>0.130 ms</strong></td>
-                <td class="num ch-sub-cell--pure"><strong>513.1 ms</strong></td>
-                <td class="num ch-outcome-col ch-sub-cell--first"><strong>7,946×</strong></td>
-                <td class="num ch-outcome-col ch-sub-cell--pure"><strong>2.01×</strong></td>
+                </th>
+                ${metrics("Warm", "1,033", ["513.1", "2.01"], ["0.130", "7,946"])}
               </tr>
               <tr class="ch-row--cold">
-                <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
-                <td class="num"><strong>6,992 ms</strong></td>
-                <td class="num ch-sub-cell--first"><strong>25.9 ms</strong></td>
-                <td class="num ch-sub-cell--pure"><strong>555.6 ms</strong></td>
-                <td class="num ch-outcome-col ch-sub-cell--first"><strong>270×</strong></td>
-                <td class="num ch-outcome-col ch-sub-cell--pure"><strong>12.6×</strong></td>
+                ${metrics("Cold", "6,992", ["555.6", "12.6"], ["25.9", "270"])}
               </tr>
             </tbody>
           </table>
         </div>
+        <div class="bench-footer">
+          <p class="note-line" id="bench-note">JSONBench mode scans columns under benchmark rules. For Q1 and Q3, Auto reads precomputed counts from aggregate metadata.</p>
+          <a href="/benchmarks#clickhouse">Full ClickHouse results →</a>
+        </div>
+      </section>
 
-        <div class="table-wrap" style="margin-top:1.35rem;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Standard Data Table</th>
-                <th>Role</th>
-                <th class="num">Light Hex</th>
-                <th class="num">Dark Hex</th>
-                <th>Contrast (Light / Dark)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="row-highlight">
-                <td><strong>Primary Green</strong></td>
-                <td>CTAs, brand mark, active underlines</td>
-                <td class="num"><code>#2d9e2c</code></td>
-                <td class="num"><code>#35b434</code></td>
-                <td>3.48:1 white · 6.87:1 dark</td>
-              </tr>
-              <tr>
-                <td><strong>Secondary Blue</strong></td>
-                <td>Eyebrows, links, CLI <code>$</code>, focus rings</td>
-                <td class="num"><code data-live-blue-light="main">#0b75b8</code></td>
-                <td class="num"><code data-live-blue-dark="main">#3cb4ff</code></td>
-                <td>4.57:1 ivory · 8.15:1 dark</td>
-              </tr>
-              <tr>
-                <td><strong>Warm Red</strong></td>
-                <td>Warm benchmark rows, alerts, caveats</td>
-                <td class="num"><code>#c32f2c</code></td>
-                <td class="num"><code>#f36358</code></td>
-                <td>5.17:1 ivory · 5.99:1 dark</td>
-              </tr>
-            </tbody>
-          </table>
+      <section id="component-kit" aria-labelledby="kit-heading">
+        <div class="palette-heading">
+          <h2 id="kit-heading">Components</h2>
+          <a href="#tokens">Back to colors ↑</a>
         </div>
+        <div class="palette-examples">
+          <div class="palette-sheet palette-article">
+            <span class="eyebrow">Typography and actions</span>
+            <h3>Querying the event log</h3>
+            <p>Use <code>GROUP BY</code> to count events by collection. Compare the <a href="#table-specimens">warm and cold runs</a> to see how caching affects query time.</p>
+            <div class="palette-actions">
+              <a class="tactile-btn tactile-btn--primary" href="/docs">Read docs</a>
+              <a class="tactile-btn tactile-btn--blue" href="/benchmarks">Benchmarks</a>
+              <a class="tactile-btn tactile-btn--red" href="#table-specimens">Warm runs</a>
+              <a class="tactile-btn tactile-btn--secondary" href="/engine">Engine</a>
+            </div>
+            <div class="palette-actions">
+              <span class="semantic-pill semantic-pill--green">Passed</span>
+              <span class="semantic-pill semantic-pill--blue">Info</span>
+              <span class="semantic-pill semantic-pill--red">Warning</span>
+              <span class="semantic-pill semantic-pill--ivory">Pending</span>
+            </div>
+          </div>
+          ${renderClientWorkbench("palette")}
+        </div>
+        <div class="palette-notices">
+          <div class="semantic-callout semantic-callout--green">
+            <strong>${noticeIcon("--accent", "m6 10 2.8 2.8L14 7.4")}Success</strong>
+            All queries returned matching results.
+          </div>
+          <div class="semantic-callout semantic-callout--blue">
+            <strong>${noticeIcon("--accent-secondary", "M10 9v5M10 5.6v.2")}Information</strong>
+            Cold runs start with an empty page cache.
+          </div>
+          <div class="semantic-callout semantic-callout--red">
+            <strong>${noticeIcon("--accent-red", "M10 7.4V11M10 14.2v.2", '<path d="M8.7 2.8a1.5 1.5 0 0 1 2.6 0l7.5 13a1.5 1.5 0 0 1-1.3 2.2h-15a1.5 1.5 0 0 1-1.3-2.2Z"/>')}Warning</strong>
+            Warm runs may reuse cached data.
+          </div>
+        </div>
+        <details class="palette-details" id="label-contrast">
+          <summary>Button, badge and notice contrast</summary>
+          <p>Colored buttons and notices use Base. Hovered buttons and notice icons use Bright. Both use black or white ink for maximum contrast. Badges use Soft with the palette’s text color when it meets the 4.5∶1 contrast minimum.</p>
+          <div class="palette-readings">
+            ${contrastTable("Button", [["green", "Read docs"], ["blue", "Benchmarks"], ["red", "Warm runs"], ["surface", "Engine"]], true)}
+            ${contrastTable("Badge", [["green-soft", "Passed"], ["blue-soft", "Info"], ["red-soft", "Warning"], ["recessed", "Pending"]], false)}
+          </div>
+        </details>
       </section>
     </div>
   `;
 
   return renderShell({
-    title: "Color Palette & Component Kit — TreeDB",
-    description:
-      "Expanded OKLCH color palette (warm ivory, botanical green, sky-cerulean secondary blue, warm crimson red) and live site component specimen for treedb.dev.",
+    title: "Palette Studio & Component Kit — TreeDB",
+    description: "Edit TreeDB colors in light and dark mode, compare palettes, explore color harmony and preview live benchmark tables and components.",
     canonicalPath: "/pallette",
     markdownPath: "/pallette.md",
     currentNav: "",
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      name: "TreeDB Color Palette & Component Kit",
+      name: "TreeDB Palette Studio & Component Kit",
       url: "https://treedb.dev/pallette",
-      description: "Expanded OKLCH color palette and UI component specimen for treedb.dev.",
     },
     bodyHtml,
   });
@@ -6931,18 +6816,51 @@ COPY logs (_id, ts, service, body) FROM '/data/otel/*.parquet' WITH (FORMAT parq
     "",
   ].join("\n");
 
-  const palletteMd = `# TreeDB Color Palette & Component Kit
+  function paletteLine(role, [, name, light, dark], labels = ["", "bright ", "soft ", "tint "]) {
+    const format = (scale) => scale.split(" ").map((hex, i) => labels[i] + "`" + hex + "`").join(" / ");
+    const hue = (scale) => Math.round(oklch(scale.split(" ")[0]).hue) % 360 + "°";
+    const angles = hue(light) === hue(dark) ? hue(light) : hue(light) + " light / " + hue(dark) + " dark";
+    return `- **${role} (${name} · OKLCH ${angles}):** Light ${format(light)} · Dark ${format(dark)}`;
+  }
+
+  function harmonyLine(theme, column) {
+    const { best, points } = measureHarmony([greens, blues, reds].map((options) =>
+      oklch(options[0][column].split(" ")[0]).hue,
+    ));
+    const gaps = points.map((p) => p.gap.toFixed(1) + "°").join(" / ");
+    return `- **${theme}** · ${gaps} · ${best.name} · ${best.error.toFixed(1)}° average gap difference`;
+  }
+
+  const palletteMd = `# TreeDB Palette Studio & Component Kit
 
 > **Pre-Alpha Developer Preview:** TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. Test it out & share feedback on GitHub: https://github.com/snissn/gomap
 
-## OKLCH Color Theory System
+## ${defaultCollection} · Default palette
 
-- **Canvas & Surfaces (Warm Ivory · OKLCH 107°):** Light \`#f7f7ea\` / \`#e8e8c2\` / \`#ffffff\` · Dark \`#111310\` / \`#1b1e19\` / \`#171a15\`
-- **Primary Green (Botanical Leaf · OKLCH 143°):** Light \`#2d9e2c\` / hover \`#35b434\` / soft \`#d6f1d4\` / tint \`#eef8ed\` · Dark \`#35b434\` / hover \`#43c942\` / soft \`#1a2b19\` / tint \`#172216\`
-- **Secondary Blue (Sky Cerulean · OKLCH 245°):** Light \`#0b75b8\` / hover \`#008ee0\` / soft \`#c8eaff\` / tint \`#edf7fd\` · Dark \`#3cb4ff\` / hover \`#6ec9ff\` / soft \`#152b3a\` / tint \`#142029\`
-- **Warm / Semantic Red (Warm Crimson · OKLCH 27°):** Light \`#c32f2c\` / hover \`#d94139\` / soft \`#ffdcd6\` / tint \`#fcebe8\` · Dark \`#f36358\` / hover \`#f78177\` / soft \`#321c1a\` / tint \`#261918\`
+${paletteLine("Paper & Ink", papers[0], ["canvas ", "recessed ", "surface ", "text "])}
+${paletteLine("Primary Green", greens[0])}
+${paletteLine("Secondary Blue", blues[0])}
+${paletteLine("Warm / Semantic Red", reds[0])}
 
-Interactive specimen with live Blue Secondary presets and all site components: https://treedb.dev/pallette
+The Sunrise palettes keep Base and Bright the same in both themes. Soft and Tint adapt to the background. Button hovers and notice icons share Bright. For example, \`--accent-hover\` and \`--accent-icon\` both reference \`--accent-bright\`. Badges use Soft.
+
+The logo nodes and “DB” use \`--brand-green\` (\`${studioBrand}\`). In light mode, the mark keeps 70% of the primary green’s HSL lightness. In dark mode, brand green (\`${studioDarkBrand}\`) sits 8 OKLCH lightness points above Bright, capped at white. Buttons and benchmark headings use the primary green.
+
+Paper & Ink starts in Harmonized mode. It keeps Canvas fixed and derives Recessed, Surface and Text in OKLab. On light paper, Recessed combines the canvas tint with green, red and the complement of blue. Surface is white at 99% canvas lightness or higher. On dark paper, Recessed and Surface share a faint tint of canvas, green and blue, with Recessed slightly lighter. Text takes its hue from blue. The studio checks for at least 4.5∶1 text contrast on all three backgrounds. [Manual mode](https://treedb.dev/palette/?paper=manual) lets you edit each swatch independently.
+
+## Color harmony
+
+The default OKLCH hue gaps run from green to blue to red and back to green. The closest of the triadic, split-complementary and analogous patterns has the smallest mean absolute difference between sorted gaps. The canvas also appears on the wheel and contributes to the area-weighted lightness and chroma estimates.
+
+${harmonyLine("Light", 2)}
+${harmonyLine("Dark", 3)}
+
+[Preview the palette](https://treedb.dev/pallette) to edit swatches, lock rows, compare ${Object.keys(collections).join(", ")} and copy the current CSS.
+
+- Blue presets include ${blues.map(([, name]) => name).join(", ")}.
+- Green presets include ${greens.map(([, name]) => name).join(", ")}.
+- Red presets include ${reds.map(([, name]) => name).join(", ")}.
+- Paper & Ink presets include ${papers.map(([, name]) => name).join(", ")}.
 `;
 
   return [
@@ -6964,6 +6882,13 @@ function main() {
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
   copyRecursive(PUBLIC_DIR, DIST_DIR);
+
+  // The standalone icon follows the OS. The theme switch can override it.
+  for (const [theme, disk, index] of [["light", studioBrand, 2], ["dark", studioDarkBrand, 3]]) {
+    const branch = studioDefault.paper[index].split(" ")[3];
+    const style = `<style>:root { --tdb-disk: ${disk}; --tdb-branch: ${branch}; }</style>`;
+    fs.writeFileSync(path.join(DIST_DIR, `favicon-${theme}.svg`), favicon.replace(/<style>[\s\S]*?<\/style>/, style));
+  }
 
   const paletteHtml = buildPalettePage();
   const htmlPages = [

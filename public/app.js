@@ -2,6 +2,7 @@
   // 0. Theme Toggle (follows OS prefers-color-scheme by default; click flips Light / Dark)
   const THEME_KEY = "treedb-theme";
   const themeToggles = Array.from(document.querySelectorAll("[data-theme-toggle]"));
+  const favicon = document.querySelector('link[rel="icon"][data-light][data-dark]');
   const themeMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
   const getOsTheme = () => (themeMq && themeMq.matches ? "dark" : "light");
@@ -15,13 +16,14 @@
     }
   };
 
-  let syncBluePresetForTheme = null;
+  let syncPalette = null;
 
   const applyTheme = (theme) => {
     const effective = theme === "dark" ? "dark" : "light";
     const root = document.documentElement;
     root.dataset.theme = effective;
     root.style.colorScheme = effective;
+    if (favicon) favicon.href = favicon.dataset[effective];
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute("content", effective === "dark" ? "#111310" : "#f7f7ea");
@@ -31,8 +33,8 @@
       btn.setAttribute("aria-label", nextLabel);
       btn.setAttribute("title", nextLabel);
     });
-    if (typeof syncBluePresetForTheme === "function") {
-      syncBluePresetForTheme(effective);
+    if (typeof syncPalette === "function") {
+      syncPalette(effective);
     }
   };
 
@@ -189,7 +191,7 @@
     });
   });
 
-  async function copyText(text, btn) {
+  async function writeClipboard(text) {
     let ok = false;
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
@@ -214,7 +216,11 @@
         ok = false;
       }
     }
-    if (ok) {
+    return ok;
+  }
+
+  async function copyText(text, btn) {
+    if (await writeClipboard(text)) {
       const prev = btn.textContent;
       btn.textContent = "Copied";
       btn.classList.add("is-copied");
@@ -287,62 +293,12 @@
     }
   };
 
-  // 4. Interactive Secondary Blue Explorer (/pallette)
-  const bluePresetButtons = Array.from(document.querySelectorAll("[data-blue-preset]"));
-  let activeBluePresetBtn =
-    bluePresetButtons.find((btn) => btn.getAttribute("aria-pressed") === "true") || bluePresetButtons[0] || null;
-
-  syncBluePresetForTheme = (theme) => {
-    if (!activeBluePresetBtn) return;
-    const isDark = (theme || document.documentElement.dataset.theme) === "dark";
-    const prefix = isDark ? "dark" : "light";
-    const main = activeBluePresetBtn.dataset[`${prefix}Main`];
-    const hover = activeBluePresetBtn.dataset[`${prefix}Hover`];
-    const soft = activeBluePresetBtn.dataset[`${prefix}Soft`];
-    const tint = activeBluePresetBtn.dataset[`${prefix}Tint`];
-    const root = document.documentElement;
-    if (main) root.style.setProperty("--accent-secondary", main);
-    if (hover) root.style.setProperty("--accent-secondary-hover", hover);
-    if (soft) root.style.setProperty("--accent-secondary-soft", soft);
-    if (tint) root.style.setProperty("--accent-secondary-tint", tint);
-
-    const status = document.querySelector("[data-blue-active-summary]");
-    if (status) {
-      status.textContent = `${activeBluePresetBtn.dataset.presetLabel} (${isDark ? "Dark" : "Light"}: ${main} · hover ${hover} · soft ${soft})`;
-    }
-    const hexMap = {
-      main,
-      hover,
-      soft,
-      tint,
-    };
-    document.querySelectorAll("[data-live-blue-hex]").forEach((el) => {
-      const slot = el.getAttribute("data-live-blue-hex");
-      if (slot && hexMap[slot]) el.textContent = hexMap[slot];
+  // 4. Load the interactive palette only on the two palette routes.
+  const palette = document.querySelector(".palette-page");
+  if (palette) {
+    import("/palette.js").then(({ mountPalette }) => {
+      syncPalette = mountPalette(palette, writeClipboard);
     });
-    document.querySelectorAll("[data-live-blue-light]").forEach((el) => {
-      const slot = el.getAttribute("data-live-blue-light");
-      const val = activeBluePresetBtn.dataset[`light${slot[0].toUpperCase()}${slot.slice(1)}`];
-      if (val) el.textContent = val;
-    });
-    document.querySelectorAll("[data-live-blue-dark]").forEach((el) => {
-      const slot = el.getAttribute("data-live-blue-dark");
-      const val = activeBluePresetBtn.dataset[`dark${slot[0].toUpperCase()}${slot.slice(1)}`];
-      if (val) el.textContent = val;
-    });
-  }
-
-  if (bluePresetButtons.length > 0) {
-    bluePresetButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeBluePresetBtn = btn;
-        bluePresetButtons.forEach((b) => {
-          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-        });
-        syncBluePresetForTheme(document.documentElement.dataset.theme);
-      });
-    });
-    syncBluePresetForTheme(document.documentElement.dataset.theme);
   }
 
   // 5. Uniform-Height Expandable SQL Blocks (.ch-bench-table)

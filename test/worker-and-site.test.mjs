@@ -4,6 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import {
+  blues, greens, reds, papers, oklch, collections, defaultCollection, luminance,
+  accentScale, brandGreen, harmonizePaper, parseHex, weightedMix,
+} from "../public/palette-colors.js";
+import { labelPair, measureHarmony } from "../public/palette.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
@@ -89,7 +94,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "llms-full.txt",
     "styles.css",
     "app.js",
+    "palette.js",
+    "palette-colors.js",
     "favicon.svg",
+    "favicon-light.svg",
+    "favicon-dark.svg",
     "treedb-logo-light.svg",
     "treedb-logo-dark.svg",
     "install.sh",
@@ -166,6 +175,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   ];
   for (const rel of htmlPages) {
     const html = fs.readFileSync(path.join(DIST, rel), "utf-8");
+    assert.match(html, /rel="icon" href="\/favicon\.svg\?v=[a-f0-9]+"/, `missing versioned favicon in dist/${rel}`);
     assert.doesNotMatch(html, /pebble/i, `unexpected Pebble reference in dist/${rel}`);
     assert.doesNotMatch(html, /hero-engine\.jpg|hero-agents\.jpg/i, `unexpected hero background image in dist/${rel}`);
     assert.doesNotMatch(html, /JetBrains Mono|class="mono"|fonts\.googleapis\.com/i, `unexpected mono font/class in dist/${rel}`);
@@ -676,6 +686,471 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   execFileSync("sh", ["-n", path.join(DIST, "install.sh")]);
+});
+
+test("both palette routes expose the same swatches and complete light and dark presets", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  async function readPalette(route, accept) {
+    const req = new Request(`https://treedb.dev/${route}`, { headers: { Accept: accept } });
+    const res = await worker.handleRequest(req, env);
+    assert.equal(res.status, 200);
+    return res.text();
+  }
+
+  const html = await readPalette("palette", "text/html");
+  assert.equal(await readPalette("pallette", "text/html"), html);
+  assert.equal(defaultCollection, "Sunrise Mix");
+  assert.ok(html.includes('data-collection="Sunrise Mix" aria-pressed="true"'));
+  assert.ok(html.includes("Restore Sunrise Mix in both themes"));
+  assert.equal([...html.matchAll(/data-label-pair="/g)].length, 8);
+  assert.ok(html.includes('href="#harmony"') && html.includes('id="harmony"'));
+  assert.deepEqual([...html.matchAll(/data-point="(\w+)"/g)].map(([, role]) => role), ["green", "blue", "red", "paper"]);
+  assert.equal([...html.matchAll(/class="swatch-hex"/g)].length, 16);
+  assert.equal([...html.matchAll(/type="color"/g)].length, 16);
+  assert.equal([...html.matchAll(/data-lock="/g)].length, 4);
+  assert.ok(html.includes('data-paper-mode="manual" aria-pressed="false"'));
+  assert.ok(html.includes('data-paper-mode="harmonized" aria-pressed="true"'));
+  assert.ok(html.includes('<meta name="theme-color" content="#fafffa">'));
+  assert.ok(html.includes("data-paper-contrast"));
+  assert.deepEqual([...html.matchAll(/data-collection="([^"]+)"/g)].map(([, name]) => name), Object.keys(collections));
+  assert.ok(html.includes('id="compare"') && html.includes("data-pin"));
+  assert.ok(html.includes("data-actual-line") && html.includes("data-target-line"));
+  const markdown = fs.readFileSync(path.join(DIST, "pallette.md"), "utf-8");
+  assert.ok(markdown.includes("Sunrise Mix · Default palette"));
+  assert.ok(markdown.includes("Paper & Ink starts in Harmonized mode"));
+  assert.ok(markdown.includes("13.2° average gap difference"));
+  assert.ok(markdown.includes("`--brand-green` (`#31951d`)"));
+  assert.ok(markdown.includes("## Color harmony"));
+  for (const route of ["palette", "pallette"]) {
+    assert.equal(await readPalette(route, "text/markdown"), markdown);
+  }
+
+  // Contrast and hue calculations require six-digit sRGB values for every swatch.
+  const tokens = [...html.matchAll(/data-token="([^"]+)"/g)].map(([, token]) => token);
+  assert.equal(tokens.length, 17);
+  assert.ok(tokens.includes("--brand-green"));
+  assert.equal(new Set(tokens).size, tokens.length);
+  const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
+  const favicon = fs.readFileSync(path.join(DIST, "favicon.svg"), "utf-8");
+  const [lightIcon, darkIcon] = favicon.split("@media (prefers-color-scheme: dark)");
+  for (const [theme, selector] of [["light", ":root"], ["dark", ':root[data-theme="dark"]']]) {
+    const block = (key) => css.split(key + " {")[1].split("}")[0];
+    const rules = block(selector) + block(selector + ":has(.palette-page)");
+    const colors = new Map([...rules.matchAll(/(--[\w-]+):\s*(#[\da-f]{6});/gi)].map(([, k, v]) => [k, v]));
+    for (const token of tokens) assert.ok(colors.has(token), `missing ${theme} color for ${token}`);
+    assert.equal(colors.get("--brand-green"), brandGreen(colors.get("--accent"), theme, colors.get("--accent-bright")));
+    const icon = theme === "light" ? lightIcon : darkIcon;
+    const themeIcon = fs.readFileSync(path.join(DIST, `favicon-${theme}.svg`), "utf-8");
+    assert.ok(html.includes(`data-${theme}="/favicon-${theme}.svg?v=`));
+    assert.ok(!themeIcon.includes("prefers-color-scheme"));
+    for (const artwork of [icon, themeIcon]) {
+      assert.ok(artwork.includes(`--tdb-disk: ${colors.get("--brand-green")};`));
+      assert.ok(artwork.includes(`--tdb-branch: ${colors.get("--text")};`));
+    }
+
+    for (const [family, count, selected] of [
+      ["blue", 9, "reef-blue"],
+      ["green", 5, "lime-leaf"],
+      ["red", 5, "blood-orange"],
+      ["paper", 6, "soft-mint"],
+    ]) {
+      const row = html.split(`data-family="${family}"`)[1].split("</tr>")[0];
+      const rowTokens = [...row.matchAll(/data-token="([^"]+)"/g)].map(([, token]) => token);
+      const defaults = rowTokens.map((token) => colors.get(token));
+      const options = html.match(new RegExp(`<button [^>]*data-${family}-preset="[^"]+"[^>]*>`, "g"));
+      assert.equal(options.length, count);
+      assert.deepEqual(options.filter((tag) => tag.includes('aria-pressed="true"')), [options[0]]);
+      assert.ok(options[0].includes(`data-${family}-preset="${selected}"`));
+      const scales = options.map((tag) => tag.match(new RegExp(`data-${theme}="([^"]+)"`))[1]);
+      if (family === "paper" && theme === "dark") {
+        assert.equal(scales[1], scales[2], "Mint and Lighter Ivory share their dark paper");
+        assert.equal(new Set(scales).size, count - 1);
+      } else {
+        assert.equal(new Set(scales).size, count);
+      }
+      for (const scale of scales) assert.match(scale, /^#[\da-f]{6}( #[\da-f]{6}){3}$/i);
+      assert.deepEqual(scales[0].split(" "), defaults, `${family} first paint should match the ${theme} preset`);
+      assert.equal(scales[0], collections[defaultCollection][family][theme === "light" ? 2 : 3]);
+      for (const hex of defaults) assert.ok(markdown.includes(hex));
+      if (family !== "paper") {
+        assert.equal(colors.get(rowTokens[0] + "-ink"), labelPair(defaults[0]).text);
+      }
+    }
+  }
+});
+
+test("coordinated studio palettes keep the Pacific anchors in both themes", () => {
+  const original = ["Pacific", "Lagoon", "Rainforest", "Hibiscus", "Atoll"];
+  assert.deepEqual(Object.keys(collections), ["Sunrise Mix", "Sunrise", "Sunrise Triad", ...original]);
+  const palettes = original.map((name) => collections[name]);
+  for (const index of [2, 3]) {
+    for (const { green, blue, red, paper } of palettes) {
+      assert.equal(blue[index], blues[0][index]);
+      assert.equal(paper[index], papers[1][index]);
+      for (const family of [green, red]) assert.match(family[index], /^#[\da-f]{6}( #[\da-f]{6}){3}$/);
+    }
+    for (const key of ["green", "red"]) assert.equal(new Set(palettes.map((set) => set[key][index])).size, 5);
+    const hues = ["green", "blue", "red"].map((k) => oklch(collections.Lagoon[k][index].split(" ")[0]).hue);
+    const { best } = measureHarmony(hues);
+    assert.equal(best.name, "Split-complementary");
+    assert.ok(best.error < 1);
+  }
+});
+
+test("studio actions, logo and benchmark columns follow the selected swatches", () => {
+  const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
+  const studio = css.slice(css.indexOf(":root:has(.palette-page)"));
+  const rule = (selector) => {
+    const start = studio.indexOf(selector);
+    assert.ok(start >= 0, `missing ${selector}`);
+    return studio.slice(start, studio.indexOf("}", start));
+  };
+  for (const [name, token] of [["primary", "--accent"], ["blue", "--accent-secondary"], ["red", "--accent-red"]]) {
+    const button = ".palette-page .tactile-btn--" + name;
+    assert.ok(rule(button).includes(`background: var(${token});`));
+    assert.ok(rule(button + ":hover").includes(`background: var(${token}-hover);`));
+  }
+  const html = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf-8");
+  assert.equal(html.match(/id="studio-tree"/g)?.length, 1);
+  assert.ok(html.includes('<use href="#studio-tree"'));
+  assert.ok(rule("#studio-tree [data-node]").includes("fill: var(--brand-green)"));
+  assert.ok(rule("#studio-tree g[mask] > path[stroke]").includes("stroke: var(--text)"));
+  assert.ok(rule("#studio-tree g[mask] > path:not([stroke])").includes("fill: var(--text)"));
+  assert.ok(rule(".brand-wordmark-db").includes("color: var(--brand-green)"));
+  assert.ok(!rule(".brand-wordmark-db").includes("underline"));
+  assert.ok(rule(".palette-mini thead th:last-child").includes("var(--accent)"));
+  assert.ok(rule(".palette-mini tbody td:last-child").includes("var(--accent-tint)"));
+  assert.ok(rule(".palette-mini tbody tr + tr th::before").includes("var(--accent-secondary)"));
+  assert.ok(rule(".palette-page .ch-mode-label::before").includes("var(--accent-secondary)"));
+  assert.ok(rule(".palette-page .ch-row--warm .ch-mode-label::before").includes("var(--accent-red)"));
+  assert.ok(rule("th.bench-scan").includes("background: var(--accent-soft)"));
+  assert.ok(rule("th.bench-auto").includes("background: var(--accent)"));
+  const metrics = rule("td.bench-auto");
+  assert.ok(metrics.includes("--metric-fill: var(--accent-tint)"));
+  assert.ok(metrics.includes("--metric-hover: var(--accent-soft)"));
+});
+
+test("studio themes only override colors, never frame or layout geometry", () => {
+  const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
+  const studio = css.slice(css.indexOf(":root:has(.palette-page)"));
+  for (const [, selector, declarations] of studio.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+    if (!selector.includes("[data-theme")) continue;
+    for (const declaration of declarations.split(";").map(s => s.trim()).filter(Boolean)) {
+      assert.match(declaration, /^(?:--[\w-]+|color|background-color|border-color):/, selector);
+      assert.doesNotMatch(declaration, /\d(?:px|rem|em)\b/, selector);
+    }
+  }
+
+  const shared = studio.split(":root:has(.palette-page), .palette-mini {")[1].split("}")[0];
+  const dark = studio.split(':root[data-theme="dark"] .palette-mini {')[1].split("}")[0];
+  assert.ok(shared.includes("--shadow-hard: var(--border-hard);"));
+  assert.ok(shared.includes("--frame-width: 2px;"));
+  assert.ok(shared.includes("--frame-shadow: 3px 3px 0 var(--shadow-hard);"));
+  assert.ok(dark.includes("--border-hard: color-mix(in srgb, var(--text) 56%, var(--bg-secondary));"));
+  assert.ok(dark.includes("--shadow-hard: color-mix(in srgb, var(--border-hard) 50%, var(--bg-secondary));"));
+  const frame = studio.split("}").find(rule => rule.includes("box-shadow: var(--frame-shadow);") && rule.includes(".palette-sheet"));
+  assert.ok(frame.includes("border: var(--frame-width) solid var(--border-hard);"));
+  for (const selector of [
+    ".palette-sheet", ".table-wrap", ".label-ratios", ".tactile-panel", ".palette-mini",
+    ".semantic-callout", ".mini-footer span", ".tactile-btn", ".compare-label select",
+    ".palette-collections button", ".palette-presets button", ".brand-swatch",
+  ]) {
+    assert.ok(frame.includes(selector), selector);
+  }
+  assert.ok(shared.includes("--cell-bg: var(--surface);"));
+  assert.ok(dark.includes("--cell-bg: var(--bg);"));
+  assert.ok(dark.includes("--cell-ink: var(--on-canvas, var(--text));"));
+  assert.ok(studio.includes("background: var(--metric-fill, var(--cell-bg));"));
+  assert.ok(studio.includes("color: var(--metric-text, var(--cell-ink));"));
+});
+
+test("studio selections share square dividers and follow the outer corners in both themes", () => {
+  const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
+  const segment = suffix => css.split(".palette-format button" + suffix + " {")[1].split("}")[0];
+  assert.ok(segment("").includes("border: var(--frame-width) solid var(--border-hard);"));
+  assert.match(segment(""), /border-radius: inherit;/);
+  for (const edge of ["top", "bottom"]) {
+    assert.ok(segment(":not(:last-child)").includes("border-" + edge + "-right-radius: 0;"));
+    assert.ok(segment(" + button").includes("border-" + edge + "-left-radius: 0;"));
+  }
+  assert.ok(segment(" + button").includes("margin-left: calc(-1 * var(--frame-width));"));
+  const selected = segment('[aria-pressed="true"]');
+  assert.doesNotMatch(selected, /border-radius|box-shadow/);
+  assert.match(selected, /border-color: var\(--selection-edge\);/);
+  assert.match(selected, /z-index: 1;/);
+});
+
+test("studio layouts share a ClickHouse baseline and pair each TreeDB time with its own speedup", () => {
+  const html = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf-8");
+  const section = html.split('id="table-specimens"')[1].split("</section>")[0];
+  assert.ok(section.startsWith(' aria-labelledby="table-heading" data-layout="stacked"'));
+  assert.deepEqual([...section.matchAll(/data-bench-layout="(\w+)" aria-pressed="(\w+)"/g)].map(m => m.slice(1)),
+    [["stacked", "true"], ["paired", "false"], ["bars", "false"]]);
+  const headings = [...section.matchAll(/<th scope="col"[^>]*>([\s\S]*?)<\/th>/g)].map(m => m[1].replace(/<[^>]*>/g, "").trim());
+  assert.deepEqual(headings.slice(2), ["ClickHouse Baseline", "TreeDB JSONBench Column scan", "TreeDB Auto Default · Aggregate metadata"]);
+  const rows = [...section.matchAll(/<tr class="ch-row--(\w+)">([\s\S]*?)<\/tr>/g)];
+  const readings = rows.map(([, cache, row]) => {
+    const cells = [...row.matchAll(/<td class="num([^"]*)">([\s\S]*?)<\/td>/g)];
+    assert.deepEqual(cells.map(m => m[1].trim()), ["", "bench-scan", "bench-auto"]);
+    return [cache, ...cells.map(([, , cell]) => {
+      const ms = cell.match(/class="bench-time">([\d.,]+)/)[1];
+      const speed = cell.match(/class="bench-speed">([\d.,]+)×/);
+      if (!speed) return ms;
+      const bar = Number(cell.match(/--gain:([\d.]+)%/)[1]);
+      assert.ok(Math.abs(bar - 25 * Math.log10(Number(speed[1].replaceAll(",", "")))) < 0.01);
+      return [ms, speed[1]];
+    })];
+  });
+  assert.deepEqual(readings, [
+    ["warm", "173", ["44.0", "3.93"], ["0.079", "2,190"]],
+    ["cold", "225", ["82.8", "2.72"], ["28.3", "7.94"]],
+    ["warm", "1,033", ["513.1", "2.01"], ["0.130", "7,946"]],
+    ["cold", "6,992", ["555.6", "12.6"], ["25.9", "270"]],
+  ]);
+  const previews = html.split('id="compare"')[1].split("</section>")[0];
+  const tables = [...previews.matchAll(/<table data-layout="stacked"[^>]*>([\s\S]*?)<\/table>/g)];
+  assert.equal(tables.length, 2);
+  for (const [, table] of tables) {
+    const speeds = [...table.matchAll(/class="bench-speed">([\d.,]+)×/g)].map(m => m[1]);
+    assert.deepEqual(speeds, ["2,190", "7.94"]);
+  }
+});
+
+test("notice icons and button hovers share Bright while notices use Base and badges use Soft", () => {
+  const html = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf-8");
+  const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
+  const aliases = css.split(":root:has(.palette-page), .palette-mini {")[1].split("}")[0];
+  assert.ok(html.includes('<th scope="col">Bright</th>'));
+  for (const [name, token] of [["green", "--accent"], ["blue", "--accent-secondary"], ["red", "--accent-red"]]) {
+    assert.ok(html.includes(`data-token="${token}-bright"`));
+    for (const role of ["hover", "icon"]) {
+      assert.ok(aliases.includes(`${token}-${role}: var(${token}-bright);`));
+      assert.ok(!html.includes(`data-token="${token}-${role}"`));
+    }
+    const badge = css.split(`.semantic-pill--${name} {`)[1].split("}")[0];
+    assert.ok(badge.includes(`background: var(${token}-soft)`));
+    const rule = css.split(`.semantic-callout--${name} {`)[1].split("}")[0];
+    assert.ok(rule.includes(`background: var(${token})`));
+    assert.ok(rule.includes(`color: var(${token}-ink)`));
+    const notice = html.split(`class="semantic-callout semantic-callout--${name}"`)[1].split("</div>")[0];
+    assert.ok(notice.includes(`fill="var(${token}-icon)" stroke="var(${token}-icon-ink, var(${token}-ink))"`));
+  }
+});
+
+test("button, badge and notice labels meet normal text contrast without changing the swatch", () => {
+  function check(fill, preferred) {
+    const pair = labelPair(fill, preferred);
+    assert.equal(pair.fill, fill);
+    const [a, b] = [luminance(pair.text), luminance(pair.fill)].sort((x, y) => x - y);
+    assert.equal(pair.contrast, (b + 0.05) / (a + 0.05));
+    assert.ok(pair.contrast >= 4.5, `${pair.text} on ${pair.fill} below 4.5`);
+    return pair;
+  }
+  for (const index of [2, 3]) {
+    for (const palette of Object.values(collections)) {
+      const [canvas, recessed, surface, text] = palette.paper[index].split(" ");
+      for (const bg of [canvas, recessed, surface]) check(bg, text);
+      for (const row of [palette.green, palette.blue, palette.red]) {
+        const [base, bright, soft, tint] = row[index].split(" ");
+        const normal = check(base);
+        const over = check(bright);
+        if (palette === collections[defaultCollection]) {
+          assert.equal(normal.text, "#000000");
+          assert.equal(normal.text, over.text);
+          assert.notEqual(normal.fill, over.fill);
+        }
+        for (const bg of [soft, tint]) check(bg, text);
+      }
+    }
+  }
+  for (const fill of ["#ffffff", "#000000", "#777777", "#757575", "#ffff00", "#0000ff"]) {
+    check(fill, fill);
+    check(fill);
+  }
+});
+
+test("brand green scales HSL lightness by 70% across the midpoint and at neutral endpoints", () => {
+  assert.equal(brandGreen("#47d52a"), "#31951d");
+  assert.equal(brandGreen("#00ff00"), "#00b200");
+  // Preserve full saturation both when crossing 50% lightness and when staying above it.
+  assert.equal(brandGreen("#66ff66"), "#00f900");
+  assert.equal(brandGreen("#80ff80"), "#0dff0d");
+  assert.equal(brandGreen("#000000"), "#000000");
+  assert.equal(brandGreen("#ffffff"), "#b2b2b2");
+  assert.equal(brandGreen("#808080"), "#595959");
+});
+
+test("dark brand green steps above the active Bright swatch and stops at white", () => {
+  assert.equal(brandGreen("#47d52a", "dark"), "#b0ffa3");
+  for (const bright of ["#65f04d", "#0d77ce", "#777777", "#fffafa", "#ffffff"]) {
+    const brand = brandGreen("#47d52a", "dark", bright);
+    const target = Math.min(1, oklch(bright).lightness + 0.08);
+    assert.ok(Math.abs(oklch(brand).lightness - target) < 0.002, brand);
+  }
+});
+
+test("harmonized paper keeps Canvas and uses the active accents for low-chroma fills and ink", () => {
+  const defaults = ["#fafffa", "#47d52a", "#3f9af6", "#ce5e4b"];
+  const result = harmonizePaper(...defaults);
+  assert.deepEqual(result, ["#fafffa", "#f4ebce", "#ffffff", "#091018"]);
+  const dark = harmonizePaper("#141613", ...defaults.slice(1));
+  assert.deepEqual(dark, ["#141613", "#1f2322", "#181c1a", "#e5f0fb"]);
+  const [, recessed, surface] = dark.map(oklch);
+  assert.ok(Math.abs(recessed.chroma - surface.chroma) < 0.003);
+  assert.ok(Math.abs(recessed.lightness - surface.lightness - 0.03) < 0.003);
+  assert.deepEqual(harmonizePaper("#f1fff0", ...defaults.slice(1)), ["#f1fff0", "#efe9ca", "#fafffc", "#091018"]);
+  for (const i of [1, 2, 3]) {
+    const edited = [...defaults];
+    edited[i] = "#808080";
+    assert.notDeepEqual(harmonizePaper(...edited), result);
+  }
+  for (const palette of Object.values(collections)) {
+    for (const index of [2, 3]) {
+      const base = (family) => palette[family][index].split(" ")[0];
+      const row = harmonizePaper(base("paper"), base("green"), base("blue"), base("red"));
+      if (palette === collections[defaultCollection]) assert.equal(row.join(" "), palette.paper[index]);
+      assert.equal(row[0], base("paper"));
+      assert.equal(new Set(row).size, 4);
+      assert.ok(row.slice(1).every((hex) => oklch(hex).chroma < 0.05));
+      for (const bg of row.slice(0, 3)) assert.equal(labelPair(bg, row[3]).text, row[3]);
+    }
+  }
+});
+
+test("harmonized text clears 4.5 on all three rounded backgrounds, including custom mid-tones", () => {
+  const grays = Array.from({ length: 256 }, (_, n) => "#" + n.toString(16).padStart(2, "0").repeat(3));
+  for (const canvas of [...grays, "#ff00ff", "#0000ff", "#00ff00", "#6a7667"]) {
+    for (const accents of [["#808080", "#000000", "#ffffff"], ["#ff0000", "#ffff00", "#00ffff"]]) {
+      const row = harmonizePaper(canvas, ...accents);
+      assert.equal(row[0], canvas);
+      assert.notEqual(row[1], row[2]);
+      for (const bg of row.slice(0, 3)) {
+        const [low, high] = [luminance(bg), luminance(row[3])].sort((a, b) => a - b);
+        assert.ok((high + 0.05) / (low + 0.05) >= 4.5, row.join(" "));
+      }
+    }
+  }
+});
+
+test("Sunrise shares Base and Bright across themes while Soft and Tint adapt", () => {
+  for (const name of ["Sunrise Mix", "Sunrise", "Sunrise Triad"]) {
+    for (const key of ["green", "blue", "red"]) {
+      const [, , light, dark] = collections[name][key];
+      const [base, bright, soft, tint] = light.split(" ");
+      const stops = dark.split(" ");
+      assert.deepEqual(stops.slice(0, 2), [base, bright]);
+      assert.notEqual(stops[2], soft);
+      assert.notEqual(stops[3], tint);
+    }
+  }
+});
+
+test("Sunrise keeps the exact light palette and refines hue spacing around the same green", () => {
+  const sunrise = collections.Sunrise;
+  assert.deepEqual(Object.values(sunrise).map((row) => row[2]), [
+    "#47d52a #65f04d #ccecc7 #edf9eb",
+    "#00a0f0 #54b9ff #c7e6fe #edf7ff",
+    "#c55316 #e16c36 #ffd8c8 #fff2ed",
+    "#f1fff0 #ececc6 #ffffff #0e0e0e",
+  ]);
+  const mix = collections["Sunrise Mix"];
+  assert.deepEqual(mix.red[2].split(" "), accentScale("#ce5e4b", "light"));
+  assert.deepEqual(collections["Sunrise Triad"].paper, sunrise.paper);
+  assert.equal(mix.paper[2].split(" ")[0], "#fafffa");
+  assert.equal(mix.paper[3].split(" ")[0], sunrise.paper[3].split(" ")[0]);
+  for (const index of [2, 3]) {
+    const errors = [sunrise, mix, collections["Sunrise Triad"]].map((set) => {
+      assert.equal(set.green[index], sunrise.green[index]);
+      const hues = ["green", "blue", "red"].map((key) => oklch(set[key][index].split(" ")[0]).hue);
+      const { best } = measureHarmony(hues);
+      assert.equal(best.name, "Triadic");
+      return best.error;
+    });
+    assert.ok(Math.abs(errors[0] - 27.8) < 0.5);
+    assert.ok(errors[2] < errors[1] && errors[1] < errors[0]);
+    assert.ok(errors[2] < 0.5);
+  }
+});
+
+test("studio hex input is validated and the generated accent keeps the exact base", () => {
+  assert.equal(parseHex(" #efA "), "#eeffaa");
+  assert.equal(parseHex("E200Aa"), "#e200aa");
+  for (const bad of ["", "#af", "#abcd", "#AB123G", "##ffeeff", "#1234567"]) assert.equal(parseHex(bad), null);
+  for (const theme of ["light", "dark"]) {
+    for (const hex of ["#ffffff", "#000000", "#ff0000", "#0000ff", "#808080", "#0e789c"]) {
+      const scale = accentScale(hex, theme);
+      assert.equal(scale[0], hex);
+      assert.equal(scale.length, 4);
+      for (const stop of scale) {
+        assert.match(stop, /^#[\da-f]{6}$/);
+        if (oklch(hex).chroma < 0.0001) assert.ok(oklch(stop).chroma < 0.0001);
+      }
+    }
+  }
+});
+
+test("area weights include the canvas, normalize by total and allow a zero mix", () => {
+  const colors = ["#2d9e2c", "#0e789c", "#c93531", "#fbfbee"].map(oklch);
+  const mix = weightedMix(colors, [0, 1, 0, 3]);
+  assert.deepEqual(mix.shares, [0, 0.25, 0, 0.75]);
+  for (const key of ["lightness", "chroma"]) assert.equal(mix[key], (colors[1][key] + 3 * colors[3][key]) / 4);
+  assert.equal(weightedMix(colors, [0, 0, 0, 0]), null);
+});
+
+test("harmony recognizes rotated, reordered and zero-crossing hue patterns", () => {
+  for (const [hues, name] of [
+    [[350, 110, 230], "Triadic"],
+    [[30, 330, 180], "Split-complementary"],
+    [[20, 350, 320], "Analogous"],
+  ]) {
+    const { best, points } = measureHarmony(hues);
+    assert.equal(best.name, name);
+    assert.equal(best.error, 0);
+    assert.deepEqual(points.map((p) => p.ideal), hues);
+  }
+  assert.throws(() => measureHarmony([0, 1]), RangeError);
+  assert.throws(() => measureHarmony([0, 1, NaN]), RangeError);
+});
+
+test("harmony compares actual gaps with the displayed target triangle in both themes", () => {
+  for (const theme of [2, 3]) {
+    for (const green of greens) for (const blue of blues) for (const red of reds) {
+      const hues = [green, blue, red].map((option) => oklch(option[theme].split(" ")[0]).hue);
+      const { best, points } = measureHarmony(hues);
+      const sum = points.reduce((total, p) => total + p.gap, 0);
+      assert.ok(Math.abs(sum - 360) < 1e-8);
+      for (const p of points) {
+        const gap = (points[p.next].ideal - p.ideal + 360) % 360;
+        assert.ok(Math.abs(gap - p.target) < 1e-8);
+      }
+      if (green === greens[0] && red[0] === "crimson-lighter" && blue[0] === "pacific-teal") {
+        assert.equal(best.name, "Split-complementary");
+        assert.deepEqual(points.map((p) => p.target), [60, 150, 150]);
+        assert.equal(best.error.toFixed(1), theme === 2 ? "22.7" : "22.8");
+      }
+      if (blue[0] === "fjord") assert.equal(best.name, "Triadic");
+    }
+  }
+});
+
+test("green, crimson and ivory stay within a small OKLab step of each original swatch", () => {
+  function lab(hex) {
+    const { lightness, chroma, hue } = oklch(hex);
+    const angle = hue * Math.PI / 180;
+    return [lightness, chroma * Math.cos(angle), chroma * Math.sin(angle)];
+  }
+  for (const [original, ...variants] of [greens, reds, papers]) {
+    for (const theme of [2, 3]) {
+      const base = original[theme].split(" ").map(lab);
+      for (const variant of variants) {
+        variant[theme].split(" ").map(lab).forEach((color, i) => {
+          const distance = Math.hypot(...color.map((v, j) => v - base[i][j]));
+          assert.ok(distance < 0.02, `${variant[1]} swatch ${i} drifted by ${distance}`);
+        });
+      }
+    }
+  }
 });
 
 test("domain 301 redirects for treedb.ai, treedb.cloud, and www.treedb.dev", async () => {
