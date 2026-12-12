@@ -1,5 +1,9 @@
 ---
 import Action from "../components/Action.astro";
+import Grid from "../components/Grid.astro";
+import { keyZip, rangeZip } from "../data/go.mjs";
+import { eventsZip } from "../data/events.mjs";
+import { atlasSearch } from "../data/atlas.mjs";
 import Group from "../components/Group.astro";
 import GoQuickstart from "../content/GoQuickstart.astro";
 import Card from "../components/Card.astro";
@@ -17,7 +21,7 @@ import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples, par
 
 const metadata = {
   "title": "Documentation — TreeDB & TreeDB for Agents",
-  "description": "Run your first TreeDB program in Go or connect a coding agent to a local repository. Learn how to search a commit, save a handoff and import Parquet files.",
+  "description": "Run TreeDB examples in Go, try WebAssembly in a browser, read from object storage or connect a coding agent to a Git repository.",
   "canonicalPath": "/docs",
   "markdownPath": "/docs.md",
   "currentNav": "docs",
@@ -32,8 +36,8 @@ const metadata = {
 ---
 <Site {...metadata}>
   <Page template="documentation">
-    <Hero slot="hero" kicker="TreeDB · Guides" title={"Documentation"}>
-      <p>Embed TreeDB in a Go program or connect a coding agent to a local repository.</p>
+    <Hero slot="hero" title="TreeDB documentation">
+      <p>Run a Go example, try TreeDB in your browser or connect a coding agent.</p>
       <Group layout="row">
         <Action href="#engine-quickstart" tone="primary">Go quickstart</Action>
         <Action href="/analytics#json-example">Try JSON in Go</Action>
@@ -41,30 +45,66 @@ const metadata = {
       </Group>
     </Hero>
     <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
-      ["#engine-quickstart", "Go quickstart"],
-      ["#install", "Agent setup"],
-      ["#multirepo", "More repositories"],
-      ["#dashboard", "Dashboard"],
-      ["#commit-pinning", "Commit search"],
-      ["#agent-memory", "Agent memory"],
-      ["#pi-extension", "Pi extension"],
-      ["#okf-bundles", "Markdown & OKF"],
-      ["#parquet-ingest", "Parquet"],
+      ["#engine-quickstart", "Write a key"],
+      ["/engine#range-scan", "Scan a range"],
+      ["/analytics#json-example", "Query JSON"],
+      ["/#browser-demo", "Browser Wasm"],
+      ["/object-storage#browser-demo", "Object storage"],
+      ["#parquet-ingest", "Parquet import"],
+      ["#install", "Agent guides"],
     ]} />
     <Group id="engine-quickstart">
-      <Kicker>Go quickstart</Kicker>
-      <h2>Read and write a key</h2>
-      <p>Create a local database that stores <code>Honolulu</code> under <code>city:hnl</code>.</p>
-      <GoQuickstart id="doc-go-cmd" />
+      <Kicker>Go 1.26 · Quickstart</Kicker>
+      <h2>Write a key and read it back</h2>
+      <p>Unzip the example and run <code>go run .</code> in <code>treedb-key</code>. It stores <code>city:hnl</code> in <code>./data</code> and prints <code>Honolulu</code>.</p>
       <Group layout="row">
-        <a href="/#browser-demo">Try a local write in your browser →</a>
-        <a href="/object-storage#wasm-build">Compile a read-only Go app to WebAssembly →</a>
+        <Action href={keyZip} tone="primary">Download key example (.zip)</Action>
+        <a href="/engine#range-scan">Next, scan a range →</a>
       </Group>
+      <GoQuickstart id="doc-go-cmd" />
       <Disclosure title="Which write policy should I use?">
         <p>Start with <code>ProfileCommandWALDurable</code>. It keeps a write-ahead log for recovery. <code>ProfileCommandWALRelaxed</code> can lose recent writes in a crash. Use <code>ProfileNoWALFast</code> only for data you can rebuild.</p>
         <a href="/benchmarks#core-engine">Compare the three profiles →</a>
       </Disclosure>
     </Group>
+    <Group>
+      <h2>Two more Go examples</h2>
+      <p>Each project includes its own data. Unzip it and run <code>go run .</code> in the named folder with Go 1.26.</p>
+      <Grid columns="two">
+        <Card>
+          <h3>Scan a range</h3>
+          <p>In <code>treedb-range</code>, start at <code>city:hnl</code> and stop before <code>city:ogg</code>. You’ll see Honolulu and Lihue. All three cities stay in <code>./data</code>.</p>
+          <Group layout="row">
+            <Action href={rangeZip}>Range scan (.zip)</Action>
+            <a href="/engine#range-scan">Read the Go code →</a>
+          </Group>
+        </Card>
+        <Card>
+          <h3>Group JSON events</h3>
+          <p>In <code>treedb-events</code>, read “Aloha” by ID and count two posts and one like. The program removes its temporary database when it exits.</p>
+          <Group layout="row">
+            <Action href={eventsZip}>JSON events (.zip)</Action>
+            <a href="/analytics#json-example">See both queries →</a>
+          </Group>
+        </Card>
+      </Grid>
+    </Group>
+    <Group>
+      <h2>Run TreeDB in the browser</h2>
+      <p><a href="/#browser-demo">Write a key locally</a> with the experimental WebAssembly build. Reload and choose <strong>Read saved</strong>. The data stays in this browser profile until you clear it or the browser removes it. <a href="/engine#browser">See the local build →</a></p>
+      <p><a href={atlasSearch}>Search for “quantum group”</a> in Frontier Math Atlas. This read-only app fetches blocks from <a href="/object-storage#browser-demo">object storage</a> and caches them in your browser. The index stays remote. <a href="/object-storage#wasm-build">Compile the reader from Go →</a></p>
+    </Group>
+    <Disclosure id="parquet-ingest" title="Import Parquet files">
+      <p>These examples use the <a href={parquetSource}>TreeDB source at 5e53002e</a>. The Go quickstart pins v0.6.1, which predates these APIs. Choose one import path.</p>
+      <Workbench title="Parquet import" label="Parquet ingest APIs" tabs={examples}>
+        <Fragment slot="doc-pq-sql"><p>{examples[0].detail}</p></Fragment>
+        <Fragment slot="doc-pq-columns"><p>{examples[1].detail}</p></Fragment>
+        <Fragment slot="doc-pq-go"><p>{examples[2].detail}</p></Fragment>
+        <Fragment slot="doc-pq-split"><p>{examples[3].detail}</p></Fragment>
+      </Workbench>
+      <p>In separate tests, row storage ingested <strong>1.33M rows/s</strong>, the ColumnSplit (T3CS) builder processed <strong>864k rows/s</strong> and the codec alone processed <strong>5.14M rows/s</strong>. Only the first measures loading the local table.</p>
+      <a href="/object-storage#parquet-column-split">See the workloads and storage sizes →</a>
+    </Disclosure>
     <Card id="install">
       <Kicker>Agent setup</Kicker>
       <h2>Index a Git repository</h2>
@@ -77,7 +117,15 @@ const metadata = {
         <p>To generate project instructions, run <code>treedb-repo-mcp setup --emit-templates "$(pwd)"</code> and review the files before committing.</p>
       </Disclosure>
     </Card>
-    <h2>Beyond setup</h2>
+    <h2>Agent guides</h2>
+    <Navigation kind="links" label="Agent guides" links={[
+      ["#multirepo", "More repositories"],
+      ["#dashboard", "Dashboard"],
+      ["#commit-pinning", "Commit search"],
+      ["#agent-memory", "Agent memory"],
+      ["#pi-extension", "Pi extension"],
+      ["#okf-bundles", "Markdown & OKF"],
+    ]} />
     <Disclosure id="multirepo" title="Add another repository">
       <p>Run this from the second checkout. Both projects share a registry at <code>~/.config/treedb-mcp/repos.toml</code>. The <code>--no-github</code> flag skips GitHub issues and pull requests for this project.</p>
       <CodeBlock id="doc-multirepo-cmd" title="Add and sync" copy code={addRepo} />
@@ -113,17 +161,6 @@ const metadata = {
       <p><strong>Build from source for OKF support.</strong> Open Knowledge Format (OKF v0.3) filters and <code>doc_graph(mode="okf")</code> need the <a href={okfSource}>OKF implementation</a>. They are unavailable in v0.18.1.</p>
       <p>Try <code>okf:type=Metric okf:fresh revenue</code>. Add <code>okf:status=any</code> to include deprecated concepts. Filter by tag, trust or bundle with <code>okf:tag=</code>, <code>okf:trust=</code> or <code>okf:bundle=.</code> for the root.</p>
       <a href="/benchmarks#okf-benchmarks">See the four-bundle evaluation →</a>
-    </Disclosure>
-    <Disclosure id="parquet-ingest" title="Import Parquet files">
-      <p>These examples use the <a href={parquetSource}>TreeDB source at 5e53002e</a>. The Go quickstart pins v0.6.1, which predates these APIs. Choose one import path.</p>
-      <Workbench title="Parquet import" label="Parquet ingest APIs" tabs={examples}>
-        <Fragment slot="doc-pq-sql"><p>{examples[0].detail}</p></Fragment>
-        <Fragment slot="doc-pq-columns"><p>{examples[1].detail}</p></Fragment>
-        <Fragment slot="doc-pq-go"><p>{examples[2].detail}</p></Fragment>
-        <Fragment slot="doc-pq-split"><p>{examples[3].detail}</p></Fragment>
-      </Workbench>
-      <p>In separate tests, row storage ingested <strong>1.33M rows/s</strong>, the ColumnSplit (T3CS) builder processed <strong>864k rows/s</strong> and the codec alone processed <strong>5.14M rows/s</strong>. Only the first measures loading the local table.</p>
-      <a href="/object-storage#parquet-column-split">See the workloads and storage sizes →</a>
     </Disclosure>
   </Page>
 </Site>

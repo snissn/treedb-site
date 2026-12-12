@@ -38,3 +38,22 @@ test("the plain text guide includes the same JSON example and expected result", 
     assert.ok(readFileSync(`dist/${route}.md`, "utf8").includes("https://treedb.dev/analytics#json-example"));
   }
 });
+
+test("the docs lead with the five database tasks and all three projects", () => {
+  const html = readFileSync("dist/docs/index.html", "utf8");
+  const intro = html.split('id="install"')[0];
+  const md = readFileSync("dist/docs.md", "utf8").split("## 2. Index a Git repository")[0];
+  for (const url of [
+    keyZip, rangeZip, eventsZip, "/engine#range-scan", "/analytics#json-example",
+    "/#browser-demo", "/engine#browser", "/object-storage#browser-demo", "/object-storage#wasm-build",
+  ]) {
+    assert.ok(intro.includes(`href="${url}"`), url);
+    assert.ok(md.includes(`(https://treedb.dev${url})`), url);
+  }
+  for (const id of [
+    "engine-quickstart", "parquet-ingest", "install", "multirepo", "dashboard",
+    "commit-pinning", "agent-memory", "pi-extension", "okf-bundles",
+  ]) {
+    assert.ok(html.includes(`href="#${id}"`) && html.includes(`id="${id}"`), id);
+  }
+});

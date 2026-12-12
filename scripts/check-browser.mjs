@@ -187,6 +187,19 @@ async function checkQuickstart(page) {
   assert.equal(await scan.getByRole("tabpanel").locator(".code-sample pre").textContent(), "city:hnl Honolulu\ncity:lih Lihue");
 
   await open(page, "/docs/");
+  const contents = page.getByRole("navigation", { name: "Documentation sections" });
+  for (const href of [
+    "#engine-quickstart", "/engine#range-scan", "/analytics#json-example",
+    "/#browser-demo", "/object-storage#browser-demo",
+  ]) {
+    const task = contents.locator(`a[href="${href}"]`);
+    assert.ok(await task.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), href);
+  }
+  if (page.viewportSize().width >= 390) {
+    assert.ok(await page.locator(`main a[href="${keyZip}"]`).evaluate(el =>
+      el.getBoundingClientRect().bottom <= Math.min(innerHeight, 800)));
+  }
+  for (const zip of [keyZip, rangeZip, eventsZip]) await checkProject(page, page.locator("main"), zip);
   for (const href of ["#install", "#engine-quickstart"]) {
     const link = page.locator(`.intro a[href="${href}"]`);
     assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom < 500));
