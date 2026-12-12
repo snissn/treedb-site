@@ -445,7 +445,7 @@ Hybrid Auto can combine stored counts to group events by collection. Distinct au
 
 ## Six analytical queries in milliseconds
 
-${measurements.conditions} ${measurements.comparison}
+${measurements.modes} ${measurements.conditions} ${measurements.comparison}
 
 ${layoutMarkdown(queryColumns, queryResults)}
 

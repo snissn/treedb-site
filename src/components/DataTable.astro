@@ -24,6 +24,7 @@ interface NormalizedRow {
 const { table, mobileHeadings = false } = Astro.props;
 const { variant = "standard" } = table;
 const ingest = variant === "ingest";
+const comparison = variant === "comparison";
 
 function isCellContent(cell: TableCell): cell is TableContent {
   return typeof cell === "string" || Array.isArray(cell);
@@ -60,6 +61,9 @@ function spanTotal(cells: readonly NormalizedCell[]) {
 
 const columns = table.columns.map(normalizeCell);
 const colCount = spanTotal(columns);
+if (comparison && columns.some(cell => typeof cell.content !== "string" || cell.span)) {
+  throw new Error(`Comparison table "${table.caption}" requires plain, ungrouped headings`);
+}
 const alignments = columns.flatMap(({ align = "left", span = 1 }) => Array<TableAlignment>(span).fill(align));
 const hasColumnGroups = columns.some((cell) => cell.span);
 const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
@@ -84,7 +88,7 @@ const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
       ingest && "ch-ingest-table",
       table.stickyFirst !== false && "table--sticky-col",
     ]}
-    style={`--table-columns: ${colCount}`}
+    style={`--table-columns: ${colCount}; --result-columns: ${columns.length - 1}`}
   >
     <caption class="catalog-table-caption">{table.caption}</caption>
     {hasColumnGroups && columns.map(({ span }) => <colgroup span={span ?? 1}></colgroup>)}
@@ -115,7 +119,7 @@ const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
             column += cell.span ?? 1;
             return { ...cell, align };
           });
-          if (spanTotal(cells) !== colCount) {
+          if (spanTotal(cells) !== colCount || (comparison && cells.length !== colCount)) {
             throw new Error(`Incorrect column count in table "${table.caption}"`);
           }
           return (
@@ -132,7 +136,7 @@ const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
                   );
                 }
                 return (
-                  <td colspan={cell.span} data-heading={ingest || mobileHeadings ? String(columns[index].content) : undefined} class:list={[
+                  <td colspan={cell.span} data-heading={ingest || comparison || mobileHeadings ? String(columns[index].content) : undefined} class:list={[
                     cellClass(cell),
                     ingest && cell.align === "center" && "ch-group-val",
                     ingest && index === cells.length - 1 && "ch-outcome-col",

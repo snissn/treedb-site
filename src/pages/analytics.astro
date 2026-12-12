@@ -42,7 +42,7 @@ const [counts, authors] = queryResults;
       <Group layout="row">
         <Action href="#json-example" tone="primary">Try JSON in Go</Action>
         <a href="#layouts">Layouts ↓</a>
-        <a href="#query-times">Six queries ↓</a>
+        <a href="#query-times">Queries ↓</a>
       </Group>
     </Hero>
     <Section id="json-example">
@@ -99,14 +99,15 @@ const [counts, authors] = queryResults;
     </Section>
     <Section>
       <Disclosure id="query-times" title="Compare all six queries with ClickHouse">
-        <p>Times in milliseconds. Lower is faster. {measurements.conditions}</p>
+        <p>{measurements.modes}</p>
         <DataTable table={queryTable} />
         <p>{measurements.comparison}</p>
+        <p>{measurements.conditions} <a href={matrixSource}>Check the results ↗</a></p>
       </Disclosure>
       <Disclosure id="load-times" title="Compare load and preparation times">
         <p>{measurements.timing}</p>
         <DataTable table={loadTable} />
-        <a href={comparisonSource}>Original layout and load tables ↗</a>
+        <p><a href={comparisonSource}>Original layout and load tables ↗</a></p>
       </Disclosure>
       <Group layout="row">
         <a href="/#quickstart">Start with one key →</a>

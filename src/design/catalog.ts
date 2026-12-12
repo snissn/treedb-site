@@ -11,7 +11,7 @@ export const catalog = {
   Metrics: ["strip"],
   CodeBlock: ["plain", "copy"],
   Disclosure: ["default"],
-  DataTable: ["standard", "phase-history", "ingest", "dashboard", "numeric"],
+  DataTable: ["standard", "phase-history", "ingest", "dashboard", "numeric", "comparison"],
   ResultList: ["index"],
   QueryResults: ["timings"],
   RateComparison: ["paired"],
