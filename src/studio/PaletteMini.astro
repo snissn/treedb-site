@@ -1,0 +1,43 @@
+---
+import { cacheModes, clickhouseQueries } from "../data/queries.mjs";
+
+const q1 = clickhouseQueries[0];
+---
+<div class="palette-mini">
+  <div class="mini-nav">
+    <strong>Tree<span class="brand-wordmark-db">DB</span></strong>
+    <a href="#table-specimens">Benchmarks</a>
+    <a href="/docs">Docs</a>
+  </div>
+  <h3>Event volume breakdown</h3>
+  <code><b>SELECT</b> COUNT(*) <b>FROM</b> bluesky</code>
+  <table data-layout="stacked" aria-label="Q1 run times and speedup vs. ClickHouse">
+    <thead><tr><th>Cache</th><th>ClickHouse</th><th>TreeDB Auto</th></tr></thead>
+    <tbody>
+      {cacheModes.map(({ key, label }) => {
+        const { clickhouse, postLoad: { auto } } = q1[key];
+        return (
+          <tr>
+            <th scope="row">{label}</th>
+            <td>
+              {clickhouse
+                ? <span class="bench-time">{clickhouse}<span class="ch-unit"> ms</span></span>
+                : <span class="bench-time" aria-label="Unavailable">—</span>}
+            </td>
+            <td>
+              {auto ? (
+                <span class="bench-result">
+                  <span class="bench-time">{auto.ms}<span class="ch-unit"> ms</span></span>
+                  {auto.ratio
+                    ? <strong class="bench-speed">{auto.ratio}×</strong>
+                    : <span class="bench-speed" aria-label="Not comparable">—</span>}
+                </span>
+              ) : <span class="bench-time" aria-label="Unavailable">—</span>}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+  <div class="mini-footer"><span>Warm runs may reuse cached data.</span><a class="tactile-btn tactile-btn--primary" href="#table-specimens">View results ↓</a></div>
+</div>

@@ -1,0 +1,16 @@
+---
+import Site from "../layouts/Site.astro";
+import PaletteEditor from "../studio/PaletteEditor.astro";
+
+const title = "Palette Studio & Component Kit — TreeDB";
+const description = "Edit TreeDB colors in light and dark mode, compare palettes, explore color harmony and preview live benchmark tables and components.";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: "TreeDB Palette Studio & Component Kit",
+  url: "https://treedb.dev/pallette",
+};
+---
+<Site {title} {description} canonicalPath="/pallette" markdownPath="/pallette.md" {jsonLd}>
+  <PaletteEditor />
+</Site>

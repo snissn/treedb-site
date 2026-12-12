@@ -1,0 +1,6 @@
+---
+import { sample, type Variant } from "../design/catalog";
+interface Props { variant?: Variant<"Section">; id?: string; suite?: string }
+const { variant = "standard", id, suite } = Astro.props;
+---
+<section id={id} role={suite ? "tabpanel" : undefined} class="chapter" data-ui={sample("Section", variant)} data-suite={suite}><slot /></section>

@@ -1,0 +1,6 @@
+---
+import { sample, type Variant } from "../design/catalog";
+interface Props { layout?: Variant<"Group">; id?: string; label?: string }
+const { layout = "stack", id, label } = Astro.props;
+---
+<div id={id} data-ui={sample("Group", layout)} role={label ? "group" : undefined} aria-label={label}><slot /></div>

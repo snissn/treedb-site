@@ -1,0 +1,19 @@
+---
+import { sample, type Variant } from "../design/catalog";
+interface Props { template: Variant<"Page"> }
+const { template } = Astro.props;
+---
+<div class="publication" data-ui={sample("Page", template)}>
+  <slot name="hero" />
+  {template === "documentation" ? (
+    <div class="reference">
+      <aside><slot name="navigation" /></aside>
+      <div><slot /></div>
+    </div>
+  ) : (
+    <Fragment>
+      <slot name="navigation" />
+      <slot />
+    </Fragment>
+  )}
+</div>

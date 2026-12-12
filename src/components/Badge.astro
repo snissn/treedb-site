@@ -1,0 +1,6 @@
+---
+import { sample, type Variant } from "../design/catalog";
+interface Props { tone: Variant<"Badge"> }
+const { tone } = Astro.props;
+---
+<span class={`semantic-pill semantic-pill--${tone}`} data-ui={sample("Badge", tone)}><slot /></span>

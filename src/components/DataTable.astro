@@ -1,0 +1,147 @@
+---
+import type { TableAlignment, TableCell, TableContent, TableData, TableGroup, TableRow } from "../data/table";
+import { sample } from "../design/catalog";
+import { renderTableContent } from "./internal/table-content";
+
+interface Props {
+  table: TableData;
+}
+
+interface NormalizedCell {
+  content: TableContent;
+  align?: TableAlignment;
+  span?: number;
+  stack?: true;
+}
+
+interface NormalizedRow {
+  cells: readonly TableCell[];
+  highlight?: boolean;
+  kind?: "parallel-load";
+}
+
+const { table } = Astro.props;
+const { variant = "standard" } = table;
+const ingest = variant === "ingest";
+
+function isCellContent(cell: TableCell): cell is TableContent {
+  return typeof cell === "string" || Array.isArray(cell);
+}
+
+function normalizeCell(cell: TableCell): NormalizedCell {
+  return isCellContent(cell) ? { content: cell } : cell;
+}
+
+function isCellArray(row: TableRow): row is readonly TableCell[] {
+  return Array.isArray(row);
+}
+
+function normalizeRow(row: TableRow): NormalizedRow {
+  return isCellArray(row) ? { cells: row } : row;
+}
+
+function cellClass(cell: NormalizedCell) {
+  return {
+    num: cell.align === "numeric",
+    "num--stack": cell.stack,
+    "data-table-center": cell.align === "center",
+  };
+}
+
+function spanTotal(cells: readonly NormalizedCell[]) {
+  return cells.reduce((total, { span = 1 }) => {
+    if (!Number.isInteger(span) || span < 1 || span > 1000) {
+      throw new Error(`Invalid cell span in table "${table.caption}": ${span}`);
+    }
+    return total + span;
+  }, 0);
+}
+
+const columns = table.columns.map(normalizeCell);
+const colCount = spanTotal(columns);
+const alignments = columns.flatMap(({ align = "left", span = 1 }) => Array<TableAlignment>(span).fill(align));
+const hasColumnGroups = columns.some((cell) => cell.span);
+const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
+---
+<div
+  class:list={[
+    "table-wrap",
+    "catalog-table-wrap",
+    variant === "dashboard" && "catalog-table-wrap--dashboard",
+    table.spacing && `catalog-table-wrap--${table.spacing}`,
+  ]}
+  data-ui={sample("DataTable", variant)}
+  role="region"
+  aria-label={table.caption}
+  tabindex="0"
+>
+  <table
+    class:list={[
+      "data-table",
+      variant === "phase-history" && "phase-history-table",
+      "catalog-table",
+      ingest && "ch-ingest-table",
+      table.stickyFirst && "table--sticky-col",
+    ]}
+    style={`--table-columns: ${colCount}`}
+  >
+    <caption class="catalog-table-caption">{table.caption}</caption>
+    {hasColumnGroups && columns.map(({ span }) => <colgroup span={span ?? 1}></colgroup>)}
+    <thead>
+      <tr>
+        {columns.map((cell) => (
+          <th
+            scope={cell.span && cell.span > 1 ? "colgroup" : "col"}
+            colspan={cell.span}
+            class:list={[cellClass(cell), ingest && cell.span && "ch-group-th"]}
+          ><Fragment set:html={renderTableContent(cell.content)} /></th>
+        ))}
+      </tr>
+    </thead>
+    {groups.map((group) => (
+      <tbody>
+        {group.title !== undefined && (
+          <tr class="table-group-row">
+            <th scope="rowgroup" colspan={colCount}><Fragment set:html={renderTableContent(group.title)} /></th>
+          </tr>
+        )}
+        {group.rows.map((rowData) => {
+          const row = normalizeRow(rowData);
+          let column = 0;
+          const cells = row.cells.map((data) => {
+            const cell = normalizeCell(data);
+            const align = cell.align ?? alignments[column];
+            column += cell.span ?? 1;
+            return { ...cell, align };
+          });
+          if (spanTotal(cells) !== colCount) {
+            throw new Error(`Incorrect column count in table "${table.caption}"`);
+          }
+          return (
+            <tr class:list={[
+              row.highlight && "is-highlight",
+              row.kind === "parallel-load" && "ch-row--load-parallel",
+            ]}>
+              {cells.map((cell, index) => {
+                if (index === 0) {
+                  return (
+                    <th scope="row" colspan={cell.span} class:list={[cellClass(cell), ingest && "ch-query-cell"]}>
+                      <Fragment set:html={renderTableContent(cell.content)} />
+                    </th>
+                  );
+                }
+                return (
+                  <td colspan={cell.span} class:list={[
+                    cellClass(cell),
+                    ingest && cell.align === "center" && "ch-group-val",
+                    ingest && index === cells.length - 1 && "ch-outcome-col",
+                  ]}><Fragment set:html={renderTableContent(cell.content)} /></td>
+                );
+              })}
+            </tr>
+          );
+        })}
+      </tbody>
+    ))}
+  </table>
+</div>

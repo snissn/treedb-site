@@ -1,4 +1,5 @@
 ---
+import { sample } from "../design/catalog";
 import { cacheModes, clickhouseQueries, studioQueries } from "../data/queries.mjs";
 
 interface Props {
@@ -27,6 +28,7 @@ function gain(ratio: string) {
 ---
 <table
   class="data-table ch-bench-table table--no-sticky-col benchmark-query-table"
+  data-ui={sample("BenchmarkTable", "stacked")}
   aria-describedby={studio ? "bench-key bench-note" : "bench-production-note"}
 >
   {!studio && (

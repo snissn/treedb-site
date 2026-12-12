@@ -7,14 +7,13 @@ export function getStaticPaths() {
   const native = Object.keys(import.meta.glob("./*.astro"))
     .filter(name => !name.includes("["))
     .map(name => name.slice(2, -6).replace(/^index$/, ""));
-  return legacyPages(native);
+  return legacyPages([...native, "pallette"]);
 }
 const { bodyHtml, ...metadata } = Astro.props;
-const [before, mode, after] = bodyHtml.split(/<!--benchmark:(production|studio)-->/);
-if (mode && mode !== "studio" && mode !== "production") throw new Error("Unknown benchmark slot");
+const [before, after] = bodyHtml.split("<!--benchmark:production-->");
 ---
 <Site {...metadata}>
   <Fragment set:html={before} />
-  {mode && <BenchmarkTable mode={mode} />}
+  {after && <BenchmarkTable mode="production" />}
   {after && <Fragment set:html={after} />}
 </Site>

@@ -1,0 +1,63 @@
+---
+import { accents } from "./presets";
+
+const measurements = [
+  ...accents.map(({ name, family, color }) => ({ name, family, color })),
+  { name: "Brand green", color: "--brand-green", family: undefined },
+  { name: "Text", color: "--text", family: undefined },
+];
+const labelGroups = [
+  {
+    title: "Button",
+    hover: true,
+    entries: [["green", "Read docs"], ["blue", "Benchmarks"], ["red", "Warm runs"], ["surface", "Engine"]],
+  },
+  {
+    title: "Badge",
+    hover: false,
+    entries: [["green-soft", "Passed"], ["blue-soft", "Info"], ["red-soft", "Warning"], ["recessed", "Pending"]],
+  },
+];
+---
+<details class="palette-details">
+  <summary>Contrast and hue</summary>
+  <div class="palette-readings">
+    <div>
+      <p>Compare each base color against the canvas and surface. Aim for at least 4.5∶1 for normal text.</p>
+      <p>The logo nodes and “DB” use brand green. Light mode keeps 70% of the base green’s HSL lightness. Dark mode goes one step above Bright, adding 8 percentage points of OKLCH lightness up to white. Buttons and benchmark headings use Base.</p>
+      <p>Lagoon and Fjord sit 24° below and 30° above Pacific Teal on the OKLCH wheel. For green, red and ivory, Lighter and Deeper adjust lightness. Softer reduces chroma.</p>
+    </div>
+    <div class="table-wrap" role="region" aria-label="Contrast measurements">
+      <table class="data-table">
+        <thead><tr><th>Color</th><th class="num">Hue</th><th class="num">Canvas</th><th class="num">Surface</th></tr></thead>
+        <tbody>
+          {measurements.map(({ name, family, color }) => (
+            <tr data-measure={color}>
+              <th scope="row" data-preset-name={family}>{name}</th>
+              <td class="num" data-hue></td><td class="num" data-canvas></td><td class="num" data-surface></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+<details class="palette-details" id="label-contrast">
+  <summary>Button, badge and notice contrast</summary>
+  <p>Colored buttons and notices use Base. Hovered buttons and notice icons use Bright. Both use black or white ink for maximum contrast. Badges use Soft with the palette’s text color when it meets the 4.5∶1 contrast minimum.</p>
+  <div class="palette-readings">
+    {labelGroups.map(({ title, hover, entries }) => (
+      <table class="label-ratios" aria-label={`${title} label contrast`}>
+        <thead><tr><th>{title}</th><th>Text</th><th>Contrast</th>{hover && <th>Hover</th>}</tr></thead>
+        <tbody>
+          {entries.map(([key, label]) => (
+            <tr data-label-pair={key}>
+              <th scope="row">{label}<small></small></th><td></td><td></td>
+              {hover && <td><span></span><small></small></td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ))}
+  </div>
+</details>

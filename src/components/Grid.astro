@@ -1,0 +1,5 @@
+---
+import { sample, type Variant } from "../design/catalog";
+interface Props { columns: Variant<"Grid"> }
+---
+<div class="cards" data-ui={sample("Grid", Astro.props.columns)}><slot /></div>

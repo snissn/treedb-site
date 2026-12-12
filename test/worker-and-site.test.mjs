@@ -863,7 +863,7 @@ test("studio actions, logo and benchmark columns follow the selected swatches", 
     return source.slice(start, source.indexOf("}", start));
   };
   for (const [name, token] of [["primary", "--accent"], ["blue", "--accent-secondary"], ["red", "--accent-red"]]) {
-    const button = ".palette-page .tactile-btn--" + name;
+    const button = "\n.tactile-btn--" + name;
     assert.ok(rule(button).includes(`background: var(${token});`));
     assert.ok(rule(button + ":hover").includes(`background: var(${token}-hover);`));
   }

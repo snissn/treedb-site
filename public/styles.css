@@ -4305,11 +4305,11 @@ main pre { max-width: 100%; overflow-x: auto; }
   font-variant-numeric: tabular-nums;
 }
 
-.palette-page section {
+.palette-page > section {
   padding-top: 1.65rem;
 }
 
-.palette-page section + section {
+.palette-page > section + section {
   border-top: 1px solid var(--rule-strong);
   margin-top: 1.45rem;
 }
@@ -4452,7 +4452,7 @@ main pre { max-width: 100%; overflow-x: auto; }
 
 
 .palette-format,
-.palette-page .tactile-btn,
+.tactile-btn,
 .palette-presets button {
   background: var(--surface);
   color: var(--text);
@@ -4542,39 +4542,39 @@ main pre { max-width: 100%; overflow-x: auto; }
 }
 .palette-format button:focus-visible { z-index: 2; }
 
-.palette-page .tactile-btn--primary,
+.tactile-btn--primary,
 .palette-page .tactile-tab[aria-selected="true"] {
   background: var(--accent);
   color: var(--accent-ink);
 }
 
-.palette-page .tactile-btn--blue {
+.tactile-btn--blue {
   background: var(--accent-secondary);
   color: var(--accent-secondary-ink);
 }
 
-.palette-page .tactile-btn--red {
+.tactile-btn--red {
   background: var(--accent-red);
   color: var(--accent-red-ink);
 }
 
-.palette-page .tactile-btn--primary:hover {
+.tactile-btn--primary:hover {
   background: var(--accent-hover);
   color: var(--accent-hover-ink, var(--accent-ink));
 }
 
-.palette-page .tactile-btn--blue:hover {
+.tactile-btn--blue:hover {
   background: var(--accent-secondary-hover);
   color: var(--accent-secondary-hover-ink, var(--accent-secondary-ink));
 }
 
-.palette-page .tactile-btn--red:hover {
+.tactile-btn--red:hover {
   background: var(--accent-red-hover);
   color: var(--accent-red-hover-ink, var(--accent-red-ink));
 }
 
-.palette-page .tactile-btn--secondary { color: var(--on-surface, var(--text)); }
-.palette-page .tactile-btn--secondary:hover {
+.tactile-btn--secondary { color: var(--on-surface, var(--text)); }
+.tactile-btn--secondary:hover {
   background: var(--bg);
   color: var(--on-canvas, var(--text));
 }
@@ -5028,12 +5028,12 @@ main pre { max-width: 100%; overflow-x: auto; }
   color: var(--link-ink);
 }
 
-[data-theme="dark"] .palette-page .semantic-pill {
+[data-theme="dark"] .semantic-pill {
   border-color: color-mix(in srgb, var(--badge-edge, var(--text-muted)) 35%, transparent);
 }
-.palette-page .semantic-pill--green { --badge-edge: var(--accent); }
-.palette-page .semantic-pill--blue { --badge-edge: var(--accent-secondary); }
-.palette-page .semantic-pill--red { --badge-edge: var(--accent-red); }
+.semantic-pill--green { --badge-edge: var(--accent); }
+.semantic-pill--blue { --badge-edge: var(--accent-secondary); }
+.semantic-pill--red { --badge-edge: var(--accent-red); }
 
 /* Leave room for the full wheel and the sticky header before including the editor. */
 @media (min-width: 961px) and (min-height: 720px) {
@@ -5096,7 +5096,7 @@ main pre { max-width: 100%; overflow-x: auto; }
   .palette-step { display: block; text-align: center; padding-top: 0.26rem; font-size: 0.8rem; }
   .swatch-controls { padding-bottom: 0.35rem; }
   .palette-collections { gap: 0.56rem; }
-  .palette-page section { padding-top: 1.15rem; }
+  .palette-page > section { padding-top: 1.15rem; }
   .palette-heading { gap: 0.8rem; }
 }
 
@@ -5138,7 +5138,7 @@ main pre { max-width: 100%; overflow-x: auto; }
   .palette-page .tactile-tabs { display: grid; grid-template-columns: repeat(6, 1fr); }
   .palette-page .tactile-tab { grid-column: span 2; padding-inline: 0; }
   .palette-page .tactile-tab:nth-child(n+4) { grid-column: span 3; }
-  .palette-page .tactile-tab, .palette-page .tactile-btn { padding-block: 0.58rem; }
+  .palette-page .tactile-tab, .tactile-btn { padding-block: 0.58rem; }
   .palette-page .tactile-codebox { padding: 0.65rem; }
   .palette-page .palette-details :is(th, td) { padding: 0.5rem 0.28rem; font-size: 0.77rem; }
   .palette-page .palette-article, .palette-page .tactile-panel { padding: 0.9rem; }
@@ -5188,13 +5188,4 @@ main pre { max-width: 100%; overflow-x: auto; }
   .palette-tools { gap: 0.45rem; }
   .bench-mobile { font-size: 0.84rem; }
   .palette-page .tactile-tab { font-size: 0.74rem; }
-}
-
-.missing-page .section-title { margin-top: 0.5rem; }
-.missing-page .section-sub { margin-top: 0.75rem; }
-.missing-page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  margin-top: 1.75rem;
 }
