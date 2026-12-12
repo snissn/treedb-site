@@ -1,5 +1,4 @@
 ---
-import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import DataTable from "../components/DataTable.astro";
 import Disclosure from "../components/Disclosure.astro";
@@ -17,9 +16,7 @@ import {
 const [count, groupBy, recent] = searchBenchCategories;
 const { indexed, opensearch, datadog, clickhouse, noIndex, duckdb, comparison } = evidence;
 ---
-<Card>
-  <Metrics items={searchBenchMetrics} label="1B S3 cold search headline metrics" />
-</Card>
+<Metrics items={searchBenchMetrics} label="1B S3 cold search headline metrics" />
 
 <h3>{indexedSearchTable.caption}</h3>
 <DataTable table={indexedSearchTable} />

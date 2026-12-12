@@ -1,10 +1,9 @@
 ---
 import Action from "../components/Action.astro";
-import Band from "../components/Band.astro";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import DataTable from "../components/DataTable.astro";
-import Grid from "../components/Grid.astro";
+import Disclosure from "../components/Disclosure.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
@@ -14,213 +13,140 @@ import Page from "../layouts/Page.astro";
 import SearchBench from "../content/SearchBench.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
+import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
-import { examples, example, example2 } from "../content/object-storage-examples";
+import { publicPacks, packInstall, templates, mirrorExample, parquetExample } from "../content/object-storage-examples";
 import { tables } from "../content/object-storage-tables";
 
+const description = "Search a published TreeDB index over HTTP. Try a public pack, see how much data a query reads and compare cold and cached lookups on S3.";
 const metadata = {
-  "title": "Zero-Server Object-Storage Mode (Index-Local, Log-Remote) — TreeDB",
-  "description": "Run the exact same TreeDB database directly over S3, Cloudflare R2, Latitude.sh, or GitHub Releases via HTTP Range — 1.53 MiB bootstrap (122x smaller), 0.31 ms warm queries, $0 compute, and $0 TreeDB query fees.",
-  "canonicalPath": "/object-storage",
-  "markdownPath": "/object-storage.md",
-  "currentNav": "object-storage",
-  "jsonLd": {
+  title: "Query object storage from Go — TreeDB",
+  description,
+  canonicalPath: "/object-storage",
+  markdownPath: "/object-storage.md",
+  currentNav: "object-storage",
+  jsonLd: {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Zero-Server Object-Storage Mode (Index-Local, Log-Remote)",
-    "url": "https://treedb.dev/object-storage",
-    "description": "How TreeDB separates its B+Tree internal index from immutable value-log segments to serve queries directly over HTTP Range from S3, R2, Latitude.sh, or GitHub Releases with zero compute servers."
-  }
+    headline: "Zero-Server Object-Storage Mode (Index-Local, Log-Remote)",
+    url: "https://treedb.dev/object-storage",
+    description,
+  },
 };
 ---
 <Site {...metadata}>
   <Page template="product">
-    <Hero slot="hero" kicker="Object storage" title="Query a database directly from object storage">
-      <p>Keep the B+Tree index on your machine. TreeDB reads the blocks each query needs from S3, R2, Latitude.sh or GitHub Releases over HTTP, without a database server.</p>
-      <Group layout="row">
-        <Action href="#quickstart" tone="primary">Try object storage</Action>
-        <Action href="#live-measurement">See a repository example</Action>
-      </Group>
-      <Navigation kind="links" label="Object storage topics" links={[
-        ["#three-tiers", "Deployment modes"], ["#live-aws-s3", "S3 latency"],
-        ["#landscape", "Vendor claims"], ["#s3-h2h-benchmark", "S3 comparisons"],
-        ["#parquet-column-split", "Parquet"], ["#searchbench-1b-s3", "1B log search"],
+    <Card slot="hero" variant="split">
+      <Hero kicker="Object storage" title="Search a remote index from your laptop.">
+        <p>Publish a TreeDB snapshot to S3, R2 or GitHub Releases. Readers download a small index, then fetch the blocks each query needs over HTTP. Your bucket can serve the files without a database server.</p>
+        <Group layout="row">
+          <Action href="#quickstart" tone="primary">Try a public index</Action>
+          <Action href="#live-measurement">See transfer sizes</Action>
+        </Group>
+        <Navigation kind="links" label="Object storage topics" links={[
+          ["#three-tiers", "Deployment options"], ["#live-aws-s3", "S3 latency"],
+          ["#s3-h2h-benchmark", "Database comparisons"], ["#parquet-column-split", "Parquet"],
+          ["#searchbench-1b-s3", "1B log search"],
+        ]} />
+      </Hero>
+      <Walkthrough title="Find a symbol in snissn/gomap" steps={[
+        { label: "Open", code: "1.53 MiB", detail: "A small metadata archive opens the 187 MiB pack." },
+        { label: "Find", code: "7 requests · 896 KiB", detail: "The first lookup fetches byte ranges from the remote files." },
+        { label: "Repeat", code: "0 requests · 0.31 ms", detail: "The same lookup reads cached blocks on this machine." },
       ]} />
-    </Hero>
-    <Section>
+    </Card>
+    <Section id="quickstart">
       <Card variant="split">
         <Group>
-          <Kicker>One Format · Three Tiers</Kicker>
-          <h2>Start with the index</h2>
-          <p>For <code>snissn/gomap</code>, a new client downloads a 1.53 MiB metadata archive and no log files. The local <code>index.db</code> points to immutable segments in <code>leaf_vlog/*.log</code> and <code>value_vlog/*.log</code>.</p>
-          <p>TreeDB requests byte ranges as needed using HTTP <code>Range</code>. Your storage provider may charge for requests and data transfer.</p>
-          <Metrics label="Object-storage mode headline metrics" items={[
-            ["1.53 MiB", "Initial download (122× smaller)"],
-            ["0.31 ms", "Warm find_symbol (0 reqs)"],
-            ["$0", "Compute & TreeDB query fees"],
-          ]} />
+          <Kicker>Public demo · macOS and Linux</Kicker>
+          <h2>Look up an HTTP header or a paper</h2>
+          <p>These two indexes are public. You can search them without a GitHub token, a cloud account or a local clone.</p>
+          <CodeBlock title="1. Install the CLI" code={packInstall} copy />
+          <p>Already have <code>treedb-repo-mcp</code>? Skip to step 2. <a href="https://treedb.ai/install.sh">Inspect the installer →</a></p>
         </Group>
-        <Workbench id="quickstart" title="Copy-Paste Quickstart" label="Object-storage quickstart modes" tabs={examples} />
+        <Workbench title="2. Run one query" label="Search a public pack" tabs={publicPacks}>
+          <Fragment slot="obj-gh-release"><p>Look for <a href={publicPacks[0].href}>{publicPacks[0].result}</a> in the top hit. This section explains when a server can send part of a file.</p></Fragment>
+          <Fragment slot="obj-papers"><p>The top hit points to <a href={publicPacks[1].href}>{publicPacks[1].result}</a>. Look for the section heading and page number in the JSON.</p></Fragment>
+          <p>Change the quoted search term to explore the same index.</p>
+        </Workbench>
       </Card>
+      <Disclosure title="Connect your own pack or publish one with GitHub Actions" id="publish-pack">
+        <p>A pack is a published TreeDB snapshot with a manifest, metadata archive and data segments. The code and document templates start an MCP server over standard input and output. They wait for a connected client to issue queries.</p>
+        <Workbench title="Templates for your own repository" label="Your pack" tabs={templates}>
+          <Fragment slot="obj-bucket"><p>Replace the example URL with the public directory of a remote-range code pack on a server that supports HTTP byte ranges.</p></Fragment>
+          <Fragment slot="obj-docs"><p>Replace the example URL with the public directory of a remote-range document pack. The docs profile enables document tools.</p></Fragment>
+          <Fragment slot="obj-gh-actions"><p>Add this step after checkout in a trusted release job with <code>contents: write</code>. Publish only content you intend to share with everyone who can read the release.</p></Fragment>
+        </Workbench>
+        <p><a href="https://github.com/snissn/treedb-repo-mcp/blob/v0.18.1/action.yml">GitHub Action inputs ↗</a></p>
+      </Disclosure>
     </Section>
     <Section id="three-tiers">
-      <Kicker>Architecture Funnel</Kicker>
-      <h2>Exact same TreeDB database across three deployment tiers.</h2>
-      <p>Start with zero infrastructure on a laptop or static bucket, and promote the identical on-disk format to a shared daemon or Raft cluster without re-indexing or migrating schemas.</p>
-      <Grid columns="three">
-        <Card>
-          <Kicker>Tier 01 · Embedded Local</Kicker>
-          <h3>Local NVMe / SSD</h3>
-          <p>Full read/write <code>index.db</code> + local <code>leaf_vlog/*.log</code> and <code>value_vlog/*.log</code> in-process or via local stdio MCP daemon. Zero network hops and branch-exact git overlays.</p>
-          <Metrics items={[
-            ["0 ms", "Network RTT"],
-            ["R/W", "Full local writes"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>Tier 02 · Zero-Server HTTP Range</Kicker>
-          <h3>Index-Local, Log-Remote</h3>
-          <p>Download only the compressed B+Tree metadata archive and fault in immutable <code>.log</code> byte ranges on demand from S3, Cloudflare R2, Latitude.sh, or GitHub Releases into a local block cache.</p>
-          <Metrics items={[
-            ["1.53 MiB", "Bootstrap pack"],
-            ["$0", "Compute & TreeDB query fees"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>Tier 03 · Hot Cluster</Kicker>
-          <h3>Shared Daemon & Raft</h3>
-          <p>Run the same TreeDB format behind a shared Streamable HTTP daemon, MongoDB-compatible gateway, native TCP server, or multi-node Raft cluster for fleet-wide live writes and low-latency serving.</p>
-          <Metrics items={[
-            ["< 1 ms", "Warm RPC"],
-            ["Raft", "Multi-node HA"],
-          ]} />
-        </Card>
-      </Grid>
+      <Kicker>Deployment options</Kicker>
+      <h2>Where should the data live?</h2>
+      <p>Keep the database <a href="/engine">on local disk</a> for frequent writes. Use a <strong>published snapshot</strong> to share a read-only index. A <strong>hybrid database</strong> can read historical data remotely while new writes stay local.</p>
+      <Disclosure id="lakehouse-roadmap" title="Combine remote history with local writes">
+        <p>The Go package <code>TreeDB/objstore</code> reads HTTP byte ranges and signs requests with AWS SigV4. It supports S3, R2 and Latitude.sh. A shared daemon can serve multiple readers.</p>
+        <p>Enable <code>AllowHybridRemoteReadWrite</code> to keep remote segments immutable alongside local writes. The separate <code>AllowRemoteRehydration</code> option lets you restore a local copy.</p>
+        <p>The <a href="https://github.com/snissn/gomap/tree/954e12ca/examples/streaming_lakehouse">streaming example</a> replays 10,000 ticks. On a c7i.xlarge in us-west-2a, cold replay took 67.7 ms with S3 Express One Zone and 211.5 ms with S3 Standard.</p>
+      </Disclosure>
+      <Disclosure title="Mirror a snapshot from S3 Express One Zone to S3 Standard" id="mirror">
+        <p>Use <code>objstore.NewS3ExpressBackend</code> to open a directory bucket. <code>objstore.MirrorSnapshot</code> copies missing segments and publishes the destination manifest last. An asynchronous copy can lag the source.</p>
+        <p>The Go excerpt assumes configured credentials and two existing buckets. Substitute your bucket names and region.</p>
+        <CodeBlock code={mirrorExample} />
+      </Disclosure>
+      <Disclosure id="parquet-column-split" title="Build an index from Parquet files">
+        <p>Use <code>IngestFiles</code> for a local collection. Use <code>objstore.BuildSplitSetFromParquet</code> to publish immutable <code>ColumnSplit</code> (T3CS) files, an optional text index and a manifest.</p>
+        <p>The local durable import reached <strong>1.33M rows/s</strong>. The streaming builder processed a separate 100,000-row, 16-column OpenTelemetry sample with a text index at <strong>864k rows/s</strong> median.</p>
+        <p>In the codec test, <code>EncodeAutoBlock</code> with <code>AutoCodecSpeed</code> reached 5.14M rows/s. ColumnSplit can count runs directly with <code>GroupByCountRLE</code>. The SearchBench integration removed 2,255 LOC and retained 57/57 exact parity.</p>
+        <CodeBlock code={parquetExample} />
+        <p><a href="/docs#parquet-ingest">Parquet import examples →</a></p>
+      </Disclosure>
     </Section>
     <Section id="live-measurement">
-      <Kicker>Verified Live Measurement · <code>snissn/gomap</code></Kicker>
-      <h2>1.12 GB working tree → 1.53 MiB cold bootstrap.</h2>
-      <p>Measured end-to-end on the live <code>snissn/gomap</code> TreeDB index (<code>209.5 MB</code> DB, <code>7,677</code> files, <code>53,367</code> chunks, <code>81,819</code> AST symbols, <code>743,127</code> call-graph edges).</p>
-      <Card>
-        <Metrics label="Bootstrap funnel metrics" items={[
-          ["1.12 GB", "Repo working tree"],
-          ["187.0 MiB", "Full .tar.zst pack"],
-          ["1.53 MiB", "Meta-archive (99.2% / 122× smaller)"],
-          ["12.05 MiB", "Unpacked local cache (0 .log files)"],
-        ]} />
-      </Card>
-      <DataTable table={tables[0]} />
-      <p><strong>Measurement basis (Measured TreeDB):</strong> Live <code>snissn/gomap</code> index (<code>209.5 MB</code> DB, <code>187.78 MiB</code> total remote <code>leaf_vlog/*.log</code> + <code>value_vlog/*.log</code> segments). Initial download is <code>1.53 MiB</code> compressed (<code>99.2%</code> / <code>122×</code> smaller than the <code>187.0 MiB</code> full <code>.tar.zst</code> pack), unpacking to a <code>12.05 MiB</code> local cache with <strong>0 <code>.log</code> files</strong>. Across all 5 queries plus warm repeats, total remote transfer was <code>19.44 MiB</code> (<code>10.35%</code> of remote segments).</p>
-    </Section>
-    <Section id="live-aws-s3">
-      <Kicker>Live AWS Cloud Measurement · EC2 <code>c7i.xlarge</code> → S3 Standard <code>us-east-1</code></Kicker>
-      <h2>Real S3 Range, persistent disk block cache & remote vector search.</h2>
-      <p>Measured live on AWS EC2 <code>c7i.xlarge</code> (<code>us-east-1a</code>) querying same-region AWS S3 Standard (raw 128 KiB <code>Range</code> RTT: <code>25.14 ms</code> p50 / <code>38.49 ms</code> p95). Includes cold S3 Range, fresh-process warm disk block cache restart (<code>0</code> S3 requests), and hot in-memory repeats across both lexical/graph and remote <code>column_assets/</code> HNSW vector packs.</p>
-      <DataTable table={tables[1]} />
-      <p><strong>Live S3 Bootstrap & Cost:</strong> Cold S3 bootstrap completed in <code>274.8 ms</code> (<code>7.07 MiB</code> local <code>index.db</code> + metadata, <code>1.59 MiB</code> compressed meta-archive, <strong>0 local <code>.log</code> files</strong>). Total cold S3 traffic across all 4 queries was <code>71</code> Range GETs / <code>8.60 MiB</code> (<strong><code>4.42%</code></strong> of the <code>194.7 MiB</code> remote segments). At AWS S3 Standard pricing (<code>$0.023/GB-mo</code>, <code>$0.0004</code> per 1,000 GETs, <code>$0</code> same-region EC2 transfer), storing this DB costs <strong>~$0.005/month</strong> and 10,000 cold symbol lookups cost <strong>$0.016</strong> (warm disk/RAM repeats cost <strong>$0.00</strong>).</p>
-      <DataTable table={tables[2]} />
-      <p><strong>Remote Vector & Column Packs:</strong> Cold S3 bootstrap completed in <code>471.0 ms</code> (<code>779 KiB</code> local cache, <code>85.5 KiB</code> compressed meta-archive, <strong>0 local <code>.log</code> files and 0 local <code>column_assets/</code> files</strong>), streaming <code>10</code> value/leaf logs and <code>13</code> typed-column / HNSW <code>.tca</code> packs directly from S3 with parallel multi-block Range prefetch and CRC32C-verified disk caching.</p>
-    </Section>
-    <Section id="landscape">
-      <Kicker>Object-Storage Landscape Control Matrix</Kicker>
-      <h2>Measured TreeDB vs. published vendor claims.</h2>
-      <p>Every competitor row below cites <strong>published vendor claims</strong> (not live head-to-head runs). TreeDB numbers are live measurements on <code>snissn/gomap</code>.</p>
-      <DataTable table={tables[3]} />
-      <p><strong>Honest comparison policy:</strong> Competitor metrics above are <strong>published vendor claims</strong> gathered from public documentation and pricing pages, not live head-to-head benchmarks executed by us. They are provided as architectural and pricing context alongside our live <strong>Measured TreeDB</strong> numbers on <code>snissn/gomap</code>.</p>
-    </Section>
-    <Section id="lakehouse-roadmap">
-      <Kicker>Shipped on <code>snissn/gomap</code> <code>main</code> · <code>#6582</code> + Follow-Ups F1–F4</Kicker>
-      <h2>From low-level remote segments to a single-binary streaming lakehouse.</h2>
-      <p>TreeDB ships a zero-external-SDK <code>TreeDB/objstore</code> package (Linux, macOS, and Windows), opt-in hybrid cold-remote / hot-local read-write with cold-tier rehydration (<code>AllowHybridRemoteReadWrite</code> + <code>AllowRemoteRehydration</code>), and a verified single-binary Go streaming lakehouse (<code>examples/streaming_lakehouse</code>).</p>
-      <Grid columns="three">
-        <Card>
-          <Kicker>01 · Core Go Package (PRs #6589 / #6651 / #6658 / #6664)</Kicker>
-          <h3>Zero-Dep <code>TreeDB/objstore</code> + AWS SigV4</h3>
-          <p>Pure-stdlib HTTP 206 <code>Range</code> client + built-in AWS SigV4 (<code>NewS3SigV4Backend</code> for private S3 Standard, S3 Express One Zone, R2, and Latitude.sh — zero cloud SDK deps), <code>(segment_sha256, block_size, block_idx)</code>-keyed RAM (<strong>44.5 ns · 0 allocs</strong>) + CRC32C disk cache (<strong>8.29 µs</strong>), and quiesced <code>SnapshotManifest</code> (<code>PublishSnapshot</code> / <code>OpenRemoteSnapshot</code> / <code>OpenHybridSnapshot</code>) on POSIX & Windows.</p>
-        </Card>
-        <Card>
-          <Kicker>02 · Live Cold + Hot Tier (PRs #6595 / #6596 / #6651 / #6658)</Kicker>
-          <h3>Hybrid Cold-Remote / Hot-Local R/W & Rehydration</h3>
-          <p>Explicit <code>AllowHybridRemoteReadWrite</code> mode mounting immutable cold S3/R2 <code>.log</code> and <code>.tca</code> segments read-only alongside fresh local writes — with pre-WAL-replay remote wiring, persistent per-lane <code>FileID</code> floors, local-only Band-2 bloat accounting, and opt-in <code>AllowRemoteRehydration</code> reporting retired remote segments only after recoverable roots and historical snapshots release them.</p>
-        </Card>
-        <Card>
-          <Kicker>03 · Live AWS S3 & Bare-Metal Verified Lakehouse</Kicker>
-          <h3>1 Binary vs. 6-Tier Streaming Stacks</h3>
-          <p><code>examples/streaming_lakehouse</code> (<code>--open-hybrid</code>, 10k ticks across 3 waves) measured live on AWS <code>c7i.xlarge</code> (<code>us-west-2a</code>): <strong>9.77 ms</strong> cold HTTP 206 point lookup on <strong>S3 Express One Zone</strong> (<strong>52.6 ms</strong> S3 Standard, 2 GETs / 7.4 KiB, <strong>0</strong> local <code>.log</code> files), <strong>67.7 ms</strong> cold 10k-tick replay (<strong>211.5 ms</strong> Standard), <strong>28.1–33.2 ms</strong> warm RAM/disk at <strong>0 S3 GETs</strong>, <strong>1.20 ms</strong> hybrid cold+hot OHLCV, and <strong>73.4%</strong> incremental delta publish savings.</p>
-        </Card>
-      </Grid>
-    </Section>
-    <Section id="s3-h2h-benchmark">
-      <Kicker>Live AWS EC2 <code>c7i.xlarge</code> → <code>us-west-2</code> S3 · 50k Docs · 128D Vectors</Kicker>
-      <h2>4-Way Object-Store DB Head-to-Head on Live AWS S3.</h2>
-      <p>Measured directly on the same <code>c7i.xlarge</code> (<code>us-west-2a</code> / <code>usw2-az1</code>), same S3 Standard bucket (plus same-AZ S3 Express One Zone for TreeDB), and identical deterministic 50,000-doc + 5,000-doc delta corpus (<code>26.20 MiB</code> ZSTD Parquet / <code>69.17 MiB</code> JSONL, exact brute-force Top-10 & <code>GROUP BY</code> parity).</p>
-      <Card>
+      <Kicker>Transfer sizes · snissn/gomap</Kicker>
+      <h2>What does a reader download?</h2>
+      <p>The 1.53 MiB archive opens the index. Five queries and their repeats fetched another 19.44 MiB from the remote data files. A broad scan can read much more.</p>
+      <Metrics label="Repository index sizes" items={[
+        ["187 MiB", "Full compressed pack"],
+        ["1.53 MiB", "Initial download"],
+        ["12.05 MiB", "Unpacked index on disk"],
+        ["19.44 MiB", "Remote reads across five queries"],
+      ]} />
+      <Disclosure title="Requests and bytes by query" id="http-range">
+        <p>Measured TreeDB on a 1.12 GB working tree with 7,677 files, 81,819 symbols and 743,127 call graph edges. The 209.5 MB database held 187.78 MiB of remote leaf and value logs. Opening it downloaded no log files.</p>
+        <p>The table shows three query types and totals for the five-query run. The two cold symbol timings use different network delays. See the next report for actual S3 latency.</p>
+        <DataTable table={tables[0]} />
+      </Disclosure>
+      <Disclosure id="live-aws-s3" title="Cold S3 reads, disk cache and memory">
+        <p>From a c7i.xlarge in us-east-1a to S3 Standard in the same region, one 128 KiB range request took 25.14 ms at p50 and 38.49 ms at p95. Warm disk timings used a new process with cached blocks. Warm memory timings repeated the query in process.</p>
+        <h3>Repository search</h3>
+        <p>On the 211.6 MB <code>snissn/gomap</code> index, symbol and caller lookups target <code>OpenBackend</code>. Neither the disk nor the memory cache required new S3 requests on repeat.</p>
+        <p>Opening the index took 274.8 ms. The four cold queries fetched 8.60 MiB. A repeat symbol lookup after restart took 0.91 ms with no S3 requests.</p>
+        <DataTable table={tables[1]} />
+        <h3>Vector and hybrid search</h3>
+        <p>The <code>snissn/treedb-repo-mcp</code> index includes 384-dimensional vectors. The symbol is <code>NewHTTPRangeReaderAt</code> and the caller query targets <code>FetchRemoteRange</code>. The hybrid query combines BM25 with nearest neighbors.</p>
+        <p>Opening this second index took 471.0 ms. The 85.5 KiB archive expanded to 779 KiB locally. All ten logs and thirteen column and vector files stayed on S3.</p>
+        <DataTable table={tables[2]} />
+      </Disclosure>
+      <Disclosure id="s3-h2h-benchmark" title="TreeDB, SlateDB, LanceDB and DuckDB on S3">
+        <p>Each system used a c7i.xlarge in us-west-2a and the same S3 Standard bucket. TreeDB also ran against S3 Express One Zone in that availability zone. Compare the Standard columns for the same storage tier.</p>
+        <h3>50,000 documents · 128 dimensions</h3>
+        <p>The baseline used <a href="https://github.com/snissn/gomap/commit/d950de13">TreeDB d950de13</a>, SlateDB 0.4, LanceDB 0.42.1 and DuckDB 2.0.1 with httpfs. The incremental update added 5,000 documents. SlateDB only participated in key-value tests.</p>
         <DataTable table={tables[4]} />
-        <p><strong>Exact versions & methodology (2026-12-07 / Wave O-6 2026-12-08):</strong> Baseline 50k table measured on TreeDB <code>snissn/gomap@d950de13</code> (Go 1.26.0, zero-dep <code>NewS3SigV4Backend</code>), SlateDB <code>0.4</code> (Rust 1.100.1, <code>object_store 0.11</code> + <code>S3ConditionalPut::ETagMatch</code>), LanceDB <code>0.42.1</code> (<code>pyarrow 26.0.1</code>, <code>tantivy</code>), DuckDB <code>2.0.1</code> (<code>httpfs</code>). <strong>Wave O-5 + Wave O-6 retest on <code>snissn/gomap@6ed876f46</code> (PRs <code>#6761</code>, <code>#6762</code>, <code>#6763</code>, <code>#6827</code>, <code>#6829</code>)</strong> on the same <code>c7i.xlarge</code> (<code>us-west-2a</code> / <code>usw2-az1</code>, 50k docs · 128D) delivered: cold filtered 10% ANN <strong>3,047 ms → 242.4 ms</strong> on S3 Standard (<strong>12.6× faster</strong>, <strong>2.1×–3.4× faster than LanceDB</strong>) and <strong>838.5 ms → 92.1 ms</strong> on S3 Express (<strong>9.1× faster</strong>, <strong>5.4×–9.0× faster than LanceDB</strong>) @ <strong>1.0000 Recall@10</strong>; cold unfiltered ANN <strong>88.1 ms</strong> Express / <strong>253.5 ms</strong> Standard (<strong>22 µs</strong> warm); warm filtered ANN <strong>0.34 ms</strong>; warm <code>col.Get</code> <strong>10.88 ms → 8.8 µs</strong> Standard (<strong>1,240×</strong>) / <strong>11.3 µs</strong> Express; cold S3 Express <code>col.Get</code> <strong>15.05 ms</strong> (beating SlateDB <code>24.03 ms</code>); and cold <code>GROUP BY</code> <strong>29.94 ms</strong> Standard / <strong>7.30 ms</strong> Express (<strong>9.3×</strong>).</p>
-      </Card>
-      <Kicker>Wave O-5 Scale-Up · 1,000,000 Documents (1.58 GiB on S3)</Kicker>
-      <h2>1M-Doc Live AWS S3 Head-to-Head (<code>c7i.xlarge</code>)</h2>
-      <p>Scaled 20× to <strong>1,000,000 documents · 64D float32 vectors + JSON + BM25 FTS + secondary index + HNSW</strong> (<code>1,582.24 MiB</code> on S3 for TreeDB; <code>234.83 MiB</code> ZSTD Parquet for DuckDB) on the same <code>c7i.xlarge</code> (<code>us-west-2a</code> / <code>usw2-az1</code>) and same S3 Standard bucket (plus turnkey <code>NewS3ExpressBackend</code> on S3 Express One Zone).</p>
-      <Card>
+        <p>Later <a href="https://github.com/snissn/gomap/commit/6ed876f46">TreeDB changes</a> cut the cold 10% filtered vector query from 3,047 to 242.4 ms on Standard and from 838.5 to 92.1 ms on Express. Both returned the exact top ten.</p>
+        <h3>1 million documents · 64 dimensions</h3>
+        <p>The TreeDB snapshot included JSON, full-text, secondary and vector indexes (1,582.24 MiB). DuckDB read 234.83 MiB of compressed Parquet. The table labels the separate 10-million-document vector test.</p>
         <DataTable table={tables[5]} />
-        <p><strong>Scale-up takeaways (Wave O-5 <code>d3bed018</code> → Wave O-8 <code>40414f595</code>, PRs <code>#6827</code>/<code>#6829</code>/<code>#6843</code>/<code>#6868</code>/<code>#6917</code>/<code>#6922</code>/<code>#6934</code>):</strong> At 1M documents (<code>1.54–1.58 GiB</code> on S3), TreeDB's cold open stays flat (<code>32.4–34.6 ms</code> Express / <code>93.8 ms</code> Standard). Wave O-8 pairs parallel bulk Layer-0 adjacency prefetch (<code>&lt;= 160 MiB</code>, 0 graph S3 GETs during traversal), single-gen <code>RowRef</code> wire reduction (<code>8 MiB</code> vs <code>24 MiB</code>), remote SQ4 quantized rerank, and compound <code>AND</code> + <code>int64</code> <code>Range</code> columnar filters — delivering <strong>471.7 ms cold 10%-filtered ANN</strong> on S3 Express @ <strong>1.0000 Recall@10</strong> (<strong>1.29×–1.59× faster cold than LanceDB <code>607–751 ms</code></strong>; <strong>4.91–11.15 ms warm</strong> = <strong>9.5×–26× faster warm</strong>), <strong>561.8 ms cold compound <code>AND</code>+<code>Range</code> (3%) ANN</strong> @ <strong>1.0000 Recall@10</strong> (<code>9.39 ms</code> warm), <strong>1.33–1.63 s cold filtered ANN</strong> on S3 Standard (<strong>3.26×–3.97× faster than Wave O-5</strong>), <strong>333.9–367.4 ms cold unfiltered ANN</strong> (<strong>1.8×–2.2× faster than LanceDB</strong>), and transparent <code>FailoverBackend</code> S3 Express → S3 Standard outage failover in <strong>1.26 s @ 1.0000 Recall@10</strong> with 0 errors. At <strong>10,000,000 documents (<code>~15.8 GiB</code> on S3 Express, 0 local <code>.log</code>/<code>.tca</code> files)</strong>, TreeDB serves cold unfiltered ANN in <strong>2.07 s</strong> (<code>765.5 MiB</code> wire = <strong>~20× less egress</strong>), cold 10%-filtered ANN (1M matches) in <strong>2.32 s @ 1.0000 Recall@10</strong>, cold compound <code>AND</code>+<code>Range</code> (300k matches) in <strong>3.22 s</strong>, and warm repeats in <strong>204–210 ms</strong>.</p>
-      </Card>
-      <Kicker>Turnkey S3 Express One Zone + Multi-AZ Durability</Kicker>
-      <h2>Single-AZ Speed, Multi-AZ Durability — Zero AWS SDK Dependencies</h2>
-      <p>AWS S3 Express One Zone directory buckets cut HTTP <code>Range</code> RTT from ~25 ms to ~4 ms, but require short-lived 5-minute <code>CreateSession</code> credentials (<code>s3express</code> SigV4 scope + <code>x-amz-s3session-token</code>) and store data in a single AZ. Wave O-5 (PR <code>#6761</code>) ships both halves turnkey in pure Go stdlib:</p>
-      <Grid columns="two">
-        <Card>
-          <h3>1. Turnkey <code>objstore.NewS3ExpressBackend</code></h3>
-          <p>Auto-extracts the AZ ID from <code>--&lt;azid&gt;--x-s3</code> bucket names, builds <code>https://&lt;bucket&gt;.s3express-&lt;azid&gt;.&lt;region&gt;.amazonaws.com</code>, exchanges IAM keys via <code>GET /?session</code> (XML <code>CreateSession</code>), signs object requests with <code>x-amz-s3session-token</code>, proactively refreshes before expiry via singleflight (with clock-skew protection and zero background goroutines), and performs a single reactive refresh+retry on HTTP 403.</p>
-        </Card>
-        <Card>
-          <h3>2. Async Multi-AZ <code>objstore.MirrorSnapshot</code></h3>
-          <p>Keep hot serverless readers and delta publishes on same-AZ S3 Express One Zone, then call <code>objstore.MirrorSnapshot(ctx, express, standard, prefix, opts)</code> asynchronously to replicate into S3 Standard (11-nines multi-AZ durability). Copies only missing content-addressed immutable segments/column assets concurrently with SHA-256 verification and writes <code>manifest.json</code> last for atomic crash-safe cutover — <strong>0 bytes copied</strong> on repeat calls.</p>
-        </Card>
-      </Grid>
-      <Card>
-        <CodeBlock code={example} />
-      </Card>
+        <p><a href="/object-storage.md">Versions, additional measurements and methods →</a></p>
+      </Disclosure>
+      <Disclosure id="landscape" title="How other storage services describe their products">
+        <p>The other services describe different workloads and pricing models. Their published claims are here for context. Only the TreeDB row uses our measurements.</p>
+        <DataTable table={tables[3]} />
+      </Disclosure>
+      <Disclosure id="searchbench-1b-s3" title="Cold search across a billion OpenTelemetry logs">
+        <p>SearchBench used the hippo-20261105 dataset on S3 Standard in us-east-1. The client ran on an m8gd.4xlarge with 16 Graviton4 vCPUs and 64 GiB of memory. Each cold query started with cleared OS caches and a server restart.</p>
+        <SearchBench />
+      </Disclosure>
     </Section>
-    <Section id="parquet-column-split">
-      <Kicker>Native Split Format & Parquet Ingest · <code>snissn/gomap#7049</code> & <code>#7230</code> (<code>cdebb31af967</code>)</Kicker>
-      <h2>First-Class Parquet Ingest, Unified <code>AutoCodec</code> & Native <code>ColumnSplit</code> (<code>T3CS</code>).</h2>
-      <p>Stream raw Parquet globs directly into immutable SHA-256 content-addressed object-store split sets (<code>cols.tcs</code>, optional cold <code>extra.tcs</code>, optional <code>text_v3.tca</code>, and atomic <code>splitset.json</code>) or local TreeDB collections in pure Go (<code>CGO_ENABLED=0</code>) with O(R) bounded RAM, parallel straddling-split finish pipelining, and flat arena-backed columnar readers.</p>
-      <Card>
-        <Metrics label="Parquet ingest and ColumnSplit metrics" items={[
-          ["5.14M rows/s", "AutoCodec speed (6.11×; -99.8% allocs)"],
-          ["1.33M rows/s", "Durable IngestFiles Parquet (1.40M peak, -95.3% allocs)"],
-          ["864k rows/s", "O(R) BuildSplitSetFromParquet (894k peak, -93.8% allocs)"],
-          ["-2,255 LOC", "SearchBench retired (3.20–3.26s / 1M, 57/57 parity)"],
-        ]} />
-      </Card>
-      <Grid columns="three">
-        <Card>
-          <Kicker>01 · Shared AutoCodec & ColumnSplit (<code>#7052</code> + <code>#7243</code>)</Kicker>
-          <h3>Unified Per-Block Compression & Zero-Map Ingest</h3>
-          <p><code>TreeDB/collections.EncodeAutoBlock</code> / <code>DecodeAutoBlock</code> selects <code>AutoBlockCodecRaw</code>, <code>AutoBlockCodecMinLZ</code>, or <code>AutoBlockCodecZSTD</code> across <code>AutoCodecSpeed</code>, <code>AutoCodecBalanced</code>, and <code>AutoCodecDensity</code> at <code>0 allocs/op</code> steady-state. Benchmarked on <code>host111</code> (AMD Ryzen 7 9700X): <strong>5.14M rows/s</strong> (<code>speed</code>, <code>6.11×</code>, <code>132</code> vs. <code>60,138</code> allocs), <strong>3.24M rows/s</strong> (<code>balanced</code>, <code>6.53×</code>), and <strong>2.72M rows/s</strong> (<code>density</code>, <code>6.58×</code>); zero-map <code>AppendStringMapPairs</code> hits <strong>9.59M rows/s</strong> (<code>-99.9%</code> allocs) and <code>TextV3Writer.AddDocument</code> hits <strong>1.67M docs/s</strong> (<code>2.48×</code> faster, <code>-96.9%</code> allocs).</p>
-        </Card>
-        <Card>
-          <Kicker>02 · Native <code>ColumnSplit</code> (<code>T3CS</code> · <code>#7066</code> + <code>#7243</code>)</Kicker>
-          <h3>Immutable Object-Store Columnar Splits</h3>
-          <p>Backed by <code>AutoCodec</code> with delta+zigzag <code>int64</code> zone maps & bucketed RLE (<code>GroupByCountRLE</code> / <code>GroupByCountRLEPair</code>), sorted dictionaries with partition ranges, automatic lower-hex nibble packing (<code>TraceId</code>/<code>SpanId</code>), key-interned <code>StringMap</code>, per-block Castagnoli CRC32C payload integrity, and single-Range-GET footer + coalesced parallel prefetch.</p>
-        </Card>
-        <Card>
-          <Kicker>03 · Streaming Builder (<code>#7066</code> + <code>#7247</code> + <code>#7282</code>)</Kicker>
-          <h3>O(R) <code>objstore.BuildSplitSetFromParquet</code></h3>
-          <p>Single-pass bounded-RAM streaming builder with direct columnar page reads, flat string/map arenas, and parallel straddling-unit split finishing, emitting SHA-256 content-addressed <code>cols.tcs</code>, optional cold <code>extra.tcs</code>, and optional <code>text_v3.tca</code> with atomic <code>splitset.json</code> publish. Measured on <code>host111</code>: <strong>864k rows/s</strong> median (<strong>894k rows/s</strong> peak, <code>1.64×</code> faster, <code>-93.8%</code> allocs on 100k streaming 16-col OTel + <code>TextV3</code>) and <strong>3.20–3.26 s</strong> on real 1M OTel Parquet (<code>1.39×</code> faster, bit-identical <code>44.13 MB</code>; powers <code>snissn/searchbench</code> directly at <strong>-2,255 LOC</strong>, <code>--no-index</code> <code>22.09 MB</code> = <code>3.35×</code> smaller than Parquet).</p>
-        </Card>
-      </Grid>
-      <Card>
-        <CodeBlock code={example2} />
-      </Card>
-    </Section>
-    <Section id="searchbench-1b-s3">
-      <Kicker>Live AWS S3 Standard · 1,000,000,000 OTel Logs · <code>SearchBench</code> / <code>hippo-20261105</code></Kicker>
-      <h2>1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard.</h2>
-      <p>5-way cold search head-to-head on AWS EC2 <code>m8gd.4xlarge</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>us-east-1</code>) across 64 immutable splits (<code>41.0 GB</code> raw Parquet / <code>285 GB</code> uncompressed) with OS <code>drop_caches</code> + server restart before every query and <code>DisableDataCache=true</code>.</p>
-      <SearchBench />
-    </Section>
-    <Band>Ready to try it? Wire <a href="https://treedb.ai/">TreeDB for Agents</a> locally or inspect the <a href="/engine">TreeDB Storage Engine</a> and <a href="/benchmarks">Benchmarks</a>.</Band>
   </Page>
 </Site>
