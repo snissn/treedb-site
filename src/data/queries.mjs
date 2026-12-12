@@ -3,7 +3,7 @@
 /** @typedef {{ ms: string, ratio: string | null }} Reading */
 /** @typedef {{ scan: Reading | null, auto: Reading | null }} Modes */
 /** @typedef {{ clickhouse: string | null, postLoad: Modes, compacted: Modes }} CacheResult */
-/** @typedef {{ id: string, title: string, sql: string, shortSql?: string, compactionLabel: string, warm: CacheResult, cold: CacheResult }} Query */
+/** @typedef {{ id: string, title: string, sql: string, shortSql?: string, warm: CacheResult, cold: CacheResult }} Query */
 
 export const cacheModes = /** @type {const} */ ([
   { key: "warm", label: "Warm" },
@@ -30,8 +30,7 @@ function result(clickhouse, [scanMs, scanRatio], [autoMs, autoRatio], [compacted
 export const clickhouseQueries = [
   {
     id: "Q1",
-    title: "Event Volume Breakdown",
-    compactionLabel: "Event Volume",
+    title: "Events by collection",
     sql: `SELECT data.commit.collection AS event,
        COUNT(*) AS count
 FROM bluesky
@@ -41,8 +40,7 @@ GROUP BY event ORDER BY count DESC;`,
   },
   {
     id: "Q2",
-    title: "Filtered Unique-Author Reach",
-    compactionLabel: "Unique-Author Reach",
+    title: "Distinct authors by collection",
     sql: `SELECT data.commit.collection AS event, COUNT(*) AS count,
        COUNT(DISTINCT data.did) AS users
 FROM bluesky
@@ -56,8 +54,7 @@ GROUP BY event ORDER BY count DESC;`,
   },
   {
     id: "Q3",
-    title: "Hourly Feed Engagement Histogram",
-    compactionLabel: "Hourly Feed Histogram",
+    title: "Posts, reposts and likes by hour",
     sql: `SELECT data.commit.collection AS event,
        toHour(fromUnixTimestamp64Micro(data.time_us)) AS hour_of_day,
        COUNT(*) AS count
@@ -75,8 +72,7 @@ ORDER BY hour_of_day, event;`,
   },
   {
     id: "Q4",
-    title: "Earliest Post per Author (Top 3)",
-    compactionLabel: "Earliest Post Top-3",
+    title: "First three authors to post",
     sql: `SELECT data.did AS user_id,
        MIN(fromUnixTimestamp64Micro(data.time_us)) AS first_post_ts
 FROM bluesky
@@ -91,8 +87,7 @@ GROUP BY user_id ORDER BY first_post_ts ASC LIMIT 3;`,
   },
   {
     id: "Q5",
-    title: "Longest Author Activity Span (Top 3)",
-    compactionLabel: "Activity Span Top-3",
+    title: "Longest posting spans by author · top 3",
     sql: `SELECT data.did AS user_id,
        date_diff('milliseconds', MIN(fromUnixTimestamp64Micro(data.time_us)),
                  MAX(fromUnixTimestamp64Micro(data.time_us))) AS activity_span
@@ -123,7 +118,7 @@ export function validateClickHouseQueries(queries) {
   for (const [index, query] of queries.entries()) {
     const expected = `Q${index + 1}`;
     if (query?.id !== expected) throw new Error(`ClickHouse query suite: expected ${expected}, got ${query?.id}`);
-    if (!query.title?.trim() || !query.compactionLabel?.trim() || !query.sql?.trim().endsWith(";") ||
+    if (!query.title?.trim() || !query.sql?.trim().endsWith(";") ||
         (query.shortSql !== undefined && !query.shortSql.includes("…"))) {
       throw new Error(`${expected}: invalid title, compaction label or SQL`);
     }

@@ -9,8 +9,8 @@ const q1 = clickhouseQueries[0];
     <a href="#table-specimens">Benchmarks</a>
     <a href="/docs">Docs</a>
   </div>
-  <h3>Event volume breakdown</h3>
-  <code><b>SELECT</b> COUNT(*) <b>FROM</b> bluesky</code>
+  <h3>{q1.title}</h3>
+  <code><b>SELECT</b> …, COUNT(*) <b>FROM</b> bluesky <b>GROUP BY</b> event</code>
   <table data-layout="stacked" aria-label="Q1 run times and speedup vs. ClickHouse">
     <thead><tr><th>Cache</th><th>ClickHouse</th><th>TreeDB Auto</th></tr></thead>
     <tbody>

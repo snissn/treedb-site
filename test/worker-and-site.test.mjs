@@ -362,7 +362,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(llmsTxt.includes("examples/customer-rag-demo/"), "missing examples/customer-rag-demo/ in llms.txt");
   assert.ok(llmsTxt.includes("https://treedb.dev/use-cases"), "missing /use-cases in llms.txt");
   assert.ok(llmsTxt.includes("https://treedb.dev/use-cases.md"), "missing /use-cases.md in llms.txt");
-  assert.ok(indexHtml.includes("Event Volume Breakdown"));
+  assert.ok(indexHtml.includes("Events by collection"));
   assert.equal(indexHtml.match(/class="ch-query-group"/g)?.length, 1);
   assert.doesNotMatch(indexHtml, /qexpr|data-sql-toggle-all/);
 
@@ -371,11 +371,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(benchHtml.includes('data-suite-filter="clickhouse"'), "missing ClickHouse filter chip on /benchmarks");
   assert.ok(benchHtml.includes("ClickHouse 26.12"), "missing ClickHouse 26.12 comparator label on /benchmarks");
   for (const label of [
-    "Event Volume Breakdown",
-    "Filtered Unique-Author Reach",
-    "Hourly Feed Engagement Histogram",
-    "Earliest Post per Author (Top 3)",
-    "Longest Author Activity Span (Top 3)",
+    "Events by collection",
+    "Distinct authors by collection",
+    "Posts, reposts and likes by hour",
+    "First three authors to post",
+    "Longest posting spans by author · top 3",
   ]) {
     assert.ok(benchHtml.includes(label), `missing query label ${label} on /benchmarks`);
   }
@@ -400,14 +400,15 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const clickhouseSuiteMatch = benchHtml.match(/<section id="json-analytics"[^>]*data-suite="clickhouse">([\s\S]*?)<\/section>\s*<\/section>/);
   assert.ok(clickhouseSuiteMatch, "missing #json-analytics ClickHouse suite container on /benchmarks");
   const clickhouseSuiteHtml = clickhouseSuiteMatch[1];
-  const clickhouseTables = clickhouseSuiteHtml.match(/<table\b/g) || [];
-  assert.equal(clickhouseTables.length, 2, "ClickHouse benchmark suite must have 2 tables (Table 1: Load + Disk, Table 2: q1-q5 queries)");
+  const baseline = clickhouseSuiteHtml.split('id="json-compaction"')[0];
+  const clickhouseTables = baseline.match(/<table\b/g) || [];
+  assert.equal(clickhouseTables.length, 2, "Baseline ClickHouse comparison must have 2 tables (Table 1: Load + Disk, Table 2: q1-q5 queries)");
   assert.doesNotMatch(clickhouseSuiteHtml, /\bqexpr\b/i, "ClickHouse benchmark suite must omit qexpr");
-  assert.equal((clickhouseSuiteHtml.match(/class="ch-row--warm"/g) || []).length, 5, "expected 5 Warm query sub-rows (q1-q5)");
-  assert.equal((clickhouseSuiteHtml.match(/class="ch-row--cold"/g) || []).length, 5, "expected 5 Cold query sub-rows (q1-q5)");
+  assert.equal((baseline.match(/class="ch-row--warm"/g) || []).length, 5, "expected 5 Warm query sub-rows (q1-q5)");
+  assert.equal((baseline.match(/class="ch-row--cold"/g) || []).length, 5, "expected 5 Cold query sub-rows (q1-q5)");
   const posLoad = clickhouseSuiteHtml.indexOf("ch-row--load-parallel");
-  const posDisk = clickhouseSuiteHtml.indexOf("Durable Disk Footprint");
-  const posQ1 = clickhouseSuiteHtml.indexOf("Event Volume Breakdown");
+  const posDisk = clickhouseSuiteHtml.indexOf("excludes TreeDB’s write-ahead log");
+  const posQ1 = clickhouseSuiteHtml.indexOf("Events by collection");
   assert.ok(posLoad > 0 && posLoad < posDisk && posDisk < posQ1, "Table 1 (Load Time + Disk Footprint) must appear before Table 2 (q1-q5)");
   assert.ok(!clickhouseSuiteHtml.includes("ch-row--load-single"), "Single-stream load row should be omitted in favor of parallel COPY FROM");
   for (const sqlSnippet of [
@@ -423,8 +424,13 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "97.94 GiB",
     "94.80 GiB",
     "185.79 GiB",
-    "1.90× smaller",
-    "1.96× smaller",
+    "1.90×",
+    "999,999,245",
+    "999,999,258",
+    "13 rows",
+    "10.59 s",
+    "1,834-byte",
+    "1h 40m 36s",
     "16m 11s",
     "1,029,638 rows/s",
     "7.03× faster",
@@ -432,9 +438,6 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "a62c87de",
     "no_aggregate_metadata",
     "auto_aggregate_metadata",
-    "3.34 ms",
-    "2.74 ms",
-    "9.99 ms",
     "26.12.1.1997",
   ]) {
     assert.ok(clickhouseSuiteHtml.includes(snippet), `missing 1B JSONBench snippet ${snippet} in ClickHouse suite`);
@@ -453,10 +456,10 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
   assert.ok(benchMd.includes("codebase-memory-mcp finished Kubernetes (1/2)"));
   assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
-  assert.ok(benchMd.includes("1,000M / 1 Billion Row Bluesky on AWS EC2"), "missing 1B EC2 JSON Analytics section in benchmarks.md");
+  assert.ok(benchMd.includes("JSON analytics on a billion Bluesky events") && benchMd.includes("AWS EC2 m6i.8xlarge"), "missing 1B EC2 JSON Analytics section in benchmarks.md");
   assert.ok(benchMd.includes("16m 11s") && benchMd.includes("1,029,638 rows/s") && benchMd.includes("a62c87de"), "missing 1B EC2 16m 11s durable ingest results in benchmarks.md");
   assert.ok(benchMd.includes("97.94 GiB") && benchMd.includes("94.80 GiB") && benchMd.includes("185.79 GiB"), "missing 1B EC2 disk footprint in benchmarks.md");
-  assert.ok(benchMd.includes("Automatic Aggregate Metadata"), "missing Automatic Aggregate Metadata section in benchmarks.md");
+  assert.ok(benchMd.includes("auto_aggregate_metadata") && benchMd.includes("no_aggregate_metadata"), "missing Automatic Aggregate Metadata section in benchmarks.md");
   assert.ok(!benchMd.includes("100M Bluesky Lossless Column Store"), "home-box 100M section must be removed from benchmarks.md");
   assert.ok(!benchMd.includes("10M Bluesky Lossless Column Store"), "home-box 10M section must be removed from benchmarks.md");
 
@@ -851,11 +854,11 @@ function tableReadings(table) {
   });
 }
 
-function expectedReadings(queries) {
+function expectedReadings(queries, stage = "postLoad") {
   return queries.map((query) => [
     query.id,
     ...["warm", "cold"].map(cache => {
-      const { clickhouse, postLoad: { scan, auto } } = query[cache];
+      const { clickhouse, [stage]: { scan, auto } } = query[cache];
       return [cache, clickhouse, [scan.ms, scan.ratio], [auto.ms, auto.ratio]];
     }),
   ]);
@@ -887,6 +890,10 @@ test("Studio and production pair each query mode with the same cache, time and r
   const production = comparisonTable(fullSection);
   assert.deepEqual(tableReadings(production), expectedReadings(clickhouseQueries));
   sqlDisclosures(production, clickhouseQueries);
+
+  const compacted = fullSection.split('id="json-compaction"')[1].split("</details>")[0];
+  assert.deepEqual(tableReadings(comparisonTable(compacted)), expectedReadings(clickhouseQueries, "compacted"));
+  assert.doesNotMatch(compacted, /data-sql-toggle/);
 
   const previews = html.split('id="compare"')[1].split("</section>")[0];
   const tables = [...previews.matchAll(/<table data-layout="stacked"[^>]*>([\s\S]*?)<\/table>/g)];

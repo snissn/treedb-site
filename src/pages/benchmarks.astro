@@ -2,7 +2,7 @@
 import ResultList from "../components/ResultList.astro";
 import { database, agents, clickbench, workloads, findings } from "../data/workloads.mjs";
 import { agentResults, evaluationSource } from "../data/agents.mjs";
-import { clickhouseQueries, speedups } from "../data/queries.mjs";
+import { jsonSources, jsonStudy } from "../data/jsonbench.mjs";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
 import Disclosure from "../components/Disclosure.astro";
@@ -30,7 +30,7 @@ const metadata = {
     "@type": "TechArticle",
     "headline": "TreeDB & TreeDB for Agents Benchmarks",
     "url": "https://treedb.dev/benchmarks",
-    "description": "Reproducible bare-metal benchmark tables and caveats across coding agent workloads, JSON analytics, document stores, and vector search."
+    "description": "Compare document inserts, JSON queries, log searches and coding agent tasks. See the machines, methods and data behind each run."
   }
 };
 ---
@@ -106,29 +106,37 @@ const metadata = {
     </Section>
     <Section id="json-analytics" suite="clickhouse">
       <Section id="json-analytics-1000m">
-        <Kicker>1 billion Bluesky events</Kicker>
-        <h2>TreeDB vs. ClickHouse 26.12</h2>
-        <p>{findings.clickhouse} Both TreeDB modes returned matching results for all five queries, warm and cold.</p>
+        <Kicker>1 billion Bluesky events · AWS EC2</Kicker>
+        <h2 id="clickhouse">TreeDB vs. ClickHouse 26.12</h2>
+        <p>{findings.clickhouse}</p>
+        <p>{jsonStudy.counts}</p>
         <DataTable table={tables[6]} />
-        <p id="bench-production-note"><strong>TreeDB JSONBench</strong> scans columns without precomputed aggregates, as the benchmark requires. <strong>TreeDB Auto</strong> is the default and uses aggregate metadata where possible. Speedup is ClickHouse time divided by TreeDB time.</p>
+        <Disclosure id="json-test-conditions" title="Test setup and source data">
+          <p><a href={jsonSources.results}>December 10 results</a> · <a href={jsonSources.treedb}>TreeDB harness</a> · <a href={jsonSources.clickhouse}>ClickHouse scripts</a></p>
+          <p>{jsonStudy.setup}</p>
+          <p>{jsonStudy.timing} {jsonStudy.hashes}</p>
+          <p>{jsonStudy.ingest}</p>
+          <p>{jsonStudy.metadata} {jsonStudy.storage}</p>
+          <p><a href={jsonSources.previous}>Earlier load test</a> · {jsonStudy.earlier}</p>
+        </Disclosure>
+        <h3>Five queries before compaction</h3>
+        <p id="bench-production-note">{jsonStudy.modes}</p>
         <BenchmarkTable mode="production" />
-        <p>TreeDB loaded the data <strong>7.03× faster</strong>. <a href="/clickbench">See all 43 queries in our separate ClickBench run</a>.</p>
-      <Disclosure id="json-test-conditions" title="Test conditions, metadata and optional ZSTD compaction">
-          <p>Both engines loaded 1,000 <code>.json.gz</code> files (125 GiB compressed) on AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3). We compared TreeDB Lossless Column Store (durable, MinLZ, <code>snissn/gomap@a62c87de</code>) with ClickHouse <code>server</code> <code>26.12.1.1997</code> (ZSTD).</p>
-          <p><code>auto_aggregate_metadata</code> consolidates per-part summaries into a snapshot-consistent record (1,834 B for 1 billion rows). Two <code>GROUP BY</code> queries (q1 and q3) can use that record without a materialized view. JSONBench uses <code>no_aggregate_metadata</code> to disable this optimization.</p>
-          <p>Auto reached up to <strong>{speedups.warmAuto.max}×</strong> warm and <strong>{speedups.coldAuto.max}×</strong> cold. After optional ZSTD compaction, the largest cold speedup was <strong>{speedups.compactedColdAuto.max}×</strong>.</p>
-          <p><strong>Optional ZSTD Storage Compaction (94.80 GiB, 1.96× smaller):</strong> Running offline ZSTD compaction (<code>ColumnStoreCompact</code> merging 5,192 parts → 518 × 2M-row ZSTD parts + <code>ValueLogRewriteOnline(ZSTD)</code> + GC) completes in <strong>34m 15s</strong> (<code>2,054.6 s</code>) and trims WAL-excluded disk from <strong>97.94 GiB</strong> → <strong>94.80 GiB</strong> (<code>101.8 B/row</code>). Fewer merged parts cut true OS-cold (<code>drop_caches=3</code>) latency even further: {clickhouseQueries.map(({ id, cold: { compacted: { auto, scan } } }, i) => (
-            <Fragment>
-              {i === 0 ? "" : i === clickhouseQueries.length - 1 ? ", and " : ", "}
-              <code>{id.toLowerCase()}</code> <strong>{auto ? auto.ms + " ms" : "—"}</strong>{!i && " auto"} / <strong>{scan ? scan.ms + " ms" : "—"}</strong>{!i && " pure"}
-              (<strong>{auto?.ratio ? auto.ratio + "×" : "—"} / {scan?.ratio ? scan.ratio + "×" : "—"}</strong>)
-            </Fragment>
-          ))}; warm auto/pure stays at {clickhouseQueries.map(({ id, warm: { compacted: { auto, scan } } }, i) => (
-            <Fragment>{i ? ", " : ""}<code>{id.toLowerCase()}</code> <code>{auto?.ms ?? "—"} / {scan?.ms ?? "—"} ms</code></Fragment>
-          ))} (5/5 exact SHA-256 parity).</p>
-          <p><strong>Methodology:</strong> Both systems ran on the same AWS EC2 <code>m6i.8xlarge</code> host (32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS) against the 1,000-file Bluesky corpus (<code>125 GiB</code> compressed; TreeDB <code>999,999,245</code> rows vs. ClickHouse <code>999,999,258</code> rows). Load Time uses parallel multi-file <code>COPY FROM '&lt;glob&gt;'</code> / <code>Collection.IngestFiles</code> (<code>1,029,638 rows/s</code> with full durable Command WAL at <code>snissn/gomap@a62c87de</code>, <code>1.36 s</code> clean reopen, <code>10.6 s</code> consolidated rollup publish; single-stream durable load is <code>1h 40m 36s</code> / <code>165,679 rows/s</code> vs. ClickHouse <code>1h 53m 49s</code> / <code>146,435 rows/s</code>). Cold runs flush Linux page cache (<code>drop_caches=3</code>) before each query. Durable Disk Footprint is WAL-excluded (MinLZ lossless JSON + ZSTD-blocked typed columns). Harness &amp; scripts: <a href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
-          <p><strong>100M ClickBench <code>hits</code> SQL Milestone (43 / 43 PASS):</strong> On the same AWS EC2 <code>m6i.8xlarge</code> class hardware (<code>snissn/gomap@4d037d86b</code>, PRs <code>#7075</code>/<code>#7077</code>/<code>#7114</code>, pure Go <code>CGO_ENABLED=0</code>), TreeDB's embedded hybrid columnar SQL engine passes all <strong>43 / 43</strong> official ClickBench queries on <code>99,997,497</code> 105-column rows in <strong>370.27 s</strong> best-of-3 sum (<strong>386.03 s</strong> median, <strong>3.672 s</strong> geomean, <strong>14/43 &lt; 2 s</strong>, <strong>27/43 &lt; 5 s</strong>, <strong>13.57 s</strong> clean reopen, <strong>51.98 GiB</strong> post-load / <strong>63.95 GiB</strong> post-compaction WAL-excluded disk). <a href="/clickbench">View full 100M ClickBench 43/43 scorecard &amp; caveats →</a></p>
-      </Disclosure>
+        <p>{jsonStudy.tradeoff}</p>
+        <Disclosure id="json-metadata" title="How Auto counts events">
+          <p>The first query counts events by collection. The third groups feed activity by hour. Both can add up counts TreeDB stores with the data, so they skip the full column scan.</p>
+          <p>The default setting is <code>auto_aggregate_metadata</code>. We also ran each query with <code>no_aggregate_metadata</code> to measure the column scan.</p>
+          <p><a href="/analytics#aggregate-metadata">Compare stored counts with a scan →</a></p>
+        </Disclosure>
+        <Disclosure id="json-compaction" title="Queries after ZSTD compaction">
+          <p>{jsonStudy.compaction}</p>
+          <p id="bench-compacted-note">{jsonStudy.impact}</p>
+          <BenchmarkTable mode="compacted" />
+        </Disclosure>
+        <Navigation kind="links" label="More analytics examples" links={[
+          ["/analytics#json-example", "Try JSON in Go"],
+          ["/clickbench", "43 SQL queries on ClickBench"],
+        ]} />
       </Section>
     </Section>
     <Section id="postgres-fdw" suite="postgres">

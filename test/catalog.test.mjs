@@ -93,6 +93,34 @@ test("Object Storage and the benchmark hub show the same two SearchBench cohorts
   assert.deepEqual(results(site), results(hub));
 });
 
+test("the JSONBench report preserves the run conditions, SQL and both timing tables", async () => {
+  const { cacheModes, clickhouseQueries } = await import("../src/data/queries.mjs");
+  const { jsonStudy, jsonSources } = await import("../src/data/jsonbench.mjs");
+  const page = readFileSync("dist/benchmarks/index.html", "utf8");
+  const report = readFileSync("dist/benchmarks.md", "utf8");
+  const guide = readFileSync("dist/use-cases.md", "utf8");
+  for (const text of [page, report]) {
+    for (const url of Object.values(jsonSources)) assert.ok(text.includes(url), url);
+    for (const [key, value] of Object.entries(jsonStudy)) {
+      if (key !== "example") assert.ok(text.includes(value), key);
+    }
+  }
+  assert.ok(page.includes('id="clickhouse"') && report.includes("https://treedb.dev/benchmarks#clickhouse"));
+  const [loaded, compacted] = report.split("### Optional ZSTD compaction");
+  assert.ok(compacted);
+  for (const query of clickhouseQueries) {
+    assert.ok(report.includes("```sql\n" + query.sql + "\n```"), query.title);
+    for (const { key, label } of cacheModes) {
+      const cache = query[key];
+      for (const [stage, sources] of [["postLoad", [guide, loaded]], ["compacted", [compacted]]]) {
+        const { scan, auto } = cache[stage];
+        const row = `| ${query.title} | ${label} | ${cache.clickhouse} ms | ${scan.ms} ms · ${scan.ratio}x | ${auto.ms} ms · ${auto.ratio}x |`;
+        for (const source of sources) assert.ok(source.includes(row), row);
+      }
+    }
+  }
+});
+
 test("query measurements stay in shared data, outside the templates", async () => {
   const { clickhouseQueries } = await import("../src/data/queries.mjs");
   const { CLICKBENCH_ROWS } = await import("../src/data/clickbench.mjs");

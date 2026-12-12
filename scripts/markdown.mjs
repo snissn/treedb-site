@@ -23,27 +23,30 @@ import { autoSetup, piExtension } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
-import { clickhouseQueries } from "../src/data/queries.mjs";
+import { jsonLoad, jsonSources, jsonStudy } from "../src/data/jsonbench.mjs";
+import { cacheModes, clickhouseQueries } from "../src/data/queries.mjs";
 import { searchBenchMarkdown } from "../src/data/searchbench.mjs";
 
-function queryMarkdown(query) {
-  const reading = ({ clickhouse, postLoad: { auto, scan } }, baselineLabel) => {
-    const time = (ms) => ms ? `\`${ms} ms\`` : "Unavailable";
-    const ratio = (result) => result?.ratio ? `**\`${result.ratio}x\`**` : "Not comparable";
-    return `**${time(auto?.ms)}** auto / **${time(scan?.ms)}** pure vs. ${time(clickhouse)}` +
-      `${baselineLabel} (${ratio(auto)} auto · ${ratio(scan)} pure)`;
-  };
-  const sql = query.sql.replace(/\s*\n\s*/g, " ").replace(/;$/, "");
-  return `    - **${query.title}** (\`${sql}\`): Warm ${reading(query.warm, " ClickHouse")}; Cold ${reading(query.cold, "")}.`;
+const layoutMarkdown = (columns, rows) =>
+  [columns, ["---", ...columns.slice(1).map(() => "---:")], ...rows]
+    .map(row => "| " + row.join(" | ") + " |").join("\n");
+
+function jsonTimings(stage) {
+  const result = reading => reading
+    ? `${reading.ms} ms · ${reading.ratio ? reading.ratio + "x" : "Not comparable"}`
+    : "Unavailable";
+  return layoutMarkdown(
+    ["Query", "Cache", "ClickHouse", "TreeDB JSONBench", "TreeDB Auto"],
+    clickhouseQueries.flatMap(query => cacheModes.map(({ key, label }) => {
+      const { clickhouse, [stage]: { scan, auto } } = query[key];
+      return [query.title, label, clickhouse ? clickhouse + " ms" : "Unavailable", result(scan), result(auto)];
+    })),
+  );
 }
 
-function compactedMarkdown(query, cache) {
-  const { auto, scan } = query[cache].compacted;
-  const timings = `\`${auto?.ms ?? "—"} | ${scan?.ms ?? "—"} ms\``;
-  const ratios = `\`${auto?.ratio ?? "—"}${auto?.ratio ? "x" : ""} | ${scan?.ratio ?? "—"}${scan?.ratio ? "x" : ""}\``;
-  const emphasis = cache === "cold" && ["Q1", "Q3", "Q4"].includes(query.id) ? "**" : "";
-  return `${query.compactionLabel} ${emphasis}${timings}${emphasis} (${ratios})`;
-}
+const jsonSQL = clickhouseQueries.map(({ title, sql }) =>
+  `#### ${title}\n\n\`\`\`sql\n${sql}\n\`\`\``
+).join("\n\n");
 
 // The first option in each group is the preview default.
 const lighterFirst = ([original, lighter, ...rest]) => [lighter, original, ...rest];
@@ -166,7 +169,7 @@ Full benchmarks and caveats: https://treedb.dev/benchmarks.md · MCP tool refere
   const guideLink = ([path, label]) => `[${label}](${new URL(path, "https://treedb.dev/")})`;
   const shell = code => `\`\`\`sh\n${code}\n\`\`\``;
   const extra = {
-    "column-store": clickhouseQueries.map(query => queryMarkdown(query).trimStart()).join("\n"),
+    "column-store": [jsonStudy.counts, jsonStudy.modes, jsonTimings("postLoad"), jsonStudy.tradeoff].join("\n\n"),
     "code-docs-mcp": prompts[0].code,
     "agent-memory": prompts[2].code,
     "enterprise-rag-pr-bot": [shell(demoCheckout), ...demos.map(demo =>
@@ -406,10 +409,6 @@ Measured directly on the same \`c7i.xlarge\`, same S3 Standard bucket (plus same
 ${searchBenchMarkdown("object-storage")}
 `;
 
-  const layoutMarkdown = (columns, rows) =>
-    [columns, ["---", ...columns.slice(1).map(() => "---:")], ...rows]
-      .map(row => "| " + row.join(" | ") + " |").join("\n");
-
   const analyticsMd = `# JSON analytics in TreeDB
 
 ## Read and count three JSON events
@@ -524,15 +523,48 @@ Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native
 - Linux v6.12: \`2.3 ms\` / \`25.4 ms\` exact phrase vs. \`454 ms\` / \`12.2 s\` (\`200x-479x\` faster); XERJ hybrid DNF at \`6-8 GiB\` cap.
 - Home Turf (1.06 GiB repo + 500 PRs): \`37.9 s\` vs. \`234.6 s\` ingest (\`6.19x\`), \`153 MiB\` vs. \`2.73 GiB\` RSS (\`18.3x\`), \`0%\` vs. \`20.8%\` bot leaks.
 
-## 4. Real-Time JSON Analytics (1,000M / 1 Billion Row Bluesky on AWS EC2 \`m6i.8xlarge\` vs. ClickHouse 26.12)
-- **Unified 1,000M Comparison — Pure Column Scan (\`no_aggregate_metadata\`) & Default Automatic Aggregate Metadata (\`auto_aggregate_metadata\`) vs. Same-Box Official ClickHouse \`server\` \`26.12.1.1997\` (AWS EC2 \`m6i.8xlarge\`, 32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS; Bluesky 1,000M Event Stream, \`1,000 x .json.gz\`, \`125 GiB\` compressed):**
-  - **Bulk Ingest, Storage Footprint (WAL-Excluded) & ZSTD Compaction (\`snissn/gomap@a62c87de\`, \`snissn/JSONBench@6da0c18e\`):** Parallel multi-file durable \`Collection.IngestFiles\` / SQL \`COPY FROM '<glob>'\` loads all \`999,999,245\` Bluesky rows (MinLZ, \`durable\`, \`column-shredded\` + \`semantic-stream-v1\`) in **\`16m 11s\`** (\`971.21 s\`, \`1,029,638 rows/s\`, **\`7.03x\` faster** than ClickHouse \`1h 53m 49s\` / \`146,435 rows/s\`; \`1.36 s\` clean reopen, \`10.6 s\` TCMR rollup consolidation; single-stream durable baseline \`1h 40m 36s\` / \`165,679 rows/s\`) and stores **\`97.94 GiB\`** (\`105,158,560,160 B\`, \`105.2 B/row\`; \`value_vlog 88.38 GiB\` + \`column_assets 9.51 GiB\` + \`leaf_vlog 27.4 MiB\` + \`index.db 20.0 MiB\`; \`wal 4.0 MiB\` excluded) vs. ClickHouse \`server\` \`26.12.1.1997\` (\`ZSTD(1)\`, \`999,999,258\` rows) at **\`185.79 GiB\`** — **\`1.90x\` smaller**. Optional offline ZSTD storage compaction (\`ColumnStoreCompact\` 5,192 -> 518 x 2M-row ZSTD parts + \`ValueLogRewriteOnline(ZSTD)\` + GC) runs in **\`34m 15s\`** (\`2,054.57 s\`) and trims WAL-excluded disk further to **\`94.80 GiB\`** (\`101,791,287,042 B\`, \`101.8 B/row\`, **\`1.96x\` smaller**).
-  - **1,000M Query Latencies — MinLZ Post-Load (\`97.94 GiB\`, Warm best-of-3 / True OS-Cold \`drop_caches=3\` per query — Auto-Agg \`auto_aggregate_metadata\` | Pure Scan \`no_aggregate_metadata\` vs. ClickHouse \`server\` 26.12, 5/5 exact SHA-256 parity):**
-${clickhouseQueries.map(queryMarkdown).join("\n")}
-  - **Post-ZSTD Compaction (\`94.80 GiB\`, 518 x 2M-row parts, 5/5 exact SHA-256 parity):**
-    - Warm (Auto | Pure): ${clickhouseQueries.map(query => compactedMarkdown(query, "warm")).join(", ")}.
-    - True OS-Cold (\`drop_caches=3\`, Auto | Pure): ${clickhouseQueries.map(query => compactedMarkdown(query, "cold")).join(", ")}.
-  - **Automatic Aggregate Metadata (\`auto_aggregate_metadata\`, enabled by default in TreeDB):** Automatically maintains compact per-part summary buckets and consolidates them into a single generation-level \`TCMR\` summary (\`1,834 B\` on 1B rows) for low-cardinality \`GROUP BY\` patterns with zero materialized views to define or refresh, staying 100% snapshot-consistent across inserts, updates, deletes, and compaction with identical bit-exact SHA-256 result hashes.
+## JSON analytics on a billion Bluesky events
+
+[TreeDB vs. ClickHouse 26.12](https://treedb.dev/benchmarks#clickhouse) · [December 10 results](${jsonSources.results}) · [TreeDB harness](${jsonSources.treedb}) · [ClickHouse scripts](${jsonSources.clickhouse})
+
+${jsonStudy.summary}
+
+${jsonStudy.counts} ${jsonStudy.hashes}
+
+### Load and storage
+
+${layoutMarkdown(["Measurement", "ClickHouse", "TreeDB", "ClickHouse / TreeDB"], [
+  ["Load time · TreeDB reads files in parallel", jsonLoad.clickhouse.time, jsonLoad.tree.time, jsonLoad.timeRatio],
+  ["Disk excluding the TreeDB write-ahead log", jsonLoad.clickhouse.disk, jsonLoad.tree.disk, jsonLoad.diskRatio],
+])}
+
+${jsonStudy.setup} ${jsonStudy.ingest}
+
+${jsonStudy.metadata} ${jsonStudy.storage}
+
+[Earlier load test](${jsonSources.previous}) · ${jsonStudy.earlier}
+
+### Five queries after the load
+
+${jsonStudy.modes} ${jsonStudy.timing}
+
+${jsonTimings("postLoad")}
+
+${jsonStudy.tradeoff}
+
+TreeDB uses \`auto_aggregate_metadata\` by default. The JSONBench run used \`no_aggregate_metadata\` to force column scans. [How stored counts work](https://treedb.dev/analytics#aggregate-metadata) · [Try JSON in Go](https://treedb.dev/analytics#json-example)
+
+### Optional ZSTD compaction
+
+${jsonStudy.compaction}
+
+${jsonStudy.impact}
+
+${jsonTimings("compacted")}
+
+### SQL for the five queries
+
+${jsonSQL}
 
 ### ClickBench on 100M rows
 

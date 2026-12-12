@@ -1,3 +1,4 @@
+import { jsonStudy } from "./jsonbench.mjs";
 import { agentResults } from "./agents.mjs";
 import { engineHighlights } from "./engine.mjs";
 import { searchBenchEvidence as s3 } from "./searchbench.mjs";
@@ -11,7 +12,7 @@ export const database = [
   },
   {
     href: "#json-analytics", title: "JSON analytics", tab: "JSON", key: "clickhouse",
-    summary: "TreeDB loaded a billion Bluesky events in 16m 11s. ClickHouse took 1h 53m 49s on the same EC2 instance.",
+    summary: jsonStudy.summary,
   },
   {
     href: "#postgres-fdw", title: "SQL bulk loads", tab: "SQL", key: "postgres",

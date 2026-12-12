@@ -13,6 +13,7 @@ import Site from "../layouts/Site.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import GoQuickstart from "../content/GoQuickstart.astro";
 import { keyZip } from "../data/go.mjs";
+import { jsonStudy } from "../data/jsonbench.mjs";
 import { clickhouseQueries } from "../data/queries.mjs";
 
 const count = clickhouseQueries[0].warm.postLoad;
@@ -46,7 +47,7 @@ const metadata = {
           <Action href="/analytics#json-example">Try JSON in Go</Action>
           <a href={atlasSearch}>Live math search&nbsp;↗</a>
         </Group>
-        <p>Group a billion events by collection in <strong>{count.scan?.ms} ms</strong> with a column scan or <strong>{count.auto?.ms} ms</strong> with precomputed counts. <a href="#query-example">See warm runs&nbsp;↓</a></p>
+        <p>Group nearly a billion events by collection in <strong>{count.scan?.ms} ms</strong> with a column scan or <strong>{count.auto?.ms} ms</strong> with precomputed counts. <a href="#query-example">See warm runs&nbsp;↓</a></p>
       </Hero>
       <BrowserExample />
     </Card>
@@ -67,8 +68,8 @@ const metadata = {
     </Section>
     <Section id="query-example">
       <Kicker>JSON analytics · TreeDB vs. ClickHouse</Kicker>
-      <h2>Count a billion Bluesky events by collection</h2>
-      <p id="bench-production-note">TreeDB’s default mode uses aggregate metadata to answer this query. The JSONBench rules require a column scan. We ran both on the same EC2 instance as ClickHouse 26.12 and verified that all three results matched.</p>
+      <h2>Count Bluesky events by collection</h2>
+      <p id="bench-production-note">{jsonStudy.example}</p>
       <BenchmarkTable mode="example" />
       <Group layout="row">
         <a href="/benchmarks#clickhouse">All five queries and test conditions →</a>

@@ -15,6 +15,7 @@ import Site from "../layouts/Site.astro";
 import { demoCheckout, demos, demoSource, traceCommand } from "../content/use-cases-examples";
 import { footprintNotes, footprintTable } from "../content/use-cases-tables";
 import { servers, prompts } from "../content/agent-examples";
+import { jsonStudy } from "../data/jsonbench.mjs";
 import { cases, databaseCases, agentCases, asLinks } from "../data/use-cases.mjs";
 
 const description = "Pick a TreeDB example for your application or agent. Try embedded storage, JSON analytics, code search, memory or local tracing and see the tradeoffs.";
@@ -62,7 +63,8 @@ const adapters = [
           </Group>
           {id === "column-store" && (
             <Fragment>
-              <p id="bench-production-note">JSONBench scans columns. Auto uses precomputed aggregate metadata when available. Each multiplier compares ClickHouse time with TreeDB time.</p>
+              <p>{jsonStudy.counts}</p>
+              <p id="bench-production-note">{jsonStudy.modes}</p>
               <BenchmarkTable mode="production" />
             </Fragment>
           )}
