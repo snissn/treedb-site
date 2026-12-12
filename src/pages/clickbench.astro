@@ -1,80 +1,98 @@
 ---
-import { CLICKBENCH_HOT_COLUMNS } from "../data/clickbench.mjs";
+import { CLICKBENCH_HOT_COLUMNS, best, first, grouped, groupedPct, queries } from "../data/clickbench.mjs";
+import Card from "../components/Card.astro";
 import Action from "../components/Action.astro";
 import DataTable from "../components/DataTable.astro";
 import Disclosure from "../components/Disclosure.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
-import Metrics from "../components/Metrics.astro";
 import Page from "../layouts/Page.astro";
+import QueryResults from "../components/QueryResults.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
-import { tables } from "../content/clickbench-tables";
+import { distribution, baselines } from "../content/clickbench-tables";
 
+const title = "ClickBench in Go · 43 SQL queries on 100M rows — TreeDB";
+const description = "Explore the SQL and timings for all 43 ClickBench queries in embedded Go. See where TreeDB used metadata and which two queries took nearly a third of the time.";
 const metadata = {
-  "title": "ClickBench 100M (43/43 SQL) Hybrid Columnar Milestone — TreeDB",
-  "description": "TreeDB passes 43/43 (100%) official ClickBench SQL queries on the full 100M (99,997,497-row) hits dataset in pure Go (CGO_ENABLED=0) on AWS EC2 m6i.8xlarge in 370.27 s best-of-3 sum (3.672 s geomean, 51.98 GiB post-load WAL-excl. disk), alongside 100k and 1M bare-metal baselines.",
-  "canonicalPath": "/clickbench",
-  "markdownPath": "/clickbench.md",
-  "currentNav": "benchmarks",
-  "jsonLd": {
+  title, description,
+  canonicalPath: "/clickbench",
+  markdownPath: "/clickbench.md",
+  currentNav: "benchmarks",
+  jsonLd: {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "TreeDB ClickBench 100M (43/43) Pure-Go Hybrid Columnar SQL Milestone",
-    "url": "https://treedb.dev/clickbench",
-    "description": "Verified 100M (99,997,497 rows) AWS EC2 m6i.8xlarge ClickBench 43/43 hybrid columnar SQL benchmark results for TreeDB's embedded pure-Go SQL engine, alongside bare-metal 100k and 1M row-store baselines."
+    headline: title,
+    url: "https://treedb.dev/clickbench",
+    description,
   }
 };
 ---
 <Site {...metadata}>
   <Page template="benchmarks">
-    <Hero slot="hero" kicker="ClickBench · 100M rows" title="TreeDB ran all 43 ClickBench queries">
-      <p>TreeDB’s embedded Go driver passed the full SQL suite on 99,997,497 rows. This internal test used a 128 GiB EC2 instance. ClickBench’s reference machine has 32 GiB, so these times aren’t directly comparable to leaderboard results.</p>
-      <Group layout="row">
-        <Action href="#clickbench-all-43" tone="primary">See all 43 queries</Action>
-        <Action href="#clickbench-summary">Test conditions</Action>
-        <a href="/benchmarks#json-analytics">Compare with ClickHouse on JSONBench →</a>
+    <Card slot="hero" variant="split">
+      <Hero kicker="ClickBench · 100M rows" title="TreeDB ran all 43 ClickBench queries">
+        <p>TreeDB’s embedded Go driver queried 99,997,497 web events. On their best runs, {queries.filter(q => q.best < 5).length} queries finished in under five seconds.</p>
+        <p>We used an EC2 instance with 128 GiB of RAM. ClickBench’s reference machine has 32 GiB, so these internal results aren’t directly comparable to the leaderboard.</p>
+        <Group layout="row">
+          <Action href="#clickbench-all-43" tone="primary">See all 43 queries</Action>
+          <Action href="#clickbench-summary">Test conditions</Action>
+        </Group>
+      </Hero>
+      <Group id="clickbench-highlights">
+        <Kicker>Where the time went</Kicker>
+        <h2>{groupedPct} in two queries</h2>
+        <p>Q00 counts hits from metadata. Q18 and Q32 group the hits first. Together those two took {grouped.toFixed(2)} s of the {best.sum.toFixed(2)} s total across best runs.</p>
+        <QueryResults results={[queries[0], queries[18], queries[32]]} prefix="highlight-" />
+        <p>Q32 returned ten rows after grouping nearly 100 million distinct pairs of watch IDs and IP addresses. Peak memory reached <strong>91.7&nbsp;GiB</strong>.</p>
       </Group>
-    </Hero>
-    <Section>
-      <Metrics label="ClickBench results" items={[
-        ["370.27 s", "Sum of each query’s best time in three runs"],
-        ["3.672 s", "Geometric mean per query"],
-        ["13.57 s", "Time to reopen the database"],
-        ["51.98 GiB", "Disk after load, excluding WAL"],
-      ]} />
+    </Card>
+    <Section id="clickbench-all-43">
+      <Kicker>100M rows · Three runs per query</Kicker>
+      <h2>All 43 queries</h2>
+      <p>Open a row for its SQL, execution plan and smaller runs. The first attempt counts toward both the best and median times. Cache state may vary.</p>
+      <Group layout="row">
+        <a href="#Q02">Fastest · Q02</a>
+        <a href="#Q23">Full rows · Q23</a>
+        <a href="#Q32">Slowest · Q32</a>
+        <a href="#Q42">Last query · Q42</a>
+      </Group>
+      <QueryResults results={queries} />
+      <a href="#clickbench-all-43">Back to query list ↑</a>
     </Section>
     <Section id="clickbench-summary">
       <Kicker>Test conditions</Kicker>
       <h2>How we ran ClickBench</h2>
-      <p>We ran each query three times with TreeDB’s pure Go <code>database/sql</code> driver (<code>TreeDB/sql</code> → <code>TreeDB/query</code>). The sum of median times was <strong>386.03 s</strong>. The cold run took <strong>396.00 s</strong>. On their best runs, 14 queries finished in under two seconds and 27 in under five.</p>
-      <p>The full <code>hits</code> dataset uses the durable hybrid engine. The 100k and 1M baselines use the row store on a different machine. Both the storage layout and hardware affect the timings.</p>
-      <Disclosure title="Hardware, build and storage settings">
-        <p><strong>100M rows.</strong> AWS EC2 <code>m6i.8xlarge</code> in <code>us-east-1</code> with 32 Intel Xeon Ice Lake vCPUs, 128 GiB RAM and a 350 GiB gp3 EBS volume (6,000 IOPS, 750 MB/s). The ClickBench reference <code>c6a.4xlarge</code> has 16 vCPUs and 32 GiB RAM.</p>
-        <p>We built <code>snissn/gomap@4d037d86b</code> with Go 1.26 and <code>CGO_ENABLED=0</code>. We used <code>-engine hybrid -hybrid-columns auto -profile durable -compression minlz -tries 3</code> and <code>ORDER BY (CounterID, EventDate, UserID)</code>.</p>
-        <p><strong>100k and 1M rows.</strong> Bare-metal <code>host111</code> (AMD Ryzen 7 9700X, 8C/16T, 29 GiB RAM) ran <code>snissn/gomap@e2d6fe66b</code> with <code>ProfileFast</code> and <code>DocumentFormatTemplateV1</code>.</p>
+      <p>TreeDB’s pure Go <code>database/sql</code> driver completed all 43 queries without an error or timeout. We ran each query three times and calculated its best and median times separately. The first attempts totaled {first.sum.toFixed(2)} s.</p>
+      <DataTable table={distribution} />
+      <p>We sorted each column independently. The 90th percentile falls 80% of the way from the 38th to the 39th value. The original report also lists the lower value.</p>
+      <Disclosure title="Hardware, Go build and verification">
+        <p>AWS EC2 <code>m6i.8xlarge</code> in <code>us-east-1</code> with 32 Intel Xeon Ice Lake vCPUs, 128 GiB RAM and a 350 GiB gp3 EBS volume (6,000 IOPS, 750 MB/s). The ClickBench reference <code>c6a.4xlarge</code> has 16 vCPUs and 32 GiB RAM.</p>
+        <p>We built <a href="https://github.com/snissn/gomap/tree/4d037d86b9808eaf8554d62933fad4a87d623d57/cmd/clickbench_treedb">the Go harness at 4d037d86b</a> with Go 1.26 and <code>CGO_ENABLED=0</code>. We used <code>-engine hybrid -hybrid-columns auto -profile durable -compression minlz -tries 3</code> and <code>ORDER BY (CounterID, EventDate, UserID)</code>.</p>
+        <p>We checked Q23 and Q32 again on the same database in the final <code>v5</code> pass after adding sorted <code>RowLocators</code> and parallel merge <code>releaseMemory()</code>. <a href="https://github.com/snissn/gomap/pull/7114">Read the implementation notes →</a></p>
       </Disclosure>
-      <DataTable table={tables[0]} />
-      <Disclosure title="How TreeDB stores all 105 columns and selects 25 for analytics">
-        <p>With <code>-engine hybrid -hybrid-columns auto</code>, TreeDB automatically projects 25 hot analytical columns into compressed <code>TypedStorageOwnerColumnPart</code> sidecars ({CLICKBENCH_HOT_COLUMNS.map((name, i) => <Fragment>{i ? ", " : ""}<code>{name}</code></Fragment>)}) while retaining all 105 columns in the durable row store (<code>value_vlog</code> + <code>leaf_vlog</code> + <code>index.db</code>) so full-row <code>SELECT *</code>, primary-key point lookups, and transactional mutations run in the same embedded database.</p>
+      <Disclosure title="Which queries use column metadata?">
+        <p><a href="#Q02">Q02</a> computes a sum, count and average in {queries[2].best.toFixed(3)} s. <a href="#Q29">Q29</a> computes 90 related sums in {queries[29].best.toFixed(3)} s. Both use stored aggregates, like the count in Q00.</p>
+        <p><a href="#Q04">Q04</a> counts 17.6 million distinct users using a hash table split into 64 shards. <a href="#Q23">Q23</a> finds the ten earliest matching events, then fetches all 105 columns for those rows.</p>
       </Disclosure>
-      <h3>What limits these results?</h3>
-      <p><strong>Memory.</strong> Q32 grouped 100 million distinct <code>(WatchID, ClientIP)</code> pairs. Its best time was 67.41 s and peak memory reached about 91.7 GiB. Q18 took 48.89 s. Running within the reference machine’s memory budget would require changes such as spilling hash aggregation to disk.</p>
-      <p><strong>Storage.</strong> The hybrid database keeps both the row data (35 GiB in <code>value_vlog</code>) and the analytical columns (16 GiB in <code>column_assets</code>). Disk use excluding the WAL was 51.98 GiB after loading and 63.95 GiB after compaction. <a href="/analytics">Compare all three storage layouts →</a></p>
-      <p><strong>Verification.</strong> We checked Q23 and Q32 in the final <code>v5</code> pass on the same database after adding sorted <code>RowLocators</code> and parallel merge <code>releaseMemory()</code>. See <a href="https://github.com/snissn/gomap/pull/7114" target="_blank" rel="noopener"><code>snissn/gomap#7114</code></a> alongside <a href="https://github.com/snissn/gomap/pull/7075" target="_blank" rel="noopener"><code>#7075</code></a> and <a href="https://github.com/snissn/gomap/pull/7077" target="_blank" rel="noopener"><code>#7077</code></a>.</p>
-    </Section>
-    <Section id="clickbench-highlights">
-      <Kicker>Key Query Highlights</Kicker>
-      <h2>Representative 100M Queries Across Fast Paths &amp; Complex SQL</h2>
-      <p>From sub-150 ms columnar metadata aggregates and 90-expression scalar projections to 17.6M-unique sharded distinct counts, late-materialized <code>SELECT *</code> Top-N, regex extraction, and 100M-group stress tests.</p>
-      <DataTable table={tables[1]} />
-    </Section>
-    <Section id="clickbench-all-43">
-      <Kicker>Full 43-Query Scorecard</Kicker>
-      <h2>All 43 Official ClickBench Queries (<code>Q00–Q42</code>)</h2>
-      <p>Every query executed unmodified from the official ClickBench SQL suite (<code>Q00</code> through <code>Q42</code>), <code>-tries 3</code>, with 100M <code>EXPLAIN</code> route and exact result row count alongside the <code>1M</code> and <code>100k</code> bare-metal row-store medians.</p>
-      <DataTable table={tables[2]} />
+      <Disclosure title="Loading, storage and the 25 analytical columns">
+        <p>The durable bulk load took about 45 minutes across 16 shards (roughly 37,000 rows/s). Reopening the database took <strong>13.57 s</strong> with <a href="https://github.com/snissn/gomap/pull/7077">parallel checksum verification</a>.</p>
+        <p>TreeDB retains all 105 columns in the row store and also stores 25 frequently queried columns in compressed <code>TypedStorageOwnerColumnPart</code> files.</p>
+        <p>{CLICKBENCH_HOT_COLUMNS.map((name, i) => <Fragment>{i ? ", " : ""}<code>{name}</code></Fragment>)}</p>
+        <p>Disk use excluding the write-ahead log was <strong>51.98 GiB</strong> after loading and <strong>63.95 GiB</strong> after compaction. The load used about 35 GiB for row values, 16 GiB for analytical columns, 899 MiB for leaves and 49 MiB for the index.</p>
+        <p><a href="https://github.com/snissn/gomap/pull/7075">Storage changes →</a></p>
+      </Disclosure>
+      <Disclosure title="Separate runs on 1M and 100k rows">
+        <p>These runs changed the hardware, storage layout and durability settings. The timings can’t isolate the effect of dataset size.</p>
+        <p>An AMD Ryzen 7 9700X with 29 GiB RAM ran the row store at <code>e2d6fe66b</code> with <code>ProfileFast</code>, <code>DocumentFormatTemplateV1</code> and a 1 GiB memory setting. Each query ran three times. The figures in the query list round to 0.01 ms.</p>
+        <DataTable table={baselines} />
+      </Disclosure>
+      <Group layout="row">
+        <Action href="/analytics" tone="primary">Compare storage layouts</Action>
+        <a href="/docs">Try TreeDB in Go →</a>
+        <a href="/benchmarks#json-analytics">Compare with ClickHouse on JSONBench →</a>
+      </Group>
     </Section>
   </Page>
 </Site>

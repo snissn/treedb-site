@@ -27,7 +27,7 @@ export const CLICKBENCH_HOT_COLUMNS = [
   "URLHash",
 ];
 
-// [id, best100mSec, med100mSec, cold100mSec, route100m, rows100m, med1mMs, best1mMs, med100kMs, best100kMs]
+// [id, best100mSec, med100mSec, first100mSec, route100m, rows100m, med1mMs, best1mMs, med100kMs, best100kMs]
 /** @type {Array<[string, number, number, number, string, number, number, number, number, number]>} */
 export const CLICKBENCH_ROWS = [
   ["Q00", 0.130178362, 0.134195863, 1.164916991, "columnar_scan", 1, 0.03, 0.0, 0.0, 0.0],
@@ -87,3 +87,76 @@ CLICKBENCH_ROWS.forEach((row, index) => {
     throw new Error("Invalid ClickBench result at " + expected);
   }
 });
+
+// Labels follow the pinned harness in SQL order. Keep the source link specific
+// to the query so readers can inspect filters and limits without hunting for it.
+const workloads = [
+  "Count all hits",
+  "Count hits with an ad engine",
+  "Sum ad IDs, count hits and average screen width",
+  "Average user ID",
+  "Count distinct users",
+  "Count distinct search phrases",
+  "Find the first and last event dates",
+  "Rank ad engines by hits",
+  "Rank regions by distinct users",
+  "Summarize hits and distinct users by region",
+  "Rank phone models by distinct users",
+  "Group users by phone type and model",
+  "Rank search phrases by hits",
+  "Rank search phrases by distinct users",
+  "Rank search engine and phrase pairs",
+  "Find the ten most active users",
+  "Rank user and phrase pairs by hits",
+  "Count hits for ten user and phrase pairs",
+  "Group by user, minute and search phrase",
+  "Find hits for one user ID",
+  "Count URLs containing “google”",
+  "Rank phrases for URLs containing “google”",
+  "Group Google titles outside .google. URLs",
+  "Fetch the first ten full rows matching “google”",
+  "Find the earliest search phrases",
+  "Sort search phrases alphabetically",
+  "Sort searches by time and phrase",
+  "Rank counters by average URL length",
+  "Extract referring domains and rank by URL length",
+  "Compute 90 sums of screen width offsets",
+  "Group searches by search engine and IP",
+  "Group searches by watch ID and IP",
+  "Group all hits by watch ID and IP",
+  "Rank URLs by hits",
+  "Group hits by a constant and URL",
+  "Group by IP and three offsets",
+  "Rank URLs by July page views",
+  "Rank titles by July page views",
+  "Page through linked URLs by views",
+  "Group views by traffic source and destination",
+  "Count views by URL hash and date",
+  "Rank browser window sizes for one page",
+  "Count page views per minute",
+];
+export const querySource = "https://github.com/snissn/gomap/blob/4d037d86b9808eaf8554d62933fad4a87d623d57/cmd/clickbench_treedb/queries.go";
+export const queries = CLICKBENCH_ROWS.map(([id, best, median, first, plan, rows, med1m, best1m, med100k, best100k], index) => ({
+  id, label: workloads[index], href: `${querySource}#L${index + 6}`, plan, rows,
+  best, median, first, best1m, med1m, best100k, med100k,
+}));
+
+// Use unrounded source timings for totals and percentiles.
+/** @param {"best" | "median" | "first"} key */
+function timings(key) {
+  const values = queries.map(query => query[key]).sort((a, b) => a - b);
+  const p90 = (values.length - 1) * .9;
+  const rank = Math.floor(p90);
+  return {
+    sum: values.reduce((a, b) => a + b, 0),
+    middle: values[Math.floor(values.length / 2)],
+    geometric: Math.exp(values.reduce((sum, value) => sum + Math.log(value), 0) / values.length),
+    lower: values[rank],
+    interpolated: values[rank] + (values[rank + 1] - values[rank]) * (p90 - rank),
+  };
+}
+export const best = timings("best");
+export const median = timings("median");
+export const first = timings("first");
+export const grouped = queries[18].best + queries[32].best;
+export const groupedPct = (100 * grouped / best.sum).toFixed(1) + "%";

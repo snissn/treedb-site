@@ -3,6 +3,8 @@ import SharePreview from "../components/SharePreview.astro";
 import { previews } from "../data/share.mjs";
 import Group from "../components/Group.astro";
 import Kicker from "../components/Kicker.astro";
+import QueryResults from "../components/QueryResults.astro";
+import { queries } from "../data/clickbench.mjs";
 import ResultList from "../components/ResultList.astro";
 import RateComparison from "../components/RateComparison.astro";
 import { mongoComparison } from "../data/engine.mjs";
@@ -115,8 +117,10 @@ import Workbench from "../patterns/Workbench.astro";
       </Section>
       <Section id="studio-tables" suite="sample-tables">
         <RateComparison label="BSON inserts" series={mongoComparison} dimension="Extra indexes" baseline="MongoDB" result="TreeDB" unit="docs/s" />
+        <h3>ClickBench · 100M rows</h3>
+        <QueryResults results={[queries[2], queries[32]]} prefix="sample-" base="/clickbench" />
         <p>Compare <a href="#table-specimens">query results</a>.</p>
-        {(["standard", "phase-history", "ingest", "dashboard"] as const).map(variant => (
+        {(["standard", "phase-history", "ingest", "dashboard", "numeric"] as const).map(variant => (
           <DataTable table={{ variant, caption: "Sample " + variant + " table",
             columns: ["Run", {content: "Time", align: "numeric"}],
             rows: [["Cold", "100 ms"], { cells: ["Warm", "25 ms"], highlight: true }],
