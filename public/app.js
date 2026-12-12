@@ -350,13 +350,15 @@
     }
   };
 
-  if (filterChips.length && suiteSections.length) {
+  if (filterChips.length || document.querySelector(".query-results")) {
     const header = document.querySelector(".site-header");
     if (header) {
       const measure = () => document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
       measure();
       new ResizeObserver(measure).observe(header);
     }
+  }
+  if (filterChips.length && suiteSections.length) {
     applySuiteFilter(defaultSuite, false);
     filterChips.forEach(chip => {
       chip.addEventListener("click", event => {
@@ -391,9 +393,10 @@
     const target = document.getElementById(hash);
     const suite = target?.closest("[data-suite]");
     if (suite) applySuiteFilter(suite.dataset.suite, false);
-    const disclosure = target?.closest("details[data-ui]");
+    const reveal = "details[data-ui], .query-results details";
+    const disclosure = target?.closest(reveal);
     // Open every ancestor before measuring or activating a nested workbench.
-    for (let panel = disclosure; panel; panel = panel.parentElement?.closest("details[data-ui]")) {
+    for (let panel = disclosure; panel; panel = panel.parentElement?.closest(reveal)) {
       panel.open = true;
     }
     for (const activate of workbenchActivators) {

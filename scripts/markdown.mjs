@@ -5,7 +5,8 @@ import {
 import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
 import { atlasBuild, atlasPipeline, atlasReads, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
-import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
+import { baselines, distribution } from "../src/content/clickbench-tables.ts";
+import { CLICKBENCH_HOT_COLUMNS, best as bestTimes, first, grouped, groupedPct, queries } from "../src/data/clickbench.mjs";
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
 import { goOpen, goQuickstart, goResult, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
@@ -562,67 +563,46 @@ ${searchBenchMarkdown("benchmarks")}
 - 1B OTel Logs Cold Search on Live AWS S3 Standard (\`SearchBench\` / \`hippo-20261105\` · Perf8 + \`--no-index\`): Datadog BYOC 0.1.36 (Quickwit, Rust) still wins \`3/57\` individual cold queries (\`Q11\`/\`Q14\`/\`Q15\`, \`1.11x–1.21x\`) and is Indexed-only; DuckDB is No-Index-only at 1B/S3; ClickHouse leads raw ingest CPU (\`2.60\` vs. \`3.51\` core-hr); OpenSearch's \`265.3 ms*\` hot geomean reads local NVMe file cache (\`0\` S3 GETs).
 `;
 
-  const clickbenchMdRows = CLICKBENCH_ROWS.map(
-    ([id, b100m, m100m, c100m, route100m, rows100m, m1m, _b1m, m100k]) =>
-      `| \`${id}\` | ${b100m.toFixed(3)} s | ${m100m.toFixed(3)} s | ${c100m.toFixed(3)} s | \`${route100m}\` | ${rows100m} | ${m1m.toFixed(2)} ms | ${m100k.toFixed(2)} ms | PASS |`,
-  ).join("\n");
+  const clickbenchMd = `# ClickBench 43/43 (100%) — TreeDB on 100M rows
 
-  const clickbenchMd = `# ClickBench 43/43 (100%) — 100M Pure-Go Hybrid Columnar SQL Milestone — TreeDB
+TreeDB's embedded Go driver completed all 43 queries on 99,997,497 web events (105 columns). **This was an internal test on 128 GiB of RAM.** The ClickBench reference machine (\`c6a.4xlarge\`) has 16 vCPUs and 32 GiB. These times aren't directly comparable to the leaderboard.
 
-> All 43 official ClickBench analytical SQL queries pass end-to-end on the full **100M (\`99,997,497\` rows, 105 columns)** \`hits\` dataset through TreeDB's embedded pure-Go \`database/sql\` driver (\`TreeDB/sql\` -> \`TreeDB/query\`, \`CGO_ENABLED=0\`) in durable hybrid columnar mode — **\`370.27 s\`** best-of-3 sum (**\`3.672 s\`** geomean, **\`14/43 < 2 s\`**, **\`27/43 < 5 s\`**), zero CGO, zero external daemon.
+## Where the time went
 
-## 100M Hybrid Columnar Verification (AWS EC2 \`m6i.8xlarge\`)
+- Q00 counts rows from metadata. On their best attempts, ${queries.filter(q => q.best < 2).length} queries took less than two seconds and ${queries.filter(q => q.best < 5).length} took less than five.
+- Q18 groups hits by user, minute of the hour and search phrase. Q32 groups nearly 100 million distinct pairs of watch IDs and IP addresses. Q32 returned just ten rows and used about 91.7 GiB of peak memory.
+- Together, Q18 and Q32 took ${grouped.toFixed(2)} s, or ${groupedPct} of the ${bestTimes.sum.toFixed(2)} s sum of best times.
 
-- **Build & Engine:** \`snissn/gomap@4d037d86b\` (PRs \`#7075\`, \`#7077\`, \`#7114\` merged on \`main\`), Go 1.26, \`CGO_ENABLED=0\`, \`TreeDB/sql\` -> \`TreeDB/query\`.
-- **Hardware & Configuration:** AWS EC2 \`m6i.8xlarge\` (32 vCPUs Intel Xeon Ice Lake, 128 GiB RAM, \`350 GiB gp3\` EBS \`6000 IOPS / 750 MB/s\`, \`us-east-1\`), official ClickBench 105-column \`hits\` dataset (\`99,997,497\` rows), \`-engine hybrid -hybrid-columns auto -profile durable -compression minlz\`, \`ORDER BY (CounterID, EventDate, UserID)\`, \`-tries 3\`.
-- **25 Auto-Selected Hot Analytical Columns (\`TypedStorageOwnerColumnPart\`):** ${CLICKBENCH_HOT_COLUMNS.map((c) => `\`${c}\``).join(", ")}. All 105 columns remain stored in the durable row store (\`value_vlog\` + \`leaf_vlog\` + \`index.db\`) for full HTAP (\`SELECT *\`, point lookups, OLTP mutations).
-- **Ingest, Reopen & Disk:**
-  - Pass rate: **\`43 / 43 (100%)\`** (\`0\` errors, \`0\` timeouts)
-  - Durable bulk load (16 parallel shards, \`99,997,497\` rows): **\`~45 min\`** (\`~37,000 rows/s\` full 105-column HTAP durable ingest, peak RSS \`7–20 GiB\`)
-  - Clean database reopen \`Open()\` (parallel CRC32 verification via \`#7077\`): **\`13.57 s\`** (\`74.4x\` faster than pre-\`#7077\` \`1,008.76 s\`)
-  - Post-load WAL-excluded disk: **\`51.98 GiB\`** (\`16 GiB\` \`column_assets\` + \`35 GiB\` \`value_vlog\` + \`899 MiB\` \`leaf_vlog\` + \`49 MiB\` \`index.db\` — \`4.74x\` smaller than pre-\`#7075\` \`246 GiB\`); **\`63.95 GiB\`** WAL-excluded (\`63.96 GiB\` total) after background L0->L1 compaction segments.
-- **43-Query SQL Scorecard (\`-tries 3\`):**
-  - Sum of Best-of-3 (Hot): **\`370.27 s\`**
-  - Sum of Medians: **\`386.03 s\`**
-  - Sum of Attempt 1 (Cold): **\`396.00 s\`**
-  - Geomean (Best / Median): **\`3.672 s\`** / **\`3.813 s\`**
-  - Median Query (Best / Median): **\`2.555 s\`** / **\`2.943 s\`**
-  - p90 Query (Best / Median): **\`19.724 s\`** / **\`19.805 s\`** (rank 38/43, \`floor(0.9*(N-1))\`; linear-interpolated p90 matching 100k/1M baselines: **\`20.345 s\`** / **\`20.408 s\`**)
-  - Fastest Queries (Best): \`Q02\` **\`0.127 s\`**, \`Q00\` **\`0.130 s\`**, \`Q29\` (90 \`SUM()\`s) **\`0.142 s\`**
-  - Sub-2s / Sub-5s Queries (Best): **\`14 / 43\`** under \`2 s\` · **\`27 / 43\`** under \`5 s\`
+## All 43 queries
 
-## Representative 100M Highlights (Best / Median)
+Each query ran three times. The first attempt counts toward both the best and median times. Cache state may vary. Query IDs link to SQL in the tested harness.
 
-- **\`Q00\`** (\`COUNT(*)\`, metadata fast path): \`0.130 s\` / \`0.134 s\`
-- **\`Q02\`** (\`SUM\`, \`COUNT(*)\`, \`AVG\` metadata agg): \`0.127 s\` / \`0.127 s\`
-- **\`Q04\`** (\`COUNT(DISTINCT UserID)\`, 17.6M uniques, 64-shard pointer-free hash): \`2.004 s\` / \`2.025 s\`
-- **\`Q18\`** (\`GROUP BY UserID, extract(minute FROM EventTime), SearchPhrase\` Top-10): \`48.893 s\` / \`49.511 s\`
-- **\`Q19\`** (point lookup \`UserID = 435090932899640449\`): \`1.471 s\` / \`1.482 s\`
-- **\`Q20\`** (\`URL LIKE '%google%'\`): \`2.825 s\` / \`2.943 s\`
-- **\`Q23\`** (\`SELECT * ... WHERE URL LIKE '%google%' ORDER BY EventTime LIMIT 10\`, late-materialized Top-N via \`RowLocators\`): \`4.040 s\` / \`4.049 s\`
-- **\`Q28\`** (\`REGEXP_REPLACE(Referer, ...)\` + \`AVG(length(Referer))\` + \`HAVING\`): \`13.960 s\` / \`14.377 s\`
-- **\`Q29\`** (90 simultaneous \`SUM(ResolutionWidth + k)\` projections): \`0.142 s\` / \`0.143 s\`
-- **\`Q32\`** (\`GROUP BY WatchID, ClientIP\`, 100M unique groups): \`67.409 s\` / \`73.224 s\`
-- **\`Q36–Q42\`** (filtered \`CounterID = 62\` + \`EventDate\` range + \`OFFSET\`): \`1.516 s – 2.203 s\` best (\`Q42\` \`1.710 s\` / \`1.713 s\`)
+| SQL | Query | Best | Median | First run | Plan | Rows |
+| --- | --- | ---: | ---: | ---: | --- | ---: |
+${queries.map(q => `| [${q.id}](${q.href}) | ${q.label} | ${q.best.toFixed(3)} s | ${q.median.toFixed(3)} s | ${q.first.toFixed(3)} s | \`${q.plan}\` | ${q.rows} |`).join("\n")}
 
-## Bare-Metal Row-Store Baselines (\`host111\`, AMD Ryzen 7 9700X 8C/16T)
+## Timings and test conditions
 
-- **Build & Engine:** \`snissn/gomap@e2d6fe66b\`, \`go1.26.0\`, \`CGO_ENABLED=0\`, \`ProfileFast\`, \`DocumentFormatTemplateV1\` (105-column slotted row store), \`MaxMemoryBytes = 1 GiB\`, 3 attempts per query.
-- **100,000 real \`hits\` rows (100k):** \`43 / 43 (100%)\` PASS · Load **\`1.74 s\`** (\`57,463 rows/s\`) · WAL-excl. disk **\`48.71 MiB\`** (\`510.8 B/row\`) · 43-query sum **\`845.41 ms\`** median (\`829.27 ms\` best) · Median query **\`19.38 ms\`** · p90 **\`21.70 ms\`** (interpolated)
-- **1,000,000 real \`hits\` rows (1M):** \`43 / 43 (100%)\` PASS · Load **\`16.41 s\`** (\`60,940 rows/s\`) · WAL-excl. disk **\`423.18 MiB\`** (\`443.7 B/row\`) · 43-query sum **\`11,243.36 ms\` (\`11.24 s\`)** median (\`11,062.06 ms\` / \`11.06 s\` best) · Median query **\`251.06 ms\`** · p90 **\`332.62 ms\`** (interpolated)
+All 43 / 43 (100%) completed without errors or timeouts. The first attempts totaled ${first.sum.toFixed(2)} s. For each column we sorted the 43 times independently. The interpolated 90th percentile lies 80% of the way from the 38th to the 39th time.
 
-## All 43 Official ClickBench Queries (\`Q00–Q42\`)
+${layoutMarkdown(distribution.columns.map(c => c.content ?? c), distribution.rows)}
 
-| Query | 100M Best | 100M Med | 100M Cold (Try 1) | 100M Route | 100M Rows | 1M Med (Row) | 100k Med (Row) | Status |
-| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- |
-${clickbenchMdRows}
+- **Build** — [Go harness at 4d037d86b](https://github.com/snissn/gomap/tree/4d037d86b9808eaf8554d62933fad4a87d623d57/cmd/clickbench_treedb), Go 1.26, \`CGO_ENABLED=0\`, \`TreeDB/sql\` and \`TreeDB/query\`. We used \`-engine hybrid -hybrid-columns auto -profile durable -compression minlz -tries 3\` and \`ORDER BY (CounterID, EventDate, UserID)\`.
+- **Hardware** — AWS EC2 \`m6i.8xlarge\` in us-east-1, 32 Intel Xeon Ice Lake vCPUs, 128 GiB RAM and 350 GiB gp3 EBS at 6,000 IOPS and 750 MB/s.
+- **Load and reopen** — About 45 minutes across 16 shards (roughly 37,000 rows/s). Reopening took 13.57 s with [parallel checksum verification](https://github.com/snissn/gomap/pull/7077).
+- **Disk** — 51.98 GiB after loading and 63.95 GiB after compaction, excluding the write-ahead log. The [hybrid engine](https://github.com/snissn/gomap/pull/7075) stored all 105 columns in rows and projected 25 columns into compressed \`TypedStorageOwnerColumnPart\` files. After loading, row values occupied about 35 GiB, analytical columns 16 GiB, leaves 899 MiB and the index 49 MiB.
+- **Projected columns** — ${CLICKBENCH_HOT_COLUMNS.map(c => `\`${c}\``).join(", ")}.
+- **Execution** — Q02 and Q29 use stored aggregates. Q04 counts 17.6 million distinct users with 64 hash shards. Q23 selects ten matches before fetching all 105 columns. Q23 and Q32 were checked again in the final v5 pass on the same database after [changes to RowLocators and parallel merges](https://github.com/snissn/gomap/pull/7114).
 
-## Honest Disclosure & Hardware/Architecture Caveats
+## Separate row-store runs
 
-- Measured on AWS EC2 \`m6i.8xlarge\` (32 vCPU / 128 GiB RAM), which differs from ClickBench's reference \`c6a.4xlarge\` (16 vCPU / 32 GiB RAM); this is an internal verified TreeDB milestone run, not an official ClickBench leaderboard submission yet.
-- TreeDB runs in \`-engine hybrid -hybrid-columns auto\` HTAP mode storing all 105 columns in the durable row store (\`35 GiB\` \`value_vlog\`) alongside 25 hot columnar sidecars (\`16 GiB\` \`column_assets\`, \`51.98 GiB\` post-load / \`63.95 GiB\` post-compaction WAL-excluded), rather than a pure-columnar-only engine.
-- High-cardinality full-table group-by queries like \`Q32\` (\`67.41 s\` best, \`~91.7 GiB\` peak RSS for 100M unique \`(WatchID, ClientIP)\` groups) and \`Q18\` (\`48.89 s\` best) remain the main optimization targets for pure-columnar parity (\`c6a.4xlarge\` 32 GiB RAM submission will require disk-spilling hash aggregation and full-columnar mode).
-- \`Q23\` and \`Q32\` were verified in the final \`v5\` pass on the exact same 100M database after adding sorted \`RowLocators\` late-materialization and parallel merge \`releaseMemory()\` (all optimizations merged in \`snissn/gomap#7114\`).
+The 1M and 100k runs changed hardware, storage layout and durability. They can't isolate the effect of dataset size. The AMD Ryzen 7 9700X with 29 GiB RAM ran \`e2d6fe66b\` with Go 1.26.0, \`CGO_ENABLED=0\`, \`ProfileFast\`, \`DocumentFormatTemplateV1\` and a 1 GiB memory setting. Each query ran three times. Individual readings round to 0.01 ms.
+
+${layoutMarkdown(baselines.columns.map(c => c.content ?? c), baselines.rows)}
+
+${layoutMarkdown(["Query", "1M best", "1M median", "100k best", "100k median"], queries.map(q => [q.id, ...[q.best1m, q.med1m, q.best100k, q.med100k].map(time => time.toFixed(2) + " ms")]))}
+
+[Compare storage layouts](https://treedb.dev/analytics) · [Try TreeDB in Go](https://treedb.dev/docs)
 `;
 
   const docsMd = `# TreeDB documentation

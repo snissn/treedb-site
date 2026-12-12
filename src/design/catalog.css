@@ -422,3 +422,74 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
     2.4cqw 2.4cqw 0 var(--accent-secondary), 2.4cqw 2.4cqw 0 .36cqw var(--border-hard),
     3.8cqw 3.8cqw 0 var(--accent-red), 3.8cqw 3.8cqw 0 .36cqw var(--border-hard);
 }
+
+/* Let the document scroll. Each timing stays with its query on narrow screens. */
+.query-results {
+  background: var(--surface);
+  color: var(--on-surface);
+  border: var(--frame-width) solid var(--border-hard);
+  border-radius: 11px;
+  box-shadow: var(--frame-shadow);
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.query-labels, .query-results summary {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) repeat(3,7rem);
+  gap: .4rem;
+  align-items: center;
+  text-align: right;
+  padding: .77rem 1.1rem;
+}
+.query-labels {
+  position: sticky;
+  top: var(--header-height, 3.5rem);
+  z-index: 2;
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+  border-radius: 9px 9px 0 0;
+  border-bottom: 1px solid var(--rule-strong);
+  font-weight: 700;
+}
+.query-labels span:first-child, .query-results summary span:first-child { text-align: left; }
+.query-results :is(details,summary) { scroll-margin-top: 4rem; }
+.query-results details + details { border-top: 1px solid var(--rule); }
+.query-results summary { cursor: pointer; list-style: none; }
+.query-results summary::-webkit-details-marker { display: none; }
+.query-results summary span:first-child { display: flex; align-items: baseline; gap: .6rem; }
+.query-results summary strong { flex: none; }
+.query-results summary span:first-child::before {
+  content: "";
+  flex: none;
+  width: .65rem;
+  height: .65rem;
+  background: var(--accent-secondary-text);
+  clip-path: polygon(12% 0, 40% 0, 93% 50%, 40% 100%, 12% 100%, 65% 50%);
+}
+.query-results [open] summary span:first-child::before {
+  clip-path: polygon(0 20%, 50% 70%, 100% 20%, 100% 48%, 50% 98%, 0 48%);
+}
+.query-results summary span:nth-child(2) { font-weight: 700; }
+.query-results summary small { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
+.query-results summary:hover, .query-results [open] { background: var(--accent-secondary-tint); color: var(--text); }
+.query-results details:last-child, .query-results details:last-child summary { border-radius: 0 0 9px 9px; }
+.query-results details > div { padding: 0 1rem 1.1rem 2.25rem; font-size: .95rem; }
+.query-results p + p { margin-top: .3rem; }
+@container (max-width: 42rem) {
+  .query-labels { display: none; }
+  .query-results :is(details,summary) { scroll-margin-top: .75rem; }
+  .query-results details:first-of-type, .query-results details:first-of-type summary { border-radius: 9px 9px 0 0; }
+  .query-results summary {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    padding: .75rem .55rem;
+    text-align: center;
+  }
+  .query-results summary span:first-child { grid-column: 1 / -1; font-weight: 600; line-height: 1.25; }
+  .query-results summary small { display: block; position: static; clip-path: none; width: auto; height: auto; font-weight: 500; }
+  .query-results details > div { padding: 0 .7rem .9rem; }
+  .query-results summary small { color: var(--text-muted); }
+}
+@container (min-width: 24rem) and (max-width: 42rem) {
+  .query-results summary { padding: .8rem 1.1rem; }
+  .query-results summary span:not(:first-child) { display: flex; justify-content: center; gap: .4rem; align-items: baseline; }
+}

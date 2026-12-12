@@ -1,0 +1,30 @@
+---
+import { sample } from "../design/catalog";
+import type { queries } from "../data/clickbench.mjs";
+interface Props { results: typeof queries; prefix?: string; base?: string }
+const { results, prefix = "", base = "" } = Astro.props;
+const labels = ["Best", "Median", "First run"];
+---
+<div class="query-results" data-ui={sample("QueryResults", "timings")}>
+  <div class="query-labels" aria-hidden="true">
+    <span>Query</span>{labels.map(label => <span>{label}</span>)}
+  </div>
+  {results.map(query => (
+    <details id={prefix + query.id}>
+      <summary>
+        <span><strong>{query.id}</strong> {query.label}</span>
+        {[query.best, query.median, query.first].map((time, i) => (
+          <span><small>{labels[i]}</small> {time.toFixed(3)} s</span>
+        ))}
+      </summary>
+      <div>
+        <p><a href={query.href}>{query.id} SQL on GitHub ↗</a> · <a href={base + "#" + query.id}>Link to {query.id}</a></p>
+        <p><code>{query.plan}</code> · {query.rows}&nbsp;{query.rows === 1 ? "row" : "rows"}</p>
+        <p>Row store on different hardware (best / median)</p>
+        {([["1M", query.best1m, query.med1m], ["100k", query.best100k, query.med100k]] as const).map(([size, best, median]) => (
+          <p><strong>{size} rows</strong> · {best.toFixed(2)} ms / {median.toFixed(2)} ms</p>
+        ))}
+      </div>
+    </details>
+  ))}
+</div>

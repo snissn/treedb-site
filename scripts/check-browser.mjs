@@ -241,6 +241,34 @@ async function checkPublicPack(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
+async function checkClickBench(page, theme) {
+  await open(page, "/clickbench/#Q32");
+  const rows = page.locator("#clickbench-all-43 details");
+  assert.equal(await rows.count(), 43);
+  assert.ok(await page.locator("#Q32[open]").isVisible());
+  assert.ok(await page.locator("#Q32").evaluate(el => {
+    const labels = document.querySelector("#clickbench-all-43 .query-labels");
+    return el.getBoundingClientRect().top >= Math.max(
+      document.querySelector(".site-header").getBoundingClientRect().bottom,
+      labels.getBoundingClientRect().bottom
+    );
+  }));
+  assert.equal(await rows.evaluateAll(nodes => nodes.every(node => {
+    const summary = node.querySelector("summary");
+    const id = summary.querySelector("strong");
+    return summary.scrollWidth <= summary.clientWidth + 1 &&
+      id.offsetHeight < 1.8 * parseFloat(getComputedStyle(id).fontSize);
+  })), true);
+  await page.locator("#Q32 > summary").press("Enter");
+  await page.locator('#clickbench-all-43 > [data-ui="Group.row"] a[href="#Q32"]').click();
+  assert.ok(await page.locator("#Q32[open]").isVisible());
+  await page.locator('#clickbench-all-43 > [data-ui="Group.row"] a[href="#Q42"]').click();
+  await page.locator("#Q42[open]").waitFor();
+  assert.match(await page.locator("#Q42 a").first().getAttribute("href"), /queries\.go#L48$/);
+  assert.equal(await page.locator("#clickbench-summary [data-wide]").count(), 0);
+  await assertLayout(page, theme);
+}
+
 async function checkCopies(page) {
   for (const path of ["/docs/", "/use-cases/", "/object-storage/"]) {
     await open(page, path);
@@ -476,6 +504,7 @@ try {
         await checkNavigation(page, width === 390);
         await checkQuickstart(page);
         await checkUseCases(page);
+        await checkClickBench(page, theme);
         await checkBenchmarkTabs(page, theme);
         if (width === 390 && theme === "light") {
           await checkCopies(page);
@@ -484,6 +513,7 @@ try {
           await checkNavigation(page, true);
           await page.setViewportSize({ width: 320, height: 640 });
           await checkQuickstart(page);
+          await checkClickBench(page, theme);
           await checkBenchmarkTabs(page, theme);
           await page.setViewportSize({ width, height: 930 });
         }

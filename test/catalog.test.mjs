@@ -263,3 +263,24 @@ test("docs share CLI examples and keep alternative imports separate", async () =
     assert.doesNotMatch(page, /upcoming in the next tagged release/);
   }
 });
+
+test("ClickBench labels, SQL links and timings match the source rows", async () => {
+  const { queries, groupedPct, querySource } = await import("../src/data/clickbench.mjs");
+  const html = readFileSync("dist/clickbench/index.html", "utf8");
+  const md = readFileSync("dist/clickbench.md", "utf8");
+  assert.equal(queries.length, 43);
+  assert.equal(groupedPct, "31.4%");
+  for (const [i, q] of queries.entries()) {
+    assert.equal(q.id, "Q" + String(i).padStart(2, "0"));
+    assert.ok(q.label && q.best <= q.median && q.best <= q.first);
+    assert.ok(q.best1m <= q.med1m && q.best100k <= q.med100k);
+    assert.equal(q.href, querySource + "#L" + (6 + i));
+    const row = html.split(`<details id="${q.id}">`)[1]?.split("</details>")[0];
+    for (const token of [q.label, q.href, q.plan, q.best.toFixed(3) + " s", q.median.toFixed(3) + " s", q.first.toFixed(3) + " s"]) {
+      assert.ok(row?.includes(token) && md.includes(token), q.id + " missing " + token);
+    }
+    const baseline = [q.best1m, q.med1m, q.best100k, q.med100k].map(v => v.toFixed(2) + " ms");
+    assert.ok(md.includes([q.id, ...baseline].join(" | ")));
+    for (const token of baseline) assert.ok(row.includes(token), q.id + " missing " + token);
+  }
+});
