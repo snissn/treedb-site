@@ -1,11 +1,9 @@
 ---
-import { agentResults, highlights, solveRates } from "../data/agents.mjs";
+import { evaluationSource, highlights } from "../data/agents.mjs";
 import Action from "../components/Action.astro";
-import Badge from "../components/Badge.astro";
 import Card from "../components/Card.astro";
-import CodeBlock from "../components/CodeBlock.astro";
 import DataTable from "../components/DataTable.astro";
-import Grid from "../components/Grid.astro";
+import Disclosure from "../components/Disclosure.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
@@ -15,235 +13,93 @@ import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Workbench from "../patterns/Workbench.astro";
 import { clients, prompt } from "../data/setup";
+import { prompts, quickstart } from "../content/agent-examples";
 import { tables } from "../content/agents-tables";
 
+const description = "Give your coding agent local code search, call graphs and memory linked to your repository. Connect Claude Code, Codex, Cursor, Pi or Antigravity.";
 const metadata = {
-  "title": "TreeDB for Agents — Local Code Search, Call Graphs & Drift-Checked Memory",
-  "description": "Give Claude Code, Codex, Cursor, Pi, and Antigravity commit-exact local code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static binary.",
-  "canonicalPath": "/agents",
-  "markdownPath": "/agents.md",
-  "currentNav": "agents",
-  "jsonLd": {
+  title: "TreeDB for Agents — Local code search and memory",
+  description,
+  canonicalPath: "/agents",
+  markdownPath: "/agents.md",
+  currentNav: "agents",
+  jsonLd: {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "TreeDB for Agents (treedb-repo-mcp)",
-    "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Linux, macOS",
-    "license": "https://opensource.org/licenses/MIT",
-    "url": "https://treedb.dev/agents",
-    "downloadUrl": "https://treedb.dev/install.sh",
-    "description": "Local MCP server and CLI providing commit-exact code search, AST call-graph traversal, GitHub issue/PR search, and code-linked agent memory with automatic stale-code drift detection."
-  }
+    name: "TreeDB for Agents",
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Linux, macOS",
+    license: "https://opensource.org/licenses/MIT",
+    url: "https://treedb.ai/",
+    downloadUrl: "https://treedb.ai/install.sh",
+    description,
+  },
 };
 ---
 <Site {...metadata}>
-  <Page template="product">
-    <Hero slot="hero" kicker="TreeDB for Agents" title={"Local code search, call graphs, and memory for your agents."}>
-      <p>Index a repository on macOS or Linux. Connect Claude Code, Codex, Cursor, Pi or Antigravity to the local index.</p>
-      <Group layout="row">
-        <Action tone="primary" href="#setup">Set up your agent</Action>
-        <Action href="#agent-benchmarks">See results</Action>
-      </Group>
-    </Hero>
-    <Section>
+  <Page template="landing">
+    <Card slot="hero" variant="split">
+      <Hero variant="headline" kicker="TreeDB for Agents" title="Code search and memory for coding agents.">
+        <p>Index your repository locally. Your agent can trace callers at a specific commit and check saved notes against the code as it changes.</p>
+        <Group layout="row">
+          <Action tone="primary" copy={{ text: prompt }}>Copy install prompt</Action>
+          <Action href="#how-it-works">How it works</Action>
+        </Group>
+      </Hero>
+      <Workbench id="setup" title="Connect your agent" label="Coding agent setup" prefix="agents-" tabs={clients}>
+        <p>Run in your repository on macOS or Linux, then restart your agent.</p>
+        <Group layout="row">
+          <a href="https://treedb.dev/docs#install">Installation guide →</a>
+          <a href="/install.sh">Inspect installer →</a>
+        </Group>
+      </Workbench>
+    </Card>
+    <Section id="how-it-works">
       <Card variant="split">
         <Group>
-          <Kicker>Repository search</Kicker>
-          <h2>Trace a change across your codebase</h2>
-          <p>Start with a symbol, find its callers and read the relevant lines. Your agent can save what it learned and check it against the next commit.</p>
-          <p>On 20 SWE-bench Verified issues, we compared TreeDB with grep and file reads.</p>
-          <Metrics label="SWE-bench Verified vs. grep and file reads" items={highlights} />
+          <Kicker>How it works</Kicker>
+          <h2>Follow a change across your codebase</h2>
+          <p>The local MCP server (<code>treedb-repo-mcp</code>) builds a local index of definitions, references and Git history. Your agent can follow a function to its callers and show you the lines it used.</p>
+          <p>When you pause, save a handoff linked to those files. The next session can check what changed before relying on it.</p>
         </Group>
-        <Workbench id="setup" title="Setup by agent" label="Coding agent setup" prefix="agents-" tabs={clients}>
-          <p>Run these commands from the repository you want to index.</p>
-          <Group layout="row">
-            <Action copy={{ text: prompt }}>Copy install prompt</Action>
-            <a href="/docs#install">Installation guide →</a>
-          </Group>
+        <Workbench title="Try a prompt" label="Example prompts" prefix="try-" tabs={prompts}>
+          <p>Paste into your connected agent. PR history requires GitHub sync.</p>
         </Workbench>
       </Card>
     </Section>
     <Section id="agent-benchmarks">
-      <Kicker>Coding Agent Benchmarks</Kicker>
-      <h2>Higher solve rates, fewer tokens, faster completion.</h2>
-      <p>Measured head-to-head against vanilla grep + file reads across real GitHub issues, multi-hop tasks, and production SRE incidents.</p>
-      <Grid columns="three">
-        <Card>
-          <Kicker>01 · Solve Rate</Kicker>
-          <h3>More coding &amp; SRE tasks solved</h3>
-          <p>TreeDB lifts SWE-bench Verified pass rate from 50% to 75% with zero regressions, and boosts ORCA SRE root-cause accuracy from 52% to 87% (100% on Hard).</p>
-          <Metrics items={[
-            [solveRates[0], "SWE-bench"],
-            [solveRates[1], "ORCA SRE"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>02 · Token &amp; Speed Gains</Kicker>
-          <h3>Fewer tokens and faster finishes</h3>
-          <p>Ranked passages and exact symbol definitions cut search payloads by 14.5× — saving 25%–33% tokens per solved task and finishing 10%–21% faster across frontier models.</p>
-          <Metrics items={[
-            [agentResults.swe.tokens, "Tokens / solve"],
-            ["14.5×", "Smaller payloads"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>03 · Reliability</Kicker>
-          <h3>16 new solves and 2 regressions</h3>
-          <p>Across 51 paired tasks, TreeDB converted 16 vanilla grep failures into verified solves with only 2 regressions, and eliminated path hallucinations on every ORCA incident.</p>
-          <Metrics items={[
-            ["16 vs. 2", "New solves vs. regressions"],
-            ["0", "ORCA path hallucinations"],
-          ]} />
-        </Card>
-      </Grid>
+      <Kicker>Agent benchmarks · File identification</Kicker>
+      <h2>Did the agent find a file involved in the fix?</h2>
+      <p>On 20 SWE-bench Verified issues, Gemini 3 Flash Preview named a relevant file in 10 cases using grep and file reads. With TreeDB and a two-stage handoff scoped to each issue, it did so in 15. Average token use rose.</p>
+      <Metrics label="Grep and file reads compared with TreeDB and scoped handoff" items={highlights} />
+      <p>The pilot checked filenames against the reference patch. It did not run tests or grade fixes. <a href={evaluationSource}>Inspect the evaluation →</a></p>
     </Section>
     <Section id="efficiency-vs-alternatives">
-      <Kicker>vs. Alternative Code Indexers</Kicker>
-      <h2>Indexing large repositories in 4 GiB of RAM</h2>
-      <p>Compared against CodeGraph, CodeDB, XERJ, and codebase-memory-mcp on bare-metal NVMe across Kubernetes (32k files) and the Linux kernel (97k files).</p>
-      <Grid columns="two">
-        <Card>
-          <Kicker>Memory &amp; 4 GiB Survival</Kicker>
-          <h3>Both repositories indexed under the cap</h3>
-          <p>Of five tools, only TreeDB indexed both Kubernetes and Linux under a 4 GiB limit with swap disabled. <code>codebase-memory-mcp</code> finished Kubernetes faster, then ran out of memory on Linux. <a href="/benchmarks#agent-suites">Compare all five tools →</a></p>
-          <Metrics items={[
-            ["~92–179 MiB", "Steady RAM"],
-            ["2 / 2", "4 GiB survival"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>Disk, Latency &amp; Accuracy</Kicker>
-          <h3>Sub-millisecond queries, tiny disk, branch-exact</h3>
-          <p>Dictionary-ZSTD compression keeps index size small enough to run across dozens of local repos at once. Warm symbol and caller lookups finish in under 1 ms while overlaying your exact git branch diff in memory so results never drift.</p>
-          <Metrics items={[
-            ["< 1 ms", "Warm queries"],
-            ["100%", "Branch-exact"],
-          ]} />
-        </Card>
-      </Grid>
-      <Grid columns="two">
-        <Card>
-          <Kicker>O(1) Blast Radius · Precomputed Depth-3 Reach</Kicker>
-          <h3>Instant depth-3 impact summaries in <code>9.17 µs</code></h3>
-          <p>Precomputed depth-3 reach indexes (upcoming on <code>main</code>) let <code>code_graph(mode="blast_radius", depth=3, summary_only=true)</code> return compact impact counts in O(1) — <strong>19.8× faster</strong> than live BFS with a <strong>97.6% smaller payload</strong> (omit <code>summary_only</code> for full caller-file traversal).</p>
-          <Metrics items={[
-            ["9.17 µs (19.8×)", "vs. live BFS"],
-            ["-97.6%", "Payload size"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>Cross-Service Graph · Pure Go (<code>CGO_ENABLED=0</code>)</Kicker>
-          <h3>Pure-Go HTTP API contract detection &amp; bridge matching</h3>
-          <p>Static server-route and HTTP client-call extraction automatically matches cross-repo REST/HTTP contracts with zero CGO dependencies, bridging frontend, gateway, and backend call graphs inside <code>code_graph</code>.</p>
-          <Metrics items={[
-            ["CGO=0", "Pure-Go extractors"],
-            ["Cross-repo", "API bridge matching"],
-          ]} />
-        </Card>
-      </Grid>
-      <Group layout="row">
-        <Action href="/benchmarks">Benchmark Suite Results →</Action>
-        <Action href="/object-storage">Zero-Server Object Storage Mode →</Action>
-      </Group>
-    </Section>
-    <Section id="document-corpora">
-      <Kicker>v0.16.0 · Local Document Corpora, Packs &amp; Demo Kits</Kicker>
-      <h2>Index PDFs, Office docs &amp; citation graphs with zero cloud uploads.</h2>
-      <p>Point <code>--dir</code> at any folder of PDFs, <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.html</code>, and <code>.epub</code> files — served through the lean <code>&lt; 6 KB</code> <code>--profile=docs</code> MCP surface or streamed over HTTP <code>Range</code> from the live Federated Pack Catalog.</p>
-      <Grid columns="three">
-        <Card>
-          <Kicker>01 · Selective GPU OCR &amp; Pure-Go Docs</Kicker>
-          <h3>LiteParse + LightOnOCR-3-0.8B + pure-Go rich docs</h3>
-          <p>Fast native text extraction triages complex/scanned PDF pages to local GPU <code>LightOnOCR-3-0.8B</code> (<code>~1.19 GiB</code> peak VRAM, auto-sleeping to <code>0 MB</code> after 5m idle), while pure-Go extractors parse DOCX, XLSX, PPTX, HTML, and EPUB with zero external deps.</p>
-          <Metrics items={[
-            ["0 MB", "Idle GPU VRAM"],
-            ["6 formats", "PDF + Office/Web"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>02 · Caption Anchors &amp; Citation Graph</Kicker>
-          <h3>O(1) outlines &amp; TreeDB-native <code>doc_graph</code></h3>
-          <p>Figure &amp; table captions index directly into <code>doc_outlines</code> for O(1) outline reads (<code>172.8 µs</code> on 200-page PDFs), and <code>doc_graph</code> traverses arXiv, DOI, RFC, and relative-path citations directly from TreeDB B-Tree indexes in <code>54.8 µs/op</code>.</p>
-          <Metrics items={[
-            ["54.8 µs", "doc_graph cited_by"],
-            ["< 6 KB", "--profile=docs"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>03 · Portable &amp; Remote-Range Packs</Kicker>
-          <h3>Live Federated Pack Catalog &amp; S3/R2 HTTP <code>Range</code></h3>
-          <p>Resolve published packs from the live GitHub Pages Federated Pack Catalog (<code>https://snissn.github.io/treedb-repo-mcp/v1/registry.json</code>) or stream public HTTP <code>Range</code> packs (<code>treedb-pack-ietf-rfcs</code> <code>52.6 KiB</code> meta, <code>treedb-pack-arxiv-classics</code> <code>24.7 KiB</code> meta) with <code>0</code> local segment files and <code>0</code> warm repeats.</p>
-          <Metrics items={[
-            ["0 local", ".log / .tca files"],
-            ["0 reqs", "Warm repeats"],
-          ]} />
-        </Card>
-      </Grid>
-      <Card id="okf-knowledge-bundles">
-        <Kicker>04 · Native OKF v0.3 Knowledge Bundles · Landed on <code>main</code></Kicker>
-        <h3>Open Knowledge Format (OKF v0.3) frontmatter, trust ranking &amp; zero-FS <code>doc_graph(mode="okf")</code></h3>
-        <p>Point <code>--dir</code> or <code>repo add</code> at any OKF v0.3 Markdown bundle (<code>index.md</code>, <code>log.md</code>, typed concepts) on <code>snissn/treedb-repo-mcp</code> <code>main</code> (<code>#397</code>): TreeDB strips YAML frontmatter with line-exact offsets, ranks attested/verified concepts above deprecated ones, adds collision-free inline search qualifiers (<code>okf:type=</code>, <code>okf:tag=</code>, <code>okf:trust=</code>, <code>okf:status=</code>, <code>okf:fresh</code>, <code>okf:bundle=</code>) with zero new top-level MCP tools, and serves bundle conformance &amp; lineage via bounded 2-pass <code>doc_graph(mode="okf")</code> (<code>+11 B</code> schema delta, keeping <code>--profile=docs</code> at <code>4,500 B</code>).</p>
-        <Metrics items={[
-          ["4,500 B", "--profile=docs (+11 B)"],
-          ["0.39 ms", "doc_graph(mode=\"okf\") p50"],
-          ["0.9524", "Recall@1 (+0.4762 vs FTS5)"],
-          ["0.9762", "MRR@10 (+0.3095 vs FTS5)"],
-        ]} />
-      </Card>
-    </Section>
-    <Section id="multi-agent-coordination">
-      <Kicker>Multi-Agent Coordination &amp; Human Legibility</Kicker>
-      <h2>Peer Overlap Handshake Protocol &amp; live <code>/dashboard</code> fleet view.</h2>
-      <p>When multiple coding agents work concurrently across shared repositories, TreeDB MCP keeps every active agent's exact mission, owned paths, and peer-confirmed non-overlap boundaries visible to humans and peers at a glance.</p>
-      <Grid columns="two">
-        <Card>
-          <Badge tone="green">1</Badge>
-          <h3>Check <code>agent_activity</code></h3>
-          <p>Inspect active peer sessions, recent turns, unread messages, and live path leases before touching files.</p>
-        </Card>
-        <Card>
-          <Badge tone="green">2</Badge>
-          <h3>Confirm non-overlap via <code>agent_message</code></h3>
-          <p>Verify path boundaries with active peers and gather quick plan feedback over scoped direct or broadcast threads.</p>
-        </Card>
-        <Card>
-          <Badge tone="green">3</Badge>
-          <h3>Acquire scoped <code>agent_lease</code></h3>
-          <p>Claim an advisory heartbeat lease on <code>owned_paths</code> with TTL staleness checks, overlap detection, and monotonic fence tokens.</p>
-        </Card>
-        <Card>
-          <Badge tone="green">4</Badge>
-          <h3>Broadcast structured <code>register_turn</code></h3>
-          <p>Publish concise <code>Goal | Repos | Owned Paths | Non-Overlap</code> updates so humans and peers see live progress immediately.</p>
-        </Card>
-      </Grid>
-      <Card>
-        <Group layout="row">
-          <strong>Embedded <code>/dashboard</code> · Active Agent Fleet &amp; Leases</strong>
-          <Group layout="row">
-            <Badge tone="green">3 active leases</Badge>
-            <Badge tone="ivory">0 path conflicts</Badge>
-            <Badge tone="ivory">Goal | Repos | Owned Paths | Non-Overlap</Badge>
-          </Group>
-        </Group>
-        <DataTable table={tables[0]} />
-        <p><strong>Human-legible by design:</strong> Open <code>http://127.0.0.1:7337/dashboard</code> to inspect every active agent's exact mission, owned paths, heartbeat TTL, peer-confirmed non-overlap boundaries, and code-linked <code>agent_memories</code> in real time — or override/release stale leases with an automatic notification to the displaced holder.</p>
-      </Card>
+      <Kicker>Indexing under a memory limit</Kicker>
+      <h2>Can it index Linux with 4 GiB of RAM?</h2>
+      <p>With swap disabled, TreeDB was the only one of five tools to finish indexing both Kubernetes and the Linux kernel under a 4 GiB cap. <code>codebase-memory-mcp</code> finished Kubernetes faster and ran out of memory on Linux.</p>
+      <a href="https://treedb.dev/benchmarks#agent-suites">Compare the five indexers →</a>
     </Section>
     <Section id="search-skill">
-      <Card variant="split">
-        <Group>
-          <Kicker>Automatic Setup · v0.16.0</Kicker>
-          <h2>One command wires MCP, templates &amp; drop-in memory.</h2>
-          <p>Running <code>treedb-repo-mcp setup</code> registers the MCP server and bundled Search &amp; Memory skills for Claude Code, Codex, Cursor, and Antigravity. Use <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to scaffold <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> in any repo, or run drop-in <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) and pure-stdlib <code>integrations/mem0-treedb/</code>. Turnkey <code>v0.16.0</code> kits include Ontology-Grounded Sales RAG (<code>examples/customer-rag-demo/</code>, <strong>14/14</strong> at <code>p50=0.89 ms</code> vs. <code>3/14</code> Naive NER GraphRAG vs. <code>3/14</code> Raw SQLite FTS5) and the vendor-neutral PR Review Bot (<code>examples/pr-review-demo/</code>).</p>
-          <Group layout="row">
-            <Action href="/docs" tone="primary">Read Docs →</Action>
-            <Action href="/use-cases">Use Cases &amp; Kits →</Action>
-            <Action href="https://github.com/snissn/treedb-repo-mcp">GitHub ↗</Action>
-          </Group>
-        </Group>
-        <CodeBlock title="Or paste this into your agent" copy code={prompt} />
-      </Card>
+      <Kicker>Beyond code search</Kicker>
+      <h2>Connect other tools and sources</h2>
+      <Disclosure title="Memory adapters and client setup">
+        <p>Run <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to generate client instructions. For existing memory integrations, choose the server that matches your client.</p>
+        <Workbench variant="quickstart" title="Server commands" label="Integration commands" tabs={quickstart} />
+        <p>See the <a href="https://treedb.dev/use-cases#runnable-kits">customer RAG and PR review examples</a> or the <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/integrations/mem0-treedb">Mem0 integration</a>.</p>
+      </Disclosure>
+      <Disclosure id="multi-agent-coordination" title="Coordinating several agents">
+        <p>Use <code>agent_activity</code> to see who is working, <code>agent_message</code> to agree on boundaries and <code>agent_lease</code> to flag overlapping paths. Publish progress with <code>register_turn</code>.</p>
+        <p>Open <code>http://127.0.0.1:7337/dashboard</code> to inspect your own sessions. This example shows three agents sharing a repository.</p>
+        <DataTable table={tables[0]} />
+      </Disclosure>
+      <Disclosure id="document-corpora" title="PDFs, Office documents and citation graphs">
+        <p>Point <code>treedb-repo-mcp sync --dir</code> at a folder of documents. Use <code>--profile=docs</code> for document search and <code>doc_graph</code> to follow citations. You can also read published collections in the <a href="https://snissn.github.io/treedb-repo-mcp/v1/registry.json">pack catalog</a>.</p>
+      </Disclosure>
+      <Disclosure id="okf-knowledge-bundles" title="Open Knowledge Format bundles">
+        <p>Search OKF v0.3 Markdown by concept type with <code>okf:type=</code> or trace lineage with <code>doc_graph(mode="okf")</code>. The four-bundle test measured 0.9524 Recall@1 and 0.9762 MRR@10 with a 4,500 B tool schema.</p>
+        <p><a href="https://treedb.dev/docs#okf-bundles">Setup and qualifiers →</a> · <a href="https://treedb.dev/benchmarks#okf-benchmarks">Test conditions →</a></p>
+      </Disclosure>
     </Section>
   </Page>
 </Site>

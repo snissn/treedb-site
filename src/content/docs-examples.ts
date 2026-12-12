@@ -1,4 +1,4 @@
-export const doc_install_cmd = "curl -fsSL https://treedb.dev/install.sh | sh\ntreedb-repo-mcp setup\ntreedb-repo-mcp repo add \"$(pwd)\"\ntreedb-repo-mcp sync";
+export const doc_install_cmd = "curl -fsSL https://treedb.ai/install.sh | sh\ntreedb-repo-mcp setup\ntreedb-repo-mcp repo add \"$(pwd)\"\ntreedb-repo-mcp sync";
 
 export const doc_multirepo_cmd = "treedb-repo-mcp repo add ~/dev/project-a\ntreedb-repo-mcp repo add ~/dev/project-b --no-github\ntreedb-repo-mcp repos status\ntreedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml\ntreedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337";
 

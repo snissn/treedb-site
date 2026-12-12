@@ -1,4 +1,4 @@
-# treedb-site (`treedb.dev`)
+# treedb-site (`treedb.dev` and `treedb.ai`)
 
 Official website, reproducible benchmarks hub, documentation, POSIX binary installer, `llms.txt`, and Go vanity-import edge Worker for **TreeDB** and **TreeDB for Agents** (`treedb-repo-mcp` + `@snissn/pi-treedb`).
 
@@ -11,13 +11,17 @@ Deployed as a single **Cloudflare Worker with Static Assets** (`wrangler.jsonc`)
 | Host / Route | Behavior |
 | --- | --- |
 | `https://treedb.dev/` | TreeDB core storage engine landing page |
-| `https://treedb.dev/agents` | **TreeDB for Agents** (`treedb-repo-mcp` + `@snissn/pi-treedb`) landing page |
+| `https://treedb.ai/` | **TreeDB for Agents** (`treedb-repo-mcp` + `@snissn/pi-treedb`) landing page |
 | `https://treedb.dev/benchmarks` | Interactive reproducible benchmarks & scoped caveats ledger |
 | `https://treedb.dev/docs` | Developer quickstart & reference documentation |
 | `https://treedb.dev/install.sh` (`/install`) | SHA-256-verified POSIX installer for static `treedb-repo-mcp` binaries |
 | `https://treedb.dev/llms.txt` | Machine-readable setup, multi-repo, `ref` overlay, and `agent_memories` guide |
 | `https://treedb.dev/*?go-get=1` | Go vanity module metadata (`treedb.dev git https://github.com/snissn/treedb`) |
-| `https://treedb.ai/*` | `301` redirect to `https://treedb.dev/agents` (preserving `/install.sh` & `/llms.txt`) |
+| `https://treedb.dev/agents` | Compatibility alias (200 with a canonical link to `https://treedb.ai/`). Keep this response to avoid loops with the old cached 301. |
+| `https://treedb.ai/index.md` and `/agents.md` | Agent guide, also served at the root for `Accept: text/markdown` |
+| `https://treedb.ai/install.sh`, `/llms.txt` and `/llms-full.txt` | Shared installer and machine references, served directly |
+| `https://treedb.ai/docs`, `/benchmarks` and other shared pages | Redirect to the same path on `treedb.dev` |
+| `https://www.treedb.ai/*` | Redirect to the apex `treedb.ai`, preserving the path and query |
 | `https://treedb.cloud/*` | `301` redirect to `https://treedb.dev/` |
 | `https://www.treedb.dev/*` | `301` redirect to `https://treedb.dev/*` |
 

@@ -54,6 +54,25 @@ main > .publication {
   font-size: clamp(1.95rem, 5vw, 4rem);
   max-width: 32ch;
 }
+.publication > [data-ui="Card.split"]:first-child {
+  padding-block: clamp(2rem, 4.5vw, 4.5rem);
+  align-items: start;
+  border-radius: 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.publication > [data-ui="Card.split"]:first-child .intro { padding: 0; }
+.publication > [data-ui="Card.split"]:first-child .workbench {
+  padding: clamp(1rem, 2vw, 1.6rem);
+  container-type: inline-size;
+}
+.workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] {
+  font-size: .94rem;
+  padding-inline: .62rem;
+  flex: auto;
+}
+@container (max-width: 26rem) {
+  .workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] { flex-basis: 27%; }
+}
 .intro > h1 + p { margin-block-start: .75rem; }
 .intro .statement {
   background: none;

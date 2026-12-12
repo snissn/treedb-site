@@ -109,7 +109,7 @@ async function checkQuickstart(page) {
   await open(page, "/");
   const workbench = page.locator('[data-ui="Workbench.quickstart"]');
   const tabs = workbench.getByRole("tab");
-  const start = page.getByRole("link", { name: "Set up an agent", exact: true });
+  const start = page.getByRole("link", { name: "Get started in Go", exact: true });
   assert.ok(await start.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
   await start.click();
   assert.ok(await workbench.evaluate(el => el.getBoundingClientRect().top >= 0));
@@ -136,11 +136,25 @@ async function checkQuickstart(page) {
 
   await open(page, "/agents/#agents-pi");
   const setup = page.locator("#setup");
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://treedb.ai/");
   assert.equal(await setup.getByRole("tab", { name: "Pi", exact: true }).getAttribute("aria-selected"), "true");
   assert.ok(await setup.locator("[data-copy-active]").evaluate(button => {
     const rect = button.getBoundingClientRect();
     return rect.top >= document.querySelector(".site-header").getBoundingClientRect().bottom && rect.bottom <= innerHeight;
   }), "A direct setup link must keep the tab controls and Copy in view");
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedCommand = text; } },
+  }));
+  for (const tab of await setup.getByRole("tab").all()) {
+    await tab.press("Enter");
+    const text = await setup.getByRole("tabpanel").locator("pre").textContent();
+    await setup.locator("[data-copy-active]").click();
+    assert.equal(await page.evaluate(() => window.copiedCommand), text.trim());
+  }
+  await page.getByRole("button", { name: "Copy install prompt" }).click();
+  assert.match(await page.evaluate(() => window.copiedCommand), /treedb\.ai\/llms\.txt/);
+  await page.goto(origin + "/agents/#multi-agent-coordination");
+  assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
 }
 
 async function checkBenchmarkTabs(page, theme) {

@@ -56,7 +56,7 @@ function makeMockEnv() {
               : ext === ".js"
                 ? "application/javascript"
                 : "application/octet-stream";
-        return new Response(fs.readFileSync(candidate), {
+        return new Response(req.method === "HEAD" ? null : fs.readFileSync(candidate), {
           status: 200,
           headers: { "Content-Type": ct },
         });
@@ -260,9 +260,9 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
       html.includes('<span class="preview-banner-badge">Pre-Alpha</span>') &&
         html.includes("TreeDB is in Pre-Alpha Developer Preview") &&
         html.includes("— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on ") &&
-        html.includes('<a class="preview-banner-link" href="https://github.com/snissn/gomap" target="_blank" rel="noopener">GitHub') &&
+        html.includes(`<a class="preview-banner-link" href="https://github.com/snissn/${rel === "agents/index.html" ? "treedb-repo-mcp" : "gomap"}" target="_blank" rel="noopener">GitHub`) &&
         !html.includes("data-preview-dismiss"),
-      `missing Pre-Alpha Developer Preview copy or gomap link in dist/${rel}`,
+      `missing Pre-Alpha Developer Preview copy or project link in dist/${rel}`,
     );
     if (rel !== "404.html") {
       assert.ok(html.includes('rel="alternate" type="text/markdown"'), `missing markdown alternate link in dist/${rel}`);
@@ -289,27 +289,16 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(indexHtml.includes('<span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>'), "missing two-tone TreeDB wordmark on /");
   assert.ok(indexHtml.includes('class="theme-toggle"') && indexHtml.includes("data-theme-toggle"), "missing single-icon theme toggle button on /");
   assert.ok(indexHtml.includes('treedb-theme') && indexHtml.includes('prefers-color-scheme: dark'), "missing zero-FOUC theme bootstrap script on /");
-  assert.ok(
-    indexHtml.includes("TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency."),
-    "missing locked H1 on /",
-  );
-  assert.ok(
-    indexHtml.includes(
-      'TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.',
-    ),
-    "missing locked statement band on /",
-  );
-  assert.ok(
-    indexHtml.includes("TreeDB-powered Code Search and Memory for your agents"),
-    "missing agents intro section on /",
-  );
-  assert.ok(indexHtml.includes('href="/use-cases"'), "missing /use-cases link on /");
+  assert.match(indexHtml, /<h1[^>]*>An embedded database for Go\.<\/h1>/);
+  assert.doesNotMatch(indexHtml, /SWE-bench|treedb-repo-mcp setup/);
   for (const snippet of [
-    'role="tablist" aria-label="1-command quickstart"',
-    "Code Agent MCP",
-    "server-memory Drop-In",
-    "mem0 Vector+Graph",
-    "ES-Compat",
+    'href="https://treedb.ai/"',
+    'href="/use-cases"',
+    'role="tablist" aria-label="Go quickstart"',
+    "go get github.com/snissn/gomap/TreeDB@v0.6.1",
+    "ProfileCommandWALDurable",
+    "go run .",
+    'href="/benchmarks#clickhouse"',
     "data-copy-active",
     "data-nav-toggle",
   ]) {
@@ -471,27 +460,20 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
-  for (const html of [indexHtml, agentsHtml]) {
-    assert.ok(html.includes("20 SWE-bench Verified issues"));
-    assert.ok(html.includes("50% → 75%"), "Show absolute rates for the 25 percentage point change");
-    assert.ok(html.includes('href="/benchmarks#agent-results"'));
-    assert.ok(html.includes('href="/benchmarks#token-efficiency"'));
-  }
+  assert.doesNotMatch(agentsHtml, /solve rate|per solved issue|go-import/);
   for (const snippet of [
-    "v0.16.0",
+    "20 SWE-bench Verified issues",
+    "50% → 75%",
+    "53,762 → 58,638",
+    'href="https://treedb.dev/benchmarks#agent-results"',
+    'href="https://treedb.dev/benchmarks#token-efficiency"',
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
-    "integrations/mem0-treedb/",
-    "examples/customer-rag-demo/",
-    "examples/pr-review-demo/",
+    "integrations/mem0-treedb",
     'id="multi-agent-coordination"',
-    "Peer Overlap Handshake Protocol",
-    "Goal | Repos | Owned Paths | Non-Overlap",
-    "Check <code>agent_activity</code>",
-    "Confirm non-overlap via <code>agent_message</code>",
-    "Acquire scoped <code>agent_lease</code>",
-    "Broadcast structured <code>register_turn</code>",
+    "agent_activity", "agent_message", "agent_lease", "register_turn",
+    "Copy install prompt", "Try a prompt", "ES-Compat", "mem0 Vector+Graph",
   ]) {
     assert.ok(agentsHtml.includes(snippet), `missing ${snippet} on /agents`);
   }
@@ -514,11 +496,9 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(llmsTxt.includes("examples/customer-rag-demo/"), "missing examples/customer-rag-demo/ in llms.txt");
   assert.ok(llmsTxt.includes("https://treedb.dev/use-cases"), "missing /use-cases in llms.txt");
   assert.ok(llmsTxt.includes("https://treedb.dev/use-cases.md"), "missing /use-cases.md in llms.txt");
-  assert.doesNotMatch(
-    indexHtml,
-    /\b(q1|q2|q3|q4|q5|qexpr)\b/i,
-    "index.html must use semantic query descriptions instead of q1..q5/qexpr shorthand",
-  );
+  assert.ok(indexHtml.includes("Event Volume Breakdown"));
+  assert.equal(indexHtml.match(/class="ch-query-group"/g)?.length, 1);
+  assert.doesNotMatch(indexHtml, /qexpr|data-sql-toggle-all/);
 
   const benchHtml = fs.readFileSync(path.join(DIST, "benchmarks/index.html"), "utf-8");
   assert.ok(benchHtml.includes('data-suite="clickhouse"'), "missing ClickHouse benchmark suite on /benchmarks");
@@ -540,12 +520,17 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(!benchHtml.includes('id="json-analytics-auto-agg"'), "separate Automatic Aggregate Metadata table section should be consolidated into the single table");
   assert.ok(!benchHtml.includes('id="json-analytics-100m"'), "home-box 100M section must be removed from /benchmarks");
   assert.ok(!benchHtml.includes('id="json-analytics-10m"'), "home-box 10M section must be removed from /benchmarks");
-  assert.ok(benchHtml.includes("Suite 04 · 1 billion Bluesky events"), "missing Suite 04 dataset size");
+  assert.ok(benchHtml.includes("1 billion Bluesky events"), "missing ClickHouse dataset size");
 
   for (const id of ["phase11-execution-tiers", "postgres-phase-history", "xerj"]) {
     assert.ok(benchHtml.includes('id="' + id + '"'), "missing benchmark anchor " + id);
   }
-  assert.match(benchHtml, /Tokens per SWE-bench solve<\/dt>\s*<dd>-27\.3%<\/dd>/);
+  assert.match(benchHtml, /Total tokens divided by file hits<\/dt>\s*<dd>107,524 → 78,184<\/dd>/);
+  for (const file of ["benchmarks/index.html", "agents.md", "benchmarks.md", "llms-full.txt"]) {
+    const report = fs.readFileSync(path.join(DIST, file), "utf8");
+    assert.ok(report.includes("53,762 → 58,638") && report.includes("2 / 3 (66.7%)"), file);
+    assert.doesNotMatch(report, /SWE-bench Verified[^\n<]*tokens per solved issue|Tokens per SWE-bench solve|2\/4 \(50.0%\) tie/);
+  }
   const clickhouseSuiteMatch = benchHtml.match(/<section id="json-analytics"[^>]*data-suite="clickhouse">([\s\S]*?)<\/section>\s*<\/section>/);
   assert.ok(clickhouseSuiteMatch, "missing #json-analytics ClickHouse suite container on /benchmarks");
   const clickhouseSuiteHtml = clickhouseSuiteMatch[1];
@@ -1273,26 +1258,57 @@ test("green, crimson and ivory stay within a small OKLab step of each original s
   }
 });
 
-test("domain 301 redirects for treedb.ai, treedb.cloud, and www.treedb.dev", async () => {
+test("the agent domain serves the agent page, Markdown and local dependencies directly", async () => {
   const worker = await loadWorker();
   const env = makeMockEnv();
+  const get = (path, init) => worker.handleRequest(new Request("https://treedb.ai" + path, init), env);
+  const agents = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf8");
+  for (const path of ["/", "/?utm=hn", "/?go-get=1"]) {
+    const res = await get(path);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("Vary"), "Accept");
+    assert.equal(res.headers.get("X-Frame-Options"), "DENY");
+    assert.equal(await res.text(), agents);
+  }
+  const legacy = await worker.handleRequest(new Request("https://treedb.dev/agents"), env);
+  assert.equal(legacy.status, 200, "avoid a redirect loop with the old cached .ai redirect");
+  assert.equal(await legacy.text(), agents);
+  for (const marker of ['rel="canonical" href="https://treedb.ai/"', 'property="og:url" content="https://treedb.ai/"', '"url":"https://treedb.ai/"']) {
+    assert.ok(agents.includes(marker), marker);
+  }
+  for (const path of ["/", "/index.md", "/agents.md"]) {
+    const res = await get(path, { headers: { Accept: "text/markdown" } });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("Content-Type"), /^text\/markdown/);
+    assert.equal(await res.text(), fs.readFileSync(DIST + "/agents.md", "utf8"));
+  }
+  for (const path of ["/install.sh", "/llms.txt", "/llms-full.txt", "/styles.css", "/app.js", "/favicon-dark.svg", "/favicon-light.svg", "/fonts/SourceSansPro-Regular.otf"]) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), fs.readFileSync(DIST + path), path);
+  }
+  for (const accept of ["text/html", "text/markdown"]) {
+    const res = await get("/", { method: "HEAD", headers: { Accept: accept } });
+    assert.equal(res.status, 200);
+    assert.ok(res.headers.get("Content-Type").startsWith(accept));
+    assert.equal(await res.text(), "");
+  }
+});
 
-  const r1 = await worker.handleRequest(new Request("https://treedb.ai/"), env);
-  assert.equal(r1.status, 301);
-  assert.equal(r1.headers.get("Location"), "https://treedb.dev/agents");
-
-  const r2 = await worker.handleRequest(new Request("https://www.treedb.ai/foo?utm=hn"), env);
-  assert.equal(r2.status, 301);
-  assert.equal(r2.headers.get("Location"), "https://treedb.dev/agents?utm=hn");
-
-  const r3 = await worker.handleRequest(new Request("https://treedb.ai/install.sh"), env);
-  assert.equal(r3.status, 301);
-  assert.equal(r3.headers.get("Location"), "https://treedb.dev/install.sh");
-
-  const r4 = await worker.handleRequest(new Request("https://treedb.ai/llms.txt"), env);
-  assert.equal(r4.status, 301);
-  assert.equal(r4.headers.get("Location"), "https://treedb.dev/llms.txt");
-
+test("domain aliases preserve links across the two sites", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  for (const [from, to] of [
+    ["www.treedb.ai/?src=hn", "treedb.ai/?src=hn"],
+    ["treedb.ai/agents/?src=hn", "treedb.ai/?src=hn"],
+    ["treedb.ai/docs?ref=pi", "treedb.dev/docs?ref=pi"],
+    ["treedb.ai/benchmarks", "treedb.dev/benchmarks"],
+    ["treedb.ai/install", "treedb.ai/install.sh"],
+  ]) {
+    const res = await worker.handleRequest(new Request("https://" + from), env);
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get("Location"), "https://" + to);
+  }
   const r5 = await worker.handleRequest(new Request("https://treedb.cloud/pricing"), env);
   assert.equal(r5.status, 301);
   assert.equal(r5.headers.get("Location"), "https://treedb.dev/");
@@ -1402,10 +1418,6 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(homeMdNeg.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.match(await homeMdNeg.text(), /^# TreeDB\b/);
 
-  const aiFullRedirect = await worker.handleRequest(new Request("https://treedb.ai/llms-full.txt"), env);
-  assert.equal(aiFullRedirect.status, 301);
-  assert.equal(aiFullRedirect.headers.get("Location"), "https://treedb.dev/llms-full.txt");
-
   const cbRes = await worker.handleRequest(new Request("https://treedb.dev/clickbench"), env);
   assert.equal(cbRes.status, 200);
   assert.equal(cbRes.headers.get("X-Frame-Options"), "DENY");
@@ -1483,7 +1495,7 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchHtml, /FAIL \(0\/50, 0\/50\)/);
   assert.match(benchHtml, /TextAnalyzerTrigram/);
   assert.match(benchHtml, /ProfileCommandWALDurable/);
-  assert.match(benchHtml, /7c\. "TreeDB Inside" <code>mem0<\/code> Unified Vector \+ Graph/);
+  assert.match(benchHtml, /"TreeDB Inside" <code>mem0<\/code> Unified Vector \+ Graph/);
   assert.match(benchHtml, /adapters\/mem0\/bench_mem0\.py/);
   assert.match(benchHtml, /BenchmarkWave10SeenIDSet400k/);
   assert.match(benchHtml, /0\.494 s/);

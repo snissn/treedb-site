@@ -1,5 +1,6 @@
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
-import { agentResults } from "../src/data/agents.mjs";
+import { goInstall, goOpen } from "../src/data/go.mjs";
+import { agentResults, evaluationSource } from "../src/data/agents.mjs";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
@@ -52,33 +53,39 @@ const reds = [studioDefault.red, ...lighterFirst(crimsonScale)];
 const papers = [studioDefault.paper, collections.Sunrise.paper, ...lighterFirst(ivoryScale)];
 
 function buildMarkdownPages() {
-  const indexMd = `# TreeDB
+  const pilot = `[Agent pilot and grading scripts](${evaluationSource}). Each comparison lists grep and file reads first. The Gemini runs used gemini-3-flash-preview.
 
-> TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.
+- **SWE-bench Verified (20 issues)**. The agent named a file from the reference patch in ${agentResults.swe.before} vs. ${agentResults.swe.after} with a scoped handoff. The grader checked filenames only. It did not evaluate issue resolution. Mean tokens per attempt rose (${agentResults.swe.meanTokens}). Total tokens divided by file hits fell (${agentResults.swe.perHit}, ${agentResults.swe.tokens}).
+- **ORCA-Bench (23 incidents)**. The agent identified the active fault in ${agentResults.orca.before} vs. ${agentResults.orca.after} with the search skill.
+- **Token-Diet v2 (8 multi-hop tasks, Gemini)**. ${agentResults.tokenDiet.before} vs. ${agentResults.tokenDiet.after} with the search skill.
+- **Token-Diet v2 (3 valid pairs, Claude Code CLI)**. ${agentResults.claude.before} vs. ${agentResults.claude.after} with the search skill.`;
 
-> **Pre-Alpha Developer Preview:** TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. Test it out & share feedback on GitHub: https://github.com/snissn/gomap
+  const indexMd = `# TreeDB — An embedded database for Go
 
-TreeDB has insane performance. Check out our [benchmarks](https://treedb.dev/benchmarks).
+TreeDB stores keys and JSON documents in a compressed B+Tree. Query columns in the same process as your application.
 
-## Start with TreeDB-Powered Code Search and Memory for Your Agents
+> TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. [Share feedback on GitHub](https://github.com/snissn/gomap).
 
-On SWE-bench Verified, TreeDB lifts pass rate from **10/20 to 15/20** with **${agentResults.swe.tokens} tokens per solved issue** (78.2k vs. 107.5k). On ORCA-Bench SRE incidents, root-cause accuracy jumps from **52% to 87%** with **0 hallucinations**.
+## Open a database
 
-Install the TreeDB Skill and MCP Server to index your repos locally and keep persistent, git-checked memory across tasks — for Claude Code, Codex, Cursor, Pi, and Antigravity, without sending code to the cloud:
+In an empty directory with Go 1.26, create a module and add TreeDB.
 
 \`\`\`sh
-curl -fsSL https://treedb.dev/install.sh | sh
-treedb-repo-mcp setup
-treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync
+go mod init example.com/demo
+${goInstall}
 \`\`\`
 
-- Full agent guide: https://treedb.dev/agents (Markdown: https://treedb.dev/agents.md)
-- Machine setup spec: https://treedb.dev/llms.txt · Full spec: https://treedb.dev/llms-full.txt
+Save this as \`main.go\` and run \`go run .\` to open a durable database in \`./data\`.
+
+\`\`\`go
+${goOpen}
+\`\`\`
+
+[Compare all five queries on one billion Bluesky events](https://treedb.dev/benchmarks#clickhouse), including column scans and default aggregate metadata.
 
 ## Site Pages
 
-- [TreeDB for Agents](https://treedb.dev/agents) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
+- [TreeDB for Agents](https://treedb.ai/) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
 - [Use Cases](https://treedb.dev/use-cases) (\`/use-cases.md\`): All 7 TreeDB workloads — 1B-row Column Store / HTAP, MongoDB-compatible Document DB, Embedded KV, Multi-Repo Code & Docs MCP, Scoped Agentic Memory, Enterprise RAG & PR Review Bot, and LLM Observability.
 - [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
 - [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees).
@@ -95,7 +102,7 @@ treedb-repo-mcp sync
 ## Install
 
 \`\`\`sh
-curl -fsSL https://treedb.dev/install.sh | sh
+curl -fsSL https://treedb.ai/install.sh | sh
 treedb-repo-mcp setup          # wires MCP + bundled search & memory skills + client directives
 treedb-repo-mcp repo add "$(pwd)"
 treedb-repo-mcp sync
@@ -117,9 +124,7 @@ pi install npm:@snissn/pi-treedb
 
 ## Agent Benchmarks
 
-- **ORCA-Bench (N=23 SRE incidents):** \`${agentResults.orca.after.replace(" / ", "/")}\` vs. \`${agentResults.orca.before.replace(" / ", "/")}\` Vanilla (\`8/8 = 100%\` on Hard; \`0\` hallucinations vs. \`4\` Vanilla).
-- **SWE-bench Verified (N=20 GitHub issues):** \`${agentResults.swe.after.replace(" / ", "/")}\` vs. \`${agentResults.swe.before.replace(" / ", "/")}\` Vanilla (\`0\` regressions; \`${agentResults.swe.tokens}\` tokens per solved issue: \`78,184\` vs. \`107,524\`).
-- **Token-Diet v2 (N=8 multi-hop, Gemini):** \`${agentResults.tokenDiet.after.replace(" / ", "/")}\` vs. \`${agentResults.tokenDiet.before.replace(" / ", "/")}\` Vanilla (\`${agentResults.tokenDiet.tokens}\` tokens/solve; on the 6 tasks both solved: \`8.3\` vs. \`10.2\` turns, \`18.7 s\` vs. \`22.4 s\`).
+${pilot}
 - **Mixed-Format Document Retrieval (\`benchmarks/doc-retrieval/RESULTS.md\`, 22 docs across PDF/DOCX/XLSX/PPTX/HTML/EPUB/MD/TEX):** \`20/20\` Recall@1 (\`1.0000\`, \`1.06 ms\` p50), \`4/4\` PDF page ground truth, \`3/3\` caption ground truth, \`2/2\` O(1) outline captions (\`0.80 ms\`), \`4/4\` \`doc_graph\` (\`0.26 ms\`), \`0\` local \`.log\`/\`.tca\` segments and \`0\` warm Range GETs.
 - **Native Open Knowledge Format (OKF v0.3) Consumer (\`snissn/treedb-repo-mcp\` \`main@745a9bcc\`, \`#397\`, 4 upstream bundles — \`acme_retail\`, \`ga4\`, \`stackoverflow\`, \`crypto_bitcoin\`, 78 \`.md\` files, 53 concepts):** \`314.89 ms\` cold sync (\`1,402,948 B\` disk), \`4,500 B\` \`--profile=docs\` \`tools/list\` (\`+11 B\` delta, zero new top-level MCP tools), \`0.39 ms\` p50 / \`0.46 ms\` p95 \`doc_graph(mode="okf")\` (4/4 conformant, \`0\` broken links), \`4/4\` 2-hop lineage (\`0.39 ms\`), and 21-query competency eval **\`Recall@1 = 0.9524\` (\`+0.4762\`), \`Recall@5 = 1.0000\` (\`+0.0952\`), \`MRR@10 = 0.9762\` (\`+0.3095\`)** vs. Raw Markdown FTS5 (TreeDB search p50 \`0.83 ms\`). Supports collision-free inline qualifiers (\`okf:type=\`, \`okf:tag=\`, \`okf:trust=\`, \`okf:status=\`, \`okf:fresh\`, \`okf:bundle=\`) and commit-overlay parity.
 - **Infrastructure & laptop survival:** \`14.5x\` smaller search payloads (\`-93.1%\`), the only engine of five (vs. CodeGraph, CodeDB, XERJ, codebase-memory-mcp) to finish indexing both \`kubernetes/kubernetes\` (32k files) and \`torvalds/linux\` (97k files) inside a strict \`4 GiB\` no-swap cap, #1 smallest disk (\`331.73 MiB\`), #1 lowest peak RAM (\`1,106.8 MiB\`), and \`0.48 ms\` / \`0.40 ms\` warm symbol/callers RPC on \`snissn/gomap\`.
@@ -183,20 +188,20 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 - **Commit-exact code & call graphs:** \`ref="HEAD"\` or PR SHA lexical + AST symbol + call-graph (\`find_symbol\`, \`code_graph\`) + semantic vector search, plus \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
 - **PDF & pure-Go Office corpora:** PDF extraction via LiteParse + selective GPU OCR and pure-Go DOCX/XLSX ingestion, navigated via \`get_file_context(outline=true)\` -> \`doc_graph\` -> targeted pages.
 - **Live Federated Pack Catalog & ES-compat HTTP:** Resolve versioned dependency packs from the live GitHub Pages Federated Pack Catalog (\`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`) over S3/R2/GitHub Releases, plus opt-in ES-compatible \`/_search\` & \`/_bulk\` subset (\`--enable-es-compat\`).
-- Links: https://treedb.dev/agents · https://treedb.dev/object-storage
+- Links: https://treedb.ai/ · https://treedb.dev/object-storage
 
 ## 5. Scoped Agentic Memory & Multi-Agent Coordination
 
 - **Bi-temporal memory & graph:** \`agent_memories\` + \`<1 ms\` \`memory_edges\` graph, git \`[STALE CODE]\` drift detection, token-budgeted \`memory_pack\` + \`memory_handoff\`.
 - **Drop-in adapters & Sprint A ops:** \`treedb-repo-mcp memory-serve --compat=server-memory\` (all 9 \`@modelcontextprotocol/server-memory\` tools, with optional \`--auto-compact-interval\` periodic background compaction), the unified vector + graph \`adapters/mem0/\` adapter (\`https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0\`, \`--enable-mem0-api\`), and pure-stdlib \`integrations/mem0-treedb/\`.
 - **Live fleet coordination:** Embedded \`/dashboard\` fleet view (\`Goal | Repos | Owned Paths | Non-Overlap\`), parallel daemon shutdown, live GPU embedding telemetry, heartbeat \`agent_lease\`, and the **Peer Overlap Handshake Protocol** (\`agent_activity\` -> \`agent_message\` -> \`agent_lease\` -> \`register_turn\`).
-- Links: https://treedb.dev/agents#multi-agent-coordination · https://treedb.dev/docs
+- Links: https://treedb.ai/#multi-agent-coordination · https://treedb.dev/docs
 
 ## 6. Ontology-Grounded Enterprise RAG & PR Review Bot
 
 - **Ontology-Grounded Sales RAG (\`examples/customer-rag-demo/\`):** Explicit \`ontology.json\` + canonical entity alias table + Tier-1 deterministic grounding (typed edges & provenance) + optional Tier-2 constrained-JSON-schema LLM hook (\`--llm-url\`), combining Postgres/SQL facts (\`--facts\` / \`query_facts\`) with PDF/DOCX/XLSX corpora in one single-binary MCP server: **\`14/14\` (\`p50=0.89 ms\`) vs. \`3/14\` Naive NER GraphRAG vs. \`3/14\` Raw SQLite FTS5**.
 - **Vendor-Neutral PR Review Bot (\`examples/pr-review-demo/\`):** Automated pull-request review using \`ref=<pr_sha>\` AST blast-radius (\`find_symbol\` + \`code_graph\`) + \`[STALE CODE]\` architectural drift alerts (\`memory_pack\`) over Streamable HTTP or CI workflows.
-- Links: https://treedb.dev/agents · https://github.com/snissn/treedb-repo-mcp
+- Links: https://treedb.ai/ · https://github.com/snissn/treedb-repo-mcp
 
 ## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)
 
@@ -299,7 +304,7 @@ Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AW
 ## Quickstart Snippets
 
 > Available in \`treedb-repo-mcp\` \`v0.16.0+\`:
-> \`curl -fsSL https://treedb.dev/install.sh | sh\`
+> \`curl -fsSL https://treedb.ai/install.sh | sh\`
 
 Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or PDF/rich-doc corpora):
 
@@ -390,12 +395,9 @@ Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: ht
 
   const benchmarksMd = `# TreeDB & TreeDB for Agents — Bare-Metal Benchmarks
 
-## 1. End-to-End Agent Benchmarks (Vanilla vs. TreeDB)
+## 1. Agent evaluation pilot
 
-- **ORCA-Bench (N=23 SRE incidents):** \`${agentResults.orca.after.replace(" / ", "/")}\` vs. \`${agentResults.orca.before.replace(" / ", "/")}\` Vanilla (\`8/8 = 100%\` Hard; \`0\` hallucinations vs. \`4\` Vanilla).
-- **SWE-bench Verified (N=20 GitHub issues):** \`${agentResults.swe.after.replace(" / ", "/")}\` (with scoped handoff) vs. \`${agentResults.swe.before.replace(" / ", "/")}\` Vanilla (\`0\` regressions; \`78,184\` vs. \`107,524\` tokens/solve, \`${agentResults.swe.tokens}\`).
-- **Token-Diet v2 (N=8 multi-hop, Gemini):** \`${agentResults.tokenDiet.after.replace(" / ", "/")}\` vs. \`${agentResults.tokenDiet.before.replace(" / ", "/")}\` Vanilla (\`0\` regressions; \`71,331\` vs. \`84,280\` tokens/solve, \`${agentResults.tokenDiet.tokens}\`; on the 6 tasks both solved: \`8.3\` vs. \`10.2\` turns, \`18.7 s\` vs. \`22.4 s\`).
-- **Token-Diet v2 (N=4, Claude Code CLI):** \`2/4 (50.0%)\` vs. \`2/4 (50.0%)\` tie (\`0\` regressions).
+${pilot}
 - **3-Model × 4-Suite \`--code-only\` Evaluation (N=20: CodeScaleBench, SWE-bench Pro Hard, SWE-PolyBench, LocBench v1; \`5,974 B\` \`tools/list\` vs. \`20,234 B\` full):**
   - **Scoring definition:** \`Mean Score\` is the unweighted 20-task average of \`file_f1\` (on the 15 localization tasks: SWE-bench Pro Hard, SWE-PolyBench, LocBench v1) and \`CodeScaleBench\` \`composite_score\` (on the 5 CodeScaleBench tasks), with \`pass = (score >= 0.50)\`.
   - **\`gemini-4-hydrogen (MEDIUM)\`:** \`16/20 (80%)\` vs. \`15/20 (75%)\`, Mean Score \`0.647\` vs. \`0.620\`, \`-20.9%\` raw tokens (\`163.7k\` vs. \`207.1k\`), \`-25.9%\` tokens/pass (\`204.7k\` vs. \`276.1k\`), \`-29.9%\` turns, \`-20.7%\` wall (\`64.4 s\` vs. \`81.2 s\`).
@@ -597,7 +599,7 @@ ${clickbenchMdRows}
 
 ## 1. Install (MCP + Bundled Skills + Client Directives, \`v0.16.0\`)
 \`\`\`sh
-curl -fsSL https://treedb.dev/install.sh | sh
+curl -fsSL https://treedb.ai/install.sh | sh
 treedb-repo-mcp setup          # wires MCP + treedb-repo-mcp-search & treedb-agent-memory skills + directives
 treedb-repo-mcp setup --emit-templates "$(pwd)"  # optional: emit .cursor/rules/treedb.mdc, CLAUDE.md, AGENTS.md
 treedb-repo-mcp repo add "$(pwd)"
@@ -689,7 +691,7 @@ COPY logs (_id, ts, service, body) FROM '/data/otel/*.parquet' WITH (FORMAT parq
   const llmsFull = [
     "# TreeDB & TreeDB for Agents — Complete Machine Reference (llms-full.txt)",
     "",
-    "Canonical site: https://treedb.dev · Agentic page: https://treedb.dev/agents · Concise index: https://treedb.dev/llms.txt",
+    "Canonical site: https://treedb.dev · Agent tools: https://treedb.ai/ · Concise index: https://treedb.dev/llms.txt",
     "All pages also support `Accept: text/markdown` content negotiation and direct `.md` URLs (`/index.md`, `/agents.md`, `/use-cases.md`, `/engine.md`, `/object-storage.md`, `/analytics.md`, `/benchmarks.md`, `/clickbench.md`, `/docs.md`).",
     "",
     "> **Pre-Alpha Developer Preview:** TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. Test it out & share feedback on GitHub: https://github.com/snissn/gomap",

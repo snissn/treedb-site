@@ -38,7 +38,7 @@ Self-hosted Source Sans Pro comes in regular, italic, semibold and bold. Use the
 
 ## Content guardrails
 
-- Preserve the approved home H1 “TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.” Preserve “TreeDB has insane performance. Check out our benchmarks.” and “TreeDB-powered Code Search and Memory for your agents.”
+- Lead `treedb.dev` with embedded Go storage and `treedb.ai` with local code search and memory. Pair the headline with a working example using Card.split, Hero.headline and Workbench. Link to shared evidence on `treedb.dev/benchmarks`.
 - Preserve benchmark comparison scope and caveats in HTML, Markdown and the corresponding LLM documents. Comparators include ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ and `git grep + read_file`.
 
 ## Query comparisons

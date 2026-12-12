@@ -3,14 +3,14 @@ import type { TableData } from '../data/table';
 
 export const tables = [
   {
-    caption: "End-to-End Coding & SRE Agent Benchmarks",
+    caption: "Agent pilot · Results by task and tool configuration",
     stickyFirst: true,
-    columns: ["Suite", {"content": "Vanilla (Grep / Read)", "align": "numeric"}, {"content": "TreeDB", "align": "numeric"}, "Outcome"],
+    columns: ["Task", {"content": "Grep / read", "align": "numeric"}, {"content": "TreeDB", "align": "numeric"}, "Configuration and change"],
     rows: [
-      [[["strong", "ORCA-Bench"], " (", ["code", "N=23"], " SRE incidents)"], agentResults.orca.before, [["strong", agentResults.orca.after]], [["strong", agentResults.orca.gain], " · ", ["strong", "8/8 (100%) on Hard"], " · ", ["strong", "0 hallucinations"], " (vs. 4 Vanilla)"]],
-      [[["strong", "SWE-bench Verified"], " (", ["code", "N=20"], " GitHub issues)"], agentResults.swe.before, [["strong", agentResults.swe.after], ["br"], "with scoped handoff"], [["strong", agentResults.swe.gain], " · ", ["strong", "0 regressions"], " · ", ["strong", agentResults.swe.tokens + " tokens per solved issue"]]],
-      [[["strong", "Token-Diet v2"], " (", ["code", "N=8"], " multi-hop tasks, Gemini)"], agentResults.tokenDiet.before, [["strong", agentResults.tokenDiet.after]], [["strong", agentResults.tokenDiet.gain], " · ", ["strong", "0 regressions"], " · ", ["strong", agentResults.tokenDiet.tokens + " tokens per solved task"]]],
-      [[["strong", "Token-Diet v2"], " (", ["code", "N=4"], ", Claude Code CLI)"], "2 / 4 (50.0%)", "2 / 4 (50.0%)", "Tie on 4-task sample (0 regressions)"],
+      [[["strong", "SWE-bench Verified"], " · Relevant file named"], agentResults.swe.before, [["strong", agentResults.swe.after]], ["Scoped handoff · ", ["strong", agentResults.swe.gain]]],
+      [[["strong", "ORCA-Bench"], " · Active fault identified"], agentResults.orca.before, [["strong", agentResults.orca.after]], ["Search skill · ", ["strong", agentResults.orca.gain]]],
+      [[["strong", "Token-Diet v2"], " · Multi-hop tasks, Gemini"], agentResults.tokenDiet.before, [["strong", agentResults.tokenDiet.after]], ["Search skill · ", ["strong", agentResults.tokenDiet.gain]]],
+      [[["strong", "Token-Diet v2"], " · Claude Code CLI"], agentResults.claude.before, [["strong", agentResults.claude.after]], "Search skill · Tie on three valid pairs"],
       [[["strong", ["Deterministic Search Payload (", ["code", "N=15"], ")"]]], "8 / 15 hit@1 · 279,081 est. tok", [["strong", "14 / 15 hit@1"], " · 15 / 15 ", ["code", "drift=false"]], [["strong", "+6 hit@1"], " and ", ["strong", "14.5× smaller context payloads (-93.1%)"], " vs. ", ["code", "git grep"], " + top-3 ", ["code", "read_file"]]],
     ],
   },

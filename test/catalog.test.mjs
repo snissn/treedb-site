@@ -18,25 +18,31 @@ test("Studio renders all public catalog variants and unique fragment destination
   assert.throws(() => sample("Card", "bespoke"), /Card.bespoke/);
 });
 
-test("landing, Agents and the detailed benchmark report share measured outcomes", async () => {
+test("each homepage shares its examples and outcomes with the relevant reference", async () => {
   const { agentResults, highlights } = await import("../src/data/agents.mjs");
   const { clients, prompt } = await import("../src/data/setup.ts");
   const home = readFileSync("dist/index.html", "utf8");
   const agents = readFileSync("dist/agents/index.html", "utf8");
   const benchmarks = readFileSync("dist/benchmarks/index.html", "utf8");
-  for (const page of [home, agents]) {
-    assert.ok(page.includes(prompt));
-    for (const [value, label] of highlights) {
-      assert.ok(page.includes(value) && page.includes(label));
+  const { goQuickstart } = await import("../src/data/go.mjs");
+  const { clickhouseQueries } = await import("../src/data/queries.mjs");
+  assert.ok(agents.includes(prompt));
+  for (const [value, label] of highlights) assert.ok(agents.includes(value) && agents.includes(label));
+  for (const { id } of goQuickstart) assert.ok(home.includes('id="' + id + '"'));
+  for (const cache of ["warm", "cold"]) {
+    const { postLoad } = clickhouseQueries[0][cache];
+    for (const { ms, ratio } of [postLoad.auto, postLoad.scan]) {
+      assert.ok(home.includes(ms) && home.includes(ratio + "×"));
     }
   }
   for (const { id } of clients) assert.ok(agents.includes('id="agents-' + id + '"'));
   for (const { before, after } of Object.values(agentResults)) {
     assert.ok(benchmarks.includes(before) && benchmarks.includes(after));
   }
-  assert.ok(agents.includes(agentResults.swe.tokens));
+  assert.ok(benchmarks.includes(agentResults.swe.meanTokens));
   assert.ok(home.includes('data-no-hash'));
-  assert.equal(home.match(/data-copy-source=/g)?.length, 4);
+  assert.equal(home.match(/data-copy-source=/g)?.length, goQuickstart.length);
+  assert.equal(agents.match(/data-copy-source=/g)?.length, 4);
 });
 
 test("published guides use the shared navigation, disclosures and query measurements", async () => {
@@ -61,7 +67,7 @@ test("Object Storage and the benchmark hub show the same two SearchBench cohorts
   const site = readFileSync("dist/object-storage/index.html", "utf8");
   const hub = readFileSync("dist/benchmarks/index.html", "utf8");
   assert.equal(site.match(/<table\b/g)?.length, 8);
-  const results = page => [...page.split('id="searchbench-1b-s3"')[1].matchAll(/<table\b[^]*?<\/table>/g)].map(m => m[0]);
+  const results = page => [...page.split('id="searchbench-1b-s3"')[1].split("</section>")[0].matchAll(/<table\b[^]*?<\/table>/g)].map(m => m[0]);
   assert.equal(results(site).length, 2);
   assert.deepEqual(results(site), results(hub));
 });
