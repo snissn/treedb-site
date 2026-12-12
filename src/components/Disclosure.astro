@@ -1,9 +1,9 @@
 ---
 import { sample } from "../design/catalog";
-interface Props { title: string; id?: string }
-const { title, id } = Astro.props;
+interface Props { title: string; id?: string; description?: string }
+const { title, id, description } = Astro.props;
 ---
 <details id={id} data-ui={sample("Disclosure", "default")}>
-  <summary>{title}</summary>
+  <summary>{title}{description && <span> {description}</span>}</summary>
   <slot />
 </details>

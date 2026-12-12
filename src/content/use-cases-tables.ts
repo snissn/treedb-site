@@ -18,8 +18,9 @@ export const footprintNotes = {
 
 export const footprintTable: TableData = {
   caption: "Memory and disk use by workload",
-  columns: ["Workload", "Dataset and measure", { content: "TreeDB", align: "numeric" }, { content: "Comparison", align: "numeric" }, "Compared with"],
+  variant: "comparison",
+  columns: ["Workload", { content: "TreeDB", align: "numeric" }, { content: "Comparison", align: "numeric" }, "System"],
   rows: footprints.map(([label, scope, tree, other, system, href]) => [
-    label, scope, tree, other, [["link", href, system]],
+    [label, ["sub", scope]], tree, other, [["link", href, system]],
   ]),
 };

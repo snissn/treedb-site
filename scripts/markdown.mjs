@@ -19,7 +19,7 @@ import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
 import { goApi, goVersion } from "../src/data/go-package.ts";
 import { goOpen, goQuickstart, goResult, keyZip, rangeZip, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
-import { cases } from "../src/data/use-cases.mjs";
+import { cases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
 import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetSource } from "../src/content/docs-examples.ts";
@@ -153,10 +153,9 @@ Coordinate parallel coding agents with human-legible live status on \`/dashboard
 Full benchmarks and caveats: https://treedb.dev/benchmarks.md · MCP tool reference: https://treedb.ai/llms-full.txt
 `;
 
-  const guideLink = ([path, label]) => `[${label}](${new URL(path, "https://treedb.dev/")})`;
+  const guideLink = ([path, label]) => `[${label}](${new URL(path, "https://treedb.dev/use-cases")})`;
   const shell = code => `\`\`\`sh\n${code}\n\`\`\``;
   const extra = {
-    "column-store": [jsonStudy.counts, jsonStudy.modes, jsonTimings("postLoad"), jsonStudy.tradeoff].join("\n\n"),
     "code-docs-mcp": prompts[0].code,
     "agent-memory": prompts[2].code,
     "enterprise-rag-pr-bot": [shell(demoCheckout), ...demos.map(demo =>
@@ -167,8 +166,13 @@ Full benchmarks and caveats: https://treedb.dev/benchmarks.md · MCP tool refere
   };
   const useCasesMd = `# TreeDB Use Cases
 
-${cases.map(({ id, heading, detail, finding, primary, more }) => [
-  `## ${heading}`, detail, finding, `${guideLink(primary)} · ${guideLink(more)}`, extra[id],
+${firstTask}
+
+${starters.map(guideLink).join(" · ")}
+
+${cases.map(({ id, title, summary, detail, finding, primary, links }) => [
+  `## ${title}`, summary, [primary, ...links].map(guideLink).join(" · "),
+  detail, extra[id], finding,
 ].filter(Boolean).join("\n\n")).join("\n\n")}
 
 ${serverGuide}
@@ -187,6 +191,18 @@ ${footprintNotes.scope}
 - ${footprintNotes.compaction}
 
 [Full adapter results](https://treedb.dev/benchmarks#compat-adapters)
+
+## Compare JSON queries on nearly a billion events
+
+${jsonStudy.summary} [See the Bluesky workload](https://treedb.dev/benchmarks#json-analytics-1000m)
+
+${jsonStudy.counts} ${jsonStudy.hashes}
+
+${jsonStudy.modes} ${jsonStudy.timing}
+
+${jsonTimings("postLoad")}
+
+${jsonStudy.tradeoff}
 `;
 
   const engineMd = `# Inside TreeDB’s B+Tree
