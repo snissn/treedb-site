@@ -1,5 +1,9 @@
 ---
 import { atlasBlockCommand, atlasBuild, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSources, atlasPipeline } from "../data/atlas.mjs";
+import Action from "../components/Action.astro";
+import { snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../data/snapshot.mjs";
+import checkout from "../../examples/snapshot/checkout.sh?raw";
+import snapshotProgram from "../../examples/snapshot/main.go?raw";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import DataTable from "../components/DataTable.astro";
@@ -53,7 +57,7 @@ const metadata = {
       </Group>
     </Card>
     <Navigation kind="links" label="Object storage topics" links={[
-      ["#quickstart", "Try the CLI"], ["#live-measurement", "Transfer sizes"],
+      ["#quickstart", "Try the CLI"], ["#go-snapshot", "Go snapshot"], ["#live-measurement", "Transfer sizes"],
       ["#three-tiers", "Deployment options"], ["#live-aws-s3", "S3 latency"],
       ["#s3-h2h-benchmark", "Database comparisons"], ["#parquet-column-split", "Parquet"],
       ["#searchbench-1b-s3", "1B log search"],
@@ -107,6 +111,32 @@ const metadata = {
         </Workbench>
         <p><a href="https://github.com/snissn/treedb-repo-mcp/blob/v0.18.1/action.yml">GitHub Action inputs ↗</a></p>
       </Disclosure>
+    </Section>
+    <Section id="go-snapshot">
+      <Kicker>Go 1.26 · Localhost</Kicker>
+      <h2>Read a snapshot over HTTP</h2>
+      <p>Publish one record and read it twice on localhost. No cloud credentials needed.</p>
+      <Card variant="split">
+        <Group>
+          <p>The v0.6.1 quickstart doesn’t include <code>TreeDB/objstore</code>. The script fetches <a href={snapshotPackage}>source at {snapshotRevision.slice(0, 7)}</a>.</p>
+          <Group layout="row">
+            <Action href={snapshotZip} tone="primary">Download snapshot (.zip)</Action>
+          </Group>
+          <p>Use a recent Git and a POSIX shell. Unzip the example and run these commands in <code>treedb-snapshot</code>. The first run downloads dependencies.</p>
+          <Workbench variant="quickstart" title="Run on localhost" label="Go snapshot" tabs={[
+            { id: "snapshot-run", label: "Run", code: snapshotSetup },
+            { id: "snapshot-checkout", label: "checkout.sh", code: checkout.trimEnd(), language: "shell" },
+            { id: "snapshot-main", label: "main.go", code: snapshotProgram.trimEnd(), language: "go" },
+          ]}>
+            <Fragment slot="snapshot-run"><p>To repeat the demo, run only <code>{snapshotRun}</code>.</p></Fragment>
+          </Workbench>
+        </Group>
+        <Group>
+          <Walkthrough title="What to expect" steps={snapshotReads} />
+          <p>Both reads return <strong>Honolulu</strong> for <code>city:hnl</code>. The counts cover data blocks and exclude manifest and metadata requests.</p>
+          <p>The server stops and the demo removes its database and cache on exit. Delete the extracted project to remove the checkout.</p>
+        </Group>
+      </Card>
     </Section>
     <Section id="three-tiers">
       <Kicker>Deployment options</Kicker>

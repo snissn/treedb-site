@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { zipSync } from "fflate";
 import { goOpen, keyZip, rangeZip, scanProgram } from "../src/data/go.mjs";
 import { eventsProgram, eventsZip } from "../src/data/events.mjs";
+import { snapshotZip } from "../src/data/snapshot.mjs";
 import path from "node:path";
 import { buildMarkdownPages, studioDefault, studioBrand, studioDarkBrand } from "./markdown.mjs";
 
@@ -20,20 +21,30 @@ for (const [name, content] of buildMarkdownPages()) emit(name, content);
 // Package the exact examples shown in the workbenches. Key and range import
 // the same packages. The JSON demo also needs the collections dependencies.
 fs.mkdirSync("dist/examples", { recursive: true });
+const packageExample = (zip, files) => {
+  const name = path.basename(zip, ".zip");
+  const entries = Object.fromEntries(Object.entries(files).map(([file, data]) => [`${name}/${file}`, data]));
+  // ZIP timestamps are local wall-clock values. Keep the artifacts reproducible.
+  emit(zip, zipSync(entries, { mtime: new Date(2026, 0, 1) }));
+};
 for (const [zip, source, deps] of [
   [keyZip, goOpen, "keys"],
   [rangeZip, scanProgram, "keys"],
   [eventsZip, eventsProgram, "events"],
 ]) {
-  const name = path.basename(zip, ".zip");
-  const files = {
-    [`${name}/main.go`]: Buffer.from(source + "\n"),
-    [`${name}/go.mod`]: fs.readFileSync(`examples/${deps}/go.mod`),
-    [`${name}/go.sum`]: fs.readFileSync(`examples/${deps}/go.sum`),
-  };
-  // ZIP timestamps are local wall-clock values. Keep the artifacts reproducible.
-  emit(zip, zipSync(files, { mtime: new Date(2026, 0, 1) }));
+  packageExample(zip, {
+    "main.go": Buffer.from(source + "\n"),
+    "go.mod": fs.readFileSync(`examples/${deps}/go.mod`),
+    "go.sum": fs.readFileSync(`examples/${deps}/go.sum`),
+  });
 }
+
+// The snapshot API postdates the release. Run inside the checkout's own module.
+packageExample(snapshotZip, {
+  "main.go": fs.readFileSync("examples/snapshot/main.go"),
+  "checkout.sh": fs.readFileSync("examples/snapshot/checkout.sh"),
+  "README.md": fs.readFileSync("examples/snapshot/README.md"),
+});
 
 // Keep the Worker stylesheet URL stable for all catalog components.
 for (const name of ["benchmark", "table", "catalog"]) {
