@@ -7,9 +7,14 @@ import { presets, lightPresets } from "../public/agent-palette/theme.js";
 async function checkLayout(page, theme) {
   const result = await page.evaluate(() => {
     const root = document.documentElement;
-    const clipped = [...document.querySelectorAll("button, pre, .table-wrap, .workbench, .actions, .topbar")]
-      .filter(node => node.offsetWidth && node.scrollWidth > node.clientWidth + 1)
-      .map(node => node.id || node.className || node.nodeName);
+    const clipped = [];
+    for (const node of document.querySelectorAll("button, .actions a, pre, .table-wrap, .workbench, .actions, .topbar")) {
+      if (!node.offsetWidth) continue;
+      const box = node.getBoundingClientRect();
+      const name = node.id || node.className || node.nodeName;
+      if (box.left < -1 || box.right > innerWidth + 1 || node.scrollWidth > node.clientWidth + 1) clipped.push(name);
+      if (node.matches("button, .actions a") && Math.min(box.width, box.height) < 44) clipped.push("small target " + name);
+    }
     if (Math.max(root.scrollWidth, document.body.scrollWidth) > innerWidth) clipped.push("page");
     return {
       theme: root.dataset.theme,
@@ -24,11 +29,34 @@ async function checkLayout(page, theme) {
     theme + " at " + page.viewportSize().width + "px");
 }
 
-async function checkWorkbench(page) {
+async function checkTable(page) {
+  const table = page.locator("#multi-agent-coordination table");
+  const labels = await table.getByRole("columnheader").allTextContents();
+  assert.equal(labels.length, 5);
+  assert.equal(await table.getByRole("rowheader").count(), 3);
+  const rows = await table.locator("tbody tr").evaluateAll(nodes => nodes.map(row =>
+    [...row.cells].map(cell => {
+      if (cell.scope === "row") return null;
+      const label = getComputedStyle(cell, "::before").content;
+      return getComputedStyle(cell).display === "block" ? label : JSON.stringify(cell.dataset.heading);
+    })
+  ));
+  for (const row of rows) assert.deepEqual(row, [null, ...labels.slice(1).map(label => JSON.stringify(label))]);
+}
+
+async function checkFocus(locator) {
+  assert.ok(await locator.evaluate(node => {
+    const style = getComputedStyle(node);
+    return node.matches(":focus-visible") && style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
+  }), "Missing keyboard focus on " + locator);
+}
+
+async function checkWorkbench(page, touch = false) {
   const el = selector => page.locator(selector);
   const copy = async (button, expected) => {
     await page.evaluate(() => { window.copied = null; });
-    await button.click();
+    if (touch) await button.tap();
+    else await button.click();
     assert.equal(await button.innerText(), "Copied");
     assert.equal(await page.evaluate(() => window.copied), expected);
   };
@@ -40,7 +68,7 @@ async function checkWorkbench(page) {
   assert.equal(await el("#public-search strong").last().innerText(), trial.symbol);
   assert.ok((await el("#setup").innerText()).includes(setupScope));
   await el("#agents-tab-claude").press("ArrowRight");
-  assert.ok(await el("#agents-tab-codex:focus").count());
+  await checkFocus(el("#agents-tab-codex"));
   assert.ok(page.url().endsWith("#agents-codex"));
   for (const client of clients) {
     const tab = el("#agents-tab-" + client.id);
@@ -85,20 +113,24 @@ export async function checkAgentHome(browser, url) {
     await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     return page;
   };
+  const mockClipboard = () => {
+    Object.defineProperty(navigator, "clipboard", { value: { async writeText(text) { window.copied = text; } } });
+  };
   const page = await open();
   const el = selector => page.locator(selector);
   const mode = el("[data-agent-mode]");
   try {
+    await page.addInitScript(mockClipboard);
     await page.addInitScript(() => {
       localStorage.setItem("treedb.ai.palette.v1", JSON.stringify({ mode: "light", preset: "midnight" }));
-      Object.defineProperty(navigator, "clipboard", { value: { async writeText(text) { window.copied = text; } } });
     });
     assert.equal((await page.goto(url)).status(), 200);
     await page.evaluate(() => document.fonts.ready);
     await checkLayout(page, "dark");
+    assert.equal(await page.getByRole("link", { name: "TreeDB.ai home", exact: true }).count(), 2);
     assert.deepEqual(await el(".trace li a").evaluateAll(nodes => nodes.map(n => n.href)), example.steps.map(s => s.href));
     await page.keyboard.press("Tab");
-    assert.ok(await el(".skip-link:focus").count());
+    await checkFocus(el(".skip-link"));
     await page.keyboard.press("Enter");
     assert.ok(await el("main:focus").count());
     await mode.press("Enter");
@@ -124,18 +156,30 @@ export async function checkAgentHome(browser, url) {
     await el("#multi-agent-coordination summary").click();
     for (const theme of ["dark", "light"]) {
       if (theme === "light") await mode.click();
-      for (const width of [1280, 390]) {
+      for (const width of [1440, 1280, 960, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         await checkLayout(page, theme);
+        await checkTable(page);
       }
     }
+    // The breakpoint change dismisses the menu. Finish rendering the new
+    // viewport before sending keys to the mobile control.
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     const menu = el("[data-nav-toggle]");
     await menu.press("Space");
     await page.keyboard.press("Tab");
-    assert.ok(await el('#site-nav a[href="#public-search"]:focus').count());
+    await checkFocus(el('#site-nav a[href="#public-search"]'));
     await page.keyboard.press("Escape");
     assert.equal(await menu.getAttribute("aria-expanded"), "false");
-    assert.ok(await menu.evaluate(node => document.activeElement === node));
+    await checkFocus(menu);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const beforeDismiss = page.url();
+    const action = await el('.actions a[href="#setup"]').boundingBox();
+    await menu.click();
+    // Clicking the dimmed action behind the menu should only dismiss it.
+    await page.mouse.click(action.x + action.width / 2, action.y + action.height / 2);
+    assert.ok(await el("#site-nav").isHidden());
+    assert.equal(page.url(), beforeDismiss);
     await menu.click();
     await el('#site-nav a[href="#setup"]').click();
     assert.ok(page.url().endsWith("#setup"));
@@ -144,14 +188,18 @@ export async function checkAgentHome(browser, url) {
     await page.close();
   }
 
-  const blocked = await open();
+  const blocked = await open({ viewport: { width: 320, height: 740 }, hasTouch: true });
   try {
+    await blocked.route("**/*.woff2", route => route.abort());
+    await blocked.addInitScript(mockClipboard);
     await blocked.addInitScript(() => Object.defineProperty(window, "localStorage", {
       get() { throw new Error("Storage unavailable"); },
     }));
     await blocked.goto(url);
     await checkLayout(blocked, "dark");
     await blocked.locator("[data-agent-mode]").click();
+    await checkLayout(blocked, "light");
+    await checkWorkbench(blocked, true);
     await checkLayout(blocked, "light");
   } finally {
     await blocked.close();

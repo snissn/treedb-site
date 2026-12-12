@@ -108,7 +108,14 @@ Public variants are listed in `src/design/catalog.ts`. Use the typed components 
 
 ### Link previews
 
-[Palette Studio](https://treedb.dev/palette#share-previews) renders the link previews from [share.mjs](src/data/share.mjs). The image description and the visible card share the same headline. Keep the lines short enough for a phone thumbnail. After changing the template, fonts, palette or wording, run `npm run previews` with Chromium installed and commit the resulting `public/og-*.png` files. Ordinary builds only read the images to version each URL.
+TreeDB.ai uses its own 1200 × 630 image for social links. To refresh it from the
+homepage heading, wordmark and tree illustration, install Chromium and run
+`npm run build && node scripts/render-agent-preview.mjs && npm run build`.
+Commit `public/agent-home/share.png` with the change. Both social tags use the
+first 12 digits of its SHA-256 in the URL. The original `/og-agents.png` remains
+available on both domains for old links and the `treedb.dev/agents` alias.
+
+[Palette Studio](https://treedb.dev/palette#share-previews) renders the original collection from [share.mjs](src/data/share.mjs). The image description and the visible card share the same headline. Keep the lines short enough for a phone thumbnail. After changing the template, fonts, palette or wording, run `npm run previews` with Chromium installed and commit the resulting `public/og-*.png` files. Ordinary builds only read the images to version each URL.
 
 ### Adding a pattern
 
