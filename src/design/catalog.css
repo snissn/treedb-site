@@ -379,3 +379,46 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   .workbench > .tab-panel[hidden] { display: block; }
   .workbench > .tab-panel { margin-top: 1rem; }
 }
+
+/* A 1200 × 630 card, scaled down in Studio with the same type and palette. */
+.share-preview {
+  container-type: inline-size;
+  background: var(--bg);
+  color: var(--text);
+  outline: 1px solid var(--rule);
+}
+.share-preview > div {
+  position: relative;
+  aspect-ratio: 1200 / 630;
+  padding: 4.5cqw 5.5cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  font-size: 3.8cqw;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+.share-preview .brand-wordmark { font-size: 5.8cqw; font-weight: 700; letter-spacing: -.04em; }
+.share-preview strong {
+  font-size: 7.25cqw;
+  letter-spacing: -.042em;
+  line-height: .99;
+}
+.share-preview strong span { display: block; white-space: nowrap; }
+.share-preview > div > span:last-of-type { color: var(--accent-secondary-text); }
+.share-preview svg {
+  position: absolute;
+  top: 9.85cqw;
+  right: 9.3cqw;
+  width: 29cqw;
+  padding: 2.75cqw;
+  background: var(--surface);
+  border: .36cqw solid var(--border-hard);
+  border-radius: 2.5cqw;
+  box-shadow:
+    1cqw 1cqw 0 var(--accent), 1cqw 1cqw 0 .36cqw var(--border-hard),
+    2.4cqw 2.4cqw 0 var(--accent-secondary), 2.4cqw 2.4cqw 0 .36cqw var(--border-hard),
+    3.8cqw 3.8cqw 0 var(--accent-red), 3.8cqw 3.8cqw 0 .36cqw var(--border-hard);
+}

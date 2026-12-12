@@ -1,48 +1,12 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import { extname, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { previews as shareCards } from "../src/data/share.mjs";
+import { dist, launchBrowser, server } from "./preview-server.mjs";
 
-const dist = resolve(process.env.SITE_DIST ?? fileURLToPath(new URL("../dist/", import.meta.url)));
 const pages = [
   "/", "/agents/", "/use-cases/", "/engine/", "/object-storage/", "/analytics/",
   "/benchmarks/", "/clickbench/", "/docs/", "/palette/", "/pallette/", "/404.html",
 ];
-const mime = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css",
-  ".js": "text/javascript",
-  ".mjs": "text/javascript",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".woff2": "font/woff2",
-};
-
-const server = createServer(async (request, response) => {
-  try {
-    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-    const route = extname(pathname) ? pathname : `${pathname.replace(/\/$/, "")}/index.html`;
-    const path = resolve(dist, "." + route);
-    if (!path.startsWith(dist + sep)) throw new Error("Path outside dist");
-    const content = await readFile(path);
-    response.writeHead(200, { "Content-Type": mime[extname(path)] ?? "application/octet-stream" }).end(content);
-  } catch {
-    response.writeHead(404).end("Not found");
-  }
-});
-
-async function launchBrowser() {
-  try {
-    return await chromium.launch();
-  } catch (error) {
-    if (process.env.CI || !String(error).includes("Executable doesn't exist")) throw error;
-    return chromium.launch({ channel: "chrome" });
-  }
-}
-
 let origin;
 async function open(page, path) {
   const result = await page.goto(origin + path);
@@ -435,6 +399,19 @@ async function checkBenchmarkTabs(page, theme) {
 async function checkStudio(page, theme) {
   await open(page, "/palette/");
   await page.waitForFunction(() => document.querySelector("[data-active]")?.textContent);
+  await page.locator('a[href="#share-previews"]').click();
+  const cards = page.locator("#share-previews .share-preview");
+  await cards.first().waitFor({ state: "visible" });
+  assert.equal(await cards.count(), shareCards.length);
+  const overlaps = await cards.evaluateAll(elements => elements.filter(card => {
+    const rect = element => element.getBoundingClientRect();
+    const icon = rect(card.querySelector("svg"));
+    const title = rect(card.querySelector("strong"));
+    return title.right >= icon.left || icon.right > rect(card).right ||
+      title.bottom > rect(card.querySelector(":scope > div > span:last-of-type")).top;
+  }).map(card => card.dataset.image));
+  assert.deepEqual(overlaps, [], "Link preview text must fit at thumbnail size");
+
   const editor = page.locator("#tokens");
   const field = editor.getByRole("textbox", { name: "Edit --accent hex" });
   const undo = editor.locator("[data-undo]");
@@ -473,7 +450,6 @@ async function checkStudio(page, theme) {
   await assertLayout(page, nextTheme);
 }
 
-await readFile(resolve(dist, "index.html"));
 server.listen(0, "127.0.0.1");
 let browser;
 try {

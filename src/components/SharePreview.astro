@@ -1,0 +1,17 @@
+---
+import { sample } from "../design/catalog";
+import type { previews } from "../data/share.mjs";
+
+interface Props { card: typeof previews[number] }
+const { card } = Astro.props;
+---
+<div class="share-preview" data-ui={sample("SharePreview", "wide")} data-image={card.image}>
+  <div>
+    <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
+    <strong>{card.lines.map(line => <span>{line}</span>)}</strong>
+    <span>{card.host}</span>
+    <svg aria-hidden="true" viewBox="0 0 100 100">
+      <use href="#studio-tree" width="100" height="100" />
+    </svg>
+  </div>
+</div>

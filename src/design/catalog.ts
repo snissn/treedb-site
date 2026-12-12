@@ -1,5 +1,6 @@
 // Stable public names. Each variant has a rendered example on /palette.
 export const catalog = {
+  SharePreview: ["wide"],
   Action: ["primary", "blue", "red", "secondary", "copy"],
   Badge: ["green", "blue", "red", "ivory"],
   Notice: ["green", "blue", "red"],

@@ -1,7 +1,8 @@
 ---
+import { previews } from "../data/share.mjs";
 import { atlas } from "../data/atlas.mjs";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { collections, defaultCollection } from "../../public/palette-colors.js";
 
 interface Props {
@@ -14,8 +15,8 @@ interface Props {
 }
 const { title, description, canonicalPath, currentNav, markdownPath, jsonLd } = Astro.props;
 const studioDefault = collections[defaultCollection];
-const favicon = readFileSync("public/favicon.svg");
-const faviconVersion = createHash("sha256").update(favicon).digest("hex").slice(0, 12);
+const version = (file: string) => createHash("sha256").update(readFileSync(`public/${file}`)).digest("hex").slice(0, 12);
+const faviconVersion = version("favicon.svg");
 const tree = readFileSync("public/treedb-logo-light.svg", "utf8").replace("<svg ", '<svg id="studio-tree" ');
 const agents = currentNav === "agents";
 const home = agents ? "https://treedb.ai/" : "/";
@@ -30,7 +31,13 @@ const nav = agents ? [
   ["https://treedb.ai/", "For Agents ↗"],
 ];
 const canonicalUrl = canonicalPath === "/404" ? null : agents ? home : `https://treedb.dev${canonicalPath}`;
-const ogImage = agents ? "https://treedb.ai/og-agents.png" : "https://treedb.dev/og-engine.png";
+const preview = previews.find(card => card.route === canonicalPath);
+if (canonicalUrl && !preview) throw new Error(`Missing link preview for ${canonicalPath}`);
+// The first Studio build can precede the first export of a new image.
+const ogImage = preview && existsSync(`public/${preview.image}`)
+  ? `https://${preview.host}/${preview.image}?v=${version(preview.image)}`
+  : undefined;
+const ogAlt = preview && `TreeDB · ${preview.lines.join(" ")} ${preview.host}`;
 const ghHref = agents ? "https://github.com/snissn/treedb-repo-mcp" : "https://github.com/snissn/gomap";
 const paletteRoute = canonicalPath === "/pallette";
 const lightCanvas = studioDefault.paper[2].split(" ")[0];
@@ -47,17 +54,21 @@ const darkCanvas = studioDefault.paper[3].split(" ")[0];
   {canonicalUrl ? <link rel="canonical" href={canonicalUrl}> : <meta name="robots" content="noindex">}
   {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} title="Markdown version">}
   {canonicalUrl && <Fragment>
-  <meta property="og:type" content="website">
-  <meta property="og:title" content={title}>
-  <meta property="og:description" content={description}>
-  <meta property="og:url" content={canonicalUrl}>
-  <meta property="og:image" content={ogImage}>
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content={title}>
-  <meta name="twitter:description" content={description}>
-  <meta name="twitter:image" content={ogImage}>
+    <meta property="og:site_name" content={agents ? "TreeDB for Agents" : "TreeDB"}>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={canonicalUrl}>
+    <meta property="og:image" content={ogImage}>
+    <meta property="og:image:alt" content={ogAlt}>
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content={title}>
+    <meta name="twitter:description" content={description}>
+    <meta name="twitter:image" content={ogImage}>
+    <meta name="twitter:image:alt" content={ogAlt}>
   </Fragment>}
   {!agents && <Fragment>
   <meta name="go-import" content="treedb.dev git https://github.com/snissn/treedb">
