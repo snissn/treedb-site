@@ -18,6 +18,7 @@ export const catalog = {
   BenchmarkTable: ["stacked"],
   Navigation: ["contents", "links", "suites"],
   BrowserExample: ["local"],
+  RangeExample: ["atlas"],
   Walkthrough: ["example"],
   Workbench: ["setup", "quickstart"],
   Hero: ["headline", "intro"],

@@ -218,7 +218,7 @@ test("the Go example and its output agree across the guides", async () => {
 });
 
 test("Atlas search and the Wasm build agree across the site and plain text guides", async () => {
-  const { atlasBuild, atlasSearch, atlasSources, atlasReads, atlasRequests, atlasResult, atlasPipeline } = await import("../src/data/atlas.mjs");
+  const { atlasBlockCommand, atlasBuild, atlasSearch, atlasSources, atlasReads, atlasRequests, atlasResult, atlasPipeline } = await import("../src/data/atlas.mjs");
   assert.equal(atlasSearch, "https://math.treedb.dev/?q=quantum+group");
   for (const path of readdirSync("dist", { recursive: true }).filter(p => /\.(html|md|txt|xml|js)$/.test(p))) {
     assert.doesNotMatch(readFileSync("dist/" + path, "utf8"), /formal-papers\.treedb\.dev/i, path);
@@ -232,8 +232,10 @@ test("Atlas search and the Wasm build agree across the site and plain text guide
   assert.match(atlasBuild, /go env GOROOT\)\/lib\/wasm/);
   assert.match(atlasBuild, /cp "\$runtime\/wasm_exec\.js"/);
   for (const path of ["object-storage/index.html", "object-storage.md", "llms-full.txt"]) {
-    const body = readFileSync("dist/" + path, "utf8").replaceAll("&#34;", '"').replaceAll("&quot;", '"');
+    const body = readFileSync("dist/" + path, "utf8")
+      .replaceAll("&#34;", '"').replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&");
     assert.ok(body.includes(atlasBuild), path);
+    assert.ok(body.includes(atlasBlockCommand), path);
     assert.ok(body.includes(atlasResult), path);
     assert.ok(body.includes(atlasRequests), path);
     for (const { detail } of atlasReads) assert.ok(body.includes(detail), path);

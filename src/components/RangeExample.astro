@@ -1,0 +1,20 @@
+---
+import Action from "./Action.astro";
+import Group from "./Group.astro";
+import { atlasSearch } from "../data/atlas.mjs";
+import { sample } from "../design/catalog";
+---
+<div data-ui={sample("RangeExample", "atlas")} id="range-example">
+  <Group layout="row">
+    <Action href={atlasSearch} tone="primary">Search “quantum group” ↗</Action>
+    <div data-activate hidden><Action control="range">Fetch one block (128 KiB)</Action></div>
+  </Group>
+  <p role="status" aria-atomic="true">
+    <strong></strong>
+    <span>See the <a href="/object-storage#browser-reads">HTTP request</a> for a single block.</span>
+  </p>
+</div>
+<script>
+  import { connectRangeExample } from "./range-example";
+  document.querySelectorAll<HTMLElement>('[data-ui="RangeExample.atlas"]').forEach(connectRangeExample);
+</script>
