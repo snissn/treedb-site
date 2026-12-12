@@ -7,6 +7,7 @@ import {
   matrixSource, measurements, queryColumns, queryResults,
 } from "../src/content/analytics-tables.ts";
 import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
+import { snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { browserBuild, browserSource } from "../src/data/browser.mjs";
 import { atlasBlockCommand, atlasBuild, atlasPipeline, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
 import { engineSummary } from "../src/data/engine.mjs";
@@ -325,6 +326,22 @@ ${templates.map(tab => `### ${tab.label}
 ${tab.code}
 \`\`\``).join("\n\n")}
 
+## Read a snapshot over HTTP in Go
+
+[Download the snapshot example](https://treedb.dev${snapshotZip}). It publishes a record and serves it on localhost. No cloud account or credentials are needed.
+
+Use Go 1.26, a recent Git and a POSIX shell. The v0.6.1 quickstart doesn’t include \`TreeDB/objstore\`. The script fetches [source at ${snapshotRevision.slice(0, 7)}](${snapshotPackage}). Unzip the project, review \`checkout.sh\` and \`main.go\`, and run these commands in \`treedb-snapshot\`. The first run downloads the source and dependencies.
+
+\`\`\`sh
+${snapshotSetup}
+\`\`\`
+
+Both reads return Honolulu for \`city:hnl\`. The data block counts exclude manifest and metadata requests.
+
+${snapshotReads.map(step => `- **${step.label}** · ${step.code}. ${step.detail}`).join("\n")}
+
+To repeat the demo, run only \`${snapshotRun}\`. Each run creates and removes its temporary database and cache. Delete the extracted project to remove the checkout.
+
 ## Verified Live \`snissn/gomap\` Measurement (Measured TreeDB)
 
 Corpus: \`209.5 MB\` TreeDB database, \`7,677\` files, \`53,367\` chunks, \`81,819\` AST symbols, \`743,127\` call-graph edges.
@@ -529,6 +546,10 @@ Use Go 1.26. Unzip either project and run \`go run .\` in the extracted director
 
 - [Scan a range of city keys](https://treedb.dev/engine#range-scan) ([treedb-range.zip](https://treedb.dev${rangeZip})). From \`city:hnl\` up to but excluding \`city:ogg\`, the iterator returns Honolulu and Lihue. All three cities stay in \`./data\`.
 - [Query JSON](https://treedb.dev/analytics#json-example) ([treedb-events.zip](https://treedb.dev${eventsZip})). Read “Aloha” by ID and count two posts and one like. The program removes its temporary database on exit.
+
+### Try a snapshot on localhost
+
+[Read a snapshot over HTTP in Go](https://treedb.dev/object-storage#go-snapshot) ([treedb-snapshot.zip](https://treedb.dev${snapshotZip})). Compare cold and cached reads without cloud credentials. Use the included checkout script because v0.6.1 predates \`TreeDB/objstore\`.
 
 ### Run TreeDB in the browser
 

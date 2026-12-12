@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { loadRows, queryColumns, queryResults } from "../src/content/analytics-tables.ts";
 import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
+import { snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
@@ -308,6 +309,27 @@ async function checkUseCases(page) {
     await page.goto(origin + "/use-cases/" + hash);
     await page.locator(`details${hash}[open] > summary`).waitFor({ state: "visible" });
   }
+}
+
+async function checkSnapshot(page) {
+  const section = page.locator("#go-snapshot");
+  for (const [path, label] of [["/docs/", "Documentation sections"], ["/object-storage/", "Object storage topics"]]) {
+    await open(page, path);
+    const nav = page.getByRole("navigation", { name: label });
+    const link = nav.getByRole("link", { name: "Go snapshot" });
+    await link.press("Enter");
+    await page.waitForURL(/\/object-storage\/?#go-snapshot$/);
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await section.locator("h2").evaluate(el =>
+      el.getBoundingClientRect().top >= document.querySelector(".site-header").getBoundingClientRect().bottom));
+    assert.ok(await section.locator("[data-copy-active]").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  }
+  await checkProject(page, section, snapshotZip);
+  await checkGoSteps(page, section.locator("[data-workbench]"), [
+    { label: "Run", code: snapshotSetup },
+    { label: "checkout.sh", language: "shell", code: (await readFile("examples/snapshot/checkout.sh", "utf8")).trimEnd() },
+    { label: "main.go", language: "go", code: (await readFile("examples/snapshot/main.go", "utf8")).trimEnd() },
+  ]);
 }
 
 async function checkPublicPack(page) {
@@ -638,6 +660,7 @@ try {
         }
         await checkNavigation(page, width === 390);
         await checkQuickstart(page);
+        await checkSnapshot(page);
         await checkUseCases(page);
         await checkClickBench(page, theme);
         await checkBenchmarkTabs(page, theme);

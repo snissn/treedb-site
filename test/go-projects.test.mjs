@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { unzipSync } from "fflate";
 import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
+import { snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { goApi, goExamples, goVersion } from "../src/data/go-package.ts";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
 
@@ -59,13 +60,13 @@ test("the plain text guide includes the same JSON example and expected result", 
   }
 });
 
-test("the docs lead with the five database tasks and all three projects", () => {
+test("the docs lead with the database tasks and starter projects", () => {
   const html = readFileSync("dist/docs/index.html", "utf8");
   const intro = html.split('id="install"')[0];
   const md = readFileSync("dist/docs.md", "utf8").split("## 2. Index a Git repository")[0];
   for (const url of [
     keyZip, rangeZip, eventsZip, "/engine#range-scan", "/analytics#json-example",
-    "/#browser-demo", "/engine#browser", "/object-storage#browser-demo", "/object-storage#wasm-build",
+    "/#browser-demo", "/engine#browser", "/object-storage#browser-demo", "/object-storage#wasm-build", "/object-storage#go-snapshot",
   ]) {
     assert.ok(intro.includes(`href="${url}"`), url);
     assert.ok(md.includes(`(https://treedb.dev${url})`), url);
@@ -75,5 +76,28 @@ test("the docs lead with the five database tasks and all three projects", () => 
     "commit-pinning", "agent-memory", "pi-extension", "okf-bundles",
   ]) {
     assert.ok(html.includes(`href="#${id}"`) && html.includes(`id="${id}"`), id);
+  }
+});
+
+test("the HTTP snapshot project uses the same pinned source, commands and data block counts as the guide", () => {
+  const files = unzipSync(readFileSync("dist" + snapshotZip));
+  const names = ["README.md", "checkout.sh", "main.go"];
+  assert.deepEqual(Object.keys(files).sort(), names.map(file => `treedb-snapshot/${file}`));
+  for (const name of names) {
+    assert.deepEqual(Buffer.from(files["treedb-snapshot/" + name]), readFileSync("examples/snapshot/" + name));
+  }
+  const checkout = readFileSync("examples/snapshot/checkout.sh", "utf8");
+  assert.match(snapshotRevision, /^[a-f0-9]{40}$/);
+  assert.ok(checkout.includes(` origin ${snapshotRevision}\n`));
+  assert.ok(snapshotPackage.includes(`/tree/${snapshotRevision}/TreeDB/objstore`));
+  assert.ok(readFileSync("examples/snapshot/README.md", "utf8").includes(snapshotSetup));
+  assert.ok(snapshotSetup.includes(snapshotRun));
+  assert.ok(readFileSync("dist/docs.md", "utf8").includes("https://treedb.dev" + snapshotZip));
+  for (const file of ["dist/object-storage/index.html", "dist/object-storage.md", "dist/llms-full.txt"]) {
+    const guide = readFileSync(file, "utf8");
+    if (!file.endsWith(".html")) assert.ok(guide.includes(snapshotSetup), file);
+    for (const text of [snapshotPackage, snapshotZip, "v0.6.1", "TreeDB/objstore", ...snapshotReads.map(step => step.code)]) {
+      assert.ok(guide.includes(text), file + " " + text);
+    }
   }
 });
