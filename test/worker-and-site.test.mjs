@@ -1575,7 +1575,7 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   const benchMdRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks.md"), env);
   assert.equal(benchMdRes.status, 200);
   const benchMdText = await benchMdRes.text();
-  assert.match(benchMdText, /Drop-In Compatibility Adapters/);
+  assert.match(benchMdText, /## Search and memory APIs/);
   assert.match(benchMdText, /38,403 docs\/s/);
   assert.match(benchMdText, /3\.65 GiB/);
   assert.match(benchMdText, /0\.13 \/ 0\.21 ms/);
@@ -1594,7 +1594,7 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchMdText, /TIMEOUT \(>240s\)/);
   assert.match(benchMdText, /TextAnalyzerTrigram/);
   assert.match(benchMdText, /ProfileCommandWALDurable/);
-  assert.match(benchMdText, /7c\. "TreeDB Inside" `mem0` Unified Vector \+ Graph/);
+  assert.match(benchMdText, /`mem0` Unified Vector \+ Graph/);
   assert.match(benchMdText, /adapters\/mem0\/bench_mem0\.py/);
   assert.match(benchMdText, /f0f5a32/);
   assert.match(benchMdText, /8926faf7/);
@@ -1609,7 +1609,7 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.match(benchMdText, /686\.63 MiB/);
   assert.match(benchMdText, /7\.778 s/);
   assert.match(benchMdText, /106\.11 MiB/);
-  assert.match(benchMdText, /LLM Traces & Agent Observability/);
+  assert.match(benchMdText, /## LLM trace lookup/);
   assert.match(benchMdText, /23\.81 ms/);
   assert.match(benchMdText, /0\.589 ms/);
   assert.match(benchMdText, /19\.12 MiB/);
