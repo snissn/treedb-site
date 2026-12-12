@@ -5,7 +5,8 @@ import {
 import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
-import { goOpen, goQuickstart, goResult } from "../src/data/go.mjs";
+import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
+import { goOpen, goQuickstart, goResult, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
 import { cases } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
@@ -192,27 +193,57 @@ ${footprintNotes.scope}
 [Full adapter results](https://treedb.dev/benchmarks#compat-adapters)
 `;
 
-  const engineMd = `# TreeDB Storage Engine
+  const engineMd = `# Inside TreeDB’s B+Tree
 
-> Compressed copy-on-write B+Tree pairing an LSM write front end (Command WAL + arena Memtable) with dictionary-ZSTD compressed outer leaves and multi-model indexes in pure Go (\`CGO_ENABLED=0\`, MIT).
-
-## Architecture
-
-- **Write front end:** Checksummed segmented Command WAL + arena-allocated Memtable absorb bursts sequentially and flush into the B+Tree via sorted batched splits.
-- **Canonical core:** One copy-on-write B+Tree provides direct ordered lookups and lock-free snapshots without multi-level SSTable compaction merges or in-place page latches.
-- **Compressed outer leaves & indexes:** Dictionary-ZSTD K=32 outer leaves, secondary indexes, Block-Max WAND BM25F text indexes, and SQ8/HNSW cosine vector graphs live compactly in a persistent value log with online reachability GC.
-- **Three collection storage layouts:** Row Store (\`json\`, slotted \`template-v1\`, optional packed row micro-blocks), Hybrid Row + Column Sidecars (\`2.2-13.7 us\` \`_id\` point reads + sub-50 ms 10M analytics), and Lossless Column Store (\`1.05 GiB\` 10M WAL-excluded disk).
+TreeDB keeps keys in byte order. A lookup returns one value. An iterator reads keys in order from an inclusive start up to an exclusive end.
 
 ## Write and read a key
 
 ${goGuide}
 
-## Deployment Modes
+## Read a range
 
-1. **Embedded Go:** \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` cutover tracked in \`snissn/gomap#5972\`). Profiles: \`ProfileCommandWALDurable\`, \`ProfileCommandWALRelaxed\`, \`ProfileNoWALFast\`.
-2. **MongoDB-compatible gateway:** \`./TreeDB/mongo_gateway/server.go\` for standard BSON drivers.
-3. **Native TCP wire server:** \`./cmd/treedb-native-server\`.
-4. **Multi-node Raft cluster:** Built-in consensus replication and snapshot streaming.
+Replace \`main.go\` in the example above and run \`go run .\` again. This writes three airport codes and reads from \`city:hnl\` up to, but excluding, \`city:ogg\`. Change the upper bound to \`nil\` to include Kahului.
+
+\`\`\`go
+${scanProgram}
+\`\`\`
+
+Expected output in a fresh database
+
+\`\`\`text
+${scanOutput}
+\`\`\`
+
+Consume the iterator’s key and value before advancing. Use \`KeyCopy\` or \`ValueCopy\` if you need to keep the bytes.
+
+## How an update reaches the tree
+
+1. With the durable profile, TreeDB records the change in a recovery log and buffers it in memory.
+2. TreeDB groups writes and creates new pages for the affected paths. It can compress leaf pages and keep large values in a separate value log.
+3. TreeDB publishes a new root. Readers holding older snapshots can finish using the previous pages.
+
+[Architecture](${engineLinks.architecture}) · [Collection examples](${engineLinks.collections}) · [Text and vector search](${engineLinks.hybrid})
+
+## Local servers
+
+For both servers, run the command from the root of [this source checkout](${engineLinks.source}). Each binds to localhost. Use the embedded Go API above if you want calls inside your application.
+
+### MongoDB gateway
+
+The gateway speaks a [tested subset of MongoDB](${engineLinks.gateway}). Connect a compatible driver to \`mongodb://127.0.0.1:27130/?directConnection=true\`.
+
+\`\`\`sh
+${engineExamples[1].code}
+\`\`\`
+
+### Native TCP
+
+Use the [TreeDB native protocol](${engineLinks.native}) on \`127.0.0.1:17130\`.
+
+\`\`\`sh
+${engineExamples[2].code}
+\`\`\`
 
 ## Indexed inserts
 

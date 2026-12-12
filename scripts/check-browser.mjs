@@ -137,6 +137,17 @@ async function checkQuickstart(page) {
     assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
   }
 
+  await open(page, "/engine/");
+  await page.locator('a[href="#range-scan"]').click();
+  const scan = page.locator("#range-scan");
+  await scan.getByRole("tab", { name: "3. Run" }).click();
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedCommand = text; } },
+  }));
+  await scan.locator("[data-copy-active]").click();
+  assert.equal(await page.evaluate(() => window.copiedCommand), "go run .");
+  assert.equal(await scan.getByRole("tabpanel").locator(".code-sample pre").textContent(), "city:hnl Honolulu\ncity:lih Lihue");
+
   await open(page, "/docs/");
   for (const href of ["#install", "#engine-quickstart"]) {
     const link = page.locator(`.intro a[href="${href}"]`);

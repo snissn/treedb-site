@@ -50,3 +50,21 @@ test("HTML and machine-readable results keep the same evidence and scope", () =>
   const row = read("benchmarks/index.html").split("Concurrent primary key reads")[1].split("</tr>")[0];
   assert.ok(row.includes("4.94M ops/s") && !row.includes("242,014"));
 });
+
+test("the range example includes the lower key and stops before the upper key", async () => {
+  const { scanSteps, scanOutput, scanProgram } = await import("../src/data/go.mjs");
+  const { examples, engineLinks } = await import("../src/content/engine-examples.ts");
+  assert.equal(scanOutput, "city:hnl Honolulu\ncity:lih Lihue");
+  assert.ok(scanProgram.includes('db.Iterator([]byte("city:hnl"), []byte("city:ogg"))'));
+  assert.ok(scanProgram.includes("defer it.Close()") && scanProgram.includes("it.Error()"));
+  assert.equal(examples[1].id, "eng-mongo");
+  assert.equal(examples[2].id, "eng-native");
+  for (const path of ["engine/index.html", "engine.md"]) {
+    const text = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"')
+      .replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+    for (const { code } of [...scanSteps, ...examples]) assert.ok(text.includes(code), path + " " + code);
+    assert.ok(text.includes(scanOutput));
+    assert.ok(text.includes(engineLinks.gateway));
+    assert.ok(text.includes("directConnection=true"));
+  }
+});

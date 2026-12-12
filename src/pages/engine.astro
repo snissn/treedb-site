@@ -1,8 +1,9 @@
 ---
-import { engineHighlights } from "../data/engine.mjs";
+import { engineHighlights, engineSource } from "../data/engine.mjs";
+import { scanOutput, scanPreview, scanSteps } from "../data/go.mjs";
 import Action from "../components/Action.astro";
-import Band from "../components/Band.astro";
 import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
 import Grid from "../components/Grid.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
@@ -11,78 +12,103 @@ import Metrics from "../components/Metrics.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
+import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
-import { examples } from "../content/engine-examples";
+import { engineLinks, examples } from "../content/engine-examples";
 
+const title = "Inside TreeDB’s B+Tree — Key lookups and range scans in Go";
+const description = "Write three keys, look up one and scan a range in order. See how TreeDB buffers writes, keeps snapshots and serves Go programs and MongoDB clients.";
 const metadata = {
-  "title": "TreeDB Engine — Compressed COW B+Tree for Go, MongoDB Gateway & Raft",
-  "description": "How TreeDB pairs an LSM write front end with a dictionary-ZSTD compressed copy-on-write B+Tree for embedded Go, MongoDB wire compatibility, Raft clusters, text, and vectors.",
-  "canonicalPath": "/engine",
-  "markdownPath": "/engine.md",
-  "currentNav": "engine",
-  "jsonLd": {
+  title, description,
+  canonicalPath: "/engine",
+  markdownPath: "/engine.md",
+  currentNav: "engine",
+  jsonLd: {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "How TreeDB stays fast without eating your RAM or disk",
-    "url": "https://treedb.dev/engine",
-    "description": "Architecture and deployment overview of the TreeDB compressed copy-on-write B+Tree storage engine."
+    headline: title,
+    url: "https://treedb.dev/engine",
+    description,
   }
 };
 ---
 <Site {...metadata}>
   <Page template="product">
-    <Hero slot="hero" kicker="Storage Engine · Pure Go · MIT Licensed" title={"Fast writes, fast ordered reads, and a tiny footprint."}>
-      <p>TreeDB pairs an LSM write buffer with one dictionary-ZSTD compressed copy-on-write B+Tree — embedded in Go, behind a MongoDB-compatible wire server, or clustered with Raft.</p>
-      <Group layout="row">
-        <Action href="/#quickstart" tone="primary">Get started in Go</Action>
-        <Action href="/benchmarks#core-engine">Core Engine Benchmarks</Action>
-      </Group>
-    </Hero>
-    <Section>
+    <Card slot="hero" variant="split">
+      <Hero variant="headline" kicker="Storage engine · Go" title="Read one key or a whole range.">
+        <p>TreeDB keeps keys in byte order in a B+Tree. Look up a single airport or start at one airport code and read the next few in order.</p>
+        <Group layout="row">
+          <Action href="#range-scan" tone="primary">Try a range scan</Action>
+          <a href="/#quickstart">Start with one key →</a>
+        </Group>
+      </Hero>
+      <Walkthrough title="Three airports in Hawaii" steps={scanPreview} />
+    </Card>
+    <Section id="range-scan">
       <Card variant="split">
         <Group>
-          <Kicker>How the engine works</Kicker>
-          <h2>Batch writes and read from one ordered tree</h2>
-          <p>TreeDB records writes in a checksummed log and batches them in memory before flushing them to a copy-on-write B+Tree. It compresses leaves, secondary indexes, text postings and vectors on disk to leave more memory for routing pages.</p>
-          <Metrics label="Durable JSON inserts per second" items={[
-            [engineHighlights.treeJSON, "TreeDB · docs/s"],
-            [engineHighlights.sqliteJSON, "SQLite · docs/s"],
-          ]} />
-          <p>One million JSON documents, two indexes and durable writes. <a href="/benchmarks#collection-inserts">Compare storage formats</a>.</p>
+          <Kicker>Go 1.26 · Embedded</Kicker>
+          <h2>Why are there only two results?</h2>
+          <p>The iterator starts at <code>city:hnl</code> and stops just before <code>city:ogg</code>. That leaves Honolulu and Lihue. Kahului is still in the database.</p>
+          <p>Run the example in an empty directory. Change the upper bound to <code>nil</code> to include the remaining keys.</p>
+          <a href="/benchmarks#raw-engine">Compare lookups and scans →</a>
         </Group>
-        <Workbench title="Deployment options" label="TreeDB engine deployment modes" tabs={examples}>
-          <Fragment slot="eng-go"><p>Add TreeDB to a Go 1.26 module. <a href="/#quickstart">Run the complete example →</a></p></Fragment>
-          <Fragment slot="eng-mongo"><p>Build from the root of <a href="https://github.com/snissn/gomap">snissn/gomap</a>. The gateway listens on port 27130.</p></Fragment>
-          <Fragment slot="eng-native"><p>Build from the root of <a href="https://github.com/snissn/gomap">snissn/gomap</a>.</p></Fragment>
+        <Workbench variant="quickstart" title="Read a range" label="Go range scan" tabs={scanSteps}>
+          <Fragment slot="scan-install"><p>Next, save the program in the second tab as <code>main.go</code>.</p></Fragment>
+          <Fragment slot="scan-example"><p>The iterator reads from <code>./data</code>. Print the key and value before advancing. Use <code>KeyCopy</code> or <code>ValueCopy</code> to keep the bytes.</p></Fragment>
+          <Fragment slot="scan-run"><CodeBlock title="Expected output" code={scanOutput} /></Fragment>
         </Workbench>
       </Card>
     </Section>
     <Section>
-      <Kicker>Core Capabilities</Kicker>
-      <h2>Everything inside one durability boundary.</h2>
-      <Grid columns="two">
+      <Kicker>Inside the B+Tree</Kicker>
+      <h2>What happens when you update a key?</h2>
+      <Grid columns="three">
         <Card>
-          <Kicker>Reads &amp; Writes</Kicker>
-          <h3>Lock-free snapshots, zero multi-level merges</h3>
-          <p>Writes absorb bursts through the Command WAL and arena memtable, while reads walk a single ordered B+Tree without overlapping SSTables or in-place page latches.</p>
+          <h3>1. Record the change</h3>
+          <p>With the durable profile, TreeDB records the write in a recovery log and buffers the new value in memory. Reads can see the update before the next flush.</p>
+          <a href="/docs#engine-quickstart">Choose a write policy →</a>
         </Card>
         <Card>
-          <Kicker>Compression</Kicker>
-          <h3>Smaller leaves, hotter RAM</h3>
-          <p>Dictionary-ZSTD compression shrinks outer leaves, typed JSON documents, secondary indexes, full-text postings, and HNSW vector graphs so far more of your working set stays in memory.</p>
+          <h3>2. Write new pages</h3>
+          <p>TreeDB groups changes and writes new pages for the affected paths. It can compress leaf pages and store large values separately, leaving a pointer in the tree.</p>
+          <a href={engineLinks.architecture}>Read the architecture ↗</a>
         </Card>
         <Card>
-          <Kicker>Multi-Model Core</Kicker>
-          <h3>KV, documents, text, and vectors together</h3>
-          <p>Stop gluing together MongoDB, Elasticsearch, and a separate vector service. Secondary indexes, Block-Max WAND text search, and cosine vectors share one engine.</p>
-        </Card>
-        <Card>
-          <Kicker>Durability &amp; Clustering</Kicker>
-          <h3>Atomic roots and built-in Raft</h3>
-          <p>Copy-on-write never overwrites live pages, preventing torn pages on crash. Start with a single local directory and add multi-node Raft replication when you need high availability.</p>
+          <h3>3. Publish a new root</h3>
+          <p>New readers can use the updated tree. A reader holding an older snapshot can finish its scan using the previous pages. This is copy-on-write.</p>
+          <a href={engineLinks.collections}>Try an indexed collection ↗</a>
         </Card>
       </Grid>
     </Section>
-    <Band>Run the same TreeDB database directly over S3, R2, Latitude.sh, or GitHub Releases with <a href="/object-storage">Zero-Server Object-Storage Mode</a>, or explore <a href="/analytics">Real-Time JSON Analytics</a> and <a href="/benchmarks#core-engine">Core Engine Benchmarks</a>.</Band>
+    <Section id="deployment">
+      <Card variant="split">
+        <Group>
+          <Kicker>Deployment</Kicker>
+          <h2>Library or local server?</h2>
+          <p>Embed TreeDB for direct calls from Go. To try a driver, run the MongoDB gateway or the native TCP server from the root of <a href={engineLinks.source}>this source checkout</a>. Both examples listen on localhost.</p>
+          <p>The gateway supports a subset of MongoDB. <a href={engineLinks.gateway}>Check your commands and write concerns ↗</a></p>
+        </Group>
+        <Workbench title="Connect to TreeDB" label="TreeDB engine deployment modes" tabs={examples}>
+          <Fragment slot="eng-go"><p>Add this dependency to a Go 1.26 module. <a href="/#quickstart">Write your first key →</a></p></Fragment>
+          <Fragment slot="eng-mongo"><p>Keep the server running and connect your MongoDB driver to <code>mongodb://127.0.0.1:27130/?directConnection=true</code>.</p></Fragment>
+          <Fragment slot="eng-native"><p>Use a <a href={engineLinks.native}>TreeDB native client</a> on <code>127.0.0.1:17130</code>. This port speaks TreeDB’s own protocol.</p></Fragment>
+        </Workbench>
+      </Card>
+    </Section>
+    <Section variant="compact">
+      <Kicker>Measured workload · Embedded JSON</Kicker>
+      <h2>Insert a million documents with two indexes</h2>
+      <Metrics label="Durable JSON inserts per second" items={[
+        [engineHighlights.treeJSON, "TreeDB · docs/s"],
+        [engineHighlights.sqliteJSON, "SQLite · docs/s"],
+      ]} />
+      <p>Both stored JSON in batches of 16,000 on the same Ryzen 7 9700X. TreeDB used the durable command log and SQLite used WAL with full synchronization. <a href={engineSource}>Read the report ↗</a></p>
+      <Group layout="row">
+        <a href="/benchmarks#collection-inserts">Compare insert rates →</a>
+        <a href="/analytics">Choose a JSON layout →</a>
+        <a href={engineLinks.hybrid}>Combine text and vector search ↗</a>
+      </Group>
+    </Section>
   </Page>
 </Site>
