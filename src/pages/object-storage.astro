@@ -1,7 +1,7 @@
 ---
 import { atlasBlockCommand, atlasBuild, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSources, atlasPipeline } from "../data/atlas.mjs";
 import Action from "../components/Action.astro";
-import { snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../data/snapshot.mjs";
+import { snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../data/snapshot.mjs";
 import checkout from "../../examples/snapshot/checkout.sh?raw";
 import snapshotProgram from "../../examples/snapshot/main.go?raw";
 import Card from "../components/Card.astro";
@@ -58,7 +58,7 @@ const metadata = {
     </Card>
     <Navigation kind="links" label="Object storage topics" links={[
       ["#quickstart", "Try the CLI"], ["#go-snapshot", "Go snapshot"], ["#live-measurement", "Transfer sizes"],
-      ["#three-tiers", "Deployment options"], ["#live-aws-s3", "S3 latency"],
+      ["#three-tiers", "Deployment options"], ["#mirror", "Mirror to S3"], ["#live-aws-s3", "S3 latency"],
       ["#s3-h2h-benchmark", "Database comparisons"], ["#parquet-column-split", "Parquet"],
       ["#s3-vector-scale", "Vector search"], ["#searchbench-1b-s3", "1B log search"],
     ]} />
@@ -115,7 +115,7 @@ const metadata = {
     <Section id="go-snapshot">
       <Kicker>Go 1.26 · Localhost</Kicker>
       <h2>Read a snapshot over HTTP</h2>
-      <p>Publish one record and read it twice on localhost. No cloud credentials needed.</p>
+      <p>Copy a snapshot and read it twice. No cloud credentials needed.</p>
       <Card variant="split">
         <Group>
           <p>The v0.6.1 quickstart doesn’t include <code>TreeDB/objstore</code>. The script fetches <a href={snapshotPackage}>source at {snapshotRevision.slice(0, 7)}</a>.</p>
@@ -132,9 +132,9 @@ const metadata = {
           </Workbench>
         </Group>
         <Group>
-          <Walkthrough title="What to expect" steps={snapshotReads} />
-          <p>Both reads return <strong>Honolulu</strong> for <code>city:hnl</code>. The counts cover data blocks and exclude manifest and metadata requests.</p>
-          <p>The server stops and the demo removes its database and cache on exit. Delete the extracted project to remove the checkout.</p>
+          <Walkthrough title="Copy once, read twice" steps={[...snapshotCopies, ...snapshotReads]} />
+          <p>Both reads return <strong>Honolulu</strong> for <code>city:hnl</code>. The read counts cover data blocks only. The mirror still verifies files and writes manifests on the second pass.</p>
+          <p>The server stops and the demo removes its temporary files on exit. Delete the extracted project to remove the checkout.</p>
         </Group>
       </Card>
     </Section>
@@ -148,9 +148,18 @@ const metadata = {
         <p>The <a href="https://github.com/snissn/gomap/tree/954e12ca/examples/streaming_lakehouse">streaming example</a> replays 10,000 ticks. On a c7i.xlarge in us-west-2a, cold replay took 67.7 ms with S3 Express One Zone and 211.5 ms with S3 Standard.</p>
       </Disclosure>
       <Disclosure title="Mirror a snapshot from S3 Express One Zone to S3 Standard" id="mirror">
-        <p>Use <code>objstore.NewS3ExpressBackend</code> to open a directory bucket. <code>objstore.MirrorSnapshot</code> copies missing segments and publishes the destination manifest last. An asynchronous copy can lag the source.</p>
-        <p>The Go excerpt assumes configured credentials and two existing buckets. Substitute your bucket names and region.</p>
-        <CodeBlock code={mirrorExample} />
+        <p>Copy a published snapshot from an S3 Express directory bucket to S3 Standard. Call the function again after each update.</p>
+        <p>Try the <a href="#go-snapshot">localhost example</a> first. It runs the same <a href={snapshotPackage + "/mirror.go"}>MirrorSnapshot</a> function using two folders.</p>
+        <h3>Before you run it</h3>
+        <ul>
+          <li>Use two test buckets in the same region. The source needs <code>cities/manifest.json</code>. The destination bucket name must have <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html">no dots</a> for this HTTPS URL.</li>
+          <li>Set the AWS environment variables below. Include the token for temporary credentials. Allow <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateSession.html">read-only sessions</a> on the source.</li>
+          <li>Allow reads and writes on the destination, plus <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html"><code>s3:ListBucket</code></a> so S3 returns a 404 for missing objects.</li>
+          <li>Use a dedicated <code>cities/</code> prefix. The function updates the destination manifest after all referenced objects are in place. Storage and request charges may apply.</li>
+        </ul>
+        <p>Import <code>context</code>, <code>net/http</code>, <code>os</code> and <a href={snapshotPackage}><code>github.com/snissn/gomap/<wbr />TreeDB/objstore</code></a>. Use the same TreeDB revision as the localhost example.</p>
+        <CodeBlock title="Go · Mirror a snapshot" code={mirrorExample} copy />
+        <p>Check the error before using <code>ObjectsCopied</code> and <code>ObjectsSkipped</code>. With verification on, TreeDB reads existing objects of the expected size and checks their SHA-256 hashes before skipping them. The counts exclude manifest writes.</p>
       </Disclosure>
       <Disclosure id="parquet-column-split" title="Build an index from Parquet files">
         <p>Use <code>IngestFiles</code> for a local collection. Use <code>objstore.BuildSplitSetFromParquet</code> to publish immutable <code>ColumnSplit</code> (T3CS) files, an optional text index and a manifest.</p>
