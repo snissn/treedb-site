@@ -20,13 +20,43 @@ export async function checkBrowserExample(browser, origin) {
     assert.equal(await input.inputValue(), goResult);
     assert.ok(await fallback.isHidden());
     const run = demo.locator('[data-control="write"]');
-    const box = await run.boundingBox();
-    assert.ok(box.height >= 44 && box.y + box.height <= 844);
+    for (const [width, height] of [[320, 740], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      const box = await run.boundingBox();
+      assert.ok(box.height >= 44 && box.y + box.height <= height, `Write action at ${width}px`);
+    }
     await press("read");
     await wait("empty");
     await press("clear");
     await wait("clear");
     assert.ok(!requests.some(request => request.url().includes("/demo/")));
+
+    // Some browsers expose OPFS in private windows but reject access.
+    await page.evaluate(() => {
+      navigator.storage.getDirectory = async () => { throw new DOMException("Blocked", "UnknownError"); };
+    });
+    for (const action of ["write", "read", "clear"]) {
+      await press(action);
+      await wait("error");
+      assert.match(await demo.getByRole("status").textContent(), /Browser storage unavailable/);
+      assert.ok(await fallback.isVisible());
+    }
+    assert.ok(!requests.some(request => request.url().includes("/demo/")));
+    await page.evaluate(() => { delete navigator.storage.getDirectory; });
+
+    // Leaving the page while storage opens must not start a late write.
+    await page.evaluate(() => {
+      const open = navigator.storage.getDirectory.bind(navigator.storage);
+      navigator.storage.getDirectory = async () => {
+        window.dispatchEvent(new Event("pagehide"));
+        return open();
+      };
+    });
+    await press("write");
+    await wait("error");
+    assert.match(await demo.getByRole("status").textContent(), /Run interrupted/);
+    assert.ok(!requests.some(request => request.url().includes("/demo/")));
+    await page.evaluate(() => { delete navigator.storage.getDirectory; });
 
     // Block the first download, then retry the same value with the real Worker.
     await page.route("**/treedb.wasm.gz", route => route.abort(), { times: 1 });
@@ -74,6 +104,11 @@ export async function checkBrowserExample(browser, origin) {
       return Array.fromAsync(area.keys());
     }, namespace), ["unrelated"]);
     assert.equal(await input.inputValue(), goResult);
+    await demo.locator('[data-live] a[href="/#quickstart"]').press("Enter");
+    assert.equal(new URL(page.url()).hash, "#quickstart");
+    assert.ok(await page.locator("#quickstart h2").evaluate(el =>
+      el.getBoundingClientRect().top >= document.querySelector(".site-header").getBoundingClientRect().bottom
+    ));
   } finally {
     await page.close();
   }
@@ -82,7 +117,7 @@ export async function checkBrowserExample(browser, origin) {
   try {
     await plain.goto(origin + "/#browser-demo");
     assert.ok(await plain.locator("#browser-demo [data-live]").isHidden());
-    assert.ok(await plain.locator('#browser-demo a[href="/#quickstart"]').isVisible());
+    assert.ok(await plain.locator('#browser-demo [data-static] a[href="/#quickstart"]').isVisible());
   } finally {
     await plain.close();
   }

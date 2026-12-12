@@ -205,6 +205,25 @@ test("the workload index links to each published report and cites its results", 
   }
 });
 
+test("homepage examples and measured results lead to the same guides in HTML and Markdown", async () => {
+  const { atlasDataSize, atlasReads } = await import("../src/data/atlas.mjs");
+  const { jsonStudy } = await import("../src/data/jsonbench.mjs");
+  const html = readFileSync("dist/index.html", "utf8");
+  const guide = readFileSync("dist/index.md", "utf8");
+  for (const url of [
+    "/analytics#json-example", "/benchmarks#clickhouse", "/object-storage#browser-demo",
+    "/object-storage#range-example", "/engine#index-example", "/docs#parquet-ingest", "/object-storage#go-snapshot",
+  ]) {
+    assert.ok(html.includes(`href="${url}"`), url);
+    assert.ok(guide.includes(`](https://treedb.dev${url})`), url);
+  }
+  for (const text of [html, guide]) {
+    assert.ok(text.includes(atlasReads[1].code) && text.includes(atlasDataSize));
+  }
+  assert.ok(html.includes(jsonStudy.example));
+  assert.ok(guide.includes(jsonStudy.summary) && guide.includes(jsonStudy.counts) && guide.includes(jsonStudy.hashes));
+});
+
 test("the Go example and its output agree across the guides", async () => {
   const { goOpen, goPreview, goQuickstart, goResult } = await import("../src/data/go.mjs");
   const home = readFileSync("dist/index.html", "utf8");
