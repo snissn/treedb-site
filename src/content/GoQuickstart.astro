@@ -4,8 +4,8 @@ import { goQuickstart, goResult } from "../data/go.mjs";
 interface Props { id: string }
 const { id } = Astro.props;
 ---
-<Workbench id={id} variant="quickstart" title="Try it with Go 1.26" label="Go quickstart" tabs={goQuickstart}>
-  <Fragment slot="go-install"><p>Run these commands in an empty directory. Then save the program in the second tab as <code>main.go</code>.</p></Fragment>
+<Workbench id={id} variant="quickstart" title="Build from scratch" label="Go quickstart" tabs={goQuickstart}>
+  <Fragment slot="go-install"><p>Start in an empty directory with Go 1.26. Then save the program in the second tab as <code>main.go</code>.</p></Fragment>
   <Fragment slot="go-open"><p>Save as <code>main.go</code> next to <code>go.mod</code>. The program creates a database in <code>./data</code>.</p></Fragment>
   <Fragment slot="go-run"><p>Your terminal should print <code>{goResult}</code>. Run it again to reopen the same database.</p></Fragment>
 </Workbench>

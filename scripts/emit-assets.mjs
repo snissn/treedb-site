@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { zipSync } from "fflate";
-import { eventsZip } from "../src/data/events.mjs";
+import { goOpen, keyZip, rangeZip, scanProgram } from "../src/data/go.mjs";
+import { eventsProgram, eventsZip } from "../src/data/events.mjs";
 import path from "node:path";
 import { buildMarkdownPages, studioDefault, studioBrand, studioDarkBrand } from "./markdown.mjs";
 
@@ -16,13 +17,23 @@ for (const [theme, disk, index] of [["light", studioBrand, 2], ["dark", studioDa
 
 for (const [name, content] of buildMarkdownPages()) emit(name, content);
 
-// Ship the same source shown by the workbench with its module checksums.
-// Use a fixed local date because ZIP timestamps are local wall-clock values.
-const events = Object.fromEntries(["main.go", "go.mod", "go.sum"].map(name => [
-  `treedb-events/${name}`, fs.readFileSync(`examples/events/${name}`),
-]));
+// Package the exact examples shown in the workbenches. Key and range import
+// the same packages. The JSON demo also needs the collections dependencies.
 fs.mkdirSync("dist/examples", { recursive: true });
-emit(eventsZip, zipSync(events, { mtime: new Date(2026, 0, 1) }));
+for (const [zip, source, deps] of [
+  [keyZip, goOpen, "keys"],
+  [rangeZip, scanProgram, "keys"],
+  [eventsZip, eventsProgram, "events"],
+]) {
+  const name = path.basename(zip, ".zip");
+  const files = {
+    [`${name}/main.go`]: Buffer.from(source + "\n"),
+    [`${name}/go.mod`]: fs.readFileSync(`examples/${deps}/go.mod`),
+    [`${name}/go.sum`]: fs.readFileSync(`examples/${deps}/go.sum`),
+  };
+  // ZIP timestamps are local wall-clock values. Keep the artifacts reproducible.
+  emit(zip, zipSync(files, { mtime: new Date(2026, 0, 1) }));
+}
 
 // Keep the Worker stylesheet URL stable for all catalog components.
 for (const name of ["benchmark", "table", "catalog"]) {

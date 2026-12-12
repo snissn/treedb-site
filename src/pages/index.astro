@@ -12,6 +12,7 @@ import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import GoQuickstart from "../content/GoQuickstart.astro";
+import { keyZip } from "../data/go.mjs";
 import { clickhouseQueries } from "../data/queries.mjs";
 
 const count = clickhouseQueries[0].warm.postLoad;
@@ -52,11 +53,14 @@ const metadata = {
     <Section id="quickstart">
       <Card variant="split">
         <Group>
-          <Kicker>Go quickstart</Kicker>
+          <Kicker>Go 1.26 · Quickstart</Kicker>
           <h2>Store your first key</h2>
-          <p>Run the example in a new directory. It creates a database in <code>./data</code> and prints <code>Honolulu</code>.</p>
-          <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk before it returns.</p>
-          <Group layout="row"><a href="/docs#engine-quickstart">Go guide →</a><a href="/engine">Inside the B+Tree →</a></Group>
+          <p>Unzip the project and run <code>go run .</code> in <code>treedb-key</code>. It stores <code>Honolulu</code> under <code>city:hnl</code> in <code>./data</code>, then reads it back and prints it.</p>
+          <Group layout="row">
+            <Action href={keyZip} tone="primary">Download key example (.zip)</Action>
+            <a href="/docs#engine-quickstart">Go guide →</a>
+          </Group>
+          <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk. <a href="/engine#range-scan">Scan a range of city keys →</a></p>
         </Group>
         <GoQuickstart id="go-example" />
       </Card>

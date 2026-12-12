@@ -12,7 +12,7 @@ import { baselines, distribution } from "../src/content/clickbench-tables.ts";
 import { CLICKBENCH_HOT_COLUMNS, best as bestTimes, first, grouped, groupedPct, queries } from "../src/data/clickbench.mjs";
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
 import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
-import { goOpen, goQuickstart, goResult, scanProgram, scanOutput } from "../src/data/go.mjs";
+import { goOpen, goQuickstart, goResult, keyZip, rangeZip, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
 import { cases } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
@@ -66,7 +66,9 @@ function buildMarkdownPages() {
 
   const tryEvents = `[Try JSON in Go](https://treedb.dev/analytics#json-example) to read one event and count three. [Download the Go project](https://treedb.dev${eventsZip}).`;
 
-  const goGuide = `In an empty directory with Go 1.26, create a module and add TreeDB.
+  const goGuide = `[Download the key example](https://treedb.dev${keyZip}) for Go 1.26. Unzip it and run \`go run .\` in \`treedb-key\`. It prints \`Honolulu\` and leaves the database in \`./data\`.
+
+To build from scratch, create a module in an empty directory and add TreeDB.
 
 \`\`\`sh
 ${goQuickstart[0].code}
@@ -207,7 +209,9 @@ ${goGuide}
 
 ## Read a range
 
-Replace \`main.go\` in the example above and run \`go run .\` again. This writes three airport codes and reads from \`city:hnl\` up to, but excluding, \`city:ogg\`. Change the upper bound to \`nil\` to include Kahului.
+[Download the range scan](https://treedb.dev${rangeZip}) and run \`go run .\` from the extracted \`treedb-range\` directory. The three cities stay in \`./data\`.
+
+Alternatively, replace \`main.go\` in the example above and run \`go run .\` again. This writes three airport codes and reads from \`city:hnl\` up to, but excluding, \`city:ogg\`. Change the upper bound to \`nil\` to include Kahului.
 
 \`\`\`go
 ${scanProgram}
