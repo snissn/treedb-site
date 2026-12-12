@@ -1,8 +1,8 @@
-import { agentResults, evaluationSource } from "../src/data/agents.mjs";
+import { agentResults, evaluationSource, trial } from "../src/data/agents.mjs";
 import { atlasSearch } from "../src/data/atlas.mjs";
 import { best, median } from "../src/data/clickbench.mjs";
 import { searchBenchEvidence } from "../src/data/searchbench.mjs";
-import { autoSetup, clients, piExtension, syncRegistry } from "../src/data/setup.ts";
+import { autoSetup, clients, cliInstall, piExtension, syncRegistry } from "../src/data/setup.ts";
 import { prompts } from "../src/content/agent-examples.ts";
 import { examples, okfSource } from "../src/content/docs-examples.ts";
 
@@ -20,6 +20,22 @@ ${preview} [Share feedback on GitHub](https://github.com/snissn/gomap).
 ${browser}`;
 
 export const clickbenchSummary = `[ClickBench on 99,997,497 events](https://treedb.dev/clickbench.md). TreeDB at \`4d037d86b\` completed all 43 queries on 128 GiB of RAM, four times the reference machine’s memory. Best runs totaled ${best.sum.toFixed(2)} s and medians totaled ${median.sum.toFixed(2)} s. Across the best times, the geometric mean was ${best.geometric.toFixed(3)} s, the 38th value was ${best.lower.toFixed(3)} s and the interpolated p90 was ${best.interpolated.toFixed(3)} s. Reopening took 13.57 s. Disk use excluding the write-ahead log went from 51.98 GiB to 63.95 GiB after compaction.`;
+
+export const codeTrial = `## Search public code before setup
+
+[Search code without a clone](https://treedb.ai/#public-search). On macOS or Linux, skip the [installer](https://treedb.ai/install.sh) if you have \`treedb-repo-mcp\`.
+
+\`\`\`sh
+${cliInstall}
+\`\`\`
+
+The CLI caches index blocks locally. No agent, GitHub token or repository registration required.
+
+\`\`\`sh
+${trial.query}
+\`\`\`
+
+Look for \`${trial.symbol}\` in [${trial.path}](${trial.href}). The line number and commit can change as the index updates.`;
 
 export const agentInstall = `[Choose a client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or configure detected clients from the root of a Git repository on macOS or Linux.
 
@@ -77,6 +93,8 @@ export const agentGuide = `# TreeDB for Agents
 > The local TreeDB MCP server (\`treedb-repo-mcp\`) lets a coding agent find a changed function, follow callers and cite a test at the same Git commit.
 
 ${preview} [Source and releases](https://github.com/snissn/treedb-repo-mcp).
+
+${codeTrial}
 
 ## Connect a repository
 

@@ -205,6 +205,7 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 .code-heading strong { flex: 1 1 6rem; overflow-wrap: break-word; }
 .code-heading .tactile-btn { flex: none; white-space: nowrap; }
 .code-sample .code-heading { padding: .65rem 1rem; border-bottom: 1px solid var(--rule); }
+.workbench > p + .code-heading { margin-top: 1rem; }
 .workbench [role="tablist"] { margin-block: 1rem; }
 .workbench .tab-panel { padding: 0; }
 .workbench > .tab-panel + p, .workbench > p + [data-ui="Group.row"] { margin-block-start: 1rem; }

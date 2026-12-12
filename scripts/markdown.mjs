@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { agentGuide, agentInstall, clickbenchSummary, databaseGuide, databaseIntro } from "./reader-guides.mjs";
+import { agentGuide, agentInstall, codeTrial, clickbenchSummary, databaseGuide, databaseIntro } from "./reader-guides.mjs";
 import {
   comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
   matrixSource, measurements, queryColumns, queryResults,
@@ -116,6 +116,8 @@ ${code}
 ## ${example.title}
 
 ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). ${step.detail}`).join("\n")}
+
+${codeTrial}
 
 ## Install
 

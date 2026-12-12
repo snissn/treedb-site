@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { trial } from "../src/data/agents.mjs";
+import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
 import { dist, launchBrowser, server } from "./preview-server.mjs";
 
@@ -134,10 +136,32 @@ async function checkQuickstart(page) {
     assert.match(await panel.locator("pre").textContent(), pattern);
   }
 
+  await open(page, "/agents/?from=trial");
+  const tryCLI = page.locator('a[href="#public-search"]').first();
+  assert.ok(await tryCLI.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  await tryCLI.click();
+  assert.equal(new URL(page.url()).hash, "#public-search");
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedCommand = text; } },
+  }));
+  const cli = page.locator("#public-search");
+  for (const [index, code] of [cliInstall, trial.query].entries()) {
+    await cli.locator("[data-copy-text]").nth(index).click();
+    assert.equal(await page.evaluate(() => window.copiedCommand), code);
+  }
+  assert.equal(await cli.getByText(trial.path, { exact: true }).getAttribute("href"), trial.href);
+
+  // A new document exercises initial focus and scrolling on a deep link.
   await open(page, "/agents/#agents-pi");
   const setup = page.locator("#setup");
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://treedb.ai/");
   assert.equal(await setup.getByRole("tab", { name: "Pi", exact: true }).getAttribute("aria-selected"), "true");
+  assert.ok(await setup.getByText(setupScope, { exact: true }).evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const copy = el.closest("[data-workbench]").querySelector("[data-copy-active]");
+    return rect.top >= document.querySelector(".site-header").getBoundingClientRect().bottom - 1 &&
+      rect.bottom <= copy.getBoundingClientRect().top;
+  }), "Setup scope must be visible before copying from a deep link");
   assert.ok(await setup.locator("[data-copy-active]").evaluate(button => {
     const rect = button.getBoundingClientRect();
     return rect.top >= document.querySelector(".site-header").getBoundingClientRect().bottom && rect.bottom <= innerHeight;
@@ -154,13 +178,14 @@ async function checkQuickstart(page) {
     await setup.getByRole("button", { name: "Copy install prompt" }).click();
     const prompt = await page.evaluate(() => window.copiedCommand);
     assert.ok(prompt.includes(label) && prompt.includes(text.trim()));
-    assert.ok(text.includes("sync --config ~/.config/treedb-mcp/repos.toml\ntreedb-repo-mcp repos status"));
+    const command = text.replace(/\\\n\s*/g, "");
+    assert.ok(command.includes("sync --config ~/.config/treedb-mcp/repos.toml\ntreedb-repo-mcp repos status"));
     assert.match(prompt, /treedb\.ai\/llms\.txt/);
     if (label === "Pi") {
       assert.ok(text.includes("pi install npm:@snissn/pi-treedb"));
-      assert.doesNotMatch(text, /setup --client/);
+      assert.doesNotMatch(command, /setup --client/);
     } else {
-      assert.ok(text.includes("setup --client " + label.split(" ")[0].toLowerCase()));
+      assert.ok(command.includes("setup --client " + label.split(" ")[0].toLowerCase()));
     }
   }
   for (const id of ["memory", "mem0", "es"]) {
