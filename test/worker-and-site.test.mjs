@@ -536,7 +536,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(!benchHtml.includes('id="json-analytics-10m"'), "home-box 10M section must be removed from /benchmarks");
   assert.ok(benchHtml.includes("Suite 04 · 1,000M"), "missing Suite 04 label for 1,000M");
 
-  const clickhouseSuiteMatch = benchHtml.match(/<div id="json-analytics" data-suite="clickhouse">([\s\S]*?)<\/section>\s*<\/div>/);
+  for (const id of ["phase11-execution-tiers", "postgres-phase-history", "xerj"]) {
+    assert.ok(benchHtml.includes('id="' + id + '"'), "missing benchmark anchor " + id);
+  }
+  assert.match(benchHtml, /Fewer tokens per SWE-bench solve<\/dt>\s*<dd>-27\.3%<\/dd>/);
+  const clickhouseSuiteMatch = benchHtml.match(/<section id="json-analytics"[^>]*data-suite="clickhouse">([\s\S]*?)<\/section>\s*<\/section>/);
   assert.ok(clickhouseSuiteMatch, "missing #json-analytics ClickHouse suite container on /benchmarks");
   const clickhouseSuiteHtml = clickhouseSuiteMatch[1];
   const clickhouseTables = clickhouseSuiteHtml.match(/<table\b/g) || [];
@@ -582,7 +586,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(benchHtml.includes('data-suite-filter="postgres"'), "missing PostgreSQL 17 filter chip on /benchmarks");
   assert.ok(benchHtml.includes("PostgreSQL 17.5 Heap"), "missing PostgreSQL 17.5 Heap comparator label on /benchmarks");
   assert.ok(benchHtml.includes("14.57 ms"), "missing PostgreSQL 17 settled GROUP BY ORDER BY result on /benchmarks");
-  const phaseHistory = benchHtml.match(/<table class="data-table phase-history-table">([\s\S]*?)<\/table>/);
+  const phaseHistory = benchHtml.match(/<table [^>]*class="data-table[^"]*phase-history-table[^"]*"[^>]*>([\s\S]*?)<\/table>/);
   assert.ok(phaseHistory, "PostgreSQL phase history must use the shared benchmark table");
   const phaseGroups = [...phaseHistory[1].matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].map((match) => match[1]);
   for (const issue of [6322, 6343, 6405, 6480, 6510, 6574, 6678]) {
@@ -1581,7 +1585,7 @@ test("OKF v0.3 consumer docs and 4-bundle scorecard stay in sync across HTML, Ma
   const checks = [
     ["https://treedb.dev/agents", [/id="okf-knowledge-bundles"/, /OKF v0\.3/, /okf:type=/, /doc_graph\(mode="okf"\)/, /4,500 B/, /0\.9524/, /0\.9762/]],
     ["https://treedb.dev/agents.md", [/OKF v0\.3/, /314\.89 ms/, /4,500 B/, /0\.9524/, /0\.9762/, /okf:bundle=/]],
-    ["https://treedb.dev/benchmarks", [/id="okf-benchmarks"/, /class="data-table"/, /745a9bcc/, /0\.9524/, /0\.9762/, /0\.6667/, /0\.39 ms \/ 0\.46 ms/, /314\.89 ms/, /4,500 B/, /Direction A/]],
+    ["https://treedb.dev/benchmarks", [/id="okf-benchmarks"/, /class="data-table\b/, /745a9bcc/, /0\.9524/, /0\.9762/, /0\.6667/, /0\.39 ms \/ 0\.46 ms/, /314\.89 ms/, /4,500 B/, /Direction A/]],
     ["https://treedb.dev/benchmarks.md", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /314\.89 ms/, /4,500 B/, /Direction A/]],
     ["https://treedb.dev/docs", [/id="okf-bundles"/, /href="#okf-bundles"/, /okf:fresh/, /okf:status=any/, /doc_graph\(mode="okf"\)/, /doc-okf-cmd/]],
     ["https://treedb.dev/docs.md", [/8\. Open Knowledge Format \(OKF v0\.3\)/, /okf:type=/, /okf:status=any/, /treedb-repo-mcp sync --dir \/path\/to\/okf-bundle/, /doc_graph\(mode="okf"\)/, /4,500 B/]],
