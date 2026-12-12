@@ -683,3 +683,47 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 [data-ui="RangeExample.atlas"] strong { display: block; }
 [data-ui="RangeExample.atlas"][data-state="success"] strong { color: var(--accent-text); }
 [data-ui="RangeExample.atlas"] button[aria-disabled] { cursor: progress; }
+
+.transfer-estimate { container-type: inline-size; }
+.transfer-estimate > * + * { margin-block-start: 1rem; }
+.transfer-estimate [data-inputs]:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(9rem, .65fr) minmax(10rem, 1.4fr) auto;
+  align-items: end;
+  gap: 1rem;
+}
+.transfer-estimate label {
+  display: grid;
+  gap: .3rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.transfer-estimate label span { display: flex; justify-content: space-between; }
+.transfer-estimate input {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  min-height: 44px;
+  accent-color: var(--accent-text);
+}
+.transfer-estimate input[type="number"] {
+  padding-inline: .75rem;
+  border: 1px solid var(--text-muted);
+  border-radius: 6px;
+  color: var(--on-canvas);
+  background: var(--bg);
+  font: inherit;
+}
+.transfer-estimate button { min-height: 44px; }
+.transfer-estimate [role="status"] {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-estimate :is(th, td):nth-child(n+4) { font-weight: 700; }
+@container (max-width: 28rem) {
+  .transfer-estimate [data-inputs]:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: .65rem;
+  }
+  .transfer-estimate label:last-of-type { grid-area: 2 / 1 / auto / -1; }
+}

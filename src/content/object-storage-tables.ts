@@ -1,3 +1,4 @@
+import { repositoryReads } from "../data/transfer.ts";
 import type { TableData } from '../data/table';
 
 export const transferSizes = [
@@ -79,12 +80,9 @@ export const storageReports: Report[] = [
       {
         title: "Repository search · snissn/gomap",
         detail: "Opening the 211.6 MB index took 274.8 ms. The symbol and caller queries both targeted OpenBackend.",
-        results: comparison("S3 Standard · repository search", cacheHeaders, [
-          ["Symbol", "288.8 ms", "0.91 ms", "0.017 ms", "4", "473 KiB"],
-          ["Callers", "317.4 ms", "1.95 ms", "0.071 ms", "3", "384 KiB"],
-          ["Text (BM25)", "1,432.2 ms", "31.64 ms", "4.35 ms", "37", "4.49 MiB"],
-          ["Phrase", "840.5 ms", "50.57 ms", "3.19 ms", "26", "3.25 MiB"],
-        ]),
+        results: comparison("S3 Standard · repository search", cacheHeaders,
+          repositoryReads.map(({ query, times, gets, size, unit }) =>
+            [query, ...times, String(gets), `${size} ${unit}`])),
         notes: [
           "The 1.59 MiB metadata download expanded to 7.07 MiB on disk. The four cold queries fetched 8.60 MiB from 194.7 MiB of remote data.",
           "For context, a single 128 KiB S3 request took 25.14 ms at the median and 38.49 ms at the 95th percentile.",
@@ -208,17 +206,3 @@ export const storageReports: Report[] = [
     ],
   },
 ];
-
-export const landscape: TableData = {
-    caption: "Measured TreeDB vs. published vendor claims",
-    stickyFirst: true,
-    columns: ["System / Substrate", "Evidence Basis", "Scope & Architecture", {"content": "Cold / Warm Latency", "align": "numeric"}, "Pricing & Compute Model"],
-    rows: [
-      {"cells": [[["strong", "TreeDB Object-Storage Mode"]], [["strong", "Measured TreeDB"]], ["Open-source MIT multi-model B+Tree (KV, AST symbols, call graphs, BM25F text, vectors); index-local, immutable ", ["code", ".log"], " segments over HTTP ", ["code", "Range"]], [["strong", "9.8 ms"], " (0 ms RTT) / ", ["strong", "211.9 ms"], " (25 ms RTT) cold · ", ["strong", "0.31 ms"], " warm (", ["code", "find_symbol"], ")"], [["strong", "$0 compute · $0 TreeDB query fees"], " (storage-provider request/transfer rates may apply; $0 req/egress on Latitude.sh or public GitHub Releases)"]], "highlight": true},
-      [[["strong", "AWS S3 Vectors"]], "Published vendor claim", "Managed vectors-only index on S3", "Sub-second cold · 60–100 ms warm", "$0.06/GB-mo + $2.50/1M queries + per-TB scan"],
-      [[["strong", "turbopuffer"]], "Published vendor claim", "Closed SaaS vector + full-text engine on S3/GCS", "~316–874 ms cold · ~13–14 ms warm", "$16–$4,096+/mo + per-PB queried"],
-      [[["strong", "Kosha"]], "Published vendor claim", "OSS Rust S3 + NVMe search cluster (search cluster only)", "13.8 ms warm p50 BM25 (10M MS MARCO)", "Self-hosted NVMe search cluster compute + S3"],
-      [[["strong", "Zilliz Cloud"]], "Published vendor claim", "Managed Milvus vector cluster", "2–7 ms warm p99", "Provisioned / tiered cloud compute"],
-      [[["strong", "Latitude.sh Storage / Cloudflare R2 / GitHub Releases"]], "Published storage substrates", ["S3-compatible NVMe object storage & static release hosts — pair directly with TreeDB HTTP ", ["code", "Range"]], "Substrate RTT (pairs with TreeDB local cache)", ["Latitude.sh: ", ["strong", "$0.0085–$0.024/GB-mo"], " ($0 request fees, $0 egress) · R2: $0 egress · GitHub Releases: ", ["strong", "$0"], " public repos"]],
-    ],
-  };

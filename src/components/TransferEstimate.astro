@@ -1,0 +1,64 @@
+---
+import Action from "./Action.astro";
+import DataTable from "./DataTable.astro";
+import { estimateReads, transferDefaults, transferGuide, transferHeadings } from "../data/transfer";
+import { sample } from "../design/catalog";
+const { queries, cached, maxQueries } = transferDefaults;
+const { summary, rows } = estimateReads(queries, cached);
+---
+<div class="transfer-estimate" data-ui={sample("TransferEstimate", "repository")}>
+  <p>{transferGuide.intro}</p>
+  <div data-inputs hidden>
+    <label>
+      <span>Queries</span>
+      <input type="number" value={queries} min="1" max={maxQueries} step="1" inputmode="numeric"
+        autocomplete="off" required aria-describedby="transfer-summary" />
+    </label>
+    <label>
+      <span>Fully cached <strong data-percent aria-hidden="true">{cached}%</strong></span>
+      <input type="range" min="0" max="100" step="1" value={cached} aria-valuetext={cached + "%"} />
+    </label>
+    <Action control="reset-transfer" small>Reset</Action>
+  </div>
+  <p id="transfer-summary" role="status" aria-atomic="true">{summary}</p>
+  <DataTable table={{
+    variant: "comparison", caption: "Estimated S3 traffic by query type",
+    columns: transferHeadings.map((content, i) => i ? { content, align: "numeric" } : content),
+    rows,
+  }} />
+  <p>{transferGuide.method}</p>
+  <p>{transferGuide.exclusions}</p>
+</div>
+<script>
+  import { estimateReads, transferDefaults } from "../data/transfer";
+  for (const example of document.querySelectorAll<HTMLElement>(".transfer-estimate")) {
+    const inputs = example.querySelector<HTMLElement>("[data-inputs]")!;
+    const count = inputs.querySelector<HTMLInputElement>('input[type="number"]')!;
+    const cached = inputs.querySelector<HTMLInputElement>('input[type="range"]')!;
+    const percent = inputs.querySelector<HTMLElement>("[data-percent]")!;
+    const output = example.querySelector<HTMLElement>("[role=status]")!;
+    const rows = example.querySelectorAll<HTMLTableRowElement>("tbody tr");
+    const update = () => {
+      const label = cached.value + "%";
+      percent.textContent = label;
+      cached.setAttribute("aria-valuetext", label);
+      const valid = count.validity.valid && Number.isInteger(count.valueAsNumber);
+      const estimate = valid ? estimateReads(count.valueAsNumber, cached.valueAsNumber) : null;
+      count.setAttribute("aria-invalid", String(!estimate));
+      rows.forEach((row, i) => {
+        row.cells[3].textContent = estimate?.rows[i][3] ?? "—";
+        row.cells[4].textContent = estimate?.rows[i][4] ?? "—";
+      });
+      output.textContent = estimate?.summary ??
+        `Enter a whole number from 1 to ${transferDefaults.maxQueries.toLocaleString("en-US")}.`;
+    };
+    inputs.addEventListener("input", update);
+    inputs.querySelector("button")!.addEventListener("click", () => {
+      count.valueAsNumber = transferDefaults.queries;
+      cached.valueAsNumber = transferDefaults.cached;
+      update();
+    });
+    update();
+    inputs.hidden = false;
+  }
+</script>
