@@ -191,8 +191,42 @@ async function checkQuickstart(page) {
   assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
 }
 
+async function checkPublicPack(page) {
+  await open(page, "/object-storage/");
+  const demo = page.locator("#quickstart [data-workbench]").filter({ has: page.locator("#obj-gh-release") });
+  await page.getByRole("link", { name: "Try a public index" }).click();
+  const tabs = demo.getByRole("tab");
+  assert.equal(await tabs.count(), 2);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedCommand = text; } },
+  }));
+  for (const [n, title] of ["RFC 9110", "Attention Is All You Need"].entries()) {
+    await tabs.nth(n).press("Enter");
+    const example = demo.getByRole("tabpanel");
+    assert.ok((await example.textContent()).includes(title));
+    const command = await example.locator("pre").textContent();
+    assert.ok(command.startsWith("treedb-repo-mcp query") && command.includes("--remote-range"));
+    assert.ok(command.includes("snissn/treedb-repo-mcp@treedb-pack-"));
+    await demo.locator("[data-copy-active]").press("Enter");
+    assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
+  }
+
+  await page.goto(origin + "/object-storage/#obj-bucket");
+  await page.locator("#obj-bucket").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#tab-obj-bucket").getAttribute("aria-selected"), "true");
+  assert.ok(await page.locator("#obj-bucket").isVisible());
+  await page.goto(origin + "/object-storage/#searchbench-1b-s3");
+  await page.locator("#searchbench-1b-s3 table").first().waitFor({ state: "visible" });
+  assert.equal(await page.locator("#searchbench-1b-s3 table:visible").count(), 2);
+  for (const panel of await page.locator("main details").all()) {
+    if (!await panel.evaluate(el => el.open)) await panel.locator(":scope > summary").press("Enter");
+  }
+  assert.equal(await page.locator("main table:visible").count(), 8);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
 async function checkCopies(page) {
-  for (const path of ["/docs/", "/use-cases/"]) {
+  for (const path of ["/docs/", "/use-cases/", "/object-storage/"]) {
     await open(page, path);
     await page.evaluate(() => {
       document.querySelectorAll("details").forEach(panel => panel.open = true);
@@ -416,6 +450,7 @@ try {
         await checkBenchmarkTabs(page, theme);
         if (width === 390 && theme === "light") {
           await checkCopies(page);
+          await checkPublicPack(page);
           await page.setViewportSize({ width: 844, height: 390 });
           await checkNavigation(page, true);
           await page.setViewportSize({ width: 320, height: 640 });

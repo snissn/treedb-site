@@ -153,3 +153,16 @@ test("the Go example, its output and the live search link agree across the guide
     assert.ok(readFileSync(`dist/${route}/index.html`, "utf8").includes('href="/#quickstart"'), route);
   }
 });
+
+test("public pack queries, expected hits and templates agree across HTML and Markdown", async () => {
+  const { publicPacks, templates, packInstall } = await import("../src/content/object-storage-examples.ts");
+  for (const path of ["object-storage/index.html", "object-storage.md"]) {
+    const page = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"');
+    assert.ok(page.includes(packInstall));
+    for (const { code, result, href } of publicPacks) {
+      assert.ok(page.includes(code) && page.includes(result) && page.includes(href), path);
+      assert.doesNotMatch(code, /example\.org|my-bucket|--profile| mcp /);
+    }
+    for (const { code } of templates) assert.ok(page.includes(code));
+  }
+});

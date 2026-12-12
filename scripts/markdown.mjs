@@ -1,3 +1,4 @@
+import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
 import { goOpen, goQuickstart, goResult } from "../src/data/go.mjs";
@@ -270,7 +271,33 @@ Full tables & caveats: https://treedb.dev/benchmarks.md
 
   const objectStorageMd = `# Zero-Server Object-Storage Mode (Index-Local, Log-Remote)
 
-> Run the exact same TreeDB database across 3 tiers — Embedded Local (\`0 ms\`), Zero-Server HTTP \`Range\` (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees; storage-provider request/transfer rates may apply), and Hot Cluster — by keeping the tiny B+Tree internal index (\`index.db\`) local while faulting in immutable \`leaf_vlog/*.log\` and \`value_vlog/*.log\` segments on demand.
+> Keep the index on your machine and fetch data blocks from S3, R2, Latitude.sh or GitHub Releases over HTTP. The client runs queries locally. Storage, requests and data transfer may incur provider charges.
+
+## Search a public index
+
+Run these commands in a terminal on macOS or Linux. Both indexes are public. You can skip the first step if you already have the CLI.
+
+\`\`\`sh
+${packInstall}
+\`\`\`
+
+${publicPacks.map(pack => `### ${pack.label}
+
+\`\`\`sh
+${pack.code}
+\`\`\`
+
+Look for [${pack.result}](${pack.href}) in the top hit.`).join("\n\n")}
+
+## Templates for your own pack
+
+Replace each example URL with the directory of a published pack. These two commands start MCP servers on standard input and output. The GitHub Actions step publishes a release and requires checkout and contents write access in a trusted job.
+
+${templates.map(tab => `### ${tab.label}
+
+\`\`\`${tab.id === "obj-gh-actions" ? "yaml" : "sh"}
+${tab.code}
+\`\`\``).join("\n\n")}
 
 ## Verified Live \`snissn/gomap\` Measurement (Measured TreeDB)
 
@@ -287,7 +314,7 @@ Corpus: \`209.5 MB\` TreeDB database, \`7,677\` files, \`53,367\` chunks, \`81,8
 Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AWS S3 Standard (raw 128 KiB \`Range\` RTT: \`25.14 ms\` p50 / \`38.49 ms\` p95):
 
 - **\`snissn/gomap\` Lexical + AST + Call Graph (\`211.6 MB\` DB, \`0\` local \`.log\` files):**
-  - Cold S3 bootstrap: \`274.8 ms\` (\`7.07 MiB\` local cache, \`1.59 MiB\` compressed meta-archive). Total cold S3 traffic across all 4 queries: \`71\` Range GETs / \`8.60 MiB\` (**\`4.42%\`** of \`194.7 MiB\` remote segments).
+  - Cold S3 bootstrap: \`274.8 ms\` (\`7.07 MiB\` local cache, \`1.59 MiB\` compressed meta-archive). The four cold queries fetched \`8.60 MiB\` (**\`4.42%\`** of \`194.7 MiB\` remote segments).
   - \`find_symbol("OpenBackend")\`: \`288.8 ms\` cold (\`4\` reqs / \`473 KiB\`) -> **\`0.91 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`0.017 ms\`** warm RAM.
   - \`code_graph(callers, "OpenBackend")\`: \`317.4 ms\` cold (\`3\` reqs / \`384 KiB\`) -> **\`1.95 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`0.071 ms\`** warm RAM.
   - \`search_code\` (BM25 lexical): \`1,432.2 ms\` cold (\`37\` reqs / \`4.49 MiB\`) -> **\`31.64 ms\`** warm disk restart -> **\`4.35 ms\`** warm RAM.
@@ -310,34 +337,6 @@ Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AW
 - **Kosha (Published vendor claim):** OSS Rust S3+NVMe search cluster; \`13.8 ms\` warm p50 BM25 on 10M MS MARCO; search cluster only.
 - **Zilliz Cloud (Published vendor claim):** Managed Milvus cluster; \`2-7 ms\` warm p99; provisioned/tiered cloud compute.
 - **Latitude.sh Storage / Cloudflare R2 / GitHub Releases (Published storage substrates):** Latitude.sh \`$0.0085-$0.024/GB-mo\` NVMe S3-compatible with \`$0\` request fees and \`$0\` egress; Cloudflare R2 \`$0\` egress; GitHub Releases \`$0\` for public repos — pairing directly with TreeDB HTTP \`Range\` for \`$0\` per-query fees.
-
-## Quickstart Snippets
-
-> Available in \`treedb-repo-mcp\` \`v0.16.0+\`:
-> \`curl -fsSL https://treedb.ai/install.sh | sh\`
-
-Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or PDF/rich-doc corpora):
-
-\`\`\`sh
-treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/ --remote-range
-treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remote-range --profile=docs
-\`\`\`
-
-GitHub Releases (requires a release published with \`publish-remote-range: "true"\`):
-
-\`\`\`sh
-treedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range
-\`\`\`
-
-GitHub Actions CI (\`publish-remote-range: "true"\`):
-
-\`\`\`yaml
-- name: Publish TreeDB remote-range pack
-  uses: snissn/treedb-repo-mcp@v0.16.0
-  with:
-    release-tag: treedb-index-latest
-    publish-remote-range: "true"
-\`\`\`
 
 ## Shipped Engine Capabilities: Reusable \`TreeDB/objstore\` & Single-Binary Streaming Lakehouse (\`snissn/gomap#6582\` + Follow-Ups F1–F4)
 
