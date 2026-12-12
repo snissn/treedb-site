@@ -1,3 +1,4 @@
+import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
 import { goInstall, goOpen } from "../src/data/go.mjs";
 import { agentResults, evaluationSource } from "../src/data/agents.mjs";
@@ -249,10 +250,11 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 3. **Native TCP wire server:** \`./cmd/treedb-native-server\`.
 4. **Multi-node Raft cluster:** Built-in consensus replication and snapshot streaming.
 
-## Verified Engine Proof Points (1M Scale)
+## Indexed inserts
 
-- **vs. MongoDB 9.0.8 (1M BSON docs, 0..32 indexes, \`host111\`):** 41/42 foreground & settled wins (+1 tie at durable idx=0 fg; 1.48x-4.53x relaxed/fast fg, up to 1.76M docs/s fast), 0.38x-0.47x post-load allocated disk, 119/119 fg & settled producer scaling wins (peak 2.42M docs/s fast).
-- **vs. SQLite WAL (1M docs, 2 indexes, \`host111\`):** 1,904,762 docs/s (2.92x faster; 7.08M/s template-v1 / 8.08M/s JSON at 0 idx fast) and 12.7 B/doc compacted (12.3x smaller than SQLite VACUUM 156.4 B/doc); 4.94M/s concurrent primary reads.
+${engineSummary}
+
+## Vector search
 - **vs. Milvus & Qdrant:** 10,853 QPS / 4.87 ms p95 on 100k x 128d (4.8x Milvus QPS at higher recall); 2,522 QPS @ 97.50% recall on 500k x 768d (+14.8% 6c / +19.1% 1c vs. Qdrant 1.19 gRPC).
 
 Full tables & caveats: https://treedb.dev/benchmarks.md
@@ -475,8 +477,9 @@ Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, G
   - Honest caveats: PG 17.12 Heap still leads \`1c range128\` (\`11,328\` vs. \`8,030\` Native Go / \`8,149 QPS\` \`pgwire\`) and TCP \`pgwire\` secondary-index lookups; synthetic uniform 128d unit vectors yield \`0.36\` recall@10 at default \`M=16, ef_search=64\` (clustered 128d vectors hit \`1.000\` recall@10, and \`SET hnsw.ef_search = N\` is supported from SQL).
 
 ## 6. Core Storage Engine (1M Scale)
-- MongoDB 9.0.8 (1M BSON, 0..32 idx, \`host111\`): \`41/42\` fg & settled wins (+1 tie; \`1.48x-4.53x\` relaxed/fast fg, up to \`1.76M docs/s\` fast), \`0.38x-0.47x\` post-load allocated disk, \`119/119\` fg & settled producer scaling wins (peak \`2.42M docs/s\` fast).
-- SQLite WAL (1M docs, 2 idx, \`host111\`): \`1,904,762 docs/s\` (\`2.92x\`; \`7.08M/s\` template-v1 / \`8.08M/s\` JSON at 0 idx fast), \`12.7 B/doc\` compacted (\`12.3x\` smaller than SQLite VACUUM \`156.4 B/doc\`), \`4.94M/s\` concurrent primary reads.
+${engineMarkdown()}
+
+### Vector search
 - Vector Search: \`10,853 QPS\` / \`4.87 ms\` p95 vs. Milvus \`2,257 QPS\` (\`4.8x\`, 100k x 128d); \`2,522 QPS\` @ \`97.50%\` recall vs. Qdrant 1.19 \`2,197 QPS\` @ \`95.55%\` (500k x 768d).
 - **Quantized Vector Codecs, Real Cohere 500k×768D, Zero-Heap Filtered ANN & Hardware SIMD (exclusive bare-metal \`host111\`, AMD Ryzen 7 9700X Zen 5 AVX-512 VNNI, \`snissn/gomap@c3ec92bc5\` post-Wave 4 \`#6685\`/\`#6683\`/\`#6692\`/\`#6690\`, cosine \`topK=10\`, \`ef=128\`, \`rerank=40\`):**
   - **Real Cohere Wikipedia \`500k x 768D\` Unfiltered 8T QPS (Recall@10, score plane):** \`fp32\` \`6,508 QPS\` (\`0.9650\`, \`1,465 MiB\`), \`float16 (q_only / rerank)\` **\`11,911\` / \`11,445 QPS\`** (**\`0.9650\`** — zero recall loss without rerank, \`736 MiB\`, \`1.99x\` smaller), \`scalar_u8_alpha (q_only / rerank, default)\` **\`25,499\` / \`21,813 QPS\`** (\`0.9340\` / **\`0.9650\`**, \`144-155 us\` p50, \`370 MiB\`, \`3.96x\` smaller), \`sq4 (asymmetric, q_only / rerank)\` **\`26,271\` / \`25,841 QPS\`** (\`0.5820\` / \`0.8520\`, \`191 MiB\`, **\`7.68x\` smaller**).

@@ -11,6 +11,7 @@ export const catalog = {
   CodeBlock: ["plain", "copy"],
   Disclosure: ["default"],
   DataTable: ["standard", "phase-history", "ingest", "dashboard"],
+  RateComparison: ["paired"],
   BenchmarkTable: ["stacked"],
   Navigation: ["contents", "links", "suites"],
   Workbench: ["setup", "quickstart"],

@@ -1,6 +1,8 @@
 ---
 import Group from "../components/Group.astro";
 import Kicker from "../components/Kicker.astro";
+import RateComparison from "../components/RateComparison.astro";
+import { mongoComparison } from "../data/engine.mjs";
 import DataTable from "../components/DataTable.astro";
 import Action from "../components/Action.astro";
 import Badge from "../components/Badge.astro";
@@ -102,6 +104,7 @@ import Workbench from "../patterns/Workbench.astro";
         <Metrics items={[["1,000M", "Bluesky events"], ["5", "Queries", "/benchmarks#clickhouse"], ["2", "Cache states"]]} />
       </Section>
       <Section id="studio-tables" suite="sample-tables">
+        <RateComparison label="BSON inserts" series={mongoComparison} dimension="Extra indexes" baseline="MongoDB" result="TreeDB" unit="docs/s" />
         <p>Compare <a href="#table-specimens">query results</a>.</p>
         {(["standard", "phase-history", "ingest", "dashboard"] as const).map(variant => (
           <DataTable table={{ variant, caption: "Sample " + variant + " table",
