@@ -3,6 +3,9 @@ import { agentResults, evaluationSource } from "../data/agents.mjs";
 import { clickhouseQueries, speedups } from "../data/queries.mjs";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
+import Disclosure from "../components/Disclosure.astro";
+import RateComparison from "../components/RateComparison.astro";
+import { collectionRates, engineBuild, engineHighlights, engineSource, mongoComparison, policies, rawRates, rawSetup } from "../data/engine.mjs";
 import DataTable from "../components/DataTable.astro";
 import Grid from "../components/Grid.astro";
 import Group from "../components/Group.astro";
@@ -49,11 +52,32 @@ const metadata = {
       ]} />
     </Hero>
     <Section id="core-engine" suite="engine">
-      <Kicker>Core Storage Engine</Kicker>
-      <h2>TreeDB vs. MongoDB 9, SQLite, Milvus, Qdrant &amp; pgvector</h2>
-      <p>Engine benchmarks across wire gateways, indexed document collections, and networked + in-process HNSW vector search.</p>
-      <DataTable table={tables[17]} />
-      <p><strong>Scale note:</strong> Mongo API and Indexed Collection benchmarks above measure <strong>1,000,000 entries (<code>1M</code>)</strong> under <code>--tier large</code> on bare-metal <code>host111</code> (<code>snissn/gomap@e20103db2</code>). <a href="https://github.com/snissn/gomap/blob/main/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md" target="_blank" rel="noopener">Full 1M benchmark report</a>.</p>
+      <Kicker>1 million documents · MongoDB 9.0.8</Kicker>
+      <h2>How indexes change insert speed</h2>
+      <p>With two extra indexes and durable writes, TreeDB reached <strong>{engineHighlights.tree} docs/s</strong> and MongoDB reached <strong>{engineHighlights.mongo} docs/s</strong> including the final flush. TreeDB led at 4, 8, 16 and 32 extra indexes.</p>
+      <p>Both used the same BSON driver, range index, eight producers and batches of 2,500. <a href={engineSource}>Read the December 11 report</a>.</p>
+      <RateComparison label="BSON inserts" series={mongoComparison} dimension="Extra indexes" baseline="MongoDB" result="TreeDB" unit="docs/s" />
+      <Disclosure id="insert-method" title="Write policies, hardware and source data">
+        <p>This is the load phase of the full index sweep. Both engines used <code>driver-command-raw</code> and maintained the <code>age_1</code> range index. Separate native clients and load-only runs measure different paths.</p>
+        <p>Durable pairs a synced command log with MongoDB journal acknowledgement. Relaxed and Fast use MongoDB <code>w:1</code>. Fast disables TreeDB’s write-ahead log, so the two systems provide different durability guarantees.</p>
+        <p>We used TreeDB build <code>{engineBuild}</code>, MongoDB 9.0.8 in Docker and a Ryzen 7 9700X running Linux on a Samsung 990 EVO NVMe drive. The drive was 95–96% full, increasing variation in sync times, especially for the first BSON run at each index count.</p>
+        <p>Open a pinned HTML report on GitHub and download the raw file for the full tables and commands.</p>
+        <Navigation kind="links" label="Full index reports" links={policies.map(p => [p.report, p.label])} />
+      </Disclosure>
+      <h3 id="collection-inserts">Embedded collections vs. SQLite</h3>
+      <p>With two indexes and durable writes, TreeDB inserted <strong>{engineHighlights.treeJSON} JSON documents/s</strong> and SQLite inserted <strong>{engineHighlights.sqliteJSON} documents/s</strong>. Both used batches of 16,000. The table separates JSON, BSON, template storage and native SQL columns.</p>
+      <Disclosure title="Insert rates by format and durability · documents per second">
+        <p>Each run loaded one million documents. SQLite used a write-ahead log throughout. The groups show its synchronous setting. Fast turns off TreeDB’s log and SQLite’s synchronous writes.</p>
+        <DataTable table={collectionRates} />
+      </Disclosure>
+      <Disclosure id="raw-engine" title="Key-value operations · reads, writes, deletes and scans">
+        <p>{rawSetup} These rates count operations on keys, separate from document inserts.</p>
+        <DataTable table={rawRates} />
+      </Disclosure>
+      <Disclosure id="engine-archive" title="Earlier runs · reads, updates, concurrency and vector search">
+        <p>These separate tests use different data, builds and client counts. See the <a href="https://github.com/snissn/gomap/blob/7ff64ec04d88b8b98fff139831c12a6267900801/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md">December 9 report</a> for the previous insert sweep.</p>
+        <DataTable table={tables[17]} />
+      </Disclosure>
       <Card id="vector-quantized-codecs">
         <Kicker>Quantized Vector Codecs · Real Cohere 768D · Zen 5 AVX-512 &amp; Apple M3 SDOT</Kicker>
         <h3>Quantized HNSW Codecs &amp; Zero-Heap Filtered ANN (<code>Cohere 500k×768D</code> &amp; <code>1M×768D</code>)</h3>

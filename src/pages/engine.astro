@@ -1,4 +1,5 @@
 ---
+import { engineHighlights } from "../data/engine.mjs";
 import Action from "../components/Action.astro";
 import Band from "../components/Band.astro";
 import Card from "../components/Card.astro";
@@ -43,11 +44,11 @@ const metadata = {
           <Kicker>How the engine works</Kicker>
           <h2>Batch writes and read from one ordered tree</h2>
           <p>TreeDB records writes in a checksummed log and batches them in memory before flushing them to a copy-on-write B+Tree. It compresses leaves, secondary indexes, text postings and vectors on disk to leave more memory for routing pages.</p>
-          <Metrics label="Measured engine efficiency" items={[
-            ["65–73%", "Less disk vs. MongoDB 9"],
-            ["12.9×", "Smaller vs. SQLite WAL"],
-            ["4.8×", "Vector QPS vs. Milvus"],
+          <Metrics label="Durable JSON inserts per second" items={[
+            [engineHighlights.treeJSON, "TreeDB · docs/s"],
+            [engineHighlights.sqliteJSON, "SQLite · docs/s"],
           ]} />
+          <p>One million JSON documents, two indexes and durable writes. <a href="/benchmarks#collection-inserts">Compare storage formats</a>.</p>
         </Group>
         <Workbench title="Run TreeDB" label="TreeDB engine deployment modes" tabs={examples} />
       </Card>

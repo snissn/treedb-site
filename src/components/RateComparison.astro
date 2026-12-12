@@ -1,0 +1,63 @@
+---
+import { sample } from "../design/catalog";
+
+interface Reading { label: string; baseline: number; result: number }
+interface View { label: string; setup: string; description: string; rows: Reading[] }
+interface Props {
+  label: string;
+  dimension: string;
+  unit: string;
+  baseline: string;
+  result: string;
+  series: { label: string; views: View[] }[];
+}
+const { label, dimension, unit, baseline, result, series } = Astro.props;
+const views = series[0].views;
+const number = new Intl.NumberFormat("en-US");
+if (series.some(group => group.views.length !== views.length ||
+    group.views.some((view, i) => view.label !== views[i].label || !view.rows.length ||
+      view.rows.some(row => !(row.result > 0 && row.baseline > 0))))) {
+  throw new Error("Rate comparison requires matching views and positive rates");
+}
+---
+<div class="rate-comparison" data-ui={sample("RateComparison", "paired")} data-comparison>
+  <div class="rate-controls" hidden>
+    <label>Write policy
+      <select>{series.map(group => <option>{group.label}</option>)}</select>
+    </label>
+    <label>Timing
+      <select>{views.map(view => <option>{view.label}</option>)}</select>
+    </label>
+  </div>
+  {series.map(group => group.views.map(view => {
+    // Both columns use one linear scale, including the rows where the baseline leads.
+    const max = Math.max(...view.rows.flatMap(row => [row.result, row.baseline]));
+    const bar = (rate: number) => `--rate:${rate / max * 100}%`;
+    return (
+      <div data-readings>
+        <p role="status"><strong>{group.label} · {view.label}</strong> {view.description}</p>
+        <p>{view.setup}</p>
+        <table aria-label={`${label} · ${group.label} · ${view.label} · ${unit}`}>
+          <thead>
+            <tr>
+              <th scope="col">{dimension}</th>
+              <th scope="col">{baseline}<span>{unit}</span></th>
+              <th scope="col">{result}<span>{unit}</span></th>
+              <th scope="col">Ratio<span>{result} / {baseline}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.rows.map(({ label, baseline, result }) => (
+              <tr>
+                <th scope="row">{label}</th>
+                <td class="rate" style={bar(baseline)}>{number.format(baseline)}</td>
+                <td class="rate" style={bar(result)}>{number.format(result)}</td>
+                <td class:list={[result > baseline && "ahead"]}>{(result / baseline).toFixed(2)}×</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }))}
+</div>

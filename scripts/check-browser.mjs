@@ -190,6 +190,26 @@ async function checkBenchmarkTabs(page, theme) {
     await assertLayout(page, theme);
   }
 
+  await page.locator('[data-suite-filter="engine"]').click();
+  const chart = page.locator("[data-comparison]");
+  const rates = chart.locator("table:visible");
+  for (const policy of ["Durable", "Relaxed", "Fast"]) {
+    await chart.getByLabel("Write policy").selectOption({ label: policy });
+    for (const timing of ["Final flush", "Client reply"]) {
+      await chart.getByLabel("Timing").selectOption({ label: timing });
+      assert.equal(await rates.count(), 1);
+      assert.ok((await rates.getAttribute("aria-label")).includes(`${policy} · ${timing}`));
+      assert.equal(await rates.locator("tbody tr").count(), 7);
+      assert.ok(await rates.evaluate(table => [...table.querySelectorAll("td,th")].every(cell =>
+        cell.scrollWidth <= cell.clientWidth && cell.getBoundingClientRect().right <= innerWidth)));
+      if (policy === "Durable") {
+        const row = await rates.locator("tbody tr").nth(2).locator("td").allTextContents();
+        assert.deepEqual(row, timing === "Final flush"
+          ? ["286,135", "280,287", "0.98×"] : ["356,864", "455,115", "1.28×"]);
+      }
+    }
+  }
+
   for (const id of ["clickhouse", "json-analytics-1000m"]) {
     await open(page, "/");
     await open(page, `/benchmarks/#${id}`);

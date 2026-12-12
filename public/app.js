@@ -261,6 +261,20 @@
     timer = window.setTimeout(reset, 1500);
   }
 
+  // Keep every measurement readable when scripting is unavailable.
+  document.querySelectorAll("[data-comparison]").forEach(comparison => {
+    const controls = comparison.querySelector(".rate-controls");
+    const [group, view] = controls.querySelectorAll("select");
+    const readings = comparison.querySelectorAll("[data-readings]");
+    const showRates = () => {
+      const index = group.selectedIndex * view.length + view.selectedIndex;
+      readings.forEach((panel, i) => { panel.hidden = index !== i; });
+    };
+    controls.addEventListener("change", showRates);
+    controls.hidden = false;
+    showRates();
+  });
+
   // 3. Benchmark Suite Tablist (/benchmarks) — WAI-ARIA tablist, deep-linkable via #<suite> or #<section-id>
   const filterChips = Array.from(document.querySelectorAll("[data-suite-filter]"));
   const suiteSections = Array.from(document.querySelectorAll("[data-suite]"));
