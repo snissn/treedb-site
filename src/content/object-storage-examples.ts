@@ -3,13 +3,13 @@ export const examples = [
     "id": "obj-bucket",
     "buttonId": "tab-obj-bucket",
     "label": "S3 / R2 / HTTP Bucket",
-    "code": "# Available in treedb-repo-mcp v0.16.0+:\ncurl -fsSL https://treedb.dev/install.sh | sh\n\n# Query a published code or PDF/doc TreeDB pack directly over S3, R2, Latitude.sh, or any HTTP Range host\ntreedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/ --remote-range\ntreedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remote-range --profile=docs"
+    "code": "# Available in treedb-repo-mcp v0.16.0+:\ncurl -fsSL https://treedb.ai/install.sh | sh\n\n# Query a published code or PDF/doc TreeDB pack directly over S3, R2, Latitude.sh, or any HTTP Range host\ntreedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/ --remote-range\ntreedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/docs-pack/ --remote-range --profile=docs"
   },
   {
     "id": "obj-gh-release",
     "buttonId": "tab-obj-gh-release",
     "label": "GitHub Releases",
-    "code": "# Available in treedb-repo-mcp v0.16.0+ with a release published via publish-remote-range: \"true\"\ncurl -fsSL https://treedb.dev/install.sh | sh\ntreedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range"
+    "code": "# Available in treedb-repo-mcp v0.16.0+ with a release published via publish-remote-range: \"true\"\ncurl -fsSL https://treedb.ai/install.sh | sh\ntreedb-repo-mcp mcp --pack snissn/gomap@treedb-index-latest --remote-range"
   },
   {
     "id": "obj-gh-actions",

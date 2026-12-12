@@ -1,5 +1,5 @@
 // Use the current module until the standalone module cutover.
-export const goInstall = "go get github.com/snissn/gomap/TreeDB@5e53002e2524";
+export const goInstall = "go get github.com/snissn/gomap/TreeDB@v0.6.1";
 export const goOpen = `package main
 
 import (

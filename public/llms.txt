@@ -24,14 +24,14 @@ treedb-repo-mcp sync
 treedb-repo-mcp repos status
 ```
 
-*(Non-interactive 1-liner: `TREEDB_MCP_AUTO_SETUP=1 sh -c "$(curl -fsSL https://treedb.dev/install.sh)" && treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync`.)*
+*(Non-interactive 1-liner: `TREEDB_MCP_AUTO_SETUP=1 sh -c "$(curl -fsSL https://treedb.ai/install.sh)" && treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync`.)*
 
 ## Install TreeDB for Agents (`treedb-repo-mcp`)
 
 Static `CGO_ENABLED=0` binary (Linux/macOS, amd64/arm64, SHA-256 verified):
 
 ```sh
-curl -fsSL https://treedb.dev/install.sh | sh
+curl -fsSL https://treedb.ai/install.sh | sh
 ```
 
 Environment overrides: `TREEDB_MCP_VERSION` (default `latest`), `TREEDB_MCP_INSTALL_DIR` (default `~/.local/bin`).
@@ -177,7 +177,7 @@ Query a published code or document-corpus TreeDB index directly over S3, Cloudfl
 
 ```sh
 # Available in treedb-repo-mcp v0.16.0+:
-curl -fsSL https://treedb.dev/install.sh | sh
+curl -fsSL https://treedb.ai/install.sh | sh
 
 # Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or document corpora)
 treedb-repo-mcp mcp --pack https://my-bucket.s3.amazonaws.com/gomap/ --remote-range

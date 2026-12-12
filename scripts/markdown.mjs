@@ -304,7 +304,7 @@ Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AW
 ## Quickstart Snippets
 
 > Available in \`treedb-repo-mcp\` \`v0.16.0+\`:
-> \`curl -fsSL https://treedb.dev/install.sh | sh\`
+> \`curl -fsSL https://treedb.ai/install.sh | sh\`
 
 Direct S3 / Cloudflare R2 / Latitude.sh / HTTP bucket (code or PDF/rich-doc corpora):
 
@@ -599,7 +599,7 @@ ${clickbenchMdRows}
 
 ## 1. Install (MCP + Bundled Skills + Client Directives, \`v0.16.0\`)
 \`\`\`sh
-curl -fsSL https://treedb.dev/install.sh | sh
+curl -fsSL https://treedb.ai/install.sh | sh
 treedb-repo-mcp setup          # wires MCP + treedb-repo-mcp-search & treedb-agent-memory skills + directives
 treedb-repo-mcp setup --emit-templates "$(pwd)"  # optional: emit .cursor/rules/treedb.mdc, CLAUDE.md, AGENTS.md
 treedb-repo-mcp repo add "$(pwd)"
