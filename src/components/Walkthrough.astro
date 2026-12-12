@@ -1,0 +1,27 @@
+---
+import { sample } from "../design/catalog";
+interface Props {
+  title: string;
+  steps: readonly {
+    label: string;
+    code: string;
+    href?: string;
+    detail?: string;
+  }[];
+}
+const { title, steps } = Astro.props;
+---
+<figure class="walkthrough" data-ui={sample("Walkthrough", "example")}>
+  <figcaption>{title}</figcaption>
+  <ol>
+    {steps.map(({ label, code, href, detail }) => (
+      <li>
+        <span>{label}</span>
+        <div>
+          {href ? <a href={href}><code>{code}</code></a> : <code>{code}</code>}
+          {detail && <p>{detail}</p>}
+        </div>
+      </li>
+    ))}
+  </ol>
+</figure>

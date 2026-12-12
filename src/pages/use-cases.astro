@@ -61,7 +61,7 @@ const metadata = {
           </Group>
           <h3>Ontology-Grounded Sales RAG</h3>
           <p>Unifies Postgres/SQL facts with PDF/DOCX/XLSX corpora via explicit <code>ontology.json</code> grounding.</p>
-          <CodeBlock copy code={"git clone https://github.com/snissn/treedb-repo-mcp && cd treedb-repo-mcp/examples/customer-rag-demo"} />
+          <CodeBlock copy copyLabel="customer RAG demo command" code={"git clone https://github.com/snissn/treedb-repo-mcp && cd treedb-repo-mcp/examples/customer-rag-demo"} />
           <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/customer-rag-demo" target="_blank" rel="noopener">examples/customer-rag-demo ↗</a>
         </Card>
         <Card>
@@ -71,7 +71,7 @@ const metadata = {
           </Group>
           <h3>Vendor-Neutral PR Review Bot</h3>
           <p>Commit-exact AST blast-radius analysis and <code>[STALE CODE]</code> drift alerts over Streamable HTTP or CI.</p>
-          <CodeBlock copy code={"git clone https://github.com/snissn/treedb-repo-mcp && cd treedb-repo-mcp/examples/pr-review-demo"} />
+          <CodeBlock copy copyLabel="PR review demo command" code={"git clone https://github.com/snissn/treedb-repo-mcp && cd treedb-repo-mcp/examples/pr-review-demo"} />
           <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/pr-review-demo" target="_blank" rel="noopener">examples/pr-review-demo ↗</a>
         </Card>
         <Card>
@@ -81,7 +81,7 @@ const metadata = {
           </Group>
           <h3>ES-Compat vs. OpenSearch 2.19</h3>
           <p>Reproducible 10k / 100k / 1M <code>/_bulk</code> &amp; <code>/_search</code> head-to-head harness with 100% hit parity.</p>
-          <CodeBlock copy code={"treedb-repo-mcp serve --enable-es-compat --db ~/.treedb/es"} />
+          <CodeBlock copy copyLabel="Elasticsearch compatibility command" code={"treedb-repo-mcp serve --enable-es-compat --db ~/.treedb/es"} />
           <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/es-compat-bench" target="_blank" rel="noopener">examples/es-compat-bench ↗</a>
         </Card>
         <Card>
@@ -91,7 +91,7 @@ const metadata = {
           </Group>
           <h3>server-memory Drop-In Bench</h3>
           <p>All 9 <code>@modelcontextprotocol/server-memory</code> tools, WAL crash durability, scaling 1k to 1M entities.</p>
-          <CodeBlock copy code={"treedb-repo-mcp memory-serve --compat=server-memory --db ~/.treedb/memory"} />
+          <CodeBlock copy copyLabel="memory server command" code={"treedb-repo-mcp memory-serve --compat=server-memory --db ~/.treedb/memory"} />
           <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/server-memory-bench" target="_blank" rel="noopener">examples/server-memory-bench ↗</a>
         </Card>
         <Card>
@@ -101,7 +101,7 @@ const metadata = {
           </Group>
           <h3>mem0 Unified Vector + Graph</h3>
           <p>Drop-in <code>--enable-mem0-api</code> adapter collapsing vector + graph memory into one persistent binary.</p>
-          <CodeBlock copy code={"treedb-repo-mcp serve --enable-mem0-api --db ~/.treedb/mem0"} />
+          <CodeBlock copy copyLabel="Mem0 adapter command" code={"treedb-repo-mcp serve --enable-mem0-api --db ~/.treedb/mem0"} />
           <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener">adapters/mem0/ ↗</a>
         </Card>
         <Card>
@@ -111,7 +111,7 @@ const metadata = {
           </Group>
           <h3>Federated Pack Catalog</h3>
           <p>Live GitHub Pages registry of pre-built dependency &amp; docs packs served over HTTP 206 Range.</p>
-          <CodeBlock copy code={"curl -fsSL https://snissn.github.io/treedb-repo-mcp/v1/registry.json"} />
+          <CodeBlock copy copyLabel="registry request" code={"curl -fsSL https://snissn.github.io/treedb-repo-mcp/v1/registry.json"} />
           <a href="https://snissn.github.io/treedb-repo-mcp/" target="_blank" rel="noopener">Browse Pack Catalog ↗</a>
         </Card>
       </Grid>
@@ -186,7 +186,7 @@ const metadata = {
           ]} />
           <Group layout="row">
             <a href="/engine">Architecture deep dive →</a>
-            <a href="/docs">Go engine profiles →</a>
+            <a href="/#quickstart">Get started in Go →</a>
           </Group>
         </Card>
         <Card id="code-docs-mcp">

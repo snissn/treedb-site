@@ -123,3 +123,25 @@ test("the workload index links to each published report and cites its results", 
     }
   }
 });
+
+test("the Go example, its output and the live search link agree across the guides", async () => {
+  const { goOpen, goPreview, goQuickstart, goResult } = await import("../src/data/go.mjs");
+  const home = readFileSync("dist/index.html", "utf8");
+  assert.match(home, /href="https:\/\/formal-papers\.treedb\.dev\/\?q=quantum\+group"/);
+  for (const step of goPreview) assert.ok(goOpen.includes(step.code));
+  assert.match(goOpen, /if err := db\.SetSync\(.+; err != nil/);
+  assert.match(goOpen, /value, err := db\.Get\(key\)\s+if err != nil/);
+  for (const route of ["index", "docs", "engine"]) {
+    const markdown = readFileSync(`dist/${route}.md`, "utf8");
+    for (const { code } of goQuickstart) assert.ok(markdown.includes(code), route);
+    assert.ok(markdown.includes(`Expected output: \`${goResult}\``));
+  }
+  const docs = readFileSync("dist/docs/index.html", "utf8");
+  for (const html of [home, docs]) {
+    assert.ok(html.includes("fmt.Println(string(value))"));
+    assert.ok(html.includes(`print <code>${goResult}</code>`));
+  }
+  for (const route of ["engine", "analytics", "use-cases"]) {
+    assert.ok(readFileSync(`dist/${route}/index.html`, "utf8").includes('href="/#quickstart"'), route);
+  }
+});

@@ -6,8 +6,6 @@ export const doc_dash_cmd = "# Persist local web UI on http://127.0.0.1:7337/das
 
 export const doc_pi_cmd = "pi install npm:@snissn/pi-treedb";
 
-export const doc_go_cmd = "opts := treedb.OptionsFor(treedb.ProfileCommandWALDurable, \"./data\")\ndb, err := treedb.Open(opts)\nif err != nil {\n\tlog.Fatal(err)\n}\ndefer db.Close()";
-
 export const doc_okf_cmd = "# Index a local OKF v0.3 bundle folder (built from snissn/treedb-repo-mcp main):\ntreedb-repo-mcp sync --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf\ntreedb-repo-mcp mcp --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf --profile=docs\n\n# Example MCP search queries (zero extra schema params):\n#   search(query=\"okf:type=Metric okf:fresh revenue\")\n#   search(query=\"okf:trust=attested okf:bundle=.\")\n#   doc_graph(mode=\"okf\", path=\".\")";
 
 export const examples = [

@@ -24,6 +24,7 @@ async function checkComposition(source, file) {
   const { ast, diagnostics } = await parse(source);
   assert.deepEqual(diagnostics.filter(d => d.severity === 1), [], file);
   const allowed = new Map(views);
+  allowed.set("GoQuickstart", "../content/GoQuickstart.astro");
   allowed.set("SearchBench", "../content/SearchBench.astro");
   if (file === "palette.astro") allowed.set("PaletteEditor", "../studio/PaletteEditor.astro");
   const frontmatter = ast.children.find(node => node.type === "frontmatter")?.value ?? "";

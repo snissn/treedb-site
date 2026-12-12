@@ -1,4 +1,7 @@
 ---
+import Action from "../components/Action.astro";
+import Group from "../components/Group.astro";
+import GoQuickstart from "../content/GoQuickstart.astro";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import Hero from "../patterns/Hero.astro";
@@ -7,7 +10,7 @@ import Navigation from "../patterns/Navigation.astro";
 import Page from "../layouts/Page.astro";
 import Site from "../layouts/Site.astro";
 import Workbench from "../patterns/Workbench.astro";
-import { doc_install_cmd, doc_multirepo_cmd, doc_dash_cmd, doc_pi_cmd, doc_go_cmd, doc_okf_cmd, examples } from "../content/docs-examples";
+import { doc_install_cmd, doc_multirepo_cmd, doc_dash_cmd, doc_pi_cmd, doc_okf_cmd, examples } from "../content/docs-examples";
 
 const metadata = {
   "title": "Documentation — TreeDB & TreeDB for Agents",
@@ -27,7 +30,11 @@ const metadata = {
 <Site {...metadata}>
   <Page template="documentation">
     <Hero slot="hero" kicker="Developer Reference" title={"Documentation"}>
-      <p>Setup and operational guide for local coding-agent search, multi-repo daemons, code-linked memory, and the Go TreeDB storage engine.</p>
+      <p>Embed TreeDB in a Go program or connect a coding agent to a local repository.</p>
+      <Group layout="row">
+        <Action href="#engine-quickstart" tone="primary">Go quickstart</Action>
+        <Action href="#install">Agent setup</Action>
+      </Group>
     </Hero>
     <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
       ["#install", "1. Install & Setup"],
@@ -89,10 +96,13 @@ const metadata = {
       <CodeBlock id="doc-pi-cmd" title="Install Pi Package" copy code={doc_pi_cmd} />
     </Card>
     <Card id="engine-quickstart">
-      <Kicker>07 · Embedded Storage Engine</Kicker>
-      <h2>Go Storage Engine & Durability Profiles</h2>
-      <p>Import <code>github.com/snissn/gomap/TreeDB</code> (standalone <code>treedb.dev</code> root-module cutover tracked in <a href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>). Profiles: <code>ProfileCommandWALDurable</code> (recommended default), <code>ProfileCommandWALRelaxed</code>, and <code>ProfileNoWALFast</code>.</p>
-      <CodeBlock id="doc-go-cmd" title="Open a Durable TreeDB Instance" copy code={doc_go_cmd} />
+      <Kicker>07 · Embedded storage</Kicker>
+      <h2>Write and read a key in Go</h2>
+      <p>Use the current Go module, <code>github.com/snissn/gomap/TreeDB</code>. This example saves <code>Honolulu</code> under the key <code>city:hnl</code> and prints it back.</p>
+      <GoQuickstart id="doc-go-cmd" />
+      <h3>Choosing a durability profile</h3>
+      <p>Start with <code>ProfileCommandWALDurable</code>. It keeps a write-ahead log for recovery. <code>ProfileCommandWALRelaxed</code> allows recent writes to be lost on a crash. Use <code>ProfileNoWALFast</code> only for data you can rebuild.</p>
+      <a href="/benchmarks#core-engine">Compare the three profiles →</a>
     </Card>
     <Card id="okf-bundles">
       <Kicker>08 · Open Knowledge Format (OKF v0.3) · Landed on <code>main</code></Kicker>

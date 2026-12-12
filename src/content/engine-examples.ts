@@ -1,9 +1,11 @@
+import { goInstall } from "../data/go.mjs";
+
 export const examples = [
   {
     "id": "eng-go",
     "buttonId": "tab-eng-go",
     "label": "Embedded Go",
-    "code": "opts := treedb.OptionsFor(treedb.ProfileCommandWALDurable, \"./my-db\")\ndb, err := treedb.Open(opts)\nif err != nil {\n\tlog.Fatal(err)\n}\ndefer db.Close()\n\n_ = db.Set([]byte(\"user:42\"), []byte(\"active\"))\nval, _ := db.Get([]byte(\"user:42\"))"
+    "code": goInstall
   },
   {
     "id": "eng-mongo",
