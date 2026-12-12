@@ -19,12 +19,14 @@ for (const dir of ["components", "patterns", "layouts"]) {
   }
 }
 
-const prose = new Set(["a", "p", "strong", "em", "code", "h2", "h3", "h4", "ul", "ol", "li", "br", "sub", "sup"]);
+const prose = new Set(["a", "p", "strong", "em", "code", "h2", "h3", "h4", "ul", "ol", "li", "br", "wbr", "sub", "sup"]);
 async function checkComposition(source, file) {
   const { ast, diagnostics } = await parse(source);
   assert.deepEqual(diagnostics.filter(d => d.severity === 1), [], file);
   const allowed = new Map(views);
   allowed.set("GoQuickstart", "../content/GoQuickstart.astro");
+  allowed.set("GoReference", "../content/GoReference.astro");
+  allowed.set("GoSetup", file === "GoQuickstart.astro" ? "./GoSetup.astro" : "../content/GoSetup.astro");
   allowed.set("SearchBench", "../content/SearchBench.astro");
   if (file === "palette.astro") allowed.set("PaletteEditor", "../studio/PaletteEditor.astro");
   if (file === "agent-palette.astro") allowed.set("AgentPalette", "../studio/agents/AgentPalette.astro");

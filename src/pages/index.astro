@@ -1,5 +1,6 @@
 ---
 import { atlasSearch } from "../data/atlas.mjs";
+import GoReference from "../content/GoReference.astro";
 import Action from "../components/Action.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
@@ -61,6 +62,7 @@ const metadata = {
             <Action href={keyZip} tone="primary">Download key example (.zip)</Action>
             <a href="/docs#engine-quickstart">Go guide →</a>
           </Group>
+          <GoReference example="key" />
           <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk. <a href="/engine#range-scan">Scan a range of city keys →</a></p>
         </Group>
         <GoQuickstart id="go-example" />

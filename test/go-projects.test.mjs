@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { unzipSync } from "fflate";
 import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
-import { goQuickstart, goVersion, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
+import { goApi, goExamples, goVersion } from "../src/data/go-package.ts";
+import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
 
 for (const [name, zip, steps, deps, page] of [
   ["treedb-key", keyZip, goQuickstart, "keys", "index"],
@@ -22,6 +23,25 @@ for (const [name, zip, steps, deps, page] of [
     const guide = readFileSync(`dist/${page}.md`, "utf8");
     assert.ok(guide.includes("https://treedb.dev" + zip));
     assert.ok(guide.includes(steps[1].code));
+  });
+}
+
+for (const [page, example, steps] of [
+  ["index", "key", goQuickstart], ["docs", "key", goQuickstart],
+  ["engine", "range", scanSteps], ["analytics", "events", eventsSteps],
+]) {
+  test(`${page} links to the installed Go release and shows the starter's imports`, () => {
+    const html = readFileSync(page === "index" ? "dist/index.html" : `dist/${page}/index.html`, "utf8");
+    const guide = readFileSync(`dist/${page}.md`, "utf8");
+    const imports = Array.from(steps[1].code.matchAll(/"(github\.com\/snissn\/gomap\/TreeDB[^"]*)"/g), m => m[1]);
+    assert.deepEqual(imports.sort(), [...goExamples[example].imports].sort());
+    const setup = html.split(`id="${steps[0].id}"`)[1].split("</div>")[0].replaceAll("<wbr>", "");
+    for (const pkg of imports) assert.ok(setup.includes(`<code>${pkg}</code>`), pkg);
+    for (const { name, href } of goApi(example)) {
+      assert.ok(href.startsWith(`https://pkg.go.dev/github.com/snissn/gomap@${goVersion}/TreeDB`));
+      assert.ok(html.includes(`href="${href}"`), href);
+      assert.ok(guide.includes(`[${name}](${href})`), href);
+    }
   });
 }
 

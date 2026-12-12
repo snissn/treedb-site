@@ -16,7 +16,7 @@ Deployed as a single **Cloudflare Worker with Static Assets** (`wrangler.jsonc`)
 | `https://treedb.dev/docs` | Developer quickstart & reference documentation |
 | `https://treedb.dev/install.sh` (`/install`) | SHA-256-verified POSIX installer for static `treedb-repo-mcp` binaries |
 | `https://treedb.dev/llms.txt` | Go quickstart, browser example and database references |
-| `https://treedb.dev/*?go-get=1` | Go vanity module metadata (`treedb.dev git https://github.com/snissn/treedb`) |
+| `https://treedb.dev/*?go-get=1` | Reserved Go discovery metadata. Browser visitors reach the [published API](https://pkg.go.dev/github.com/snissn/gomap@v0.6.1/TreeDB). The examples import `github.com/snissn/gomap/TreeDB` until [the standalone release](https://github.com/snissn/gomap/issues/5972). |
 | `https://treedb.dev/agents` | Compatibility alias (200 with a canonical link to `https://treedb.ai/`). Keep this response to avoid loops with the old cached 301. |
 | `https://treedb.ai/index.md` and `/agents.md` | Agent guide, also served at the root for `Accept: text/markdown` |
 | `https://treedb.ai/llms.txt` | Agent setup, first search and integrations |

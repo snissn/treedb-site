@@ -1,4 +1,5 @@
 ---
+import GoReference from "../content/GoReference.astro";
 import Action from "../components/Action.astro";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
@@ -11,9 +12,9 @@ import Kicker from "../components/Kicker.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
+import GoSetup from "../content/GoSetup.astro";
 import Workbench from "../patterns/Workbench.astro";
 import Walkthrough from "../components/Walkthrough.astro";
-import { goVersion } from "../data/go.mjs";
 import { eventsOutput, eventsSteps, eventsZip } from "../data/events.mjs";
 import {
   comparisonSource, layouts, layoutTable, loadTable, matrixSource,
@@ -56,11 +57,12 @@ const [counts, authors] = queryResults;
             <Action href={eventsZip} tone="primary">Download JSON example (.zip)</Action>
             <a href="#aggregate-metadata">Why zero rows? ↓</a>
           </Group>
+          <GoReference example="events" />
           <p>Unzip and run <code>go run .</code> in <code>treedb-events</code>. The program removes its temporary database on exit.</p>
           <CodeBlock title="Expected output" code={eventsOutput} />
         </Group>
         <Workbench variant="quickstart" title="Build from scratch" label="Go JSON example" tabs={eventsSteps}>
-          <Fragment slot="events-install"><p>Start in an empty directory. These commands pin TreeDB <code>{goVersion}</code>. Save the next tab as <code>main.go</code>.</p></Fragment>
+          <GoSetup slot="events-install" example="events" />
           <Fragment slot="events-source"><p>Save as <code>main.go</code> beside <code>go.mod</code>. The command write-ahead log must be enabled for column writes.</p></Fragment>
           <Fragment slot="events-run"><p>Change <code>"like"</code> to <code>"post"</code> and run it again. Both queries should find three posts.</p></Fragment>
         </Workbench>

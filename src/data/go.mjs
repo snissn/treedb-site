@@ -1,10 +1,10 @@
-// Use the published module until the standalone module cutover.
-export const goVersion = "v0.6.1";
+import { goModule, goPackage, goVersion } from "./go-package.ts";
+
 export const keyZip = "/examples/treedb-key.zip";
 export const rangeZip = "/examples/treedb-range.zip";
 // Pin the module before saving main.go. Tidy then resolves its imports.
 export const goInstall = `go get \\
-  github.com/snissn/gomap@${goVersion}`;
+  ${goModule}@${goVersion}`;
 export const goKey = "city:hnl";
 export const goResult = "Honolulu";
 const program = (body) => `package main
@@ -12,7 +12,7 @@ const program = (body) => `package main
 import (
     "fmt"
 
-    treedb "github.com/snissn/gomap/TreeDB"
+    treedb "${goPackage}"
 )
 
 func main() {

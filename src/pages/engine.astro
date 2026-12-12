@@ -1,6 +1,7 @@
 ---
 import { engineHighlights, engineSource } from "../data/engine.mjs";
 import { rangeZip, scanOutput, scanPreview, scanSteps } from "../data/go.mjs";
+import GoReference from "../content/GoReference.astro";
 import Action from "../components/Action.astro";
 import { browserBuild, browserSource } from "../data/browser.mjs";
 import Card from "../components/Card.astro";
@@ -14,6 +15,7 @@ import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
+import GoSetup from "../content/GoSetup.astro";
 import Workbench from "../patterns/Workbench.astro";
 import { engineLinks, examples } from "../content/engine-examples";
 
@@ -57,10 +59,11 @@ const metadata = {
             <Action href={rangeZip} tone="primary">Download range scan (.zip)</Action>
             <a href="/benchmarks#raw-engine">Compare lookups and scans →</a>
           </Group>
+          <GoReference example="range" />
           <p>Change the upper bound to <code>nil</code> and run it again to include Kahului.</p>
         </Group>
         <Workbench variant="quickstart" title="Build from scratch" label="Go range scan" tabs={scanSteps}>
-          <Fragment slot="scan-install"><p>Start in an empty directory. Save the second tab as <code>main.go</code>.</p></Fragment>
+          <GoSetup slot="scan-install" example="range" />
           <Fragment slot="scan-example"><p>The iterator reads from <code>./data</code>. Print the key and value before advancing. Use <code>KeyCopy</code> or <code>ValueCopy</code> to keep the bytes.</p></Fragment>
           <Fragment slot="scan-run"><CodeBlock title="Expected output" code={scanOutput} /></Fragment>
         </Workbench>

@@ -14,6 +14,7 @@ import { baselines, distribution } from "../src/content/clickbench-tables.ts";
 import { CLICKBENCH_HOT_COLUMNS, best as bestTimes, first, grouped, groupedPct, queries } from "../src/data/clickbench.mjs";
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
 import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
+import { goApi, goVersion } from "../src/data/go-package.ts";
 import { goOpen, goQuickstart, goResult, keyZip, rangeZip, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
 import { cases } from "../src/data/use-cases.mjs";
@@ -48,7 +49,12 @@ function buildMarkdownPages() {
 
   const tryEvents = `[Try JSON in Go](https://treedb.dev/analytics#json-example) to read one event and count three. [Download the Go project](https://treedb.dev${eventsZip}).`;
 
+  const goLinks = (example) => [
+    `Go API · ${goVersion}`, ...goApi(example).map(({ name, href }) => `[${name}](${href})`),
+  ].join(" · ");
   const goGuide = `[Download the key example](https://treedb.dev${keyZip}) for Go 1.26. Unzip it and run \`go run .\` in \`treedb-key\`. It prints \`Honolulu\` and leaves the database in \`./data\`.
+
+${goLinks("key")}
 
 To build from scratch, create a module in an empty directory and add TreeDB.
 
@@ -192,6 +198,8 @@ ${goGuide}
 ## Read a range
 
 [Download the range scan](https://treedb.dev${rangeZip}) and run \`go run .\` from the extracted \`treedb-range\` directory. The three cities stay in \`./data\`.
+
+${goLinks("range")}
 
 Alternatively, replace \`main.go\` in the example above and run \`go run .\` again. This writes three airport codes and reads from \`city:hnl\` up to, but excluding, \`city:ogg\`. Change the upper bound to \`nil\` to include Kahului.
 
@@ -395,6 +403,8 @@ ${searchBenchMarkdown("object-storage")}
 [Download the Go 1.26 project](https://treedb.dev${eventsZip}), unzip it and run \`go run .\` in \`treedb-events\`. It creates and removes a temporary database on each run. No dataset is required.
 
 This hybrid collection keeps the documents and prepares a column for \`data.commit.collection\` on write. The program reads event \`a\` by ID, groups the events by scanning the column, requests stored counts and checks the answers agree. Command WAL is required for column writes.
+
+${goLinks("events")}
 
 To build it from scratch, run these commands in an empty directory.
 
