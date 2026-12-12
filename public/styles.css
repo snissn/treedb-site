@@ -75,29 +75,30 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141613;
-  --bg-secondary: #1f2322;
-  --surface: #181c1a;
-  --text: #e5f0fb;
-  --brand-green: #b0ffa3;
-  --accent: #47d52a;
-  --accent-bright: #65f04d;
-  --accent-soft: #1c2e19;
-  --accent-tint: #162014;
+  --bg: #0f1419;
+  --bg-secondary: #242e35;
+  --surface: #182128;
+  --text: #e8eff7;
+  --shadow-ink: #000000;
+  --brand-green: #cdffc4;
+  --accent: #7dd36f;
+  --accent-bright: #97ee88;
+  --accent-soft: #1e372d;
+  --accent-tint: #16281f;
   --accent-ink: #000000;
   --accent-hover-ink: #000000;
-  --accent-text: #47d52a;
-  --accent-secondary: #3f9af6;
-  --accent-secondary-bright: #6fb4ff;
-  --accent-secondary-soft: #182a3e;
-  --accent-secondary-tint: #141e29;
+  --accent-text: #92e486;
+  --accent-secondary: #82bcfc;
+  --accent-secondary-bright: #b0d5fe;
+  --accent-secondary-soft: #1e344b;
+  --accent-secondary-tint: #152536;
   --accent-secondary-ink: #000000;
   --accent-secondary-hover-ink: #000000;
-  --accent-secondary-text: #3f9af6;
-  --accent-red: #ce5e4b;
-  --accent-red-bright: #ea7763;
-  --accent-red-soft: #3c201b;
-  --accent-red-tint: #281815;
+  --accent-secondary-text: #82bcfc;
+  --accent-red: #ee8774;
+  --accent-red-bright: #ffa796;
+  --accent-red-soft: #432c2b;
+  --accent-red-tint: #302121;
   --accent-red-ink: #000000;
   --accent-red-hover-ink: #000000;
   --link-ink: var(--accent-secondary);
@@ -139,9 +140,15 @@
 
 :root[data-theme="dark"],
 :root[data-theme="dark"] .palette-mini {
-  --border-hard: color-mix(in srgb, var(--text) 56%, var(--bg-secondary));
-  --shadow-hard: color-mix(in srgb, var(--border-hard) 50%, var(--bg-secondary));
-  --grid-rule: var(--shadow-hard);
+  --text-body: color-mix(in srgb, var(--text) 85%, var(--bg));
+  --text-muted: color-mix(in srgb, var(--text) 71%, var(--bg));
+  --rule: color-mix(in srgb, var(--text) 11%, transparent);
+  --rule-strong: color-mix(in srgb, var(--text) 17%, transparent);
+  --border-hard: color-mix(in srgb, var(--text) 20%, var(--surface));
+  --control-edge: color-mix(in srgb, var(--text) 42%, var(--surface));
+  --inset-focus: currentColor;
+  --shadow-hard: color-mix(in srgb, var(--bg) 50%, var(--shadow-ink));
+  --grid-rule: var(--rule-strong);
   --bench-divider: var(--rule);
   --selection-edge: var(--accent);
   --selection-fill: var(--accent-soft);
@@ -358,7 +365,7 @@ h3 code {
   padding: 0.45rem 0.72rem;
   background: transparent;
   color: var(--text);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-edge, var(--rule-strong));
   border-radius: 7px;
   font-size: 0.84rem;
   font-weight: 600;
@@ -369,7 +376,7 @@ h3 code {
 
 .nav-menu-btn:hover {
   background: var(--bg-secondary);
-  border-color: var(--border-hard);
+  border-color: var(--control-edge, var(--border-hard));
 }
 
 .brand-mark {
@@ -453,7 +460,7 @@ h3 code {
   line-height: 1;
   background: transparent;
   color: var(--text-muted);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-edge, var(--rule-strong));
   border-radius: 7px;
   cursor: pointer;
 }
@@ -461,7 +468,7 @@ h3 code {
 .theme-toggle:hover {
   background: var(--bg-secondary);
   color: var(--text);
-  border-color: var(--border-hard);
+  border-color: var(--control-edge, var(--border-hard));
 }
 
 .theme-toggle:focus-visible {
@@ -622,6 +629,12 @@ main pre { max-width: 100%; overflow-x: auto; }
   text-decoration: none;
   line-height: 1.15;
   text-align: center;
+}
+
+/* Filled actions define their own edge. Outlined controls need a clearer rim than cards. */
+:root[data-theme="dark"] .tactile-btn { --border-hard: var(--control-edge); }
+:root[data-theme="dark"] :is(.tactile-btn--primary, .tactile-btn--blue, .tactile-btn--red) {
+  --border-hard: transparent;
 }
 
 .tactile-btn--primary {

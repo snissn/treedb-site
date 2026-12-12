@@ -498,6 +498,12 @@ async function checkBenchmarkTabs(page, theme) {
   const next = tabs.nth(1);
   assert.equal(await next.getAttribute("aria-selected"), "true");
   assert.equal(await next.evaluate((element) => document.activeElement === element), true);
+  if (theme === "dark") {
+    assert.ok(await next.evaluate(element => {
+      const style = getComputedStyle(element);
+      return element.matches(":focus-visible") && style.outlineStyle !== "none" && style.outlineColor === style.color;
+    }), "Inset focus ring should use the selected tab's contrasting label color");
+  }
   assert.equal(await first.getAttribute("tabindex"), "-1");
   await next.press("Home");
   assert.equal(await first.getAttribute("tabindex"), "0");
@@ -652,6 +658,10 @@ async function checkStudio(page, theme) {
   await undo.click();
   assert.equal(await field.inputValue(), initial);
   assert.ok(await undo.isDisabled());
+  const leaf = editor.locator('[data-green-preset="lime-leaf"]');
+  assert.equal(await leaf.getAttribute("aria-pressed"), "true");
+  await editor.locator('[data-collection="Sunrise"]').click();
+  assert.equal(await leaf.getAttribute("aria-pressed"), String(theme === "light"));
   await editor.locator('[data-collection="Pacific"]').click();
   assert.notEqual(await field.inputValue(), initial);
   const lock = editor.locator('[data-lock="green"]');

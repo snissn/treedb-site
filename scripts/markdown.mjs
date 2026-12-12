@@ -659,7 +659,7 @@ ${paletteLine("Primary Green", greens[0])}
 ${paletteLine("Secondary Blue", blues[0])}
 ${paletteLine("Warm / Semantic Red", reds[0])}
 
-The Sunrise palettes keep Base and Bright the same in both themes. Soft and Tint adapt to the background. Button hovers and notice icons share Bright. For example, \`--accent-hover\` and \`--accent-icon\` both reference \`--accent-bright\`. Badges use Soft.
+Sunrise Mix keeps the accent hues and uses lighter, less saturated colors in dark mode. Sunrise and Sunrise Triad keep Base and Bright the same in both themes. Soft and Tint adapt to the background. Button hovers and notice icons share Bright. For example, \`--accent-hover\` and \`--accent-icon\` both reference \`--accent-bright\`. Badges use Soft.
 
 The logo nodes and “DB” use \`--brand-green\` (\`${studioBrand}\`). In light mode, the mark keeps 70% of the primary green’s HSL lightness. In dark mode, brand green (\`${studioDarkBrand}\`) sits 8 OKLCH lightness points above Bright, capped at white. Buttons and benchmark headings use the primary green.
 

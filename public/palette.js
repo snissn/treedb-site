@@ -318,9 +318,10 @@ export function mountPalette(palette, writeClipboard) {
       lock.setAttribute("aria-pressed", String(locked));
       lock.title = (locked ? "Unlock " : "Lock ") + name + " in both themes";
       labels.forEach((label) => { label.textContent = name; });
-      // Mint Paper and Lighter Ivory share a dark scale. Keep a single
-      // selection by preferring the named row when colors coincide.
-      const selected = options.find((option) => option.textContent.trim() === name)
+      // Lime Leaf has two dark scales. Match the saved row before checking
+      // the preview, where harmonization can change the paper colors.
+      const saved = current[family][theme].values.join(" ");
+      const selected = options.find((option) => option.textContent.trim() === name && option.dataset[theme] === saved)
         ?? options.find((option) => option.dataset[theme] === values.join(" "));
       options.forEach((option) => {
         option.disabled = locked;
