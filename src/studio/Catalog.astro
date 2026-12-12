@@ -95,6 +95,14 @@ import Workbench from "../patterns/Workbench.astro";
           <h3>Storage and analytics</h3>
           <p>Read about <a href="/object-storage">object storage</a> and <a href="/analytics">JSON analytics</a>.</p>
         </Card>
+        <ResultList title="In your application">
+          <Disclosure title="Analyze JSON events" description="Read a post by ID and count two posts and one like.">
+            <Action href="/analytics#json-example" tone="primary">Count events in Go</Action>
+          </Disclosure>
+          <Disclosure title="Search a published index" description="Read one 128 KiB block from object storage.">
+            <a href="/object-storage#range-example">Fetch one block →</a>
+          </Disclosure>
+        </ResultList>
       </Section>
     </Page>
   </div>

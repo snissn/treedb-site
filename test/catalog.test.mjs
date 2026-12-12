@@ -66,17 +66,27 @@ test("published guides use the shared navigation, disclosures and query measurem
       assert.ok(markdown.includes(ms + " ms") && markdown.includes(ratio + "x"));
     }
   }
-  const { cases } = await import("../src/data/use-cases.mjs");
+  const { cases, firstTask, starters } = await import("../src/data/use-cases.mjs");
   const { footprints } = await import("../src/content/use-cases-tables.ts");
   assert.equal(cases.length, 8);
   assert.equal(new Set(cases.map(item => item.id)).size, cases.length);
-  for (const { id, heading, primary, more } of cases) {
-    assert.ok(guide.includes(`href="#${id}"`) && guide.includes(`<details id="${id}"`), id);
-    assert.ok(guide.includes(heading) && markdown.includes("## " + heading), id);
-    for (const [href] of [primary, more]) {
-      assert.ok(guide.includes(`href="${href}"`));
-      assert.ok(markdown.includes(new URL(href, "https://treedb.dev").href));
+  assert.ok(guide.includes(firstTask) && markdown.includes(firstTask));
+  for (const [href] of starters) {
+    assert.ok(guide.includes(`href="${href}"`) && markdown.includes(new URL(href, "https://treedb.dev").href));
+  }
+  assert.equal(guide.match(/data-ui="ResultList.tasks"/g)?.length, 2);
+  for (const { id, title, summary, primary, links } of cases) {
+    const panel = guide.split(`<details id="${id}"`)[1]?.split("</details>")[0];
+    assert.ok(panel && panel.includes(`<summary>${title}<span> ${summary}</span></summary>`), id);
+    assert.ok(markdown.includes("## " + title) && markdown.includes(summary), id);
+    for (const [href] of [primary, ...links]) {
+      assert.ok(panel.includes(`href="${href}"`), href);
+      assert.ok(markdown.includes(new URL(href, "https://treedb.dev/use-cases").href));
     }
+  }
+  const { jsonStudy } = await import("../src/data/jsonbench.mjs");
+  for (const note of [jsonStudy.counts, jsonStudy.modes, jsonStudy.hashes, jsonStudy.timing, jsonStudy.tradeoff]) {
+    assert.ok(guide.includes(note) && markdown.includes(note), note);
   }
   assert.equal(footprints.length, 5);
   for (const [label, scope, tree, other] of footprints) {

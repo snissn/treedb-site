@@ -5,6 +5,7 @@ import { loadRows, queryColumns, queryResults } from "../src/content/analytics-t
 import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
 import { snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
+import { cases, starters } from "../src/data/use-cases.mjs";
 import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
@@ -294,21 +295,36 @@ async function checkQuickstart(page) {
 
 async function checkUseCases(page) {
   await open(page, "/use-cases/");
-  const links = page.locator("#workloads .result-list a");
-  const targets = await links.evaluateAll(items => items.map(a => a.hash));
-  assert.equal(new Set(targets).size, 8);
-  for (const [i, hash] of targets.entries()) {
-    await links.nth(i).press("Enter");
-    const panel = page.locator(`details${hash}[open]`);
-    await panel.locator('[data-ui="Action.primary"]').waitFor({ state: "visible" });
-    const box = await panel.locator("summary").first().boundingBox();
-    assert.ok(box.y >= 0 && box.y < page.viewportSize().height, hash);
+  for (const [href] of starters) {
+    const link = page.locator(`.intro a[href="${href}"]`);
+    assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), href);
   }
-  assert.ok(await page.locator("#column-store .benchmark-query-table").isVisible());
-  for (const hash of ["#runnable-kits", "#footprint-tco", "#agent-memory"]) {
-    await page.goto(origin + "/use-cases/" + hash);
-    await page.locator(`details${hash}[open] > summary`).waitFor({ state: "visible" });
+  const list = page.locator("#workloads details");
+  assert.equal(await list.count(), cases.length);
+  for (const { id, primary } of cases) {
+    const panel = page.locator(`#workloads details#${id}`);
+    const summary = panel.locator(":scope > summary");
+    await summary.press("Enter");
+    const action = panel.locator('[data-ui="Action.primary"]');
+    assert.ok(await action.isVisible(), id);
+    assert.equal(await action.getAttribute("href"), primary[0]);
+    await summary.press("Space");
+    assert.ok(!await action.isVisible(), id);
   }
+  for (const id of [...cases.map(item => item.id), "runnable-kits", "footprint-tco", "json-results"]) {
+    await page.goto(origin + "/use-cases/#" + id);
+    const heading = page.locator(`details#${id}[open] > summary`);
+    await heading.waitFor({ state: "visible" });
+    assert.ok(await heading.evaluate(el => el.getBoundingClientRect().top >=
+      document.querySelector(".site-header").getBoundingClientRect().bottom &&
+      el.getBoundingClientRect().bottom < innerHeight), id);
+    if (id === "footprint-tco") {
+      const table = page.locator('#footprint-tco [data-ui="DataTable.comparison"]');
+      assert.equal(await table.locator("tbody tr a").count(), 5);
+      assert.ok(await table.evaluate(el => el.scrollWidth <= el.clientWidth));
+    }
+  }
+  assert.ok(await page.locator("#json-results .benchmark-query-table").isVisible());
 }
 
 async function checkSnapshot(page) {
@@ -696,6 +712,7 @@ try {
           await checkNavigation(page, true);
           await page.setViewportSize({ width: 320, height: 640 });
           await checkQuickstart(page);
+          await checkUseCases(page);
           await checkClickBench(page, theme);
           await checkBenchmarkTabs(page, theme);
           await page.setViewportSize({ width, height: 930 });

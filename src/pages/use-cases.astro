@@ -8,6 +8,7 @@ import Grid from "../components/Grid.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
+import Navigation from "../patterns/Navigation.astro";
 import ResultList from "../components/ResultList.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
@@ -16,7 +17,7 @@ import { demoCheckout, demos, demoSource, traceCommand } from "../content/use-ca
 import { footprintNotes, footprintTable } from "../content/use-cases-tables";
 import { servers, prompts } from "../content/agent-examples";
 import { jsonStudy } from "../data/jsonbench.mjs";
-import { cases, databaseCases, agentCases, asLinks } from "../data/use-cases.mjs";
+import { databaseCases, agentCases, firstTask, starters } from "../data/use-cases.mjs";
 
 const description = "Pick a TreeDB example for your application or agent. Try embedded storage, JSON analytics, code search, memory or local tracing and see the tradeoffs.";
 const metadata = {
@@ -30,6 +31,11 @@ const metadata = {
     name: "TreeDB Use Cases", url: "https://treedb.dev/use-cases", description,
   },
 };
+const groups = [
+  { title: "In your application", items: databaseCases },
+  { title: "With a coding agent", items: agentCases },
+];
+const [browser, go, agent] = starters;
 const adapters = [
   [servers.memory, "examples/server-memory-bench", "Memory benchmark"],
   [servers.mem0, "adapters/mem0", "Python adapter"],
@@ -39,58 +45,56 @@ const adapters = [
 <Site {...metadata}>
   <Page template="product">
     <Hero slot="hero" kicker="Use cases" title="What you can build on TreeDB.">
-      <p>Pick a task to see how it works, what to watch for and where to try it.</p>
+      <p>{firstTask}</p>
       <Group layout="row">
-        <a href="#runnable-kits">Local demos and adapters ↓</a>
-        <a href="#footprint-tco">Compare memory and disk use ↓</a>
+        <Action href={browser[0]} tone="primary">{browser[1]}</Action>
+        <Action href={go[0]}>{go[1]}</Action>
+        <a href={agent[0]}>{agent[1]} ↗</a>
       </Group>
     </Hero>
+    <Navigation slot="navigation" kind="links" label="Integrations and measurements" links={[
+      ["#runnable-kits", "Local adapters ↓"],
+      ["#footprint-tco", "Memory and disk ↓"],
+      ["#json-results", "JSON query times ↓"],
+    ]} />
     <Section id="workloads" variant="compact">
       <Grid columns="two">
-        <ResultList title="In your application" items={asLinks(databaseCases)} />
-        <ResultList title="With a coding agent" items={asLinks(agentCases)} />
-      </Grid>
-    </Section>
-    <Section>
-      <Kicker>Examples</Kicker>
-      {cases.map(({ id, heading, detail, finding, primary, more }) => (
-        <Disclosure id={id} title={heading}>
-          <p>{detail}</p>
-          {finding && <p>{finding}</p>}
-          <Group layout="row">
-            <Action href={primary[0]} tone="primary">{primary[1]}</Action>
-            <a href={more[0]}>{more[1]} →</a>
-          </Group>
-          {id === "column-store" && (
-            <Fragment>
-              <p>{jsonStudy.counts}</p>
-              <p id="bench-production-note">{jsonStudy.modes}</p>
-              <BenchmarkTable mode="production" />
-            </Fragment>
-          )}
-          {id === "code-docs-mcp" && <CodeBlock title="Ask your connected agent" code={prompts[0].code} copy />}
-          {id === "agent-memory" && <CodeBlock title="Save a handoff" code={prompts[2].code} copy />}
-          {id === "enterprise-rag-pr-bot" && (
-            <Fragment>
-              <CodeBlock title="Get both demos" code={demoCheckout} copy />
-              {demos.map(demo => (
-                <Group>
-                  <p>{demo.detail}</p>
-                  <CodeBlock title={demo.title} code={demo.code} copy />
-                  {demo.report && <p>{demo.result} <a href={demo.report}>Read the evaluation ↗</a></p>}
-                  <a href={demo.href}>Inspect the demo source ↗</a>
+        {groups.map(group => (
+          <ResultList title={group.title}>
+            {group.items.map(({ id, title, summary, detail, finding, primary, links }) => (
+              <Disclosure id={id} title={title} description={summary}>
+                <Action small href={primary[0]} tone="primary">{primary[1]}</Action>
+                <p>{detail}</p>
+                <Group layout="row">
+                  {links.map(([url, label]) => <a href={url}>{label} →</a>)}
                 </Group>
-              ))}
-            </Fragment>
-          )}
-          {id === "llm-observability" && (
-            <Fragment>
-              <CodeBlock title="Enable local tracing" code={traceCommand} copy />
-              <p>For Antigravity transcripts, run <code>treedb-repo-mcp trace-tail</code> in another terminal.</p>
-            </Fragment>
-          )}
-        </Disclosure>
-      ))}
+                {id === "code-docs-mcp" && <CodeBlock title="Ask your connected agent" code={prompts[0].code} copy />}
+                {id === "agent-memory" && <CodeBlock title="Save a handoff" code={prompts[2].code} copy />}
+                {id === "enterprise-rag-pr-bot" && (
+                  <Fragment>
+                    <CodeBlock title="Get both demos" code={demoCheckout} copy />
+                    {demos.map(demo => (
+                      <Group>
+                        <p>{demo.detail}</p>
+                        <CodeBlock title={demo.title} code={demo.code} copy />
+                        {demo.report && <p>{demo.result} <a href={demo.report}>Read the evaluation ↗</a></p>}
+                        <a href={demo.href}>Inspect the demo source ↗</a>
+                      </Group>
+                    ))}
+                  </Fragment>
+                )}
+                {id === "llm-observability" && (
+                  <Fragment>
+                    <CodeBlock title="Enable local tracing" code={traceCommand} copy />
+                    <p>For Antigravity transcripts, run <code>treedb-repo-mcp trace-tail</code> in another terminal.</p>
+                  </Fragment>
+                )}
+                {finding && <p>{finding}</p>}
+              </Disclosure>
+            ))}
+          </ResultList>
+        ))}
+      </Grid>
     </Section>
     <Section>
       <Kicker>Integrations and measurements</Kicker>
@@ -109,6 +113,13 @@ const adapters = [
         <DataTable table={footprintTable} />
         <p>{footprintNotes.scope}</p>
         <p>{footprintNotes.compaction}</p>
+      </Disclosure>
+      <Disclosure id="json-results" title="Compare JSON queries on nearly a billion events">
+        <p>{jsonStudy.summary} <a href="/benchmarks#json-analytics-1000m">See the Bluesky workload →</a></p>
+        <p>{jsonStudy.counts} {jsonStudy.hashes}</p>
+        <p id="bench-production-note">{jsonStudy.modes} {jsonStudy.timing}</p>
+        <BenchmarkTable mode="production" />
+        <p>{jsonStudy.tradeoff}</p>
       </Disclosure>
     </Section>
   </Page>

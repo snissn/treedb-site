@@ -12,7 +12,7 @@ export const catalog = {
   CodeBlock: ["plain", "copy"],
   Disclosure: ["default"],
   DataTable: ["standard", "phase-history", "ingest", "dashboard", "numeric", "comparison"],
-  ResultList: ["index"],
+  ResultList: ["index", "tasks"],
   QueryResults: ["timings"],
   RateComparison: ["paired"],
   BenchmarkTable: ["stacked"],
