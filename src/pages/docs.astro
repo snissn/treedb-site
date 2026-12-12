@@ -56,7 +56,10 @@ const metadata = {
       <h2>Read and write a key</h2>
       <p>Create a local database that stores <code>Honolulu</code> under <code>city:hnl</code>.</p>
       <GoQuickstart id="doc-go-cmd" />
-      <Group layout="row"><a href="/object-storage#wasm-build">Compile a read-only Go app to WebAssembly →</a></Group>
+      <Group layout="row">
+        <a href="/#browser-demo">Try a local write in your browser →</a>
+        <a href="/object-storage#wasm-build">Compile a read-only Go app to WebAssembly →</a>
+      </Group>
       <Disclosure title="Which write policy should I use?">
         <p>Start with <code>ProfileCommandWALDurable</code>. It keeps a write-ahead log for recovery. <code>ProfileCommandWALRelaxed</code> can lose recent writes in a crash. Use <code>ProfileNoWALFast</code> only for data you can rebuild.</p>
         <a href="/benchmarks#core-engine">Compare the three profiles →</a>

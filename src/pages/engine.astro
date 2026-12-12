@@ -2,6 +2,7 @@
 import { engineHighlights, engineSource } from "../data/engine.mjs";
 import { scanOutput, scanPreview, scanSteps } from "../data/go.mjs";
 import Action from "../components/Action.astro";
+import { browserBuild, browserSource } from "../data/browser.mjs";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import Grid from "../components/Grid.astro";
@@ -40,6 +41,7 @@ const metadata = {
         <Group layout="row">
           <Action href="#range-scan" tone="primary">Try a range scan</Action>
           <a href="/#quickstart">Start with one key →</a>
+          <a href="#browser">Try WebAssembly ↓</a>
         </Group>
       </Hero>
       <Walkthrough title="Three airports in Hawaii" steps={scanPreview} />
@@ -80,6 +82,27 @@ const metadata = {
           <a href={engineLinks.collections}>Try an indexed collection ↗</a>
         </Card>
       </Grid>
+    </Section>
+    <Section id="browser">
+      <Kicker>Experimental · WebAssembly</Kicker>
+      <h2>Where does the key go when you close the tab?</h2>
+      <Card variant="split">
+        <Group>
+          <p>Try writing a test value for <code>city:hnl</code>. TreeDB closes the database, reopens it and checks the value it reads. Reload the page and choose <strong>Read saved</strong> to check it again.</p>
+          <Group layout="row">
+            <Action href="/#browser-demo" tone="primary">Run in your browser</Action>
+            <a href={browserSource}>Go source ↗</a>
+            <a href={browserBuild}>Rebuild the demo ↗</a>
+          </Group>
+          <p>The first run downloads an 8.3 MiB module. We compiled the Go example at <code>fc572a5</code> to WebAssembly. A Web Worker runs TreeDB and writes files to this site’s private file system in your browser (OPFS).</p>
+        </Group>
+        <Card>
+          <h3>Use disposable data</h3>
+          <p>The key and value stay in this browser profile. Each write replaces the same key. <strong>Clear</strong> removes the example database. A browser can also evict site data.</p>
+          <p>Use a recent version of Chrome with storage enabled. Only one tab can use the database at a time. If storage is blocked, <a href="/#quickstart">run the Go quickstart</a> instead.</p>
+          <p><a href="/object-storage#wasm-build">See how Atlas reads from object storage →</a></p>
+        </Card>
+      </Card>
     </Section>
     <Section id="deployment">
       <Card variant="split">

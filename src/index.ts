@@ -108,6 +108,11 @@ function withSecurityHeaders(response: Response, pathname: string, varyAccept = 
     headers.set("Cache-Control", "public, max-age=300");
   }
 
+  // A change to the engine or its glue always gets a fresh versioned path.
+  if (response.ok && /^\/demo\/[0-9a-f]{7,40}\/(?:worker\.js|opfs\.js|wasm_exec\.js|treedb\.wasm\.gz)$/.test(pathname)) {
+    headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  }
+
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

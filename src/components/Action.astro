@@ -2,6 +2,7 @@
 import { sample, type Variant } from "../design/catalog";
 type Props = { small?: boolean } & (
   | { href: string; tone?: Exclude<Variant<"Action">, "copy"> }
+  | { control: string; tone?: "primary" | "secondary" }
   | { copyLabel?: string; copy: { text: string } | { target: string } | "active"; tone?: "primary" | "secondary" }
 );
 const action = Astro.props;
@@ -11,6 +12,8 @@ const classes = ["tactile-btn", `tactile-btn--${tone}`, action.small && "tactile
 ---
 {"href" in action ? (
   <a class:list={classes} href={action.href} target={opensTab ? "_blank" : undefined} rel={opensTab ? "noopener" : undefined} aria-description={opensTab ? "Opens in a new tab" : undefined} data-ui={sample("Action", tone)}><slot /></a>
+) : "control" in action ? (
+  <button class:list={classes} type="button" data-control={action.control} data-ui={sample("Action", tone)}><slot /></button>
 ) : (
   <button class:list={classes} type="button" aria-label={action.copyLabel} aria-live="polite" data-ui={sample("Action", "copy")}
     data-copy-active={action.copy === "active" ? "" : undefined}

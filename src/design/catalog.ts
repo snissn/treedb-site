@@ -17,6 +17,7 @@ export const catalog = {
   RateComparison: ["paired"],
   BenchmarkTable: ["stacked"],
   Navigation: ["contents", "links", "suites"],
+  BrowserExample: ["local"],
   Walkthrough: ["example"],
   Workbench: ["setup", "quickstart"],
   Hero: ["headline", "intro"],
