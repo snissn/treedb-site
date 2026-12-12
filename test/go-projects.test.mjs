@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { unzipSync } from "fflate";
-import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
+import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { goApi, goExamples, goVersion } from "../src/data/go-package.ts";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
@@ -10,7 +10,8 @@ import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
 for (const [name, zip, steps, deps, page] of [
   ["treedb-key", keyZip, goQuickstart, "keys", "index"],
   ["treedb-range", rangeZip, scanSteps, "keys", "engine"],
-  ["treedb-events", eventsZip, eventsSteps, "events", "analytics"],
+  ["treedb-events", eventsZip, eventsSteps, "collections", "analytics"],
+  ["treedb-index", indexZip, indexSteps, "collections", "engine"],
 ]) {
   test(`${name} ships the displayed program with pinned dependencies`, () => {
     const files = unzipSync(readFileSync("dist" + zip));
@@ -29,9 +30,9 @@ for (const [name, zip, steps, deps, page] of [
 
 for (const [page, example, steps] of [
   ["index", "key", goQuickstart], ["docs", "key", goQuickstart],
-  ["engine", "range", scanSteps], ["analytics", "events", eventsSteps],
+  ["engine", "range", scanSteps], ["engine", "index", indexSteps], ["analytics", "events", eventsSteps],
 ]) {
-  test(`${page} links to the installed Go release and shows the starter's imports`, () => {
+  test(`${page} links to the installed Go release and shows the ${example} starter's imports`, () => {
     const html = readFileSync(page === "index" ? "dist/index.html" : `dist/${page}/index.html`, "utf8");
     const guide = readFileSync(`dist/${page}.md`, "utf8");
     const imports = Array.from(steps[1].code.matchAll(/"(github\.com\/snissn\/gomap\/TreeDB[^"]*)"/g), m => m[1]);
@@ -49,7 +50,7 @@ for (const [page, example, steps] of [
 test("the plain text guide includes the same JSON example and expected result", () => {
   const guide = readFileSync("dist/analytics.md", "utf8");
   for (const { code } of eventsSteps) assert.ok(guide.includes(code));
-  assert.equal(eventsSteps[1].code, readFileSync("examples/events/main.go", "utf8").trimEnd());
+  assert.equal(eventsSteps[1].code, readFileSync("examples/collections/events/main.go", "utf8").trimEnd());
   assert.ok(guide.includes(eventsOutput));
   assert.deepEqual(JSON.parse(eventsOutput.split("\n")[0]), {
     data: { commit: { collection: "post" } }, text: "Aloha",
@@ -60,12 +61,24 @@ test("the plain text guide includes the same JSON example and expected result", 
   }
 });
 
+test("the email index guide shows the customer and the rejected duplicate", () => {
+  const source = readFileSync("examples/collections/index/main.go", "utf8").trimEnd();
+  assert.equal(indexSteps[1].code, source);
+  for (const path of ["engine.md", "llms-full.txt"]) {
+    const guide = readFileSync("dist/" + path, "utf8");
+    for (const { code } of indexSteps) assert.ok(guide.includes(code), path);
+    assert.ok(guide.includes(indexOutput), path);
+  }
+  assert.equal(indexOutput, 'Found Ada (ID u1)\nDuplicate email rejected');
+  assert.ok(readFileSync("dist/use-cases.md", "utf8").includes("https://treedb.dev/engine#index-example"));
+});
+
 test("the docs lead with the database tasks and starter projects", () => {
   const html = readFileSync("dist/docs/index.html", "utf8");
   const intro = html.split('id="install"')[0];
   const md = readFileSync("dist/docs.md", "utf8").split("## 2. Index a Git repository")[0];
   for (const url of [
-    keyZip, rangeZip, eventsZip, "/engine#range-scan", "/analytics#json-example",
+    keyZip, rangeZip, indexZip, eventsZip, "/engine#range-scan", "/engine#index-example", "/analytics#json-example",
     "/#browser-demo", "/engine#browser", "/object-storage#browser-demo", "/object-storage#wasm-build", "/object-storage#go-snapshot",
   ]) {
     assert.ok(intro.includes(`href="${url}"`), url);

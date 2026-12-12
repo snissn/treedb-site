@@ -1,4 +1,4 @@
-module example.com/treedb-events
+module example.com/demo
 
 go 1.26.0
 

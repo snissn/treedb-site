@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { once } from "node:events";
 import { loadRows, queryColumns, queryResults } from "../src/content/analytics-tables.ts";
-import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
+import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
 import { snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { cases, starters } from "../src/data/use-cases.mjs";
@@ -85,6 +85,7 @@ async function checkNavigation(page, mobile) {
 async function checkGoSteps(page, workbench, steps) {
   // Exercise the real handler without replacing a local user's clipboard.
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    configurable: true, // Several examples can share one page.
     value: { writeText: async text => { window.copiedCommand = text; } },
   }));
   const initialURL = page.url();
@@ -189,10 +190,16 @@ async function checkQuickstart(page) {
   await checkGoSteps(page, scan.locator("[data-workbench]"), scanSteps);
   assert.equal(await scan.getByRole("tabpanel").locator(".code-sample pre").textContent(), "city:hnl Honolulu\ncity:lih Lihue");
 
+  await page.locator('a[href="#index-example"]').click();
+  const index = page.locator("#index-example");
+  assert.equal(await index.locator(".code-sample pre").first().textContent(), indexOutput);
+  await checkProject(page, index, indexZip);
+  await checkGoSteps(page, index.locator("[data-workbench]"), indexSteps);
+
   await open(page, "/docs/");
   const contents = page.getByRole("navigation", { name: "Documentation sections" });
   for (const href of [
-    "#engine-quickstart", "/engine#range-scan", "/analytics#json-example",
+    "#engine-quickstart", "/engine#range-scan", "/engine#index-example", "/analytics#json-example",
     "/#browser-demo", "/object-storage#browser-demo",
   ]) {
     const task = contents.locator(`a[href="${href}"]`);
@@ -202,7 +209,7 @@ async function checkQuickstart(page) {
     assert.ok(await page.locator(`main a[href="${keyZip}"]`).evaluate(el =>
       el.getBoundingClientRect().bottom <= Math.min(innerHeight, 800)));
   }
-  for (const zip of [keyZip, rangeZip, eventsZip]) await checkProject(page, page.locator("main"), zip);
+  for (const zip of [keyZip, rangeZip, indexZip, eventsZip]) await checkProject(page, page.locator("main"), zip);
   for (const href of ["#install", "#engine-quickstart"]) {
     const link = page.locator(`.intro a[href="${href}"]`);
     assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom < 500));

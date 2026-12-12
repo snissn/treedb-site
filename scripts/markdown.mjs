@@ -15,7 +15,7 @@ import { engineSummary } from "../src/data/engine.mjs";
 import { baselines, distribution } from "../src/content/clickbench-tables.ts";
 import { CLICKBENCH_HOT_COLUMNS, best as bestTimes, first, grouped, groupedPct, queries } from "../src/data/clickbench.mjs";
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
-import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
+import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goApi, goVersion } from "../src/data/go-package.ts";
 import { goOpen, goQuickstart, goResult, keyZip, rangeZip, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
@@ -232,6 +232,38 @@ ${scanOutput}
 \`\`\`
 
 Consume the iterator’s key and value before advancing. Use \`KeyCopy\` or \`ValueCopy\` if you need to keep the bytes.
+
+## Find a customer by email
+
+[Download the Go 1.26 example](https://treedb.dev${indexZip}), unzip it and run \`go run .\` in \`treedb-index\`. Each run creates a temporary database and removes it on exit.
+
+The unique index maps \`ada@example.com\` to \`u1\`. \`FindByIndex\` returns at most one ID for that address. Pass the ID to \`Get\` to read Ada’s JSON profile. TreeDB rejects a second account with the same email.
+
+${goLinks("index")}
+
+To build from scratch, start in an empty directory.
+
+\`\`\`sh
+${indexSteps[0].code}
+\`\`\`
+
+Save this as \`main.go\`.
+
+\`\`\`go
+${indexSteps[1].code}
+\`\`\`
+
+\`\`\`sh
+${indexSteps[2].code}
+\`\`\`
+
+Expected output
+
+\`\`\`text
+${indexOutput}
+\`\`\`
+
+Change only the \`email :=\` line to look up \`grace@example.com\`. You’ll see Grace’s customer ID, \`u2\`. An unknown address prints \`No customer found\`. [Compare insert rates as you add indexes](https://treedb.dev/benchmarks#core-engine).
 
 ## Run TreeDB in your browser
 
@@ -528,6 +560,7 @@ Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed
 Use Go 1.26. Unzip either project and run \`go run .\` in the extracted directory.
 
 - [Scan a range of city keys](https://treedb.dev/engine#range-scan) ([treedb-range.zip](https://treedb.dev${rangeZip})). From \`city:hnl\` up to but excluding \`city:ogg\`, the iterator returns Honolulu and Lihue. All three cities stay in \`./data\`.
+- [Find a customer by email](https://treedb.dev/engine#index-example) ([treedb-index.zip](https://treedb.dev${indexZip})). Read Ada’s profile and see a unique index reject a duplicate email.
 - [Query JSON](https://treedb.dev/analytics#json-example) ([treedb-events.zip](https://treedb.dev${eventsZip})). Read “Aloha” by ID and count two posts and one like. The program removes its temporary database on exit.
 
 ### Try a snapshot on localhost

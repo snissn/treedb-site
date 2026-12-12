@@ -1,6 +1,7 @@
 ---
 import { engineHighlights, engineSource } from "../data/engine.mjs";
 import { rangeZip, scanOutput, scanPreview, scanSteps } from "../data/go.mjs";
+import { indexOutput, indexSteps, indexZip } from "../data/collections.mjs";
 import GoReference from "../content/GoReference.astro";
 import Action from "../components/Action.astro";
 import { browserBuild, browserSource } from "../data/browser.mjs";
@@ -19,8 +20,8 @@ import GoSetup from "../content/GoSetup.astro";
 import Workbench from "../patterns/Workbench.astro";
 import { engineLinks, examples } from "../content/engine-examples";
 
-const title = "Inside TreeDB’s B+Tree — Key lookups and range scans in Go";
-const description = "Write three keys, look up one and scan a range in order. See how TreeDB buffers writes, keeps snapshots and serves Go programs and MongoDB clients.";
+const title = "TreeDB in Go — Keys, range scans and secondary indexes";
+const description = "Scan city keys in order or find a customer by email with a unique index. Run the Go examples and see how TreeDB handles updates and snapshots.";
 const metadata = {
   title, description,
   canonicalPath: "/engine",
@@ -42,7 +43,7 @@ const metadata = {
         <p>TreeDB keeps keys in byte order in a B+Tree. Look up a single airport or start at one airport code and read the next few in order.</p>
         <Group layout="row">
           <Action href="#range-scan" tone="primary">Try a range scan</Action>
-          <a href="/#quickstart">Start with one key →</a>
+          <a href="#index-example">Look up an email ↓</a>
           <a href="#browser">Try WebAssembly ↓</a>
         </Group>
       </Hero>
@@ -60,12 +61,34 @@ const metadata = {
             <a href="/benchmarks#raw-engine">Compare lookups and scans →</a>
           </Group>
           <GoReference example="range" />
+          <a href="/#quickstart">Start with one key →</a>
           <p>Change the upper bound to <code>nil</code> and run it again to include Kahului.</p>
         </Group>
         <Workbench variant="quickstart" title="Build from scratch" label="Go range scan" tabs={scanSteps}>
           <GoSetup slot="scan-install" example="range" />
           <Fragment slot="scan-example"><p>The iterator reads from <code>./data</code>. Print the key and value before advancing. Use <code>KeyCopy</code> or <code>ValueCopy</code> to keep the bytes.</p></Fragment>
           <Fragment slot="scan-run"><CodeBlock title="Expected output" code={scanOutput} /></Fragment>
+        </Workbench>
+      </Card>
+    </Section>
+    <Section id="index-example">
+      <Card variant="split">
+        <Group>
+          <Kicker>Go 1.26 · Unique index</Kicker>
+          <h2>Find a customer by email</h2>
+          <p>A secondary index maps <code>ada@example.com</code> to Ada’s customer ID, <code>u1</code>. A unique index also rejects a second account with the same email.</p>
+          <Group layout="row">
+            <Action href={indexZip} tone="primary">Download email lookup (.zip)</Action>
+            <a href="/benchmarks#core-engine">How do indexes affect inserts? →</a>
+          </Group>
+          <p>Unzip and run <code>go run .</code> in <code>treedb-index</code>. The program removes its temporary database on exit.</p>
+          <GoReference example="index" />
+          <CodeBlock title="Expected output" code={indexOutput} />
+        </Group>
+        <Workbench variant="quickstart" title="Build from scratch" label="Go email lookup" tabs={indexSteps}>
+          <GoSetup slot="index-install" example="index" />
+          <Fragment slot="index-source"><p><code>FindByIndex</code> returns matching IDs. With a unique email, there’s at most one. Pass that ID to <code>Get</code> to read the JSON.</p></Fragment>
+          <Fragment slot="index-run"><p>Change only the <code>email :=</code> line to look up <code>grace@example.com</code>. You’ll see <code>Found Grace (ID u2)</code>. Try an unknown address to see <code>No customer found</code>.</p></Fragment>
         </Workbench>
       </Card>
     </Section>

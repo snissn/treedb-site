@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { zipSync } from "fflate";
 import { goOpen, keyZip, rangeZip, scanProgram } from "../src/data/go.mjs";
-import { eventsProgram, eventsZip } from "../src/data/events.mjs";
+import { eventsProgram, eventsZip, indexProgram, indexZip } from "../src/data/collections.mjs";
 import { snapshotZip } from "../src/data/snapshot.mjs";
 import path from "node:path";
 import { buildMarkdownPages, studioDefault, studioBrand, studioDarkBrand } from "./markdown.mjs";
@@ -30,7 +30,8 @@ const packageExample = (zip, files) => {
 for (const [zip, source, deps] of [
   [keyZip, goOpen, "keys"],
   [rangeZip, scanProgram, "keys"],
-  [eventsZip, eventsProgram, "events"],
+  [eventsZip, eventsProgram, "collections"],
+  [indexZip, indexProgram, "collections"],
 ]) {
   packageExample(zip, {
     "main.go": Buffer.from(source + "\n"),

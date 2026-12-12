@@ -34,11 +34,11 @@ export const databaseCases = [
   },
   {
     id: "document-db", title: "Index JSON or BSON documents",
-    summary: "See how extra indexes affect insert rates.",
-    primary: ["/benchmarks#core-engine", "Vary the index count"],
-    detail: "An email index makes a customer easy to find by address. Each insert must update that index too. Check the gateway operations your client needs before migrating.",
+    summary: "Find a customer by email and reject duplicate addresses.",
+    primary: ["/engine#index-example", "Try an email index in Go"],
+    detail: "Your app knows Ada’s email. The index returns her customer ID, which you use to read her profile. Each new account also updates that index. Compare insert rates as you add more indexes.",
     finding: findings.engine + " Each database loaded one million documents with an age index.",
-    links: [["/engine#eng-mongo", "Try the MongoDB gateway"]],
+    links: [["/benchmarks#core-engine", "Compare insert rates"], ["/engine#eng-mongo", "Try the MongoDB gateway"]],
   },
 ];
 

@@ -13,6 +13,10 @@ export const goExamples = {
     imports: [goPackage],
     links: [["Open", "#Open"], ["Iterator", "#DB.Iterator"]],
   },
+  index: {
+    imports: [goPackage + "/db", goPackage + "/collections"],
+    links: [["IndexDefinition", "/collections#IndexDefinition"], ["FindByIndex", "/collections#Collection.FindByIndex"]],
+  },
   events: {
     imports: [goPackage + "/db", goPackage + "/collections"],
     links: [["db.Open", "/db#Open"], ["ColumnStoreConfig", "/collections#ColumnStoreConfig"]],
