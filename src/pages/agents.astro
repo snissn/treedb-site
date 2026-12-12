@@ -1,48 +1,16 @@
 ---
-import { agentResults, evaluationSource, example, highlights, trial } from "../data/agents.mjs";
-import { atlasSearch } from "../data/atlas.mjs";
+import { agentResults, example } from "../data/agents.mjs";
+import { metadata } from "../agents/metadata";
+import AgentSections from "../content/AgentSections.astro";
 import Action from "../components/Action.astro";
 import Card from "../components/Card.astro";
-import CodeBlock from "../components/CodeBlock.astro";
-import DataTable from "../components/DataTable.astro";
-import Disclosure from "../components/Disclosure.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
-import Kicker from "../components/Kicker.astro";
-import Metrics from "../components/Metrics.astro";
 import Page from "../layouts/Page.astro";
-import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
-import Workbench from "../patterns/Workbench.astro";
 import Walkthrough from "../components/Walkthrough.astro";
-import { autoSetup, clients, cliInstall, setupScope } from "../data/setup";
-import { prompts, servers } from "../content/agent-examples";
-import { tables } from "../content/agents-tables";
 
 const { swe } = agentResults;
-const description = "Give your coding agent local code search, call graphs and memory linked to your repository. Connect Claude Code, Codex, Cursor, Pi or Antigravity.";
-const quickstart = [
-  { id: "qs-mcp", buttonId: "qs-tab-mcp", label: "Code Agent MCP", code: autoSetup },
-  ...Object.values(servers),
-];
-const metadata = {
-  title: "TreeDB for Agents — Local code search and memory",
-  description,
-  canonicalPath: "/agents",
-  markdownPath: "/agents.md",
-  currentNav: "agents",
-  jsonLd: {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "TreeDB for Agents",
-    applicationCategory: "DeveloperApplication",
-    operatingSystem: "Linux, macOS",
-    license: "https://opensource.org/licenses/MIT",
-    url: "https://treedb.ai/",
-    downloadUrl: "https://treedb.ai/install.sh",
-    description,
-  },
-};
 ---
 <Site {...metadata}>
   <Page template="landing">
@@ -57,91 +25,6 @@ const metadata = {
       </Hero>
       <Walkthrough title={example.title} steps={example.steps} />
     </Card>
-    <Section id="public-search">
-      <Card variant="split">
-        <Group>
-          <Kicker>Public code search · macOS and Linux</Kicker>
-          <h2>Search code without a clone</h2>
-          <p>Find the vacuum method in TreeDB’s public index. The CLI caches blocks locally. No GitHub token or agent required.</p>
-          <CodeBlock title="1. Install the CLI" copy code={cliInstall} />
-          <p>Already installed? Skip to step 2. Agent setup is optional. <a href="/install.sh">Inspect the installer →</a></p>
-        </Group>
-        <Group>
-          <CodeBlock title="2. Search the index" copy code={trial.query} />
-          <p>Look for <strong>{trial.symbol}</strong> in <a href={trial.href}>{trial.path}</a>. The JSON includes the line number and commit. Your result may point to a newer revision.</p>
-          <p>No terminal? <a href={atlasSearch}>Try a math search in your browser ↗</a></p>
-        </Group>
-      </Card>
-    </Section>
-    <Section id="setup">
-      <Card variant="split">
-        <Group>
-          <Kicker>Local setup · macOS and Linux</Kicker>
-          <h2>Index your first repository</h2>
-          <p>Choose a client and run the commands yourself or copy the install prompt for your agent.</p>
-          <Group layout="row">
-            <a href="https://treedb.dev/docs#install">Installation guide →</a>
-            <a href="/install.sh">Inspect installer →</a>
-            <a href="#how-it-works">Try a prompt ↓</a>
-          </Group>
-        </Group>
-        <Workbench title="Connect your agent" label="Coding agent setup" prefix="agents-" intro={setupScope} tabs={clients}>
-          <p>Look for your project with green health and zero lag. Restart your agent and ask it to list indexed repositories using TreeDB.</p>
-        </Workbench>
-      </Card>
-    </Section>
-    <Section id="how-it-works">
-      <Card variant="split">
-        <Group>
-          <Kicker>How it works</Kicker>
-          <h2>Trace a change in your own code</h2>
-          <p>The TreeDB MCP server (<code>treedb-repo-mcp</code>) indexes your code and Git history locally. Your agent can check a definition, follow its callers and link each finding to a line at the same commit.</p>
-          <p>Try a prompt on your latest change, then save a handoff. The next session can check the linked files for edits before relying on the note.</p>
-          <a href="https://github.com/snissn/gomap/pull/7287">Read the pull request behind the example ↗</a>
-        </Group>
-        <Workbench title="Try a prompt" label="Example prompts" prefix="try-" tabs={prompts}>
-          <p>Paste into your connected agent. PR history requires GitHub sync.</p>
-        </Workbench>
-      </Card>
-    </Section>
-    <Section id="agent-benchmarks">
-      <Kicker>Agent benchmarks · File identification</Kicker>
-      <h2>Did the agent find a file involved in the fix?</h2>
-      <p>On {swe.total} SWE-bench Verified issues, Gemini 3 Flash Preview named a relevant file in {swe.baselineHits} cases with grep and file reads. With TreeDB and a two-stage handoff scoped to each issue, it did so in {swe.resultHits}.</p>
-      <Metrics label="Grep and file reads compared with TreeDB and scoped handoff" items={highlights} />
-      <p>The pilot checked filenames against the reference patch. It did not run tests or grade fixes. <a href={evaluationSource}>Inspect the evaluation →</a></p>
-    </Section>
-    <Section id="efficiency-vs-alternatives">
-      <Kicker>Indexing under a memory limit</Kicker>
-      <h2>Can it index Linux with 4 GiB of RAM?</h2>
-      <p>With swap disabled, TreeDB was the only one of five tools to finish indexing both Kubernetes and the Linux kernel under a 4 GiB cap. <code>codebase-memory-mcp</code> finished Kubernetes faster and ran out of memory on Linux.</p>
-      <a href="https://treedb.dev/benchmarks#agent-suites">Compare the five indexers →</a>
-    </Section>
-    <Section id="search-skill">
-      <Kicker>Beyond code search</Kicker>
-      <h2>Connect other tools and sources</h2>
-      <Disclosure title="Memory adapters and client setup">
-        <p>Run <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to generate client instructions. For existing memory integrations, choose the server that matches your client.</p>
-        <Workbench variant="quickstart" title="Server commands" label="Integration commands" tabs={quickstart}>
-          <Fragment slot="qs-mcp"><p>Run from the root of a Git repository to configure detected clients and index registered repositories.</p></Fragment>
-          <Fragment slot="qs-memory"><p>{servers.memory.detail}</p></Fragment>
-          <Fragment slot="qs-mem0"><p>{servers.mem0.detail}</p></Fragment>
-          <Fragment slot="qs-es"><p>{servers.es.detail}</p></Fragment>
-        </Workbench>
-        <p>See the <a href="https://treedb.dev/use-cases#enterprise-rag-pr-bot">customer RAG and PR review examples</a> or the <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/integrations/mem0-treedb">Mem0 integration</a>.</p>
-      </Disclosure>
-      <Disclosure id="multi-agent-coordination" title="Coordinating several agents">
-        <p>Use <code>agent_activity</code> to see who is working, <code>agent_message</code> to agree on boundaries and <code>agent_lease</code> to flag overlapping paths. Publish progress with <code>register_turn</code>.</p>
-        <p>Enable the <a href="https://treedb.dev/docs#dashboard">local dashboard</a> to inspect your own sessions. This example shows three agents sharing a repository.</p>
-        <DataTable table={tables[0]} />
-      </Disclosure>
-      <Disclosure id="document-corpora" title="PDFs, Office documents and citation graphs">
-        <p>Point <code>treedb-repo-mcp sync --dir</code> at a folder of documents. Use <code>--profile=docs</code> for document search and <code>doc_graph</code> to follow citations. You can also read published collections in the <a href="https://snissn.github.io/treedb-repo-mcp/v1/registry.json">pack catalog</a>.</p>
-      </Disclosure>
-      <Disclosure id="okf-knowledge-bundles" title="Open Knowledge Format bundles">
-        <p>The <a href="https://treedb.dev/docs#okf-bundles">OKF source build</a> adds two features missing in v0.18.1. Search OKF v0.3 Markdown by concept type with <code>okf:type=</code> or trace lineage with <code>doc_graph(mode="okf")</code>. The four-bundle test measured 0.9524 Recall@1 and 0.9762 MRR@10 with a 4,500 B tool schema.</p>
-        <p><a href="https://treedb.dev/docs#okf-bundles">Setup and qualifiers →</a> · <a href="https://treedb.dev/benchmarks#okf-benchmarks">Test conditions →</a></p>
-      </Disclosure>
-    </Section>
+    <AgentSections />
   </Page>
 </Site>

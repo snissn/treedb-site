@@ -1187,22 +1187,29 @@ test("the agent domain serves the agent page, Markdown and local dependencies di
   const env = makeMockEnv();
   const get = (path, init) => worker.handleRequest(new Request("https://treedb.ai" + path, init), env);
   const agents = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf8");
+  const homepage = fs.readFileSync(path.join(DIST, "agent-home/index.html"), "utf8");
   for (const path of ["/", "/?utm=hn", "/?go-get=1"]) {
     const res = await get(path);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("Vary"), "Accept");
     assert.equal(res.headers.get("X-Frame-Options"), "DENY");
-    assert.equal(await res.text(), agents);
+    const home = await res.text();
+    assert.ok(home !== agents, "treedb.ai needs its own Cyber Neon document");
+    assert.equal(home, homepage);
+    assert.equal(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");
+    assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
   }
   const legacy = await worker.handleRequest(new Request("https://treedb.dev/agents"), env);
   assert.equal(legacy.status, 200, "avoid a redirect loop with the old cached .ai redirect");
   assert.equal(await legacy.text(), agents);
   for (const marker of ['rel="canonical" href="https://treedb.ai/"', 'property="og:url" content="https://treedb.ai/"', '"url":"https://treedb.ai/"']) {
     assert.ok(agents.includes(marker), marker);
+    assert.ok(homepage.includes(marker), marker);
   }
   for (const path of ["/", "/index.md", "/agents.md"]) {
     const res = await get(path, { headers: { Accept: "text/markdown" } });
     assert.equal(res.status, 200);
+    if (path === "/") assert.equal(res.headers.get("Vary"), "Accept");
     assert.match(res.headers.get("Content-Type"), /^text\/markdown/);
     assert.equal(await res.text(), fs.readFileSync(DIST + "/agents.md", "utf8"));
   }
@@ -1214,8 +1221,57 @@ test("the agent domain serves the agent page, Markdown and local dependencies di
   for (const accept of ["text/html", "text/markdown"]) {
     const res = await get("/", { method: "HEAD", headers: { Accept: accept } });
     assert.equal(res.status, 200);
+    assert.equal(res.headers.get("Vary"), "Accept");
+    assert.equal(res.headers.get("X-Frame-Options"), "DENY");
     assert.ok(res.headers.get("Content-Type").startsWith(accept));
     assert.equal(await res.text(), "");
+  }
+});
+
+test("the Cyber Neon homepage keeps agent links, setup instructions and evaluation evidence", () => {
+  const home = fs.readFileSync(path.join(DIST, "agent-home/index.html"), "utf8");
+  const legacy = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf8");
+  const values = (html, re) => [...html.matchAll(re)].map(match => match[1]);
+  const ids = values(home, /\sid="([^"]+)"/g);
+  assert.equal(ids.length, new Set(ids).size);
+  for (const id of values(legacy, /\sid="([^"]+)"/g)) assert.ok(ids.includes(id), id);
+  for (const href of values(legacy, /<a [^>]*?href="([^"]+)"/g)) {
+    assert.ok(home.includes('href="' + href + '"'), href);
+  }
+  for (const pattern of [
+    /<pre\b[^>]*>(.*?)<\/pre>/gs, /data-copy-text="([^"]*)"/g,
+    /<script type="application\/ld\+json">(.*?)<\/script>/gs,
+    /<section id="agent-benchmarks"[^>]*>(.*?)<\/section>/gs,
+  ]) {
+    const previous = values(legacy, pattern);
+    assert.ok(previous.length, String(pattern));
+    assert.deepEqual(values(home, pattern), previous, String(pattern));
+  }
+  assert.match(home, /<h1>Local code search<br\s*\/?>\s*<span>and memory\.<\/span><\/h1>/);
+  assert.match(home, /class="trace".*id="public-search".*id="setup".*id="how-it-works"/s);
+  assert.match(home, /rel="alternate" type="text\/markdown" href="\/agents\.md"/);
+  assert.match(home, /googletagmanager\.com\/gtm\.js\?id=GTM-K5V8HL2L/);
+  assert.doesNotMatch(home, /name="go-import"|name="robots" content="noindex"/);
+  assert.doesNotMatch(legacy, /data-agent-mode|\/agent-home\//);
+});
+
+test("the Worker serves the agent home styles only on treedb.ai", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  const css = fs.readFileSync(DIST + "/agent-home/home.css", "utf8");
+  assert.doesNotMatch(css, /(?:transition|animation)[\w-]*\s*:|@keyframes/);
+  for (const method of ["GET", "HEAD"]) {
+    const get = url => worker.handleRequest(new Request("https://" + url, { method }), env);
+    const asset = await get("treedb.ai/agent-home/home.css");
+    assert.equal(asset.status, 200);
+    assert.equal(await asset.text(), method === "HEAD" ? "" : css);
+    const missing = fs.readFileSync(DIST + "/404.html", "utf8");
+    for (const path of ["/agent-home", "/agent-home/", "/agent-home/index.html", "/agent-home/home.css"]) {
+      const res = await get("treedb.dev" + path);
+      assert.equal(res.status, 404, path);
+      assert.equal(res.headers.get("Location"), null, path);
+      assert.equal(await res.text(), method === "HEAD" ? "" : missing);
+    }
   }
 });
 
@@ -1263,6 +1319,9 @@ test("domain aliases preserve links across the two sites", async () => {
   for (const [from, to] of [
     ["www.treedb.ai/?src=hn", "treedb.ai/?src=hn"],
     ["treedb.ai/agents/?src=hn", "treedb.ai/?src=hn"],
+    ["treedb.ai/agents/index.html?src=hn", "treedb.ai/?src=hn"],
+    ["treedb.ai/index.html?from=share", "treedb.ai/?from=share"],
+    ["treedb.ai/agents", "treedb.ai/"],
     ["treedb.ai/docs?ref=pi", "treedb.dev/docs?ref=pi"],
     ["treedb.ai/benchmarks", "treedb.dev/benchmarks"],
     ["treedb.ai/install", "treedb.ai/install.sh"],

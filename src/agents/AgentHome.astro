@@ -1,0 +1,191 @@
+---
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { lightPresets, presets, variables } from "../../public/agent-palette/theme.js";
+import { example } from "../data/agents.mjs";
+import { previews } from "../data/share.mjs";
+import Icon from "../studio/agents/Icon.astro";
+import TreeScene from "../studio/agents/TreeScene.astro";
+import { metadata } from "./metadata";
+
+const { title, description, markdownPath, jsonLd } = metadata;
+const home = jsonLd.url;
+const github = "https://github.com/snissn/treedb-repo-mcp";
+const version = (file: string) => createHash("sha256").update(readFileSync("public/" + file)).digest("hex").slice(0, 12);
+const icon = version("favicon.svg");
+const preview = previews.find(card => card.route === metadata.canonicalPath)!;
+const image = home + preview.image + "?v=" + version(preview.image);
+const alt = "TreeDB · " + preview.lines.join(" ") + " " + preview.host;
+const tree = readFileSync("public/treedb-logo-light.svg", "utf8")
+  .replace("<svg ", '<svg id="studio-tree" ')
+  .replaceAll("#2d9e2c", "var(--brand-green)").replaceAll("#1d6b1c", "var(--text)");
+const nav = [
+  ["#public-search", "Search"], ["#setup", "Setup"], ["#how-it-works", "How it works"],
+  ["#agent-benchmarks", "Benchmarks"], ["https://treedb.dev/docs#install", "Docs"],
+];
+// Resolve only the published studio defaults, at build time.
+function tokens(theme: typeof presets.cyber) {
+  return Object.entries(variables(theme)).map(([name, value]) => name + ":" + value).join(";");
+}
+const styles = ":root{color-scheme:dark;" + tokens(presets.cyber) + "}"
+  + ":root[data-theme=light]{color-scheme:light;" + tokens(lightPresets.cyber) + "}";
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta name="theme-color" content={presets.cyber.canvas} data-light={lightPresets.cyber.canvas} data-dark={presets.cyber.canvas} />
+  <link rel="canonical" href={home} />
+  <link rel="alternate" type="text/markdown" href={markdownPath} title="Markdown version" />
+  <meta property="og:site_name" content={jsonLd.name} />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={home} />
+  <meta property="og:image" content={image} />
+  <meta property="og:image:alt" content={alt} />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={image} />
+  <meta name="twitter:image:alt" content={alt} />
+  <link rel="icon" type="image/svg+xml" href={`/favicon-dark.svg?v=${icon}`}
+        data-light={`/favicon-light.svg?v=${icon}`} data-dark={`/favicon-dark.svg?v=${icon}`} />
+  <script is:inline>
+    (() => {
+      const root = document.documentElement;
+      const key = "treedb-theme";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      const icon = document.querySelector('link[rel="icon"]');
+      function apply(value) {
+        const mode = value === "light" ? "light" : "dark";
+        root.dataset.theme = mode;
+        meta.content = meta.dataset[mode];
+        icon.href = icon.dataset[mode];
+        const toggle = document.querySelector("[data-agent-mode]");
+        if (toggle) {
+          const label = mode === "light" ? "Switch to dark mode" : "Switch to light mode";
+          toggle.setAttribute("aria-label", label);
+          toggle.title = label;
+        }
+      }
+      function restore() {
+        try { apply(localStorage.getItem(key)); } catch { apply("dark"); }
+      }
+      restore();
+      document.addEventListener("DOMContentLoaded", () => {
+        apply(root.dataset.theme);
+        document.querySelector("[data-agent-mode]").addEventListener("click", () => {
+          apply(root.dataset.theme === "dark" ? "light" : "dark");
+          try { localStorage.setItem(key, root.dataset.theme); } catch { /* Keep this page usable. */ }
+        });
+      });
+      window.addEventListener("storage", event => {
+        if (event.key === key || event.key === null) restore();
+      });
+    })();
+  </script>
+  <link rel="preload" href="/agent-palette/space-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/agent-palette/source-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+  <style is:inline set:html={styles} />
+  <link rel="stylesheet" href="/agent-palette/fonts.css" />
+  <link rel="stylesheet" href="/agent-home/home.css" />
+  <noscript>
+    <style is:inline>
+      .topbar button, .topbar [data-nav-toggle], [role=tablist], .prompt-option, .tactile-btn { display: none; }
+      .tab-panel[hidden] { display: block; }
+      .tab-panel > strong { display: block; padding: 1rem; }
+      @media (width < 1080px) {
+        .topbar { display: block; padding-block: .75rem; }
+        #site-nav { display: flex; flex-wrap: wrap; position: static; gap: 0 .75rem; padding: 0; border: none; max-height: none; box-shadow: none; }
+      }
+    </style>
+  </noscript>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
+  <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5V8HL2L"></script>
+  <script is:inline>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header>
+    <div class="rail topbar">
+      <a class="brand" href={home} aria-label="TreeDB for Agents home">
+        <svg width="35" height="35" aria-hidden="true" set:html={tree} />
+        <span>TreeDB<span>.ai</span></span>
+      </a>
+      <button type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu <Icon name="down" size={16} /></button>
+      <nav id="site-nav" aria-label="Primary">
+        {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+        <a href={github}>GitHub <Icon name="external" size={16} /></a>
+      </nav>
+      <button type="button" data-agent-mode aria-label="Switch to light mode" title="Switch to light mode">
+        <Icon name="sun" size={21} /><Icon name="moon" size={21} />
+      </button>
+    </div>
+  </header>
+  <main id="main-content" tabindex="-1">
+    <div class="hero">
+      <div class="rail">
+        <div class="intro">
+          <p class="eyebrow">TreeDB for Agents</p>
+          <h1>Local code search<br /><span>and memory.</span></h1>
+          <p>Trace a change from a definition to its callers and tests. Save what your agent learns with links to the exact lines.</p>
+          <div class="actions">
+            <a class="primary" href="#public-search"><Icon name="terminal" size={20} /> Try code search</a>
+            <a href="#setup">Connect your agent <Icon name="arrow" /></a>
+          </div>
+        </div>
+        <div class="field"><TreeScene /></div>
+      </div>
+    </div>
+    <section class="trace" aria-labelledby="trace-title">
+      <div class="rail">
+        <div class="trace-heading">
+          <h2 id="trace-title">{example.title}</h2>
+          <a href="https://github.com/snissn/gomap/pull/7287">snissn/gomap #7287 <Icon name="external" size={16} /></a>
+        </div>
+        <ol>
+          {example.steps.map(step => (
+            <li>
+              <span>{step.label}</span>
+              <a href={step.href}>{step.code}<Icon name="external" size={15} /></a>
+              <p>{step.detail}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+    <div class="rail guide"><slot /></div>
+  </main>
+  <footer class="rail">
+    <div>
+      <a class="brand" href={home} aria-label="TreeDB for Agents home">
+        <svg width="28" height="28" aria-hidden="true"><use href="#studio-tree" /></svg>
+        <span>TreeDB<span>.ai</span></span>
+      </a>
+      <p>Pre-alpha developer preview · MIT licensed<br />APIs and on-disk formats may change.</p>
+    </div>
+    <nav aria-label="Footer">
+      {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+      <a href={github}>GitHub ↗</a>
+      <a href="https://treedb.dev/">Database ↗</a>
+      <a href="/palette">Palette Studio</a>
+      <a href={markdownPath}>Markdown</a>
+      <a href="/install.sh">install.sh</a>
+      <a href="https://treedb.ai/llms.txt">llms.txt</a>
+      <a href="/llms-full.txt">llms-full.txt</a>
+    </nav>
+  </footer>
+  <script is:inline src="/app.js" defer></script>
+</body>
+</html>
