@@ -14,8 +14,8 @@ import { autoSetup, clients, cliInstall, setupScope } from "../data/setup";
 import { prompts, servers } from "./agent-examples";
 import { tables } from "./agents-tables";
 
-interface Props { mobileHeadings?: boolean }
-const { mobileHeadings } = Astro.props;
+interface Props { agentHome?: boolean }
+const { agentHome } = Astro.props;
 const { swe } = agentResults;
 const quickstart = [
   { id: "qs-mcp", buttonId: "qs-tab-mcp", label: "Code Agent MCP", code: autoSetup },
@@ -45,6 +45,9 @@ const quickstart = [
           <Kicker>Local setup · macOS and Linux</Kicker>
           <h2>Index your first repository</h2>
           <p>Choose a client and run the commands yourself or copy the install prompt for your agent.</p>
+          {agentHome && (
+            <p id="setup-preview"><strong>Pre-alpha developer preview.</strong> APIs and on-disk formats may change.</p>
+          )}
           <Group layout="row">
             <a href="https://treedb.dev/docs#install">Installation guide →</a>
             <a href="/install.sh">Inspect installer →</a>
@@ -99,7 +102,7 @@ const quickstart = [
       <Disclosure id="multi-agent-coordination" title="Coordinating several agents">
         <p>Use <code>agent_activity</code> to see who is working, <code>agent_message</code> to agree on boundaries and <code>agent_lease</code> to flag overlapping paths. Publish progress with <code>register_turn</code>.</p>
         <p>Enable the <a href="https://treedb.dev/docs#dashboard">local dashboard</a> to inspect your own sessions. This example shows three agents sharing a repository.</p>
-        <DataTable table={tables[0]} mobileHeadings={mobileHeadings} />
+        <DataTable table={tables[0]} mobileHeadings={agentHome} />
       </Disclosure>
       <Disclosure id="document-corpora" title="PDFs, Office documents and citation graphs">
         <p>Point <code>treedb-repo-mcp sync --dir</code> at a folder of documents. Use <code>--profile=docs</code> for document search and <code>doc_graph</code> to follow citations. You can also read published collections in the <a href="https://snissn.github.io/treedb-repo-mcp/v1/registry.json">pack catalog</a>.</p>

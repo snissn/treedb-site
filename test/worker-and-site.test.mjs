@@ -48,14 +48,12 @@ function makeMockEnv() {
           });
         }
         const ext = path.extname(candidate);
-        const ct =
-          ext === ".html"
-            ? "text/html; charset=utf-8"
-            : ext === ".css"
-              ? "text/css"
-              : ext === ".js"
-                ? "application/javascript"
-                : "application/octet-stream";
+        const ct = {
+          ".html": "text/html; charset=utf-8",
+          ".css": "text/css",
+          ".js": "application/javascript",
+          ".png": "image/png",
+        }[ext] ?? "application/octet-stream";
         return new Response(req.method === "HEAD" ? null : fs.readFileSync(candidate), {
           status: 200,
           headers: { "Content-Type": ct },
@@ -1850,7 +1848,35 @@ test("a missing page gives both products a way back and stays out of the index",
   assert.match(html, /href="https:\/\/treedb\.ai\/"[^>]*>TreeDB for Agents/);
 });
 
-test("each canonical page shares the matching Studio preview from its own origin", async () => {
+test("the Cyber Neon link preview is versioned and only served on treedb.ai", async () => {
+  const { createHash } = await import("node:crypto");
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  const get = (url, method = "GET") => worker.handleRequest(new Request(url, { method }), env);
+  const home = await (await get("https://treedb.ai/")).text();
+  const image = home.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert.match(image, /^https:\/\/treedb\.ai\/agent-home\/share\.png\?v=[0-9a-f]{12}$/);
+  const bytes = fs.readFileSync(path.join(DIST, "agent-home/share.png"));
+  assert.equal(new URL(image).searchParams.get("v"), createHash("sha256").update(bytes).digest("hex").slice(0, 12));
+  assert.equal(bytes.toString("ascii", 1, 4), "PNG");
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
+  for (const name of ["og:image", "twitter:image"]) {
+    assert.ok(home.includes(`"${name}" content="${image}"`));
+    assert.ok(home.includes(`"${name}:alt" content="TreeDB for Agents`));
+  }
+  assert.match(home, /property="og:image:type" content="image\/png"/);
+  assert.match(home, /property="og:image:width" content="1200"/);
+  assert.match(home, /property="og:image:height" content="630"/);
+  for (const method of ["GET", "HEAD"]) {
+    const response = await get(image, method);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Type"), "image/png");
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), method === "GET" ? bytes : Buffer.alloc(0));
+    assert.equal((await get(image.replace("treedb.ai", "treedb.dev"), method)).status, 404);
+  }
+});
+
+test("database pages and the agent compatibility alias keep the original Studio previews", async () => {
   const { previews } = await import("../src/data/share.mjs");
   const { createHash } = await import("node:crypto");
   const worker = await loadWorker();
@@ -1860,7 +1886,7 @@ test("each canonical page shares the matching Studio preview from its own origin
   const studio = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf8");
   for (const { route, image, host, lines } of previews) {
     const url = `https://${host}${route === "/agents" ? "/" : route}`;
-    const page = await (await get(url)).text();
+    const page = await (await get("https://treedb.dev" + route)).text();
     assert.ok(page.includes(`rel="canonical" href="${url}"`), url);
     const bytes = fs.readFileSync(path.join(DIST, image));
     const version = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
