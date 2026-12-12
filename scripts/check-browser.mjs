@@ -12,7 +12,7 @@ import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
 import { dist, launchBrowser, server } from "./preview-server.mjs";
-import { checkAgentHome } from "./check-agent-home.mjs";
+import { checkAgentHome, checkAgentTable, checkFirstVisit } from "./check-agent-home.mjs";
 import { checkRangeExample } from "./check-range-example.mjs";
 import { checkBrowserExample } from "./check-browser-example.mjs";
 import { checkBrowserRuntime } from "./check-browser-runtime.mjs";
@@ -257,10 +257,10 @@ async function checkQuickstart(page) {
   }
 
   await open(page, "/agents/?from=trial");
-  const tryCLI = page.locator('a[href="#public-search"]').first();
-  assert.ok(await tryCLI.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
-  await tryCLI.click();
-  assert.equal(new URL(page.url()).hash, "#public-search");
+  const original = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await checkFirstVisit(page, ".intro", ".walkthrough");
+  await page.setViewportSize(original);
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
     value: { writeText: async text => { window.copiedCommand = text; } },
   }));
@@ -278,11 +278,11 @@ async function checkQuickstart(page) {
   assert.equal(await setup.getByRole("tab", { name: "Pi", exact: true }).getAttribute("aria-selected"), "true");
   assert.ok(await setup.getByText(setupScope, { exact: true }).evaluate(el => {
     const rect = el.getBoundingClientRect();
-    const copy = el.closest("[data-workbench]").querySelector("[data-copy-active]");
+    const copy = el.closest("[data-workbench]").querySelector(".tab-panel.is-active [data-copy-target]");
     return rect.top >= document.querySelector(".site-header").getBoundingClientRect().bottom - 1 &&
       rect.bottom <= copy.getBoundingClientRect().top;
   }), "Setup scope must be visible before copying from a deep link");
-  assert.ok(await setup.locator("[data-copy-active]").evaluate(button => {
+  assert.ok(await setup.getByRole("tabpanel").locator("[data-copy-target]").evaluate(button => {
     const rect = button.getBoundingClientRect();
     return rect.top >= document.querySelector(".site-header").getBoundingClientRect().bottom && rect.bottom <= innerHeight;
   }), "A direct setup link must keep the tab controls and Copy in view");
@@ -292,7 +292,7 @@ async function checkQuickstart(page) {
   for (const tab of await setup.getByRole("tab").all()) {
     await tab.press("Enter");
     const text = await setup.getByRole("tabpanel").locator("pre").textContent();
-    await setup.locator("[data-copy-active]").click();
+    await setup.getByRole("tabpanel").locator("[data-copy-target]").click();
     assert.equal(await page.evaluate(() => window.copiedCommand), text.trim());
     const label = (await tab.textContent()).trim();
     await setup.getByRole("button", { name: "Copy install prompt" }).click();
@@ -320,6 +320,7 @@ async function checkQuickstart(page) {
   }
   await page.goto(origin + "/agents/#multi-agent-coordination");
   assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
+  await checkAgentTable(page);
 }
 
 async function checkColdLink(browser) {

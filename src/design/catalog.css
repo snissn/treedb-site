@@ -64,7 +64,27 @@ main > .publication {
 .publication > [data-ui="Card.split"]:first-child .intro { padding: 0; }
 .workbench { container-type: inline-size; }
 .prompt-option { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
-.prompt-option p { flex: 1 1 14rem; }
+.publication:has(#trace-title) :is(.tactile-btn, [role="tab"]) { min-height: 2.75rem; }
+.intro:has(a[href="#trace-title"]) .eyebrow { text-wrap: balance; }
+#setup [data-ui="Group.row"] { gap: .5rem 1rem; }
+#setup .workbench > p:first-child { font-size: 1rem; }
+#setup .prompt-option { margin-bottom: .85rem; }
+@media (width > 920px) {
+  #setup .panel { grid-template-rows: auto 1fr; row-gap: 2rem; }
+  #setup .workbench { grid-area: 1 / 2 / 3; }
+}
+@media (width <= 480px) {
+  #setup .panel { gap: .8rem; }
+  #setup .workbench { padding-block: .8rem; }
+  #setup .workbench > p:first-child { margin-bottom: .5rem; line-height: 1.45; }
+  #setup .workbench [role="tablist"] { margin-block: .6rem; }
+  #setup .workbench .code-heading { margin-block-start: .6rem; }
+  #setup [data-ui="Group.stack"] { --flow: .55rem; }
+  #setup [data-ui="Group.row"] { font-size: .95rem; gap: .25rem .85rem; }
+}
+#public-search p { overflow-wrap: anywhere; }
+.prompt-option .tactile-btn { flex: 1 0 auto; min-height: 2.75rem; }
+.workbench:has(.prompt-option) > p:first-child { margin-bottom: .85rem; }
 .workbench:has(.prompt-option) { padding: clamp(1rem, 2vw, 1.6rem); }
 .workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] {
   font-size: .94rem;
@@ -72,7 +92,10 @@ main > .publication {
   flex: auto;
 }
 @container (max-width: 26rem) {
-  .workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] { flex-basis: 27%; }
+  .prompt-option { gap: .5rem; }
+  .prompt-option .tactile-btn { padding-inline: .45rem; font-size: .93rem; }
+  .workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] { flex-basis: 25%; padding-inline: .3rem; }
+  #setup [role="tab"]:first-child { flex-basis: 41%; }
 }
 .intro p { text-wrap: pretty; }
 .intro > h1 + p { margin-block-start: .75rem; }
@@ -395,6 +418,7 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   border-radius: 9px 9px 0 0;
   padding: 1.18rem 5%;
 }
+.walkthrough > p { padding: 1rem 5%; }
 :is(.publication,.catalog) .walkthrough ol { padding: 0; list-style: none; color: inherit; }
 :is(.publication,.catalog) .walkthrough li {
   display: grid;

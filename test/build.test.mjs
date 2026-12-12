@@ -63,7 +63,7 @@ test("production routes and shared content compose registered UI", async () => {
     const agentEditor = file === "agent-palette.astro";
     const agentHome = file === "agent-home.astro";
     if (agentEditor) assert.match(source, /<AgentPalette\s*\/>/);
-    else if (agentHome) assert.match(source, /<AgentHome>\s*<AgentSections agentHome\s*\/>\s*<\/AgentHome>/);
+    else if (agentHome) assert.match(source, /<AgentHome>\s*<AgentSections\s*\/>\s*<\/AgentHome>/);
     else assert.match(source, /<Site\s/);
     if (!agentEditor && !agentHome && file !== "palette.astro") assert.match(source, /<Page template=/);
     const name = file.slice(0, -6);

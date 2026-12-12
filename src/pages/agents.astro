@@ -1,5 +1,5 @@
 ---
-import { agentResults, example } from "../data/agents.mjs";
+import { agentResults, example, intro } from "../data/agents.mjs";
 import { metadata } from "../agents/metadata";
 import AgentSections from "../content/AgentSections.astro";
 import Action from "../components/Action.astro";
@@ -15,15 +15,18 @@ const { swe } = agentResults;
 <Site {...metadata}>
   <Page template="landing">
     <Card slot="hero" variant="split">
-      <Hero variant="headline" kicker="TreeDB for Agents" title="Code search and memory for coding agents.">
-        <p>Search your repository locally. Find the callers a change could break, then save the reasoning alongside the code for your next session.</p>
+      <Hero variant="headline" kicker="TreeDB for Agents · Pre-alpha" title="Code search and memory for coding agents.">
+        <p>{intro.benefit}</p>
+        <p><strong>{intro.platform}</strong><br />{intro.clients}</p>
         <Group layout="row">
-          <Action tone="primary" href="#public-search">Try code search</Action>
-          <Action href="#setup">Connect your agent</Action>
+          <Action tone="primary" href="#setup">Install TreeDB</Action>
+          <Action href="#trace-title">See an example</Action>
         </Group>
         <p>In a {swe.total}-issue pilot, an agent found a relevant file <strong>{swe.resultHits} times</strong> with TreeDB and a handoff, up from {swe.baselineHits} with grep. It used more tokens. <a href="#agent-benchmarks">See the pilot&nbsp;↓</a></p>
       </Hero>
-      <Walkthrough title={example.title} steps={example.steps} />
+      <Walkthrough id="trace-title" title={example.title} steps={example.steps}>
+        <p>{example.answer} <a href="#public-search">Run this search in the CLI →</a></p>
+      </Walkthrough>
     </Card>
     <AgentSections />
   </Page>

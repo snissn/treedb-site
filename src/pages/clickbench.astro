@@ -72,7 +72,7 @@ const metadata = {
         <p>We built <a href="https://github.com/snissn/gomap/tree/4d037d86b9808eaf8554d62933fad4a87d623d57/cmd/clickbench_treedb">the Go harness at 4d037d86b</a> with Go 1.26 and <code>CGO_ENABLED=0</code>. We used <code>-engine hybrid -hybrid-columns auto -profile durable -compression minlz -tries 3</code> and <code>ORDER BY (CounterID, EventDate, UserID)</code>.</p>
         <p>We checked Q23 and Q32 again on the same database in the final <code>v5</code> pass after adding sorted <code>RowLocators</code> and parallel merge <code>releaseMemory()</code>. <a href="https://github.com/snissn/gomap/pull/7114">Read the implementation notes →</a></p>
       </Disclosure>
-      <Disclosure title="Which queries use column metadata?">
+      <Disclosure title="Compare stored aggregates with row scans">
         <p><a href="#Q02">Q02</a> computes a sum, count and average in {queries[2].best.toFixed(3)} s. <a href="#Q29">Q29</a> computes 90 related sums in {queries[29].best.toFixed(3)} s. Both use stored aggregates, like the count in Q00.</p>
         <p><a href="#Q04">Q04</a> counts 17.6 million distinct users using a hash table split into 64 shards. <a href="#Q23">Q23</a> finds the ten earliest matching events, then fetches all 105 columns for those rows.</p>
       </Disclosure>

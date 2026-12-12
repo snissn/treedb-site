@@ -19,7 +19,7 @@ export const servers = {
 export const prompts = [
   {
     id: "callers", label: "Trace a change",
-    code: "Use TreeDB to inspect the last commit in this repository. Pick one changed function, trace its callers and show me which test I should run first. Cite the commit, paths and line numbers.",
+    code: "Use TreeDB to find a function changed in the last commit. If the last commit only changed docs, use the most recent code change. Show one caller and the first test I should run. Link to the exact commit, files and lines. Flag anything you can’t verify.",
   },
   {
     id: "review", label: "Review a PR",
@@ -27,6 +27,6 @@ export const prompts = [
   },
   {
     id: "handoff", label: "Save a handoff",
-    code: "Use TreeDB to save a handoff for this branch. Include what we verified, the files and symbols involved, and one open question. Flag any saved claims that no longer match HEAD.",
+    code: "Use TreeDB to save what we verified on this branch. Link the commit, functions and test, and record the next step. In the next session, check those links against HEAD before relying on the note.",
   },
 ];

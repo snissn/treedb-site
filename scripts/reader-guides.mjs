@@ -1,8 +1,8 @@
-import { agentResults, evaluationSource, trial } from "../src/data/agents.mjs";
+import { agentResults, evaluationSource, example, trial } from "../src/data/agents.mjs";
 import { atlasDataSize, atlasReads, atlasSearch } from "../src/data/atlas.mjs";
 import { best, median } from "../src/data/clickbench.mjs";
 import { searchBenchEvidence } from "../src/data/searchbench.mjs";
-import { autoSetup, clients, cliInstall, piExtension, syncRegistry } from "../src/data/setup.ts";
+import { autoSetup, clients, cliInstall, lightRegistration, piExtension, releaseUrl, syncRegistry } from "../src/data/setup.ts";
 import { prompts } from "../src/content/agent-examples.ts";
 import { parquetZip, snapshotZip } from "../src/data/snapshot.mjs";
 import { okfSource, sourceRequirements } from "../src/content/docs-examples.ts";
@@ -26,9 +26,15 @@ ${browser}`;
 
 export const clickbenchSummary = `[ClickBench on 99,997,497 events](https://treedb.dev/clickbench.md). TreeDB at \`4d037d86b\` completed all 43 queries on 128 GiB of RAM, four times the reference machine’s memory. Best runs totaled ${best.sum.toFixed(2)} s and medians totaled ${median.sum.toFixed(2)} s. Across the best times, the geometric mean was ${best.geometric.toFixed(3)} s, the 38th value was ${best.lower.toFixed(3)} s and the interpolated p90 was ${best.interpolated.toFixed(3)} s. Reopening took 13.57 s. Disk use excluding the write-ahead log went from 51.98 GiB to 63.95 GiB after compaction.`;
 
-export const codeTrial = `## Search public code before setup
+export const agentExample = `## ${example.title}
 
-[Search code without a clone](https://treedb.ai/#public-search). On macOS or Linux, skip the [installer](https://treedb.ai/install.sh) if you have \`treedb-repo-mcp\`.
+${example.answer}
+
+${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). ${step.detail}`).join("\n")}`;
+
+export const codeTrial = `## Find the Git pull test in a public index
+
+[Run the example in a terminal](https://treedb.ai/#public-search) on macOS or Linux. Skip the [installer](https://treedb.ai/install.sh) if you have \`treedb-repo-mcp\`.
 
 \`\`\`sh
 ${cliInstall}
@@ -42,15 +48,17 @@ ${trial.query}
 
 Look for \`${trial.symbol}\` in [${trial.path}](${trial.href}). The line number and commit can change as the index updates.`;
 
-export const agentInstall = `[Choose a client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or configure detected clients from the root of a Git repository on macOS or Linux.
+export const agentInstall = `[Choose one client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or [download a binary](${releaseUrl}) for macOS or Linux.
 
-Check existing settings and the [installer](https://treedb.ai/install.sh) first. Setup can edit client configuration and agent instruction files. Sync updates every registered repository.
+The commands below reuse an installed CLI and configure **all detected clients**. Run them in your Git repository root. Review the [installer](https://treedb.ai/install.sh) first. Setup changes client settings and instructions. Sync indexes all registered repositories and may fetch GitHub issues, pull requests and a local model.
 
 \`\`\`sh
 ${autoSetup}
 \`\`\`
 
-For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. Look for your repository with green health and zero commit lag. Restart your client and ask it to list indexed repositories with TreeDB.`;
+For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. To skip GitHub indexing and automatic model setup for a new registry, replace the registration line with \`${lightRegistration}\`. Existing registry defaults still apply. [Review setup options](https://treedb.dev/docs#install).
+
+Look for green health and zero commit lag. Restart your client and [trace a change](https://treedb.ai/#try-callers). If the client can’t find the CLI, add the install directory to its \`PATH\` or use the full path from \`command -v treedb-repo-mcp\` in its MCP settings.`;
 
 const integrations = `- [Pack registry](https://snissn.github.io/treedb-repo-mcp/v1/registry.json) for published indexes. The earlier \`v0.16.0\` release [used snissn/gomap@4baa97d4](https://github.com/snissn/treedb-repo-mcp/blob/v0.16.0/go.mod).
 - [Agent examples](https://treedb.dev/use-cases.md) cover \`examples/pr-review-demo/\` and \`examples/customer-rag-demo/\`. Generate client templates with \`treedb-repo-mcp setup --emit-templates <dir>\`.
@@ -110,7 +118,7 @@ export const agentGuide = `# TreeDB for Agents
 
 ${preview} [Source and releases](https://github.com/snissn/treedb-repo-mcp).
 
-${codeTrial}
+${agentExample}
 
 ## Connect a repository
 
@@ -128,6 +136,8 @@ Check the cited lines against the same revision. For a specific commit, pass its
 - [Setup, repository configuration and document search](https://treedb.dev/docs.md)
 - [Agent pilot](${evaluationSource}). On ${swe.total} SWE-bench issues, the agent identified a file from the reference patch ${swe.resultHits} times with TreeDB and a scoped handoff versus ${swe.baselineHits} with grep and file reads. Mean tokens increased (${swe.meanTokens}). The pilot graded file identification only.
 - [Full reference and tool arguments](https://treedb.ai/llms-full.txt)
+
+${codeTrial}
 
 ## More integrations
 

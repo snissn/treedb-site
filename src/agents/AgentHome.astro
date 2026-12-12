@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lightPresets, presets, variables } from "../../public/agent-palette/theme.js";
-import { example } from "../data/agents.mjs";
+import { example, intro } from "../data/agents.mjs";
 import Icon from "../studio/agents/Icon.astro";
 import TreeScene from "../studio/agents/TreeScene.astro";
 import { metadata } from "./metadata";
@@ -20,7 +20,7 @@ const tree = readFileSync("public/treedb-logo-light.svg", "utf8")
   .replace("<svg ", '<svg id="studio-tree" ')
   .replaceAll("#2d9e2c", "var(--brand-green)").replaceAll("#1d6b1c", "var(--text)");
 const nav = [
-  ["#public-search", "Search"], ["#setup", "Setup"], ["#how-it-works", "How it works"],
+  ["#trace-title", "Example"], ["#setup", "Install"], ["#how-it-works", "Prompts"], ["#public-search", "CLI"],
   ["#agent-benchmarks", "Benchmarks"], ["https://treedb.dev/docs#install", "Docs"],
 ];
 // Resolve only the published studio defaults, at build time.
@@ -139,12 +139,13 @@ const styles = ":root{color-scheme:dark;" + tokens(presets.cyber) + "}"
     <div class="hero">
       <div class="rail">
         <div class="intro">
-          <p class="eyebrow">TreeDB for Agents</p>
+          <p class="eyebrow">TreeDB for Agents · Pre-alpha</p>
           <h1>Local code search<br /><span>and memory.</span></h1>
-          <p>Trace a change from a definition to its callers and tests. Save what your agent learns with links to the exact lines.</p>
+          <p class="benefit">{intro.benefit}</p>
+          <p class="compatibility"><strong>{intro.platform}</strong><br />{intro.clients}</p>
           <div class="actions">
-            <a class="primary" href="#public-search"><Icon name="terminal" size={20} /> Try code search</a>
-            <a href="#setup">Connect your agent <Icon name="arrow" /></a>
+            <a class="primary" href="#setup"><Icon name="terminal" size={20} /> Install TreeDB</a>
+            <a href="#trace-title">See an example <Icon name="arrow" /></a>
           </div>
         </div>
         <div class="field"><TreeScene /></div>
@@ -154,7 +155,8 @@ const styles = ":root{color-scheme:dark;" + tokens(presets.cyber) + "}"
       <div class="rail">
         <div class="trace-heading">
           <h2 id="trace-title">{example.title}</h2>
-          <a href="https://github.com/snissn/gomap/pull/7287">snissn/gomap #7287 <Icon name="external" size={16} /></a>
+          <a href="#public-search">Run this search in the CLI <Icon name="arrow" size={16} /></a>
+          <p>{example.answer}</p>
         </div>
         <ol>
           {example.steps.map(step => (

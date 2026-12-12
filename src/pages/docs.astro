@@ -20,7 +20,7 @@ import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
 import Disclosure from "../components/Disclosure.astro";
-import { autoSetup, piExtension } from "../data/setup";
+import { autoSetup, lightRegistration, piExtension, releaseUrl } from "../data/setup";
 import { prompts } from "../content/agent-examples";
 import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples, parquetOutput, exampleSource, sourceRequirements } from "../content/docs-examples";
 
@@ -70,7 +70,7 @@ const metadata = {
       </Group>
       <GoReference example="key" />
       <GoQuickstart id="doc-go-cmd" />
-      <Disclosure title="Which write policy should I use?">
+      <Disclosure title="Start with durable writes">
         <p>Start with <code>ProfileCommandWALDurable</code>. It keeps a write-ahead log for recovery. <code>ProfileCommandWALRelaxed</code> can lose recent writes in a crash. Use <code>ProfileNoWALFast</code> only for data you can rebuild.</p>
         <a href="/benchmarks#core-engine">Compare the three profiles →</a>
       </Disclosure>
@@ -156,14 +156,19 @@ const metadata = {
     <Card id="install">
       <Kicker>Agent setup</Kicker>
       <h2>Index a Git repository</h2>
-      <p>Run this at the repository root on macOS or Linux (arm64 or amd64). It configures detected clients. You can also <a href="https://treedb.ai/#setup">choose a single client</a> or <a href="#pi-extension">add Pi</a>.</p>
-      <CodeBlock id="doc-install-cmd" title="Install, configure and sync" copy code={autoSetup} />
-      <p>Look for green health and zero commit lag on your project. Restart your agent and ask it to find a function you know. <a href="https://treedb.ai/#how-it-works">Try a prompt →</a></p>
-      <Disclosure title="What changes on my machine?">
-        <p>The <a href="https://treedb.ai/install.sh">installer</a> checks the release checksum and installs the CLI in <code>~/.local/bin</code>. Keep that directory on your shell’s <code>PATH</code>.</p>
-        <p><code>setup</code> configures MCP and skills for Claude Code, Codex, Cursor and Antigravity. Use <code>treedb-repo-mcp setup --dry-run</code> to preview client changes. Sync updates every registered repository.</p>
+      <p>Start with <a href="https://treedb.ai/#setup">one client</a> or <a href="#pi-extension">install the Pi extension</a>. Use the commands below to configure <strong>all detected clients</strong> from the root of a Git repository on macOS or Linux (arm64 or amd64).</p>
+      <p>Setup edits settings and instructions. Sync indexes every registered repository and can fetch GitHub issues and pull requests. On Apple Silicon, a new registry can also trigger a local model download.</p>
+      <Disclosure title="Review local files and settings before setup">
+        <p>The <a href="https://treedb.ai/install.sh">installer</a> checks the release checksum and writes the CLI to <code>~/.local/bin</code>. These commands reuse an existing CLI. You can also <a href={releaseUrl}>download a binary</a>. The <code>PATH</code> line applies to this terminal. If your agent can’t find the CLI, add the install directory to its <code>PATH</code> or use the full path from <code>command -v treedb-repo-mcp</code> in its MCP settings.</p>
+        <p><code>setup</code> configures MCP and skills for detected clients among Claude Code, Codex, Cursor and Antigravity. With the CLI installed, run <code>treedb-repo-mcp setup --dry-run</code> to preview client changes.</p>
         <p>To generate project instructions, run <code>treedb-repo-mcp setup --emit-templates "$(pwd)"</code> and review the files before committing.</p>
       </Disclosure>
+      <Disclosure id="local-only-setup" title="Skip GitHub indexing and the automatic model download">
+        <p>Replace the <code>repo add</code> line with this command. It skips issues and pull requests for this repository. The lexical search option disables the automatic model download when creating a new registry. Existing registry settings stay in effect.</p>
+        <CodeBlock title="Register with lexical search" copy code={lightRegistration} />
+      </Disclosure>
+      <CodeBlock id="doc-install-cmd" title="Configure all detected clients and sync" copy code={autoSetup} />
+      <p>Look for green health and zero commit lag. Restart your agent and <a href="https://treedb.ai/#how-it-works">trace a change to a caller and test →</a></p>
     </Card>
     <h2>Agent guides</h2>
     <Navigation kind="links" label="Agent guides" links={[

@@ -8,12 +8,14 @@ interface Props {
   variant?: Variant<"Workbench">;
   title: string;
   intro?: string;
+  copyAction?: string;
   label: string;
   tabs: readonly Tab[];
 }
 const { id, prefix = "", variant = "setup", title, intro, label, tabs } = Astro.props;
 const quick = variant === "quickstart";
-const action = quick && !tabs.some(t => t.language) ? "Copy command" : "Copy";
+const hasPrompts = tabs.every(tab => tab.prompt);
+const action = Astro.props.copyAction ?? (quick && !tabs.some(t => t.language) ? "Copy command" : "Copy");
 if (!tabs.length || tabs.some(t => !t.label || !t.id || !t.code) || new Set(tabs.map(t => t.id)).size !== tabs.length) {
   throw new Error(`Invalid workbench tabs for ${title}`);
 }
@@ -25,7 +27,7 @@ const targets = tabs.map(t => ({
   {intro && <p>{intro}</p>}
   <div class="code-heading">
     <strong>{title}</strong>
-    <Action small copy="active" copyLabel={`${action} · ${label} · ${tabs[0].label}`}>{action}</Action>
+    {!hasPrompts && <Action small copy="active" copyLabel={`${action} · ${label} · ${tabs[0].label}`}>{action}</Action>}
   </div>
   <div role="tablist" aria-label={label}>
     {targets.map(({ label, target, trigger }, index) => (
@@ -37,13 +39,13 @@ const targets = tabs.map(t => ({
     <div class:list={["tab-panel", index === 0 && "is-active"]} id={target}
       role="tabpanel" aria-labelledby={trigger} hidden={index !== 0}>
       <noscript><strong>{label}</strong></noscript>
-      <pre tabindex="0" data-language={language} data-copy-source={quick ? code : undefined}><code>{code}</code></pre>
       {prompt && (
         <div class="prompt-option">
-          <Action copy={{ text: prompt }} tone="primary">Copy install prompt</Action>
-          <p>Paste into {label} to have it run setup.</p>
+          <Action small tone="primary" copy={{ target: target + "-commands" }} copyLabel={`Copy commands for ${label}`}>Copy commands</Action>
+          <Action small copy={{ text: prompt }} copyLabel={`Copy install prompt for ${label}`}>Copy install prompt</Action>
         </div>
       )}
+      <pre id={prompt ? target + "-commands" : undefined} tabindex="0" data-language={language} data-copy-source={quick ? code : undefined}><code>{code}</code></pre>
       <slot name={id} />
     </div>
   ))}

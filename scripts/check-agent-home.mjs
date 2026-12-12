@@ -29,16 +29,19 @@ async function checkLayout(page, theme) {
     theme + " at " + page.viewportSize().width + "px");
 }
 
-async function checkTable(page) {
+export async function checkAgentTable(page) {
   const table = page.locator("#multi-agent-coordination table");
   const labels = await table.getByRole("columnheader").allTextContents();
   assert.equal(labels.length, 5);
   assert.equal(await table.getByRole("rowheader").count(), 3);
+  assert.ok(await table.evaluate(el => el.parentElement.scrollWidth <= el.parentElement.clientWidth + 1),
+    "Dashboard rows should fit the disclosure without horizontal scrolling");
   const rows = await table.locator("tbody tr").evaluateAll(nodes => nodes.map(row =>
     [...row.cells].map(cell => {
       if (cell.scope === "row") return null;
       const label = getComputedStyle(cell, "::before").content;
-      return getComputedStyle(cell).display === "block" ? label : JSON.stringify(cell.dataset.heading);
+      // Ignore the empty speech alternative on visual labels. The column header supplies it.
+      return getComputedStyle(cell).display === "block" ? label.replace(/ \/ ""$/, "") : JSON.stringify(cell.dataset.heading);
     })
   ));
   for (const row of rows) assert.deepEqual(row, [null, ...labels.slice(1).map(label => JSON.stringify(label))]);
@@ -49,6 +52,33 @@ async function checkFocus(locator) {
     const style = getComputedStyle(node);
     return node.matches(":focus-visible") && style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
   }), "Missing keyboard focus on " + locator);
+}
+
+// Check what a visitor actually sees after using each hero link, before
+// Playwright can scroll individual controls into view.
+export async function checkFirstVisit(page, hero, trace) {
+  const links = page.locator(hero + ' a:is([href="#setup"],[href="#trace-title"])');
+  assert.equal(await links.count(), 2);
+  const inView = (nodes) => nodes.evaluateAll(list => list.length > 0 && list.every(node => {
+    const { top, bottom, height } = node.getBoundingClientRect();
+    const header = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+    return top >= header - 1 && bottom <= innerHeight + 1 && height > 0;
+  }));
+  assert.ok(await inView(links), "Both entry points should be visible");
+  await links.first().click();
+  assert.equal(new URL(page.url()).hash, "#setup");
+  const choices = page.locator('#setup [role="tab"], #setup [role="tabpanel"]:visible button');
+  assert.equal(await choices.count(), clients.length + 2);
+  assert.ok(await inView(choices), "All client tabs and both copy actions should be in view");
+  await links.last().click();
+  assert.equal(new URL(page.url()).hash, "#trace-title");
+  assert.equal(await page.locator("#trace-title").innerText(), example.title);
+  assert.ok((await page.locator(trace).innerText()).includes(example.answer));
+  const sources = page.locator(trace + " li a");
+  assert.ok(await inView(sources), "All three lines of evidence should be visible");
+  assert.deepEqual(await sources.evaluateAll(nodes => nodes.map(n => n.href)), example.steps.map(s => s.href));
+  await page.locator(trace + ' a[href="#public-search"]').click();
+  assert.equal(new URL(page.url()).hash, "#public-search");
 }
 
 async function checkWorkbench(page, touch = false) {
@@ -77,13 +107,27 @@ async function checkWorkbench(page, touch = false) {
     assert.equal(await tab.getAttribute("aria-selected"), "true");
     assert.ok(await panel.isVisible());
     assert.equal(await panel.locator("pre").textContent(), client.code);
-    await copy(el("#setup [data-copy-active]"), client.code);
-    await copy(panel.locator("[data-copy-text]"), client.prompt);
+    assert.equal(await el('#setup [role="tabpanel"]:visible').count(), 1);
+    const commands = panel.locator("[data-copy-target]");
+    const prompt = panel.locator("[data-copy-text]");
+    assert.equal(await commands.getAttribute("aria-label"), "Copy commands for " + client.label);
+    assert.equal(await prompt.getAttribute("aria-label"), "Copy install prompt for " + client.label);
+    await copy(commands, client.code);
+    await copy(prompt, client.prompt);
   }
   for (const prompt of prompts) {
     await el("#try-tab-" + prompt.id).click();
+    assert.equal(await el("#how-it-works").getByText("PR history requires GitHub sync.").isVisible(), prompt.id === "review");
     await copy(el("#how-it-works [data-copy-active]"), prompt.code);
   }
+  await el('#setup a[href="#try-callers"]').click();
+  await el("#try-callers").waitFor({ state: "visible" });
+  await el('#how-it-works a[href="#try-handoff"]').click();
+  await el("#try-handoff").waitFor({ state: "visible" });
+  await page.goBack();
+  await el("#try-callers").waitFor({ state: "visible" });
+  await page.goForward();
+  await el("#try-handoff").waitFor({ state: "visible" });
   await el("#search-skill details").first().locator("summary").press("Enter");
   const before = page.url();
   await el("#qs-tab-memory").press("Enter");
@@ -128,7 +172,6 @@ export async function checkAgentHome(browser, url) {
     await page.evaluate(() => document.fonts.ready);
     await checkLayout(page, "dark");
     assert.equal(await page.getByRole("link", { name: "TreeDB.ai home", exact: true }).count(), 2);
-    assert.deepEqual(await el(".trace li a").evaluateAll(nodes => nodes.map(n => n.href)), example.steps.map(s => s.href));
     await page.keyboard.press("Tab");
     await checkFocus(el(".skip-link"));
     await page.keyboard.press("Enter");
@@ -150,8 +193,11 @@ export async function checkAgentHome(browser, url) {
     await checkLayout(page, "dark");
     assert.ok(await el("#agents-pi").isVisible());
     await page.goto(url);
-    await el('.actions a[href="#public-search"]').click();
-    assert.ok(page.url().endsWith("#public-search"));
+    for (const [width, height] of [[320, 740], [390, 844], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await checkFirstVisit(page, ".actions", ".trace");
+    }
     await checkWorkbench(page);
     await el("#multi-agent-coordination summary").click();
     for (const theme of ["dark", "light"]) {
@@ -159,7 +205,7 @@ export async function checkAgentHome(browser, url) {
       for (const width of [1440, 1280, 960, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         await checkLayout(page, theme);
-        await checkTable(page);
+        await checkAgentTable(page);
       }
     }
     // The breakpoint change dismisses the menu. Finish rendering the new
@@ -168,7 +214,7 @@ export async function checkAgentHome(browser, url) {
     const menu = el("[data-nav-toggle]");
     await menu.press("Space");
     await page.keyboard.press("Tab");
-    await checkFocus(el('#site-nav a[href="#public-search"]'));
+    await checkFocus(el('#site-nav a[href="#trace-title"]'));
     await page.keyboard.press("Escape");
     assert.equal(await menu.getAttribute("aria-expanded"), "false");
     await checkFocus(menu);
@@ -209,6 +255,11 @@ export async function checkAgentHome(browser, url) {
   try {
     await plain.goto(url);
     await checkLayout(plain, "dark");
+    await plain.locator('.actions a[href="#trace-title"]').click();
+    assert.equal(await plain.locator(".trace li a:visible").count(), 3);
+    assert.ok((await plain.locator(".trace").innerText()).includes(example.answer));
+    await plain.locator('.actions a[href="#setup"]').click();
+    assert.equal(new URL(plain.url()).hash, "#setup");
     for (const { id, code } of clients) {
       const pre = plain.locator("#agents-" + id + " pre");
       assert.ok(await pre.isVisible(), "Missing setup without JS for " + id);

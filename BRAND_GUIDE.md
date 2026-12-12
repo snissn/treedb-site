@@ -23,9 +23,11 @@ Use the system fallbacks in `--font-display`, `--font-body` and `--font-code` if
 [AgentHome](src/agents/AgentHome.astro) owns the agent header, introduction,
 repository example and footer. Pair the TreeDB mark with a bright `.ai` suffix.
 Use lime for the main action and cyan for source links. Keep the branching index
-static and separate from the text. Place the change, caller and test in order,
-then show public search before optional agent setup. Keep the shared Workbench
-and DataTable semantics when adapting the layout for phones.
+static and separate from the text. Give visitors separate paths to install TreeDB
+and to see a worked example without installing. Lead with the result, then link
+the check, its caller and the test at one revision. Let readers reproduce the
+result with a public CLI search. Keep the shared Workbench and DataTable semantics
+when adapting the layout for phones.
 
 Start in Cyber Neon dark on either system preference. Apply an explicit light or
 dark choice from `treedb-theme` before CSS paints. Keep the favicon, browser color,
@@ -69,6 +71,29 @@ Self-hosted Source Sans Pro comes in regular, italic, semibold and bold. Use the
 - Put new variants in the catalog and show them in Palette Studio before using them in a page. Keep route files free of styles and custom controls. The [development guide](README.md#adding-a-pattern) covers registration and verification.
 - The Pre-Alpha announcement sits above the sticky header. Its badge pairs Lime Leaf with its ink, and its GitHub link uses a Lime Leaf underline.
 - Theme, tab and filter changes are immediate. Keep the zero-motion baseline across the site and Studio.
+
+## Headlines and section titles
+
+Write an informative statement or a direct instruction by default. Avoid questions.
+Give readers a reason to continue by naming a useful outcome, a specific task or
+a trade-off. If you start with a question, try using its answer as the headline.
+Read the headings alone. A visitor scanning either site should understand what
+they can do and where to start.
+
+| Instead of asking | Lead with the result or action |
+| --- | --- |
+| What happens when you update a key? | Update a key without interrupting a scan |
+| Where does the key go when you close the tab? | Read a saved key after a reload |
+| Library or local server? | Embed TreeDB in Go or run a local server |
+
+Keep concrete titles like “Find a customer by email” and “Scan a range of city keys”.
+A short promise like “Read one key or a whole range.” also works.
+
+Apply this to page and section headings, captions, disclosure titles and reader
+guides. Keep genuine user questions in the body, such as a prompt someone can
+copy. Use a question as a heading only when the exact wording serves a necessary
+purpose, such as matching a support query verbatim. Document that reason with
+the exact title and path in the heading check in `test/catalog.test.mjs`.
 
 ## Content guardrails
 

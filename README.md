@@ -2,7 +2,7 @@
 
 Official website, reproducible benchmarks hub, documentation, POSIX binary installer, `llms.txt`, and Go vanity-import edge Worker for **TreeDB** and **TreeDB for Agents** (`treedb-repo-mcp` + `@snissn/pi-treedb`).
 
-Explore [Sunrise Mix and database templates](https://treedb.dev/palette) or [Cyber Neon for agents](https://treedb.ai/palette). [`BRAND_GUIDE.md`](./BRAND_GUIDE.md) covers typography and layout rules.
+Explore [Sunrise Mix and database templates](https://treedb.dev/palette) or [Cyber Neon for agents](https://treedb.ai/palette). [`BRAND_GUIDE.md`](./BRAND_GUIDE.md) covers typography, layout and [headlines](./BRAND_GUIDE.md#headlines-and-section-titles).
 
 ## Architecture
 
@@ -118,6 +118,8 @@ available on both domains for old links and the `treedb.dev/agents` alias.
 [Palette Studio](https://treedb.dev/palette#share-previews) renders the original collection from [share.mjs](src/data/share.mjs). The image description and the visible card share the same headline. Keep the lines short enough for a phone thumbnail. After changing the template, fonts, palette or wording, run `npm run previews` with Chromium installed and commit the resulting `public/og-*.png` files. Ordinary builds only read the images to version each URL.
 
 ### Adding a pattern
+
+Lead headings with a useful answer or a concrete task. Avoid questions unless the wording itself is essential. Follow the [headline guidance](./BRAND_GUIDE.md#headlines-and-section-titles) for both websites and their Markdown and LLM guides.
 
 1. Start with a page template and pass content through slots or typed props. Keep markup in routes and shared content to headings, links, lists and prose.
 2. For a new pattern, register the variants in `src/design/catalog.ts`, render their `sample()` identifiers in the shared implementation and place styles in `src/design`. Use the existing theme tokens. Render each variant in Studio with the same implementation and representative data.
