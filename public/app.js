@@ -3,6 +3,7 @@
   const THEME_KEY = "treedb-theme";
   const themeToggles = Array.from(document.querySelectorAll("[data-theme-toggle]"));
   const favicon = document.querySelector('link[rel="icon"][data-light][data-dark]');
+  const metaTheme = document.querySelector('meta[name="theme-color"][data-light][data-dark]');
   const themeMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
   const getOsTheme = () => (themeMq && themeMq.matches ? "dark" : "light");
@@ -24,10 +25,7 @@
     root.dataset.theme = effective;
     root.style.colorScheme = effective;
     if (favicon) favicon.href = favicon.dataset[effective];
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute("content", effective === "dark" ? "#111310" : "#f7f7ea");
-    }
+    if (metaTheme) metaTheme.setAttribute("content", metaTheme.dataset[effective]);
     const nextLabel = effective === "dark" ? "Switch to light mode" : "Switch to dark mode";
     themeToggles.forEach((btn) => {
       btn.setAttribute("aria-label", nextLabel);
