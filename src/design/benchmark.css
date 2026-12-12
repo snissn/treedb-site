@@ -345,7 +345,7 @@
     color: var(--on-recessed, var(--text));
     border-color: var(--rule-strong);
   }
-  .ch-bench-table.benchmark-query-table thead small { display: block; font-size: 0.83rem; font-weight: 500; }
+  .ch-bench-table.benchmark-query-table thead small { display: block; white-space: normal; font-size: 0.83rem; font-weight: 500; }
   [data-layout="stacked"] .ch-bench-table.benchmark-query-table :is(.ch-cache-col, .num) { text-align: center; }
   .ch-bench-table.benchmark-query-table th.bench-scan {
     text-align: center;

@@ -3,28 +3,16 @@ import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
 import { goOpen, goQuickstart, goResult } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
-import { servers } from "../src/content/agent-examples.ts";
+import { cases } from "../src/data/use-cases.mjs";
+import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
+import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
+import { servers, prompts } from "../src/content/agent-examples.ts";
 import { autoSetup, piExtension, syncRegistry, clients } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
-import { clickhouseQueries, autoReadings, scanReadings, speedups } from "../src/data/queries.mjs";
+import { clickhouseQueries } from "../src/data/queries.mjs";
 import { searchBenchMarkdown } from "../src/data/searchbench.mjs";
-
-function guideScans() {
-  return scanReadings.map(({ title, warm, cold }, i) => {
-    const last = i === scanReadings.length - 1;
-    return `${last ? "and " : ""}${title} \`${warm.ms} ms\`${i === 0 ? " warm" : ""} / \`${cold.ms} ms\`` +
-      `${i === 0 ? " cold" : ""} (\`${warm.ratio}x\` / \`${cold.ratio}x\`)`;
-  }).join(", ");
-}
-
-function guideAuto() {
-  return autoReadings.map(({ title, warm, cold, compacted }, i) =>
-    `${title} to \`${warm.ms} ms\` warm / \`${cold.ms} ms\` cold (\`${warm.ratio}x\` / \`${cold.ratio}x\`` +
-    `${i === 0 ? " vs. ClickHouse" : ""}; \`${compacted.ms} ms\` / \`${compacted.ratio}x\` cold after ZSTD compaction)`
-  ).join(" and ");
-}
 
 function queryMarkdown(query) {
   const reading = ({ clickhouse, postLoad: { auto, scan } }, baselineLabel) => {
@@ -95,7 +83,7 @@ ${goGuide}
 ## Site Pages
 
 - [TreeDB for Agents](https://treedb.ai/) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
-- [Use Cases](https://treedb.dev/use-cases) (\`/use-cases.md\`): All 7 TreeDB workloads — 1B-row Column Store / HTAP, MongoDB-compatible Document DB, Embedded KV, Multi-Repo Code & Docs MCP, Scoped Agentic Memory, Enterprise RAG & PR Review Bot, and LLM Observability.
+- [Use Cases](https://treedb.dev/use-cases) (\`/use-cases.md\`) offers eight examples for applications and coding agents, with measurements and demo commands.
 - [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
 - [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees).
 - [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine (microsecond \`_id\` point reads + 5/5 wins vs. ClickHouse 26.12 on 1B Bluesky events).
@@ -141,7 +129,7 @@ ${serverGuide}
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code). Scaffold repo directives with \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
 2. **AST call graphs, O(1) depth-3 blast radius & pure-Go HTTP API contracts (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM. Precomputed depth-3 reach indexes (upcoming on \`main\`) answer \`blast_radius(depth=3, summary_only=true)\` with compact impact counts in **\`9.17 us\`** (**\`19.8x\` faster** than live BFS, **\`97.6%\` smaller payload**; use full traversal without \`summary_only=true\` for caller file lists), while pure-Go (\`CGO_ENABLED=0\`) HTTP API contract detection & bridge matching links server routes and client HTTP calls across repositories — powering the vendor-neutral PR Review Bot (\`examples/pr-review-demo/\`, \`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift).
-3. **Local PDF & rich-document corpora, citation graphs, live Federated Pack Catalog & ES-compat HTTP (\`--dir\`, \`--profile=docs\`, \`doc_graph\`, \`--enable-es-compat\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), pre-built zero-clone public HTTP \`Range\` packs (\`snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs\` and \`@treedb-pack-arxiv-classics\`), the live GitHub Pages Federated Pack Catalog (\`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`, \`treedb-repo-mcp hub\`, \`resolve --registry\`), pure-Go structured facts (\`--facts\` / \`query_facts\` over CSV/TSV/JSONL/XLSX/SQL dumps), opt-in zero-dependency Elasticsearch-compatible \`/_search\` & \`/_bulk\` (\`--enable-es-compat\`, \`--enable-es-write\`), and the Ontology-Grounded Sales RAG demo kit (\`examples/customer-rag-demo/\`: Postgres SQL + DOCX/XLSX/PDF/MD -> TreeDB tenant MCP, **\`14/14\` (\`p50=0.89 ms\`) vs. \`3/14\` Naive NER GraphRAG vs. \`3/14\` Raw SQLite FTS5**).
+3. **Local PDF & rich-document corpora, citation graphs, live Federated Pack Catalog & ES-compat HTTP (\`--dir\`, \`--profile=docs\`, \`doc_graph\`, \`--enable-es-compat\`):** Indexes local PDFs (pinned LiteParse \`lit\` + selective local GPU \`LightOnOCR-3-0.8B\`, \`~1.19 GiB\` peak VRAM auto-sleeping to \`0 MB\` after \`5m\`), pure-Go DOCX/XLSX/PPTX/HTML/EPUB with zero external deps, O(1) outline & figure/table caption anchors (\`172.8 us\` on 200-page PDFs), TreeDB-native \`doc_graph\` citation traversal (\`54.8 us/op\` \`cited_by\`), pre-built zero-clone public HTTP \`Range\` packs (\`snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs\` and \`@treedb-pack-arxiv-classics\`), the live GitHub Pages Federated Pack Catalog (\`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`, \`treedb-repo-mcp hub\`, \`resolve --registry\`), pure-Go structured facts (\`--facts\` / \`query_facts\` over CSV/TSV/JSONL/XLSX/SQL dumps), opt-in zero-dependency Elasticsearch-compatible \`/_search\` & \`/_bulk\` (\`--enable-es-compat\`, \`--enable-es-write\`), and the Ontology-Grounded Sales RAG demo kit (\`examples/customer-rag-demo/\`: Postgres SQL + DOCX/XLSX/PDF/MD -> TreeDB tenant MCP, ${demos[0].result} [Evaluation](${demos[0].report})).
 4. **Self-healing, incident-scoped agent memory (\`agent_memories\`):** Attach timeless invariants to \`linked_paths\` / \`linked_symbols\` (or PDF/doc SHA-256 anchors \`paper.pdf#p4\`) and scope task handoffs with \`namespace="incident:<id>"\` (or \`branch\`). When a linked file changes, recall emits \`stale_code_warning: true\` (\`[STALE CODE]\` / \`[STALE_DOC_DRIFT]\`) and blocks secrets before persistence. Includes drop-in \`treedb-repo-mcp memory-serve --compat=server-memory\` (all 9 \`@modelcontextprotocol/server-memory\` tools) and pure-stdlib \`integrations/mem0-treedb/\`.
 
 ## Agent Benchmarks
@@ -163,96 +151,40 @@ Coordinate parallel coding agents with human-legible live status on \`/dashboard
 Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool spec: https://treedb.dev/llms-full.txt
 `;
 
-  const useCasesMd = `# TreeDB Use Cases — Seven Production Workloads on One Engine
+  const guideLink = ([path, label]) => `[${label}](${new URL(path, "https://treedb.dev/")})`;
+  const shell = code => `\`\`\`sh\n${code}\n\`\`\``;
+  const extra = {
+    "column-store": clickhouseQueries.map(query => queryMarkdown(query).trimStart()).join("\n"),
+    "code-docs-mcp": prompts[0].code,
+    "agent-memory": prompts[2].code,
+    "enterprise-rag-pr-bot": [shell(demoCheckout), ...demos.map(demo =>
+      `### [${demo.title}](${demo.href})\n\n${demo.detail}\n\n${shell(demo.code)}` +
+      (demo.report ? `\n\n${demo.result} [Read the evaluation](${demo.report}).` : "")
+    )].join("\n\n"),
+    "llm-observability": shell(traceCommand) + "\n\nFor Antigravity transcripts, run `treedb-repo-mcp trace-tail` in another terminal.",
+  };
+  const useCasesMd = `# TreeDB Use Cases
 
-> Seven production workloads powered by one single-binary Go storage engine: Column Store / HTAP Analytics, Document / MongoDB-Compatible Database, Embedded Key-Value Engine, Multi-Repo Code & Docs MCP, Scoped Agentic Memory & Multi-Agent Coordination, Ontology-Grounded Enterprise RAG & PR Review Bot, and LLM Traces & Agent Observability.
-
-## Runnable Kits Showcase
-
-- **Ontology-Grounded Sales RAG:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/customer-rag-demo (\`14/14\` at \`p50=0.89 ms\`)
-- **Vendor-Neutral PR Review Bot:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/pr-review-demo (\`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift)
-- **ES-Compat vs. OpenSearch 2.19 Bench:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/es-compat-bench (\`--enable-es-compat\`, \`4.8x-9.3x\` lower RAM)
-- **server-memory Drop-In Bench:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/server-memory-bench (\`memory-serve --compat=server-memory\`, \`1,361x\` faster \`open_nodes\`)
-- **mem0 Unified Vector + Graph:** https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0 (\`--enable-mem0-api\`, \`5.6x\` faster 10k scoped graph)
-- **Federated Pack Catalog:** https://snissn.github.io/treedb-repo-mcp/ (live registry: \`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`)
+${cases.map(({ id, heading, detail, finding, primary, more }) => [
+  `## ${heading}`, detail, finding, `${guideLink(primary)} · ${guideLink(more)}`, extra[id],
+].filter(Boolean).join("\n\n")).join("\n\n")}
 
 ${serverGuide}
 
-## 1. Column Store / HTAP Analytics
+## Memory and disk use
 
-Store full lossless JSON documents alongside compressed analytical columns and a primary \`_id\` B+Tree in one durable process.
+| Workload | Dataset and measure | TreeDB | Comparison | Compared with |
+| --- | --- | ---: | ---: | --- |
+${footprints.map(([label, scope, tree, other, system, path]) =>
+  `| ${label} | ${scope} | ${tree} | ${other} | ${guideLink([path, system])} |`
+).join("\n")}
 
-- **1B Bluesky JSONBench (AWS EC2 \`m6i.8xlarge\`, 999,999,245 rows, durable, MinLZ, \`snissn/gomap@a62c87de\`):** \`16m 11s\` parallel multi-file durable load + checkpoint (\`1,029,638 rows/s\`, \`7.03x\` faster than ClickHouse \`1h 53m 49s\` via \`COPY FROM\` / \`IngestFiles\`; \`1.36 s\` clean reopen) and \`97.94 GiB\` (\`105.2 B/row\`) WAL-excluded disk (\`1.90x\` smaller than same-box official ClickHouse \`server\` \`26.12.1.1997\` \`185.79 GiB\`); optional ZSTD compaction (\`34m 15s\`) trims disk further to \`94.80 GiB\` (\`1.96x\` smaller).
-- **Strict pure column scan (\`no_aggregate_metadata\`) at 1B (MinLZ):** Sweeps all \`5/5\` official JSONBench queries warm and cold vs. ClickHouse 26.12 — ${guideScans()}.
-- **Default automatic aggregate metadata (\`auto_aggregate_metadata\`):** Maintains a \`1,834 B\` consolidated generation-level rollup on 1B rows — accelerating ${guideAuto()} with 5/5 bit-exact SHA-256 parity.
-- **ClickBench 100M Hybrid Columnar & pure-Go FSST columnar filter:** \`43/43 (100%)\` official ClickBench SQL parity on full 100M (\`99,997,497\` rows, 105 cols) \`hits\` in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`, AWS EC2 \`m6i.8xlarge\`, \`snissn/gomap@4d037d86b\`: \`370.27 s\` best / \`386.03 s\` med sum, \`3.672 s\` geomean, \`13.57 s\` reopen, \`51.98 GiB\` post-load / \`63.95 GiB\` post-compaction WAL-excl.), plus a pure-Go FSST codec at \`3,614 MB/s\` decode and compressed-domain dict-LUT \`LIKE\`/\`IN\` columnar filtering.
-- Links: https://treedb.dev/analytics · https://treedb.dev/benchmarks · https://treedb.dev/clickbench
+${footprintNotes.scope}
 
-## 2. Document / MongoDB-Compatible Database
+- ${footprintNotes.load}
+- ${footprintNotes.compaction}
 
-Run BSON/MongoDB-compatible document workloads on slotted \`template-v1\` (\`TD1D\`) storage with secondary indexes, MVCC transactions, change streams, and routed Raft clusters.
-
-- **Bare-Metal Deep Bench vs. ephemeral Docker MongoDB v9.0.8 (\`snissn/gomap@22a61a380\`, 39-run 3x-median, AMD Ryzen 7 9700X Linux NVMe, Go 1.26):**
-  - \`tier2_type_size_all\`: all 3 Native formats beat MongoDB across all 3 durability profiles (Native JSON \`2,685-2,806 ops/s\` \`1.88x-1.97x\`, Native \`template-v1\` \`1,726-1,751\` \`1.21x-1.23x\`, Native BSON \`1,535-1,544\` \`1.08x\` vs. MongoDB \`1,427\`).
-  - \`tier2_regex_anchored\`: all 4 modes beat MongoDB across all 3 profiles — Native JSON \`48,410 ops/s\` (\`3.24x\`), Native BSON \`47,820 ops/s\` (\`3.20x\`), Native \`template-v1\` \`38,076 ops/s\` (\`2.55x\`), Gateway BSON \`28,813 ops/s\` (\`1.93x\`).
-  - \`tier2_or_negation\`: all 3 Native formats beat MongoDB across all 3 profiles (\`template-v1\` \`11,852-12,093\` \`1.39x-1.41x\`, BSON \`11,758-11,799\` \`1.37x-1.38x\`, JSON \`10,504-10,813\` \`1.23x-1.26x\`); \`tier2_elem_match\`: all 4 modes beat/match MongoDB in \`relaxed\`/\`fast\` (Native JSON \`2,538-2,549\` \`1.43x-1.44x\`, Native BSON \`2,283-2,301\` \`1.29x-1.30x\`, Gateway BSON \`1,997-2,007\` \`1.13x\`, \`template-v1\` \`1,764-1,779\` \`1.00x\`).
-  - Core Tier 1 (\`relaxed\`/\`fast\` bare-metal): \`id_find_one\` \`131k-154k\` (\`3.86x-4.56x\` Native, \`1.70x\` Gateway), \`email_find_one\` \`118k-124k\` (\`3.77x-3.97x\`), \`tier1_count_filtered\` \`85k-119k\` (\`6.24x-8.68x\`), \`tier1_estimated_count\` \`80.1k\` (\`1.64x\`) Gateway / \`172k\` (\`3.54x\`) Native, \`tier1_op_compressed\` \`13.7k-13.9k\` (\`1.38x-1.41x\`) Gateway / \`67.9k-81.9k\` (\`6.88x-8.31x\`) Native, \`tier1_find_and_modify_remove_sort\` \`22.5k-28.1k\` (\`2.25x-2.81x\` \`relaxed\`) / \`32.9k-33.8k\` (\`3.30x-3.38x\` \`fast\`), \`tier1_update_many_indexed\` \`5.8k-12.8k\` (\`1.01x-2.23x\` across both \`relaxed\` and \`fast\`), \`tier1_drop_recreate\` \`2,029-2,315\` (\`44.3x-50.5x\`); all 15 \`BenchmarkDocumentFilterTier2\` cases (\`bson\`, \`json\`, \`template-v1\`) run at \`0 B/op · 0 allocs/op\`.
-- **In-place patching & aggregation:** Slotted \`TD1D\` byte-splice field patching \`155.6 ns/op, 0 B/op, 0 allocs/op\` (\`218.3x\` vs. decode/re-encode); Late-Materialized Top-N + parallel \`$group\` (100k docs) \`3.26 ms/op\` (\`34.2x\` faster).
-- **Transactions, streams & Raft:** MVCC multi-doc transactions \`~159 us/op\`; Command-WAL \`$changeStream\` \`0.36 ns/op · 0 B/op\` inactive overhead; Raft routed-cluster catalog validation \`149-182 ns/op · 0 B/op\`.
-- Links: https://treedb.dev/engine · https://treedb.dev/benchmarks
-
-## 3. Embedded Key-Value Engine
-
-Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves + persistent value log; zero JVM/CGO runtime overhead (\`CGO_ENABLED=0\`); powers every workload above on one storage engine.
-
-- Links: https://treedb.dev/engine · https://treedb.dev/docs
-
-## 4. Multi-Repo Code, Docs & Dependency MCP (\`treedb-repo-mcp v0.16.0\`)
-
-- **Commit-exact code & call graphs:** \`ref="HEAD"\` or PR SHA lexical + AST symbol + call-graph (\`find_symbol\`, \`code_graph\`) + semantic vector search, plus \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
-- **PDF & pure-Go Office corpora:** PDF extraction via LiteParse + selective GPU OCR and pure-Go DOCX/XLSX ingestion, navigated via \`get_file_context(outline=true)\` -> \`doc_graph\` -> targeted pages.
-- **Live Federated Pack Catalog & ES-compat HTTP:** Resolve versioned dependency packs from the live GitHub Pages Federated Pack Catalog (\`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`) over S3/R2/GitHub Releases, plus opt-in ES-compatible \`/_search\` & \`/_bulk\` subset (\`--enable-es-compat\`).
-- Links: https://treedb.ai/ · https://treedb.dev/object-storage
-
-## 5. Scoped Agentic Memory & Multi-Agent Coordination
-
-- **Bi-temporal memory & graph:** \`agent_memories\` + \`<1 ms\` \`memory_edges\` graph, git \`[STALE CODE]\` drift detection, token-budgeted \`memory_pack\` + \`memory_handoff\`.
-- **Drop-in adapters & Sprint A ops:** \`treedb-repo-mcp memory-serve --compat=server-memory\` (all 9 \`@modelcontextprotocol/server-memory\` tools, with optional \`--auto-compact-interval\` periodic background compaction), the unified vector + graph \`adapters/mem0/\` adapter (\`https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0\`, \`--enable-mem0-api\`), and pure-stdlib \`integrations/mem0-treedb/\`.
-- **Live fleet coordination:** Embedded \`/dashboard\` fleet view (\`Goal | Repos | Owned Paths | Non-Overlap\`), parallel daemon shutdown, live GPU embedding telemetry, heartbeat \`agent_lease\`, and the **Peer Overlap Handshake Protocol** (\`agent_activity\` -> \`agent_message\` -> \`agent_lease\` -> \`register_turn\`).
-- Links: https://treedb.ai/#multi-agent-coordination · https://treedb.dev/docs
-
-## 6. Ontology-Grounded Enterprise RAG & PR Review Bot
-
-- **Ontology-Grounded Sales RAG (\`examples/customer-rag-demo/\`):** Explicit \`ontology.json\` + canonical entity alias table + Tier-1 deterministic grounding (typed edges & provenance) + optional Tier-2 constrained-JSON-schema LLM hook (\`--llm-url\`), combining Postgres/SQL facts (\`--facts\` / \`query_facts\`) with PDF/DOCX/XLSX corpora in one single-binary MCP server: **\`14/14\` (\`p50=0.89 ms\`) vs. \`3/14\` Naive NER GraphRAG vs. \`3/14\` Raw SQLite FTS5**.
-- **Vendor-Neutral PR Review Bot (\`examples/pr-review-demo/\`):** Automated pull-request review using \`ref=<pr_sha>\` AST blast-radius (\`find_symbol\` + \`code_graph\`) + \`[STALE CODE]\` architectural drift alerts (\`memory_pack\`) over Streamable HTTP or CI workflows.
-- Links: https://treedb.ai/ · https://github.com/snissn/treedb-repo-mcp
-
-## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)
-
-- **Single-binary OTLP + Agent Tracing (\`snissn/treedb-repo-mcp#275\`-\`#280\`, \`#324\`, \`#331\`, \`gomap#6338\`, \`gomap#6346\`):** Dedicated \`traces-db\` \`TraceStore\` with 3-tier Encryption at Rest (TLS 1.3/mTLS + Vault/GCP/AWS KMS + \`key\` CLI, per-tenant envelope encryption + crypto-shredding, and engine compress-then-encrypt AEAD frame cipher), engine-level Row-Level Security (RLS, \`0 cross-tenant leaks\`), in-place \`memory.RedactSecrets\`, two-tier TTL (\`14d\` payload strip / \`90d\` metadata delete), embedded \`/dashboard\` Trace Explorer waterfall flamegraph, \`trace-tail\` incremental AGY transcript tailer (\`217 B\` delta in \`1.29 ms\` on \`4.18 MiB\` file), \`setup --emit-otlp\` for Claude Code & Codex CLI, and \`search_traces\` / \`get_trace\` MCP tools.
-- **Live same-host H2H vs. ClickHouse 24.8-alpine (\`host185\`, Intel i5-11400F NVMe, 100k 30d LLM spans, 10 tenants, 2k traces × 50 spans):**
-  - Point Trace Waterfall (50 spans, p50): TreeDB default **\`0.577 ms\`** (\`p95 1.029 ms\`) vs. ClickHouse \`6.742 ms\` (\`p95 14.055 ms\`) — **\`11.7×\` faster**.
-  - 1h Rollup (150 spans, warm p50 / cold): TreeDB default **\`2.861 ms\` / \`2.457 ms\`** vs. ClickHouse \`4.783 ms\` / \`14.134 ms\` — **\`1.7×\` warm / \`5.7×\` cold faster**.
-  - Full-Text Search (p50): TreeDB BM25 **\`41.17 ms\`** (\`deadlock\`) / **\`52.38 ms\`** (\`rate_limit_exceeded\`) vs. ClickHouse \`positionCaseInsensitive\` \`73.25 ms\` / \`96.66 ms\` — **\`1.78×-1.85×\` faster**.
-  - Honest caveats: ClickHouse leads 7d/30d full-scan OLAP (\`6.086 ms\` / \`6.806 ms\` vs. TreeDB \`16.719 ms\` / \`31.886 ms\`), async MergeTree bulk ingest (\`57,191\` vs. \`16,392 spans/s\` durable), and active MergeTree part size (\`2.30 MiB\` vs. \`28.55 MiB\` WAL-excl; \`38 MiB\` container). Opt-in TreeDB BM25 100k bulk ingest peaks at \`3,933.75 MiB\` RSS (default TreeDB \`327.13 MiB\` vs. ClickHouse container \`299.1 MiB\`).
-- **3-tier Encryption at Rest & Engine-Level RLS:** Engine AEAD frame cipher (\`gomap#6338\`) adds \`0 B/op\`, \`0 allocs/op\` (\`+32 B/frame\`); per-tenant envelope encryption (\`#324\`) runs at \`1,166-7,078 MB/s\` with \`0.0%\` overhead on redacted 30d rollups (\`0\` decrypts); adversarial RLS suite (\`#331\`) verifies \`0 cross-tenant leaks\` with selectivity crossover (\`row_scan\` \`19.2x\` faster at 0.1%, \`columnar\` \`15.1x\` faster at 50%).
-- **Verified 4-axis benchmark (\`BenchmarkTracesWedge\`, Apple M3, 50,000 synthetic spans / ~125 MiB raw JSON over 30d):**
-  - \`30d\` columnar rollups (\`typed_column_part\`, 18 sidecar columns): \`346.3 ms\` -> **\`23.81 ms\`** (**\`14.5x\` faster**, \`50,000\` -> \`4\` doc fetches, \`10.6x\` fewer allocs); \`7d\`: \`93.26 ms\` -> **\`21.52 ms\`** (**\`4.33x\` faster**). Honest caveat: tiny windows (\`1h\` \`0.47 ms\` vs \`20.01 ms\`, \`24h\` \`12.10 ms\` vs \`19.32 ms\`) pay ~19 ms fixed part-header overhead across 100 uncompacted parts, where \`start_ns_desc\` B+Tree scan wins.
-  - BM25 prompt & error search (\`text_v2\`): prompt needle \`510.7 ms\` -> **\`0.589 ms\`** (**\`867x\` faster**, \`35.1x\` less B/op, \`1,138x\` fewer allocs); error needle \`572.8 ms\` -> **\`0.565 ms\`** (**\`1,013x\` faster**, \`1,202x\` fewer allocs).
-  - Compact disk & ingest: \`columnar_bm25\` **\`19.12 MiB\`** WAL-excluded (\`401.1 B/span\`, \`>6.5x\` compression); \`row_only\` \`43,751 spans/s\` & \`11.85 MiB\` (\`248.5 B/span\`); OTLP/HTTP receiver \`516k-562k spans/sec\` (\`p50=15.4 us\`, \`19.4 allocs/span\`).
-- Links: https://treedb.dev/benchmarks#llm-observability · https://github.com/snissn/treedb-repo-mcp/issues/275
-
-## Footprint & TCO Comparison
-
-| Verified Workload | TreeDB Single-Binary Footprint | Incumbent Stack Baseline | Measured Advantage |
-| --- | --- | --- | --- |
-| Analytics / Column Store (1B Bluesky, EC2 \`m6i.8xlarge\`) | \`16m 11s\` parallel durable load (\`1.03M rows/s\`), \`97.94 GiB\` MinLZ WAL-excl (\`94.80 GiB\` ZSTD), \`5/5\` warm & cold wins | ClickHouse \`server\` 26.12 \`185.79 GiB\` (\`1h 53m 49s\` load) | \`7.03x\` faster load, \`1.90x\` smaller disk (\`1.96x\` ZSTD) & \`${speedups.warmScan.min}x-${speedups.warmScan.max}x\` pure warm (\`${speedups.warmAuto.min}x-${speedups.warmAuto.max}x\` auto) |
-| High-Index Document DB (1M docs, 0-32 indexes) | \`0.27x-0.35x\` physical disk, zero-alloc \`template-v1\` filtering (\`0 B/op\`) | MongoDB v9.0.8 (\`2.8x-3.7x\` larger disk) | \`65%-73%\` less disk & 0-alloc filter path |
-| Zero-Server Search / Dependency Packs | \`1.53 MiB\` bootstrap vs. \`187 MiB\` full pack, \`$0\` compute on S3/R2/GitHub Releases | Provisioned search/vector cluster (always-on compute + query fees) | \`99.2%\` smaller bootstrap & \`$0\` query compute |
-| ES-Compatible HTTP Search (\`--enable-es-compat\`, 10k / 100k / 1M docs) | 10k: \`255.6 MiB\` RSS, \`3.43 / 3.43 / 3.43 MiB\` disk (uncomp/WAL-excl/compact), \`32,561 docs/s\`, \`0.17 ms\` \`bigint_range\`, \`0.49 ms\` \`match_filter\`, \`0.26 ms\` \`array_range\`; 1M: \`1,123.3 MiB\` RSS, \`279.29 / 279.29 / 279.73 MiB\` disk, \`38,403 docs/s\`, \`0.13 ms\` \`bigint_range\`, \`13.57 ms\` \`match_filter\`, \`11.23 ms\` \`array_range\` (\`snissn/gomap@8926faf7\` / \`#6445\` dense-ID bitset) | OpenSearch 2.19.0 Docker: 10k \`2,735.1 MiB\` RAM, \`0.86 MiB\` disk, \`40,149 docs/s\`, \`0.98 ms\` \`bigint_range\`, \`1.43 ms\` \`match_filter\`, \`0.89 ms\` \`array_range\`; 1M \`4,855.8 MiB\` RAM, \`84.31 MiB\` disk, \`96,389 docs/s\`, \`1.04 ms\` \`bigint_range\`, \`5.84 ms\` \`match_filter\`, \`2.36 ms\` \`array_range\` | \`4.25x-10.7x\` lower RAM (\`1,123.3\` vs. \`4,855.8 MiB\` at 1M, \`3.65 GiB\` saved), \`5.8x-8.0x\` faster \`bigint_range\`, \`1.81x\` faster 1M \`array_range\` vs. Wave 11, 100% hit parity across 10k/100k/1M, sweeps all 3 queries at 10k; OpenSearch leads \`/_bulk\`, 1M \`array_range\`/\`match_filter\` & disk (\`84.31\` vs. \`279.29 / 279.73 MiB\`) |
-| Drop-In Agent Memory MCP (\`memory-serve --compat=server-memory\`, 1k -> 1M) | 100k: \`337.4 MiB\` RSS, \`19.43 MiB\` compacted disk (\`221.83\` uncomp / \`193.80\` WAL-excl, \`8.96 s\`), \`12.86 s\` bulk, \`0.12 ms\` \`open_nodes\`, \`2.20 ms\` \`search_nodes\`, \`5.91 ms\` durable \`add_observations\` (\`PASS 50/50\`); 1M: \`532.0 MiB\` RSS, \`238.62 MiB\` compacted disk (\`1,278.03\` uncomp / \`1,089.96\` WAL-excl, \`24.34 s\`), \`146.57 s\` bulk, \`0.12 ms\` \`open_nodes\`, \`20.58 ms\` \`search_nodes\`, \`7.97 / 81.44 ms\` add (\`PASS 50/50\`) | \`@modelcontextprotocol/server-memory\` v2.2.2 JSON file: 100k \`607.9 MiB\` RSS, \`30.34 MiB\` unindexed JSONL, \`123.01 s\` bulk, \`163.28 ms\` open, \`173.44 ms\` search, \`275.60 ms\` add (\`FAIL 0/50\`); 250k+ \`TIMEOUT (>240s)\` | \`1,361x\` faster \`open_nodes\`, \`78.8x\` faster \`search_nodes\`, \`46.6x\` faster durable writes, \`9.6x\` faster bulk at 100k; \`1.56x\` smaller compacted disk than official unindexed JSONL at 100k (\`19.43\` vs. \`30.34 MiB\`); scales to 1M entities + 1M relations in \`238.62 MiB\` compacted (\`3.5x\` lower 1M p95 tail: \`81.44 ms\`) with lower RSS (\`532.0 MiB\`) than official uses at 100k (\`607.9 MiB\`); higher pre-compact disk |
-| "TreeDB Inside" \`mem0\` Unified Vector + Graph (\`adapters/mem0/\`, \`--enable-mem0-api\`, 1k / 10k / 50k) | 1 binary (persistent HTTP lazy-HNSW + \`scalar_u8\` \`quantized_rerank\` + graph, \`f0f5a32\`): 1k \`0.494 s\` ingest, \`0.28 / 0.43 ms\` vec, \`0.14 / 0.19 ms\` graph, \`136.5 MiB\` RSS, \`2.60 MiB\` compacted; 10k \`1.759 s\` ingest, \`0.74 / 1.10 ms\` vec, \`0.50 / 0.61 ms\` graph, \`262.4 MiB\` RSS, \`21.12 MiB\` compacted; 50k \`7.778 s\` ingest (\`16.4x\` faster vs. Wave 11), \`3.96 / 4.63 ms\` vec, \`4.12 / 5.32 ms\` graph, \`416.9 MiB\` RSS, \`106.11 MiB\` compacted (\`202.38\` uncomp) | Qdrant Docker + JSON Graph: 1k \`648.63 MiB\` disk, \`175.3 MiB\` RSS, \`0.16 ms\` vec, \`0.36 ms\` graph; 10k \`649.71 MiB\` disk, \`220.9 MiB\` RSS, \`0.12 ms\` vec, \`2.80 ms\` graph; 50k \`686.63 MiB\` disk, \`593.6 MiB\` RSS, \`0.13 ms\` vec, \`18.59 ms\` graph | \`4.5x-5.6x\` faster 10k/50k scoped graph traversal, \`6.47x-249.5x\` smaller compacted disk vs. Qdrant, \`1.42x\` lower 50k RSS (\`416.9\` vs. \`593.6 MiB\`), 100% hit parity in 1 binary; Qdrant leads raw vector ingest & pure vector search latency |
-| LLM Traces & Agent Observability (\`--otlp-http\` + \`traces-db\`, 100k spans H2H + 3-tier Encryption + Engine RLS) | 1 binary (\`0\` external services), \`0.577 ms\` waterfall, \`2.86 ms\` 1h rollup, \`41.2 ms\` BM25, \`0 B/op\` engine AEAD cipher, \`0\` RLS leaks | ClickHouse 24.8-alpine (same-host NVMe, 100k spans): \`6.742 ms\` waterfall, \`4.783 ms\` (\`14.13 ms\` cold) 1h rollup, \`73.25 ms\` full-text, \`6.81 ms\` 30d OLAP | \`11.7x\` faster trace waterfall, \`1.7x-5.7x\` faster 1h rollup, \`1.8x\` faster full-text; ClickHouse leads 7d/30d OLAP (\`2.7x-4.7x\`) & async ingest |
+[Full adapter results](https://treedb.dev/benchmarks#compat-adapters)
 `;
 
   const engineMd = `# TreeDB Storage Engine

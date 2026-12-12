@@ -1,18 +1,24 @@
-import { speedups } from "../data/queries.mjs";
-import type { TableData } from '../data/table';
+import type { TableData } from "../data/table";
 
-export const tables = [
-  {
-    caption: "Single-binary TreeDB footprint vs. incumbent stacks",
-    columns: ["Verified Workload", "TreeDB Single-Binary Footprint", "Incumbent Stack Baseline", "Measured Advantage"],
-    rows: [
-      {"cells": [[["strong", "Analytics / Column Store"], ["br"], "1B Bluesky JSONBench (EC2 ", ["code", "m6i.8xlarge"], ")"], [["strong", "16m 11s"], " parallel durable load (", ["code", "1.03M rows/s"], ") · ", ["strong", "97.94 GiB"], " MinLZ disk (", ["code", "94.80 GiB"], " ZSTD) · ", ["strong", "5/5 warm & cold wins"]], ["ClickHouse ", ["code", "server"], " 26.12: ", ["code", "185.79 GiB"], " · ", ["code", "1h 53m 49s"], " load"], [["strong", "7.03× faster"], " load · ", ["strong", "1.90× smaller"], " disk (", ["code", "1.96×"], " ZSTD) · ", ["strong", `${speedups.warmScan.min}×–${speedups.warmScan.max}×`], " pure warm (", ["strong", `${speedups.warmAuto.min}×–${speedups.warmAuto.max}×`], " auto)"]], "highlight": true},
-      [[["strong", "High-Index Document DB"], ["br"], "1M docs, 0–32 indexes"], [["strong", "0.27×–0.35×"], " physical disk · ", ["code", "template-v1"], " zero-alloc filtering (", ["code", "0 B/op"], ")"], ["MongoDB v9.0.8 server (", ["code", "2.8×–3.7×"], " larger disk)"], [["strong", "65%–73% less disk"], " & 0-alloc filter path"]],
-      [[["strong", "Zero-Server Search / Packs"], ["br"], ["code", "--remote-range"], " over HTTP"], [["strong", "1.53 MiB"], " bootstrap vs. ", ["code", "187 MiB"], " full pack · ", ["strong", "$0"], " compute on S3/R2/GitHub Releases"], "Provisioned search/vector cluster (always-on compute + query fees)", [["strong", "99.2% smaller"], " bootstrap & ", ["strong", "$0"], " query compute"]],
-      [[["strong", "ES-Compatible HTTP Search"], ["br"], ["code", "--enable-es-compat"], " (10k–1M)"], [["strong", "255.6 MiB"], " (10k) / ", ["strong", "1,123.3 MiB"], " (1M) RSS · ", ["code", "38,403 docs/s"], " · ", ["strong", "0.13 ms"], " ", ["code", "bigint_range"], " ", ["details", "Full 10k / 1M metrics", ["10k disk ", ["code", "3.43 / 3.43 / 3.43 MiB"], " · 1M disk ", ["code", "279.29 / 279.29 / 279.73 MiB"], " · 1M ", ["code", "match_filter"], " ", ["code", "13.57 ms"], " · ", ["code", "array_range"], " ", ["strong", "11.23 ms"], " (", ["code", "snissn/gomap@8926faf7"], ")"]]], ["OpenSearch 2.19.0 Docker: ", ["code", "2,735.1 MiB"], " (10k) / ", ["code", "4,855.8 MiB"], " (1M) RAM · ", ["code", "84.31 MiB"], " disk"], [["strong", "4.3×–10.7× lower RAM"], " (", ["strong", "3.65 GiB saved"], " at 1M) · ", ["strong", "5.8×–8.0× faster"], " ", ["code", "bigint_range"], " · ", ["link", "/benchmarks#compat-adapters", "Full matrix →", "action"]]],
-      [[["strong", "Drop-In Agent Memory MCP"], ["br"], ["code", "memory-serve --compat=server-memory"]], [["strong", "100k:"], " ", ["strong", "19.43 MiB"], " compact · ", ["strong", "0.12 ms"], " ", ["code", "open_nodes"], ["br"], ["strong", "1M:"], " ", ["strong", "532.0 MiB"], " RSS · ", ["strong", "238.62 MiB"], " compact ", ["details", "Full 100k / 1M metrics", ["100k: ", ["code", "337.4 MiB"], " RSS · ", ["code", "2.20 ms"], " search · ", ["code", "5.91 ms"], " add · 1M: ", ["code", "1,278.03"], " uncomp · ", ["code", "81.44 ms"], " p95 add"]]], [["code", "@modelcontextprotocol/server-memory"], " v2.2.2: ", ["code", "607.9 MiB"], " RSS · ", ["code", "30.34 MiB"], " JSONL at 100k · ", ["code", "TIMEOUT (>240s)"], " at 250k+"], [["strong", "1,361× faster"], " ", ["code", "open_nodes"], " · ", ["strong", "1.56× smaller"], " compacted disk at 100k · scales to 1M · ", ["link", "/benchmarks#compat-adapters", "Full matrix →", "action"]]],
-      [[["strong", ["\"TreeDB Inside\" ", ["code", "mem0"], " Unified Vector + Graph"]], ["br"], ["link", "https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0", [["code", "adapters/mem0/"]], "external"]], [["strong", "10k:"], " ", ["strong", "1.759 s"], " ingest · ", ["strong", "0.74 / 1.10 ms"], " vec · ", ["strong", "21.12 MiB"], " compact", ["br"], ["strong", "50k:"], " ", ["strong", "7.778 s"], " ingest · ", ["strong", "416.9 MiB"], " RSS · ", ["strong", "106.11 MiB"], " compact ", ["details", "1k & graph details", ["1k: ", ["strong", "2.60 MiB"], " compact (vs. ", ["code", "648.63 MiB"], " Qdrant) · 10k graph ", ["strong", "0.50 / 0.61 ms"], " · 50k graph ", ["strong", "4.12 / 5.32 ms"], " · 50k vec ", ["code", "3.96 / 4.63 ms"]]]], ["Qdrant Docker + JSON Graph: 50k ", ["code", "593.6 MiB"], " RSS · ", ["code", "686.63 MiB"], " disk · ", ["code", "18.59 ms"], " graph (", ["code", "0.13 ms"], " vec)"], [["strong", "4.5×–5.6× faster"], " graph · ", ["strong", "6.5×–249× smaller"], " disk vs. Qdrant · ", ["strong", "1.42× lower"], " 50k RSS · ", ["link", "/benchmarks#compat-adapters", "Full matrix →", "action"]]],
-      {"cells": [[["strong", "LLM Traces & Agent Observability"], ["br"], ["code", "--otlp-http"], " + ", ["code", "traces-db"], " (100k H2H)"], [["strong", "1 binary"], " · ", ["strong", "0.577 ms"], " waterfall · ", ["strong", "2.86 ms"], " 1h rollup · ", ["strong", "0 B/op"], " AEAD · ", ["strong", "0"], " RLS leaks"], ["ClickHouse 24.8 (same-host NVMe): ", ["code", "6.742 ms"], " waterfall · ", ["code", "4.783 ms"], " 1h rollup · ", ["code", "73.25 ms"], " full-text"], [["strong", "11.7× faster"], " waterfall · ", ["strong", "1.7×–5.7×"], " 1h rollup · ", ["strong", "1.8×"], " full-text · ", ["link", "/benchmarks#llm-observability", "Scorecard →", "action"]]], "highlight": true},
-    ],
-  },
-] satisfies TableData[];
+// One resource, unit and corpus per row. The same records feed the Markdown guide.
+export const footprints = [
+  ["JSON events", "1B rows · disk without WAL", "97.94 GiB", "185.79 GiB", "ClickHouse 26.12", "/benchmarks#json-analytics-1000m"],
+  ["HTTP search", "1M documents · RAM", "1,123.3 MiB", "4,855.8 MiB", "OpenSearch 2.19", "/benchmarks#compat-adapters"],
+  ["HTTP search", "1M documents · disk", "279.73 MiB", "84.31 MiB", "OpenSearch 2.19", "/benchmarks#compat-adapters"],
+  ["Agent memory", "100k entities · disk", "19.43 MiB", "30.34 MiB", "server-memory", "/benchmarks#compat-adapters"],
+  ["mem0", "50k records · disk", "106.11 MiB", "686.63 MiB", "Qdrant + JSON graph", "/benchmarks#compat-adapters"],
+] as const;
+
+export const footprintNotes = {
+  load: "On a million documents, TreeDB used less memory than OpenSearch and more disk. The same bulk load ran at 38,403 docs/s on TreeDB and 96,389 docs/s on OpenSearch.",
+  scope: "TreeDB disk figures use MinLZ without the write-ahead log for JSON events and compacted files for the adapters. Compare within a row. The datasets and machines vary.",
+  compaction: "At one million entities and one million relations, the memory adapter used 532.0 MiB of RAM. Compaction reduced storage from 1,278.03 MiB to 238.62 MiB. This larger run tested TreeDB alone.",
+};
+
+export const footprintTable: TableData = {
+  caption: "Memory and disk use by workload",
+  columns: ["Workload", "Dataset and measure", { content: "TreeDB", align: "numeric" }, { content: "Comparison", align: "numeric" }, "Compared with"],
+  rows: footprints.map(([label, scope, tree, other, system, href]) => [
+    label, scope, tree, other, [["link", href, system]],
+  ]),
+};

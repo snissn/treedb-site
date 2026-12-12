@@ -191,6 +191,25 @@ async function checkQuickstart(page) {
   assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
 }
 
+async function checkUseCases(page) {
+  await open(page, "/use-cases/");
+  const links = page.locator("#workloads .result-list a");
+  const targets = await links.evaluateAll(items => items.map(a => a.hash));
+  assert.equal(new Set(targets).size, 8);
+  for (const [i, hash] of targets.entries()) {
+    await links.nth(i).press("Enter");
+    const panel = page.locator(`details${hash}[open]`);
+    await panel.locator('[data-ui="Action.primary"]').waitFor({ state: "visible" });
+    const box = await panel.locator("summary").first().boundingBox();
+    assert.ok(box.y >= 0 && box.y < page.viewportSize().height, hash);
+  }
+  assert.ok(await page.locator("#column-store .benchmark-query-table").isVisible());
+  for (const hash of ["#runnable-kits", "#footprint-tco", "#agent-memory"]) {
+    await page.goto(origin + "/use-cases/" + hash);
+    await page.locator(`details${hash}[open] > summary`).waitFor({ state: "visible" });
+  }
+}
+
 async function checkPublicPack(page) {
   await open(page, "/object-storage/");
   const demo = page.locator("#quickstart [data-workbench]").filter({ has: page.locator("#obj-gh-release") });
@@ -447,6 +466,7 @@ try {
         }
         await checkNavigation(page, width === 390);
         await checkQuickstart(page);
+        await checkUseCases(page);
         await checkBenchmarkTabs(page, theme);
         if (width === 390 && theme === "light") {
           await checkCopies(page);
