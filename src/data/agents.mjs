@@ -18,5 +18,5 @@ export const solveRates = [agentResults.swe, agentResults.orca].map(({ before, a
 );
 export const highlights = /** @type {const} */ ([
   [solveRates[0], "Solve rate", "/benchmarks#agent-results"],
-  [agentResults.swe.tokens, "Tokens per solve", "/benchmarks#token-efficiency"],
+  [agentResults.swe.tokens, "Change in tokens per solve", "/benchmarks#token-efficiency"],
 ]);
