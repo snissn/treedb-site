@@ -1,0 +1,6 @@
+---
+import { sample, type Variant } from "../design/catalog";
+interface Props { variant?: Variant<"Card">; id?: string }
+const { variant = "plain", id } = Astro.props;
+---
+<div class="panel" id={id} data-ui={sample("Card", variant)}><slot /></div>

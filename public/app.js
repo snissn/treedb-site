@@ -259,6 +259,7 @@
   };
 
   if (filterChips.length > 0 && suiteSections.length > 0) {
+    applySuiteFilter(defaultSuite, false);
     filterChips.forEach((chip) => {
       chip.addEventListener("click", () => {
         applySuiteFilter(chip.getAttribute("data-suite-filter"), true);

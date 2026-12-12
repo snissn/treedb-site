@@ -1,0 +1,11 @@
+---
+import { sample, type Variant } from "../design/catalog";
+interface Props { variant?: Variant<"Hero">; title: string; kicker?: string; preview?: boolean }
+const { variant = "intro", title, kicker, preview } = Astro.props;
+const Title = preview ? "h3" : "h1";
+---
+<header class="intro" data-ui={sample("Hero", variant)}>
+  {kicker && <p class="eyebrow">{kicker}</p>}
+  <Title>{title}</Title>
+  <slot />
+</header>

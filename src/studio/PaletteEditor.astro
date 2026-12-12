@@ -1,0 +1,148 @@
+---
+import BenchmarkTable from "../components/BenchmarkTable.astro";
+import Catalog from "../studio/Catalog.astro";
+import ColorSwatches from "./ColorSwatches.astro";
+import ContrastReadings from "./ContrastReadings.astro";
+import CopyIcon from "./CopyIcon.astro";
+import PaletteHarmony from "./PaletteHarmony.astro";
+import PaletteMini from "./PaletteMini.astro";
+import {
+  accents, collectionEntries, defaultCollection, initialBrand, paper, presetGroups, sampleStyle,
+} from "./presets";
+
+const scales = ["Base", "Bright", "Soft", "Tint"];
+const neutrals = ["Canvas", "Recessed", "Surface", "Text"];
+const accentSuffixes = ["", "-bright", "-soft", "-tint"];
+const neutralTokens = ["--bg", "--bg-secondary", "--surface", "--text"];
+---
+<div class="palette-page" data-format="hex">
+  <section id="tokens" aria-labelledby="palette-title">
+    <div class="palette-heading">
+      <div>
+        <h1 id="palette-title">Palette studio</h1>
+        <p><span><a href="#harmony">Harmony ↓</a><a href="#compare">Compare ↓</a><a href="#table-specimens">Table ↓</a><a href="#component-kit">Components ↓</a></span></p>
+      </div>
+      <div class="palette-tools">
+        <button type="button" class="tactile-btn" data-undo disabled>Undo</button>
+        <button type="button" class="tactile-btn" data-reset title={`Restore ${defaultCollection} in both themes and clear locks`}>Reset</button>
+        <div role="group" aria-label="Swatch format" class="palette-format">
+          <button type="button" data-format="hex" aria-pressed="true">Hex</button>
+          <button type="button" data-format="css" aria-pressed="false">CSS variable</button>
+        </div>
+        <button class="tactile-btn tactile-btn--primary" data-palette-copy type="button" title="Copy all colors for this theme"><CopyIcon />Copy CSS</button>
+      </div>
+    </div>
+    <div class="palette-collections" role="group" aria-label="Starting palettes">
+      {collectionEntries.map(([name, variants]) => (
+        <button type="button" data-collection={name} aria-pressed={name === defaultCollection}>
+          <span aria-hidden="true">
+            {Object.values(variants).map(([, , light, dark]) => <i style={sampleStyle(light, dark)}></i>)}
+          </span>{name}
+        </button>
+      ))}
+    </div>
+    <div class="editor-help">
+      <strong data-active></strong>
+      <span data-edit-hint>Editing a base rebuilds its row. Bright sets button hovers and notice icons. Brand adapts to the theme.</span>
+      <button class="brand-swatch" type="button" data-token="--brand-green">Brand <span data-value>{initialBrand}</span><CopyIcon /></button>
+    </div>
+    <p class="palette-alert" role="status" hidden></p>
+    <div class="palette-sheet">
+      <table class="palette-matrix" aria-label="Accent colors">
+        <thead><tr><th scope="col">Accent colors</th>{scales.map((label) => <th scope="col">{label}</th>)}</tr></thead>
+        <tbody>
+          {accents.map((row) => (
+            <ColorSwatches row={row} tokens={accentSuffixes.map((suffix) => row.color + suffix)} labels={scales} />
+          ))}
+        </tbody>
+      </table>
+      <table class="palette-matrix" aria-label="Neutral colors">
+        <thead><tr><th scope="col">Paper &amp; Ink</th>{neutrals.map((label) => <th scope="col">{label}</th>)}</tr></thead>
+        <tbody><ColorSwatches row={paper} tokens={neutralTokens} labels={neutrals} /></tbody>
+      </table>
+      <div class="paper-controls">
+        <div class="palette-format" role="group" aria-label="Paper &amp; Ink mode" aria-describedby="paper-hint">
+          <button type="button" data-paper-mode="manual" aria-pressed="false">Manual</button>
+          <button type="button" data-paper-mode="harmonized" aria-pressed="true">Harmonized</button>
+        </div>
+        <span id="paper-hint" data-paper-hint>Harmonized derives the other three colors from Canvas and the palette. Manual restores your swatches.</span>
+        <span class="paper-contrast">Min. text contrast <b data-paper-contrast></b></span>
+      </div>
+    </div>
+
+    <details class="palette-details">
+      <summary>Individual color presets</summary>
+      <div id="blue-explorer">
+        {presetGroups.map(({ family, label, options }) => (
+          <div class="palette-presets" data-preset-group={family} role="group" aria-labelledby={`${family}-label`}>
+            <strong id={`${family}-label`}>{label}</strong>
+            <div class="palette-options">
+              {options.map(([id, name, light, dark], index) => (
+                <button type="button" {...{ [`data-${family}-preset`]: id }} data-light={light} data-dark={dark}
+                  aria-pressed={index === 0} style={sampleStyle(light, dark)}>
+                  <span aria-hidden="true"></span>{name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
+    <PaletteHarmony />
+    <div class="palette-feedback" role="status" aria-atomic="true"></div>
+  </section>
+
+  <section id="compare" aria-labelledby="compare-heading">
+    <div class="palette-heading">
+      <h2 id="compare-heading">Compare palettes</h2>
+      <a href="#tokens">Edit colors ↑</a>
+    </div>
+    <div class="palette-compare">
+      <div>
+        <div class="compare-label">
+          <strong>Live · <span data-live-name></span></strong>
+          <button class="tactile-btn" type="button" data-pin>Pin a copy</button>
+        </div>
+        <PaletteMini />
+      </div>
+      <div>
+        <div class="compare-label">
+          <label for="reference">Compare with</label>
+          <select id="reference">
+            {collectionEntries.map(([name]) => <option selected={name === "Sunrise"}>{name}</option>)}
+            <option value="pinned" hidden>Pinned copy</option>
+          </select>
+        </div>
+        <PaletteMini />
+      </div>
+    </div>
+  </section>
+
+  <section id="table-specimens" aria-labelledby="table-heading" data-layout="stacked">
+    <div class="palette-heading">
+      <h2 id="table-heading">Benchmark table</h2>
+      <div class="palette-format bench-layouts" role="group" aria-label="Benchmark layout">
+        <button type="button" data-bench-layout="stacked" aria-pressed="true">Stacked</button>
+        <button type="button" data-bench-layout="paired" aria-pressed="false">Paired</button>
+        <button type="button" data-bench-layout="bars" aria-pressed="false">Bars</button>
+      </div>
+      <p id="bench-key">Query time and speedup vs. ClickHouse<span class="bench-scale">Log scale from 1× to 10,000×</span></p>
+    </div>
+    <div class="table-wrap benchmark-table-wrap" role="region" aria-label="Warm and cold queries on the Bluesky dataset" tabindex="0">
+      <BenchmarkTable mode="studio" />
+    </div>
+    <div class="bench-footer">
+      <p class="note-line" id="bench-note">JSONBench mode scans columns under benchmark rules. For Q1 and Q3, Auto reads precomputed counts from aggregate metadata.</p>
+      <a href="/benchmarks#clickhouse">Full ClickHouse results →</a>
+    </div>
+  </section>
+
+  <section id="component-kit" aria-labelledby="kit-heading">
+    <div class="palette-heading">
+      <h2 id="kit-heading">Components</h2>
+      <a href="#tokens">Back to colors ↑</a>
+    </div>
+    <Catalog />
+    <ContrastReadings />
+  </section>
+</div>

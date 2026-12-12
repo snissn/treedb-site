@@ -1,0 +1,113 @@
+---
+import Group from "../components/Group.astro";
+import Kicker from "../components/Kicker.astro";
+import DataTable from "../components/DataTable.astro";
+import Action from "../components/Action.astro";
+import Badge from "../components/Badge.astro";
+import Band from "../components/Band.astro";
+import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Grid from "../components/Grid.astro";
+import Metrics from "../components/Metrics.astro";
+import Notice from "../components/Notice.astro";
+import { clients, installer } from "../data/setup";
+import Page from "../layouts/Page.astro";
+import Hero from "../patterns/Hero.astro";
+import Navigation from "../patterns/Navigation.astro";
+import Section from "../patterns/Section.astro";
+import Workbench from "../patterns/Workbench.astro";
+---
+<div class="catalog">
+  <Grid columns="two">
+    <Card>
+      <Kicker>Typography and actions</Kicker>
+      <h3>Querying the event log</h3>
+      <p>Use <code>GROUP BY</code> to count events by collection. Compare the <a href="#table-specimens">warm and cold runs</a> to see how caching affects query time.</p>
+      <Group layout="row">
+        <Action tone="primary" href="/docs">Read docs</Action>
+        <Action tone="blue" href="/benchmarks">Benchmarks</Action>
+        <Action tone="red" href="#table-specimens">Warm runs</Action>
+        <Action href="/engine">Engine</Action>
+      </Group>
+      <Group layout="row">
+        <Badge tone="green">Passed</Badge><Badge tone="blue">Info</Badge>
+        <Badge tone="red">Warning</Badge><Badge tone="ivory">Pending</Badge>
+      </Group>
+    </Card>
+    <Workbench title="CLI Setup by Agent" label="Coding agent setup" prefix="palette-" tabs={clients} />
+  </Grid>
+  <Grid columns="three">
+    <Notice tone="green" title="Success">All queries returned matching results.</Notice>
+    <Notice tone="blue" title="Information">Cold runs start with an empty page cache.</Notice>
+    <Notice tone="red" title="Warning">Warm runs may reuse cached data.</Notice>
+  </Grid>
+  <div class="palette-heading">
+    <h2 id="templates">Page templates</h2>
+    <Navigation kind="links" label="Template examples" links={[
+      ["#landing-example", "Landing"], ["#product-example", "Product"],
+      ["#documentation-example", "Documentation"], ["#benchmark-example", "Benchmarks"],
+    ]} />
+  </div>
+  <div class="specimen" id="landing-example">
+    <Page template="landing">
+      <Hero slot="hero" variant="headline" preview title="TreeDB for coding agents" />
+      <Band>Install the local index and <a href="/agents">connect your agent</a>.</Band>
+      <Section>
+        <Card variant="split">
+          <Group>
+            <Kicker>Local indexing</Kicker>
+            <h3>Start with your repository</h3>
+            <p>Run these commands in the project you want to index.</p>
+          </Group>
+          <Workbench variant="quickstart" title="Quickstart" label="Installation steps" prefix="example-"
+            tabs={[{ id: "install", label: "Install", code: installer }, { id: "sync", label: "Index", code: 'treedb-repo-mcp repo add "$(pwd)"\ntreedb-repo-mcp sync' }]} />
+        </Card>
+      </Section>
+    </Page>
+  </div>
+  <div class="specimen" id="product-example">
+    <Page template="product">
+      <Hero slot="hero" preview kicker="Storage engine" title="A closer look at the B+Tree">
+        <p>Explore how TreeDB stores and queries data.</p>
+      </Hero>
+      <Section variant="compact">
+        <Card variant="recessed">
+          <h3>Storage and analytics</h3>
+          <p>Read about <a href="/object-storage">object storage</a> and <a href="/analytics">JSON analytics</a>.</p>
+        </Card>
+      </Section>
+    </Page>
+  </div>
+  <div class="specimen" id="documentation-example">
+    <Page template="documentation">
+      <Navigation slot="navigation" kind="contents" label="Setup guide" links={[["#studio-install","Install"],["#studio-check","Check the index"]]} />
+      <Card id="studio-install">
+        <h3>Install TreeDB</h3>
+        <CodeBlock title="Shell" code={installer} copy />
+        <Disclosure title="Check the index" id="studio-check">
+          <CodeBlock code="treedb-repo-mcp status" />
+        </Disclosure>
+      </Card>
+    </Page>
+  </div>
+  <div class="specimen" id="benchmark-example">
+    <Page template="benchmarks">
+      <Navigation slot="navigation" kind="suites" label="Result examples" links={[
+        ["sample-data", "Dataset", "studio-data"], ["sample-tables", "Tables", "studio-tables"],
+      ]} />
+      <Section id="studio-data" suite="sample-data">
+        <Metrics items={[["1,000M", "Bluesky events"], ["5", "Queries"], ["2", "Cache states"]]} />
+      </Section>
+      <Section id="studio-tables" suite="sample-tables">
+        <p>Compare <a href="#table-specimens">query results</a>.</p>
+        {(["standard", "phase-history", "ingest", "dashboard"] as const).map(variant => (
+          <DataTable table={{ variant, caption: "Sample " + variant + " table",
+            columns: ["Run", {content: "Time", align: "numeric"}],
+            rows: [["Cold", "100 ms"], { cells: ["Warm", "25 ms"], highlight: true }],
+          }} />
+        ))}
+      </Section>
+    </Page>
+  </div>
+</div>

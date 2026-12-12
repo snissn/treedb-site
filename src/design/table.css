@@ -1,0 +1,256 @@
+/* Shared table frame and typography, including the separate SQL comparison table. */
+.table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: var(--frame-width) solid var(--border-hard);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--frame-shadow);
+}
+
+.table-wrap.catalog-table-wrap {
+  overflow-x: auto;
+}
+
+.table-wrap:focus-visible {
+  outline: 2px solid var(--accent-secondary-text);
+  outline-offset: 3px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table thead {
+  background: var(--bg-secondary);
+}
+
+.data-table :is(th, td) {
+  padding: 0.65rem 0.78rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.87rem;
+  line-height: 1.42;
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table thead th {
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.data-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-table {
+  --table-min-width: max(100%, calc(var(--table-columns) * 6.5rem));
+  width: 100%;
+  min-width: var(--table-min-width);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.catalog-table-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.catalog-table tbody :is(td, th) {
+  background: var(--surface);
+  color: var(--text-body);
+}
+
+.catalog-table tbody th[scope="row"] {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.catalog-table :is(th, td) strong {
+  color: var(--text);
+}
+
+.catalog-table thead th {
+  border-bottom-color: var(--border-hard);
+}
+
+.catalog-table tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}
+
+.catalog-table .num {
+  white-space: nowrap;
+}
+
+.catalog-table .num--stack {
+  white-space: normal;
+}
+
+.catalog-table .data-table-center {
+  text-align: center;
+}
+
+.catalog-table tr.is-highlight > * {
+  background: var(--row-highlight);
+}
+
+.catalog-table .cell-sub {
+  display: block;
+  margin-top: 0.14rem;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 400;
+  white-space: normal;
+}
+
+.catalog-table .table-muted {
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.catalog-table .table-group-row th {
+  padding: 0.48rem 0.78rem;
+  background: var(--bg-secondary);
+  border-bottom-color: var(--rule-strong);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.catalog-table.table--sticky-col :is(thead th:first-child, tbody th[scope="row"]) {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-width: 8rem;
+  max-width: 16rem;
+  border-inline-end: 1px solid var(--rule-strong);
+}
+
+.catalog-table.table--sticky-col thead th:first-child {
+  background: var(--bg-secondary);
+  z-index: 2;
+}
+
+.catalog-table-wrap--normal { margin-top: 1rem; }
+.catalog-table-wrap--large { margin-top: 1.5rem; }
+
+.catalog-table.phase-history-table {
+  --table-min-width: max(100%, 38rem);
+}
+
+.phase-history-table td:last-child :is(a, code) {
+  white-space: nowrap;
+}
+
+/* The dashboard's surrounding card already supplies the frame. */
+.catalog-table-wrap--dashboard {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.catalog-table-wrap--dashboard:focus-visible {
+  outline-offset: -3px;
+}
+
+.catalog-table.ch-ingest-table {
+  --table-min-width: max(100%, 40rem);
+}
+
+.catalog-table.ch-ingest-table :is(th, td) {
+  vertical-align: middle;
+}
+
+.catalog-table.ch-ingest-table :is(.ch-query-cell, thead th:first-child) {
+  width: 38%;
+  border-inline-end: 1px solid var(--border-hard);
+}
+
+.catalog-table.ch-ingest-table .ch-group-val {
+  color: var(--text);
+}
+
+.catalog-table.ch-ingest-table .ch-outcome-col {
+  white-space: nowrap;
+}
+
+.catalog-table.ch-ingest-table .ch-group-th:not(.num),
+.catalog-table.ch-ingest-table .ch-group-val {
+  border-inline-start: 1px solid var(--rule-strong);
+}
+
+.catalog-table .ch-query-head {
+  margin-bottom: 0;
+}
+
+.catalog-table .ch-query-title {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.catalog-table .ch-sql {
+  margin: 0.32rem 0 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.86em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.catalog-table .ch-sql code {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.catalog-table .ch-sql-kw {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.catalog-table .workload-details {
+  margin-top: 0.7rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--rule);
+}
+
+.catalog-table .workload-details summary {
+  color: var(--accent-secondary-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalog-table .workload-details summary:focus-visible {
+  outline: 2px solid var(--accent-secondary-text);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .data-table :is(th, td) {
+    padding: 0.5rem 0.58rem;
+    font-size: 0.8rem;
+  }
+
+  .catalog-table.table--sticky-col :is(thead th:first-child, tbody th[scope="row"]) {
+    min-width: 6.75rem;
+    max-width: 9.5rem;
+  }
+}

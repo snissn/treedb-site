@@ -1,0 +1,84 @@
+---
+import { wheelStops } from "../../public/palette-colors.js";
+import { patterns } from "../../public/palette.js";
+import { accents, paper } from "./presets";
+
+const colors = [...accents, paper].map(({ family, name, color, weight }) => ({
+  family, name, color: family === "paper" ? "--bg" : color, weight,
+}));
+---
+<div class="palette-sheet palette-harmony" id="harmony" role="region" aria-labelledby="harmony-heading">
+  <div class="palette-wheel" style={`--wheel-stops:${wheelStops}`} aria-hidden="true">
+    <svg viewBox="-120 -120 240 240" fill="none">
+      <circle r="110" fill="var(--surface)" opacity=".83" />
+      <circle r="100" stroke="var(--rule-strong)" stroke-width="5" pathLength="360" stroke-dasharray="0.7 9.3" />
+      <circle r="50" stroke="var(--rule-strong)" />
+      <polygon data-target-line stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="5 4" />
+      <polygon data-actual-line stroke="var(--text)" stroke-width="2.5" />
+      {colors.map(({ family, color }, index) => (
+        <g data-point={family}>
+          <line stroke="var(--text)" stroke-width="1.5" />
+          <circle r="14" fill="var(--surface)" stroke="var(--text)" stroke-width="1.5" />
+          <circle r="12" fill={`var(${color})`} />
+          <text text-anchor="middle" y="5" font-size="16" font-weight="700" fill={`var(${color}-label)`}>{index + 1}</text>
+        </g>
+      ))}
+    </svg>
+  </div>
+  <div class="harmony-summary">
+    <h2 id="harmony-heading">Color harmony <span>· Closest match</span></h2>
+    <div aria-live="polite" aria-atomic="true">
+      <strong data-match></strong>
+      <p data-description></p>
+      <p class="harmony-error">Average gap difference <b data-error></b></p>
+    </div>
+    <div class="harmony-key" aria-hidden="true"><span>Accents</span><span>Closest pattern</span></div>
+    <p class="wheel-note">Distance from center shows chroma. The canvas (4) contributes to the mix.</p>
+  </div>
+  <div class="harmony-mix">
+    <table class="harmony-measures" aria-label="OKLCH colors and estimated relative area">
+      <thead><tr><th>Color</th><th>Hue</th><th>Chroma</th><th>Lightness</th><th>Weight</th></tr></thead>
+      <tbody>
+        {colors.map(({ family, name, color, weight }, index) => (
+          <tr data-accent={family}>
+            <th scope="row">
+              <span class="harmony-dot" style={`background:var(${color});color:var(${color}-label)`}>{index + 1}</span>
+              <span data-preset-name={family}>{name}</span>
+            </th>
+            <td data-angle data-metric="Hue"></td><td data-chroma data-metric="Chroma"></td>
+            <td data-lightness data-metric="Lightness"></td>
+            <td data-metric="Weight"><input data-weight type="number" min="0" max="100" value={weight} aria-label={`Estimated area weight for ${family}`} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div class="weight-strip" aria-hidden="true">
+      {colors.map(({ color }) => <i style={`background:var(${color})`}></i>)}
+    </div>
+    <p><span data-mix></span><br />Weights estimate relative area and change these averages only.</p>
+  </div>
+</div>
+<details class="palette-details">
+  <summary>How harmony is calculated</summary>
+  <div class="palette-readings">
+    <div>
+      <p>Hue is the angle on the OKLCH wheel. Chroma runs from neutral at the center to 0.22 at the outer guide, expanding to fit more saturated colors. Lightness runs from black (0%) to white (100%).</p>
+      <p>Only the three accents define the triangle. We sort their hue gaps and each pattern’s targets, then average the absolute differences. An exact match is 0°. A close fit describes the geometry. Judge the visual result in the previews.</p>
+      <p data-gaps></p>
+      <p>All three Sunrise palettes share Lime Leaf green and keep Base and Bright the same in both themes. Sunrise Mix moves blue halfway toward a 120° triad. Sunrise Triad spaces all three hues 120° apart.</p>
+      <p><strong>Harmonized Paper &amp; Ink</strong> keeps Canvas fixed. On light paper, Recessed blends the canvas tint with green, red and the complement of blue. Surface is white on near-white paper. On dark paper, Recessed and Surface share a faint green and blue tint, with Recessed slightly lighter. Text takes a trace of blue.</p>
+      <p>The studio checks Text against Canvas, Recessed and Surface after rounding to hex. It adjusts the generated colors to keep all three ratios at or above 4.5∶1. The lowest ratio appears beside the mode selector.</p>
+      <p>Weights estimate the relative area of the four colors. Adjust them from 0 to 100 to see weighted averages of lightness and chroma. The weights are normalized to any total and leave the hue match unchanged.</p>
+    </div>
+    <div class="table-wrap" role="region" aria-label="Harmony comparisons">
+      <table class="data-table">
+        <thead><tr><th>Pattern</th><th class="num">Target gaps</th><th class="num">Avg. difference</th></tr></thead>
+        <tbody>
+          {patterns.map(({ name, gaps }) => (
+            <tr><th scope="row">{name}</th><td class="num">{gaps.join("° · ")}°</td><td class="num" data-pattern-error></td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>

@@ -1,0 +1,13 @@
+---
+import { sample } from "../design/catalog";
+import Action from "./Action.astro";
+interface Props { code: string; title?: string; id?: string; copy?: boolean }
+const { code, title, id, copy } = Astro.props;
+---
+<div class="code-sample" data-ui={sample("CodeBlock", copy ? "copy" : "plain")} id={id}>
+  {(title || copy) && <div class="code-heading">
+    <strong>{title}</strong>
+    {copy && <Action small copy={{ text: code }}>Copy</Action>}
+  </div>}
+  <pre tabindex="0"><code>{code}</code></pre>
+</div>

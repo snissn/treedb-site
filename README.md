@@ -51,3 +51,9 @@ The postbuild writes machine documents and themed favicons without replacing
 existing files. The Cloudflare Worker remains the only request handler.
 
 The Astro checker uses a pinned language server because the newer WASM converter returns undefined exports on the local Node runtime. Recheck this pin with the next tooling update.
+
+### Palette Studio
+
+Open `/palette` and choose **Components** to see the same Astro components used by the site. Switch themes, change a swatch and inspect the templates, including the keyboard-operated workbenches and tables. `/pallette` remains a byte-identical alias.
+
+Public variants are listed in `src/design/catalog.ts`. Use the typed components in `src/components`, patterns in `src/patterns`, and a template from `src/layouts/Page.astro`. Add a real example in `src/studio/Catalog.astro` whenever a new variant is needed. Table captions, column alignment and row groups are content in `src/data/table.ts`. The catalog test compares all rendered variant IDs with the registry.

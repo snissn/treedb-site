@@ -15,4 +15,10 @@ for (const [theme, disk, index] of [["light", studioBrand, 2], ["dark", studioDa
 for (const [name, content] of buildMarkdownPages()) emit(name, content);
 
 // Keep the Worker stylesheet URL stable as each component moves into src/design.
-fs.appendFileSync("dist/styles.css", "\n" + fs.readFileSync("src/design/benchmark.css", "utf8"));
+for (const name of ["benchmark", "table", "catalog"]) {
+  fs.appendFileSync("dist/styles.css", "\n" + fs.readFileSync(`src/design/${name}.css`, "utf8"));
+}
+
+// Preserve the historical canonical spelling without rendering a second tree.
+fs.mkdirSync("dist/pallette", { recursive: true });
+emit("pallette/index.html", fs.readFileSync("dist/palette/index.html"));
