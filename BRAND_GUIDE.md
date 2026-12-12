@@ -39,3 +39,7 @@ Self-hosted Source Sans Pro comes in regular, italic, semibold and bold. Use the
 
 - Preserve the approved home H1 “TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.” Preserve “TreeDB has insane performance. Check out our benchmarks.” and “TreeDB-powered Code Search and Memory for your agents.”
 - Preserve benchmark comparison scope and caveats in HTML, Markdown and the corresponding LLM documents. Comparators include ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ and `git grep + read_file`.
+
+## Query comparisons
+
+Use [BenchmarkTable](src/components/BenchmarkTable.astro) with the records in [queries.mjs](src/data/queries.mjs). Keep each latency next to its reported ratio, preserve the displayed precision and show the ClickHouse baseline first. JSONBench measures the compliant column scan. The final column shows default Auto with aggregate metadata. Warm and cold use the same columns on desktop and transpose on phones. Studio offers alternative layouts for comparison.
