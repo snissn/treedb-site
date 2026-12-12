@@ -1,0 +1,118 @@
+---
+import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import Hero from "../patterns/Hero.astro";
+import Kicker from "../components/Kicker.astro";
+import Navigation from "../patterns/Navigation.astro";
+import Page from "../layouts/Page.astro";
+import Site from "../layouts/Site.astro";
+import Workbench from "../patterns/Workbench.astro";
+import { doc_install_cmd, doc_multirepo_cmd, doc_dash_cmd, doc_pi_cmd, doc_go_cmd, doc_okf_cmd, examples } from "../content/docs-examples";
+
+const metadata = {
+  "title": "Documentation — TreeDB & TreeDB for Agents",
+  "description": "Setup and operational documentation for treedb-repo-mcp, @snissn/pi-treedb, commit-pinned git overlays, code-linked agent memory, and the Go TreeDB storage engine.",
+  "canonicalPath": "/docs",
+  "markdownPath": "/docs.md",
+  "currentNav": "docs",
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "TreeDB & TreeDB for Agents Documentation",
+    "url": "https://treedb.dev/docs",
+    "description": "Setup, CLI, MCP, and Go storage engine reference for TreeDB."
+  }
+};
+---
+<Site {...metadata}>
+  <Page template="documentation">
+    <Hero slot="hero" kicker="Developer Reference" title={"Documentation"}>
+      <p>Setup and operational guide for local coding-agent search, multi-repo daemons, code-linked memory, and the Go TreeDB storage engine.</p>
+    </Hero>
+    <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
+      ["#install", "1. Install & Setup"],
+      ["#multirepo", "2. Multi-Repo Daemon"],
+      ["#commit-pinning", "3. Branch-Exact Queries"],
+      ["#agent-memory", "4. Agent Memory"],
+      ["#dashboard", "5. Web Dashboard"],
+      ["#pi-extension", "6. Pi Extension"],
+      ["#engine-quickstart", "7. Go Engine"],
+      ["#okf-bundles", "8. OKF v0.3 Bundles"],
+      ["#parquet-ingest", "9. Parquet Ingest"],
+    ]} />
+    <Card id="install">
+      <Kicker>01 · Quickstart</Kicker>
+      <h2>Install & Binary Verification</h2>
+      <p>Prebuilt static binaries (<code>v0.16.0</code>) are published for macOS and Linux (arm64 and amd64). The installer verifies SHA-256 checksums before placing the binary in <code>~/.local/bin</code>, <code>treedb-repo-mcp setup</code> wires MCP config and skills for Claude Code, Codex, Cursor, and Antigravity, and <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> emits project-local <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> templates.</p>
+      <CodeBlock id="doc-install-cmd" title="Install & Index Current Repo" copy code={doc_install_cmd} />
+    </Card>
+    <Card id="multirepo">
+      <Kicker>02 · Control Plane</Kicker>
+      <h2>Multi-Repo Daemon</h2>
+      <p>Run one multiplexed daemon across all your local repositories with unified health checks, file watchers, and safe fast-forward git polling (dirty or detached worktrees are skipped automatically).</p>
+      <CodeBlock id="doc-multirepo-cmd" title="Manage Multiple Repositories" copy code={doc_multirepo_cmd} />
+    </Card>
+    <Card id="commit-pinning">
+      <Kicker>03 · Git-Exact Overlay</Kicker>
+      <h2>Commit-Pinned Queries</h2>
+      <p>Pass <code>ref="HEAD"</code> (or any commit SHA, branch, or tag) to search, symbol, and call-graph tools so results always match your exact branch:</p>
+      <ul>
+        <li><strong>Zero-cost fast path:</strong> When the clean indexed base matches <code>ref</code>, queries hit TreeDB directly with zero overlay overhead.</li>
+        <li><strong>Exact delta overlay:</strong> When your branch is ahead, TreeDB diffs against the base commit and overlays only modified files in memory.</li>
+        <li><strong>Fail-closed safety:</strong> Invalid refs or huge diffs (&gt;500 files / 32 MiB) return an explicit error instead of silently returning stale code.</li>
+      </ul>
+    </Card>
+    <Card id="agent-memory">
+      <Kicker>04 · Persistent Memory</Kicker>
+      <h2>Code-Linked Memory & Multi-Agent Coordination</h2>
+      <p>Store architectural invariants, issue-scoped session handoffs, and multi-agent messages or leases directly inside TreeDB:</p>
+      <ul>
+        <li><strong>Automatic drift detection:</strong> Memories linked to file paths are checked against git on recall and surface a stale-code warning whenever those files change.</li>
+        <li><strong>Scoped handoffs:</strong> Keep global memory for timeless repo facts and scope active debugging handoffs to the current branch or incident namespace.</li>
+        <li><strong>Multi-agent messaging & leases:</strong> Coordinate parallel agents with <code>agent_activity</code>, direct/broadcast <code>agent_message</code>, and cooperative heartbeat leases via <code>agent_lease</code>.</li>
+        <li><strong>Drop-in compatibility:</strong> Run <code>treedb-repo-mcp memory-serve --compat=server-memory</code> (all 9 <code>@modelcontextprotocol/server-memory</code> tools) or pure-stdlib <code>integrations/mem0-treedb/</code>.</li>
+        <li><strong>Built-in secret scanner:</strong> Blocks API keys, GitHub tokens, JWTs, and PEM private keys before writing.</li>
+      </ul>
+    </Card>
+    <Card id="dashboard">
+      <Kicker>05 · Embedded Web UI</Kicker>
+      <h2>Web Dashboard & Memory Explorer</h2>
+      <p>Compiled directly into the single binary — inspect repo health, memories, drift warnings, active leases, and agent messages at <code>/dashboard</code>. Opt in anytime via <code>--http</code> (stdio MCP stays on a private Unix socket by default).</p>
+      <CodeBlock id="doc-dash-cmd" title="Enable Local Web Dashboard" copy code={doc_dash_cmd} />
+    </Card>
+    <Card id="pi-extension">
+      <Kicker>06 · Pi Integration</Kicker>
+      <h2>Pi Extension</h2>
+      <p>Install the native Pi package from npm for automatic <code>HEAD</code> pinning, first-turn memory recall, stale-code badges, and <code>/treedb-stats</code>.</p>
+      <CodeBlock id="doc-pi-cmd" title="Install Pi Package" copy code={doc_pi_cmd} />
+    </Card>
+    <Card id="engine-quickstart">
+      <Kicker>07 · Embedded Storage Engine</Kicker>
+      <h2>Go Storage Engine & Durability Profiles</h2>
+      <p>Import <code>github.com/snissn/gomap/TreeDB</code> (standalone <code>treedb.dev</code> root-module cutover tracked in <a href="https://github.com/snissn/gomap/issues/5972" target="_blank" rel="noopener">snissn/gomap#5972</a>). Profiles: <code>ProfileCommandWALDurable</code> (recommended default), <code>ProfileCommandWALRelaxed</code>, and <code>ProfileNoWALFast</code>.</p>
+      <CodeBlock id="doc-go-cmd" title="Open a Durable TreeDB Instance" copy code={doc_go_cmd} />
+    </Card>
+    <Card id="okf-bundles">
+      <Kicker>08 · Open Knowledge Format (OKF v0.3) · Landed on <code>main</code></Kicker>
+      <h2>OKF v0.3 Knowledge Bundles, Qualifiers & <code>doc_graph(mode="okf")</code></h2>
+      <p>Index any Open Knowledge Format (OKF v0.3) Markdown bundle on <code>snissn/treedb-repo-mcp</code> <code>main</code> (<code>#397</code>) with zero new top-level MCP tools and full commit-overlay parity:</p>
+      <ul>
+        <li><strong>Automatic bundle ingestion:</strong> Detects ancestor <code>index.md</code> roots, strips YAML frontmatter with line-exact chunk offsets, indexes OKF §6.4 links into <code>doc_edges</code>, and computes trust tiers (<code>attested</code> / <code>verified</code> / <code>unverified</code>) plus presence-aware freshness (<code>stale_after</code>).</li>
+        <li><strong>Collision-free inline qualifiers on <code>search</code> & <code>search_code</code>:</strong> Filter by <code>okf:type=</code>, <code>okf:tag=</code>, <code>okf:trust=</code>, <code>okf:status=</code> (default excludes deprecated; pass <code>okf:status=any</code> to include), <code>okf:fresh</code>, and <code>okf:bundle=</code> (use <code>okf:bundle=.</code> for a root-level bundle).</li>
+        <li><strong>Zero-FS bundle health & lineage:</strong> Call <code>doc_graph(mode="okf")</code> (optional <code>path="."</code> or nested bundle root) to inspect conformance, findings, trust breakdown, stale counts, and superseded concept maps in <code>0.39 ms</code> p50 directly from TreeDB.</li>
+      </ul>
+      <CodeBlock id="doc-okf-cmd" title="Index & Query an OKF v0.3 Bundle" copy code={doc_okf_cmd} />
+    </Card>
+    <Card id="parquet-ingest">
+      <Kicker>09 · First-Class Parquet Ingest & ColumnSplit · Landed on <code>snissn/gomap</code> <code>main</code></Kicker>
+      <h2>Parallel Parquet Ingest, SQL <code>COPY FROM '*.parquet'</code> & <code>ColumnSplit</code> (<code>T3CS</code>)</h2>
+      <p>Pure-Go (<code>CGO_ENABLED=0</code>) parallel Parquet ingestion for local embedded collections, SQL tables, and immutable object-store split sets — backed by TreeDB's shared <code>AutoCodec</code> (<code>#7049</code> + <code>#7230</code> deep optimization wave <code>cdebb31af967</code>: PRs <code>#7248</code>, <code>#7245</code>, <code>#7243</code>, <code>#7247</code>, <code>#7265</code>, <code>#7282</code>):</p>
+      <ul>
+        <li><strong>Parallel local Parquet ingest (<code>Collection.IngestFiles</code> & SQL <code>COPY</code>):</strong> Row-group-parallel pure-Go ingestion with direct columnar page reads, leaf-level column projection (<code>ParquetColumns</code>), automatic <code>.parquet</code> glob detection, explicit SQL column lists, and <code>ON_ERROR ignore</code>. Arena-backed parallel <code>TD1D</code> pre-encoding on durable <code>ENGINE = row</code> delivers <strong>1.33M rows/s</strong> median (<strong>1.40M rows/s</strong> peak, <code>-95.3%</code> allocs, <code>6.43 MB</code> WAL-excluded vs. <code>10.99 MB</code> Parquet = <strong>42% smaller</strong>); direct declared-column prebuild on <code>ENGINE = column</code> cuts heap allocations <strong>-96.2% to -98.9%</strong>; mixed 11-col OTel runs <strong>266k–322k rows/s</strong> at <strong>14.71 MB</strong> WAL-excluded vs. <strong>24.07 MB</strong> Parquet (<strong>39% smaller than Parquet</strong>, <code>host111</code>).</li>
+        <li><strong>Shared <code>AutoCodec</code> & zero-map primitives:</strong> <code>collections.EncodeAutoBlock</code> / <code>DecodeAutoBlock</code> chooses <code>AutoBlockCodecRaw</code>, <code>AutoBlockCodecMinLZ</code>, or <code>AutoBlockCodecZSTD</code> across <code>AutoCodecSpeed</code> (<strong>5.14M rows/s</strong>, <code>6.11×</code>, <code>-99.8%</code> allocs), <code>AutoCodecBalanced</code> (<strong>3.24M rows/s</strong>, <code>6.53×</code>), and <code>AutoCodecDensity</code> (<strong>2.72M rows/s</strong>, <code>6.58×</code>) on <code>host111</code> (Ryzen 7 9700X); <code>AppendStringMapPairs</code> hits <strong>9.59M rows/s</strong> (<code>-99.9%</code> allocs) and <code>TextV3Writer.AddDocument</code> hits <strong>1.67M docs/s</strong> (<code>2.48×</code> faster, <code>-96.9%</code> allocs).</li>
+        <li><strong>O(R) Streaming <code>objstore.BuildSplitSetFromParquet</code> (<code>ColumnSplit</code> <code>T3CS</code>):</strong> Single-pass bounded-RAM builder with flat arenas and parallel straddling-unit split finishing producing <code>cols.tcs</code>, optional cold <code>extra.tcs</code>, and optional <code>text_v3.tca</code> with per-block Castagnoli CRC32C integrity, delta+zigzag zone maps & bucketed RLE, lower-hex nibble packing, and atomic <code>splitset.json</code> publish at <strong>864k rows/s</strong> median (<strong>894k rows/s</strong> peak, <code>1.64×</code> faster, <code>-93.8%</code> allocs on 100k streaming 16-col OTel + <code>TextV3</code>) and <strong>3.20–3.26 s</strong> on real 1M OTel Parquet (<code>1.39×</code> faster, <code>host111</code>).</li>
+      </ul>
+      <Workbench title="Parquet Ingest Quickstart" label="Parquet ingest APIs" tabs={examples} />
+    </Card>
+  </Page>
+</Site>

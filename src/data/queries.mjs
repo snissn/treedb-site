@@ -153,3 +153,18 @@ validateClickHouseQueries(clickhouseQueries);
 
 // The curated Studio sample uses the same query records as the full table.
 export const studioQueries = clickhouseQueries.filter(({ id }) => id === "Q1" || id === "Q3");
+
+// The use-case guide quotes all five scans and the two auto results with compaction.
+/** @param {Reading | null} value */
+function required(value) {
+  if (!value?.ratio) throw new Error("The use-case comparison needs a measured time and speedup");
+  return value;
+}
+
+export const scanReadings = clickhouseQueries.map(({ id, title, warm, cold }) => ({
+  title: id === "Q5" ? "Longest Author Activity Span" : title,
+  warm: required(warm.postLoad.scan), cold: required(cold.postLoad.scan),
+}));
+export const autoReadings = studioQueries.map(({ title, warm, cold }) => ({
+  title, warm: required(warm.postLoad.auto), cold: required(cold.postLoad.auto), compacted: required(cold.compacted.auto),
+}));
