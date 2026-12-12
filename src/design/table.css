@@ -254,3 +254,31 @@
     max-width: 9.5rem;
   }
 }
+
+.dashboard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-hard);
+  background: var(--surface);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-pill--ok {
+  background: var(--bg);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.dashboard-pill-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--accent);
+  flex-shrink: 0;
+}

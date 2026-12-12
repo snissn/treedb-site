@@ -49,3 +49,11 @@ test("result validation accepts explicit missing and non-comparable cells and id
   candidate[2].id = "Q2";
   assert.throws(() => validateClickHouseQueries(candidate), /expected Q3/);
 });
+
+test("speedup summaries sort reported ratios numerically, including thousands separators", async () => {
+  const { speedups } = await import("../src/data/queries.mjs");
+  assert.deepEqual(speedups.warmScan, { min: "1.73", max: "81.9" });
+  assert.deepEqual(speedups.warmAuto, { min: "1.68", max: "7,946" });
+  assert.equal(speedups.coldAuto.max, "270");
+  assert.equal(speedups.compactedColdAuto.max, "2,554");
+});

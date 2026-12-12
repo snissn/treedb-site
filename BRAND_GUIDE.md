@@ -31,7 +31,8 @@ Self-hosted Source Sans Pro comes in regular, italic, semibold and bold. Use the
 
 - The outer page rail is `--page-rail`, capped at 1220px with responsive gutters. Use `--space-1`, `--space-2`, `--space-3`, `--space-4` and `--space-6` for recurring gaps of 0.25, 0.5, 0.75, 1 and 1.5rem.
 - Raised elements use a 2px `--frame-width` border and a hard 3px by 3px `--frame-shadow`. Dark mode softens the border and shadow colors while keeping their dimensions. Use `--rule` and `--rule-strong` for dividers within or between surfaces.
-- Use `.tactile-card` for raised content, `.stat-tray` for related figures, `.tactile-btn` for actions, and `.tactile-panel` with `.tactile-tabs` and `.tactile-codebox` for tabbed commands. The existing `.surface-card--green`, `.surface-card--subtle` and `.surface-card--ivory-rule` utilities cover accent frames, quiet surfaces and grounded sections.
+- Compose Landing, Product, Documentation and Benchmarks with the shared `Page` template. Use `Card` for raised content, `Metrics` for related figures, `Action` for buttons and `Workbench` for tabbed commands. Use `DataTable` for scorecards and `BenchmarkTable` for stacked query results.
+- Put new variants in the catalog and show them in Palette Studio before using them in a page. Keep route files free of styles and custom controls. The [development guide](README.md#adding-a-pattern) covers registration and verification.
 - The Pre-Alpha announcement sits above the sticky header. Its badge pairs Lime Leaf with its ink, and its GitHub link uses a Lime Leaf underline.
 - Theme, tab and filter changes are immediate. Keep the zero-motion baseline across the site and Studio.
 

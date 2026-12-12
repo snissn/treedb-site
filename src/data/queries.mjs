@@ -158,7 +158,7 @@ export const studioQueries = clickhouseQueries.filter(({ id }) => id === "Q1" ||
 /** @param {Reading | null} value */
 function required(value) {
   if (!value?.ratio) throw new Error("The use-case comparison needs a measured time and speedup");
-  return value;
+  return { ms: value.ms, ratio: value.ratio };
 }
 
 export const scanReadings = clickhouseQueries.map(({ id, title, warm, cold }) => ({
@@ -168,3 +168,18 @@ export const scanReadings = clickhouseQueries.map(({ id, title, warm, cold }) =>
 export const autoReadings = studioQueries.map(({ title, warm, cold }) => ({
   title, warm: required(warm.postLoad.auto), cold: required(cold.postLoad.auto), compacted: required(cold.compacted.auto),
 }));
+
+// Compare the numeric speeds, but keep the reported precision in the summaries.
+/** @param {(query: Query) => Reading | null} select */
+function speedRange(select) {
+  const ratios = clickhouseQueries.map(q => required(select(q)).ratio);
+  const sorted = ratios.sort((a, b) => Number(a.replaceAll(",", "")) - Number(b.replaceAll(",", "")));
+  return { min: sorted[0], max: sorted[sorted.length - 1] };
+}
+
+export const speedups = {
+  warmScan: speedRange(q => q.warm.postLoad.scan),
+  warmAuto: speedRange(q => q.warm.postLoad.auto),
+  coldAuto: speedRange(q => q.cold.postLoad.auto),
+  compactedColdAuto: speedRange(q => q.cold.compacted.auto),
+};
