@@ -6,6 +6,7 @@ import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
 import { dist, launchBrowser, server } from "./preview-server.mjs";
+import { checkAgentHome } from "./check-agent-home.mjs";
 import { checkAgentPalette } from "./check-agent-palette.mjs";
 
 const pages = [
@@ -551,6 +552,7 @@ try {
   origin = `http://127.0.0.1:${server.address().port}`;
   browser = await launchBrowser();
   await checkAgentPalette(browser, origin + "/agent-palette/");
+  await checkAgentHome(browser, origin + "/agent-home/");
   for (const width of [390, 1440]) {
     for (const theme of ["light", "dark"]) {
       const context = await browser.newContext({ viewport: { width, height: 930 }, colorScheme: theme });

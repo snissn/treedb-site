@@ -18,6 +18,22 @@ Serve the [Fontsource](https://fontsource.org/) WOFF2 files locally with
 [their SIL Open Font License 1.1](public/agent-palette/font-licenses.txt).
 Use the system fallbacks in `--font-display`, `--font-body` and `--font-code` if a file is unavailable.
 
+## TreeDB.ai homepage
+
+[AgentHome](src/agents/AgentHome.astro) owns the agent header, introduction,
+repository example and footer. Pair the TreeDB mark with a bright `.ai` suffix.
+Use lime for the main action and cyan for source links. Keep the branching index
+static and separate from the text. Place the change, caller and test in order,
+then show public search before optional agent setup. Keep the shared Workbench
+and DataTable semantics when adapting the layout for phones.
+
+Start in Cyber Neon dark on either system preference. Apply an explicit light or
+dark choice from `treedb-theme` before CSS paints. Keep the favicon, browser color,
+action label and icon in sync. Use `[data-agent-mode]` for this switch. Reserve
+`[data-theme-toggle]` for the system-aware database shell. The studio stores its
+own drafts. The homepage uses only published tokens. Keep switches and focus
+changes immediate, with no animation in either mode.
+
 ## TreeDB.dev palette
 
 | Role | Token | Light | Dark |
@@ -35,7 +51,7 @@ Use Canvas for the page, Recessed for bands and table headers, and Surface for r
 
 Accent fills carry a matching `-ink` token. Buttons pair the base fill with its ink at rest and use `-bright` with `-hover-ink` on hover. Use `-soft` for badges and emphasis, and `-tint` for light-touch highlights such as benchmark cache rows. Use `--accent-text` or `--accent-secondary-text` for colored text on paper. In light mode those text colors are `#287321` and `#29639d`. They clear 4.5:1 against Canvas, Recessed and Surface in both modes.
 
-## Theme and identity
+## TreeDB.dev theme and identity
 
 The header shows a moon in light mode and a sun in dark mode. The toggle follows the system by default and saves an override in `treedb-theme` when the selected theme differs from the system. Returning to the system theme clears the override. The page applies the effective theme in the head before the shared stylesheet paints. The browser theme color and favicon follow the effective theme.
 
@@ -43,7 +59,7 @@ The B+Tree mark uses Brand Green for the disks and Text for the branches. The wo
 
 Self-hosted Source Sans Pro comes in regular, italic, semibold and bold. Use the same family for headings, prose, controls and code. Use tabular numbers in tables, measurements and code.
 
-## Layout and surfaces
+## TreeDB.dev layout and surfaces
 
 - The outer page rail is `--page-rail`, capped at 1220px with responsive gutters. Use `--space-1`, `--space-2`, `--space-3`, `--space-4` and `--space-6` for recurring gaps of 0.25, 0.5, 0.75, 1 and 1.5rem.
 - Raised elements use a 2px `--frame-width` border and a hard 3px by 3px `--frame-shadow`. Dark mode softens the border and shadow colors while keeping their dimensions. Use `--rule` and `--rule-strong` for dividers within or between surfaces.
@@ -54,7 +70,7 @@ Self-hosted Source Sans Pro comes in regular, italic, semibold and bold. Use the
 
 ## Content guardrails
 
-- Lead `treedb.dev` with embedded Go storage and `treedb.ai` with local code search and memory. Pair the headline with a working example using Card.split, Hero.headline and Workbench. Link to shared evidence on `treedb.dev/benchmarks`.
+- Lead `treedb.dev` with embedded Go storage and `treedb.ai` with local code search and memory. Use Card.split, Hero.headline and Workbench for the database example. On the agent homepage, link to the real source lines and a reproducible public search. Link to shared evidence on `treedb.dev/benchmarks`.
 - Preserve benchmark comparison scope and caveats in HTML, Markdown and the corresponding LLM documents. Comparators include ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ and `git grep + read_file`.
 
 ## Query comparisons

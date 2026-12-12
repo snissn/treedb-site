@@ -28,6 +28,8 @@ async function checkComposition(source, file) {
   allowed.set("SearchBench", "../content/SearchBench.astro");
   if (file === "palette.astro") allowed.set("PaletteEditor", "../studio/PaletteEditor.astro");
   if (file === "agent-palette.astro") allowed.set("AgentPalette", "../studio/agents/AgentPalette.astro");
+  if (file === "agent-home.astro") allowed.set("AgentHome", "../agents/AgentHome.astro");
+  if (file === "agent-home.astro" || file === "agents.astro") allowed.set("AgentSections", "../content/AgentSections.astro");
   const frontmatter = ast.children.find(node => node.type === "frontmatter")?.value ?? "";
   assert.doesNotMatch(frontmatter, /\.css\b|Astro\.glob|legacyPages|buildMarkdownPages/, file);
   function visit(node) {
@@ -57,9 +59,11 @@ test("production routes and shared content compose registered UI", async () => {
     const source = readFileSync("src/pages/" + file, "utf8");
     await checkComposition(source, file);
     const agentEditor = file === "agent-palette.astro";
+    const agentHome = file === "agent-home.astro";
     if (agentEditor) assert.match(source, /<AgentPalette\s*\/>/);
+    else if (agentHome) assert.match(source, /<AgentHome>\s*<AgentSections mobileHeadings\s*\/>\s*<\/AgentHome>/);
     else assert.match(source, /<Site\s/);
-    if (!agentEditor && file !== "palette.astro") assert.match(source, /<Page template=/);
+    if (!agentEditor && !agentHome && file !== "palette.astro") assert.match(source, /<Page template=/);
     const name = file.slice(0, -6);
     const path = ["index", "404"].includes(name) ? name + ".html" : name + "/index.html";
     const html = readFileSync("dist/" + path, "utf8");
@@ -67,8 +71,13 @@ test("production routes and shared content compose registered UI", async () => {
       assert.match(html, /href="\/agent-palette\/studio\.css"/);
       assert.match(html, /src="\/agent-palette\/studio\.js"/);
       assert.doesNotMatch(html, /"(?:\/styles\.css|\/app\.js|\/palette\.js)"/);
+    } else if (agentHome) {
+      assert.match(html, /href="\/agent-home\/home\.css"/);
+      assert.match(html, /href="\/agent-palette\/fonts\.css"/);
+      assert.match(html, /src="\/app\.js"/);
+      assert.doesNotMatch(html, /data-theme-toggle|\/styles\.css|studio\.js|treedb\.ai\.palette/);
     } else {
-      assert.doesNotMatch(html, /\/agent-palette\//);
+      assert.doesNotMatch(html, /\/agent-(?:palette|home)\//);
       if (name !== "palette") assert.match(html, /data-ui="Page\./);
     }
     assert.doesNotMatch(html, /<astro-island|&amp;amp;|\{agentResults\./);

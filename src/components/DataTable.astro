@@ -5,6 +5,7 @@ import { renderTableContent } from "./internal/table-content";
 
 interface Props {
   table: TableData;
+  mobileHeadings?: boolean;
 }
 
 interface NormalizedCell {
@@ -20,7 +21,7 @@ interface NormalizedRow {
   kind?: "parallel-load";
 }
 
-const { table } = Astro.props;
+const { table, mobileHeadings = false } = Astro.props;
 const { variant = "standard" } = table;
 const ingest = variant === "ingest";
 
@@ -131,7 +132,7 @@ const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
                   );
                 }
                 return (
-                  <td colspan={cell.span} data-heading={ingest ? String(columns[index].content) : undefined} class:list={[
+                  <td colspan={cell.span} data-heading={ingest || mobileHeadings ? String(columns[index].content) : undefined} class:list={[
                     cellClass(cell),
                     ingest && cell.align === "center" && "ch-group-val",
                     ingest && index === cells.length - 1 && "ch-outcome-col",

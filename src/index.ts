@@ -1,7 +1,7 @@
 const CANONICAL_ORIGIN = "https://treedb.dev";
 const AGENT_ORIGIN = "https://treedb.ai";
 const AGENT_ROUTES = new Map([
-  ["/", "/agents"],
+  ["/", "/agent-home"],
   ["/index.md", "/agents.md"],
   ["/llms.txt", "/agents-llms.txt"],
   ["/palette", "/agent-palette"],
@@ -17,6 +17,7 @@ const AGENT_ASSETS = new Set([
   "/agent-palette/fonts.css", "/agent-palette/font-licenses.txt",
   "/agent-palette/space-grotesk.woff2", "/agent-palette/ibm-plex-mono.woff2",
   "/agent-palette/source-sans-400.woff2", "/agent-palette/source-sans-600.woff2", "/agent-palette/source-sans-700.woff2",
+  "/agent-home/home.css",
 ]);
 const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/snissn/treedb";
@@ -36,6 +37,7 @@ const DATABASE_PAGES = {
 
 const MARKDOWN_ALTERNATES: Record<string, string> = {
   ...DATABASE_PAGES,
+  "/agent-home": "/agents.md",
   "/agents": "/agents.md",
   "/palette": DATABASE_PAGES["/pallette"],
 };
@@ -196,9 +198,9 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     return discoveryResponse(request, url.pathname, agentSite);
   }
 
-  // Don't expose the studio's backing files on .dev. With drop-trailing-slash
+  // Don't expose the agent site's backing files on .dev. With drop-trailing-slash
   // the asset binding serves the existing 404 document at /404.
-  if (!agentSite && /^\/agent-palette(?:\/|$)/.test(url.pathname)) {
+  if (!agentSite && /^\/agent-(?:home|palette)(?:\/|$)/.test(url.pathname)) {
     url.pathname = "/404";
     const page = await env.ASSETS.fetch(new Request(url.toString(), request));
     return withSecurityHeaders(new Response(request.method === "HEAD" ? null : page.body, {

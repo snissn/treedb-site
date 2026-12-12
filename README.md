@@ -2,7 +2,7 @@
 
 Official website, reproducible benchmarks hub, documentation, POSIX binary installer, `llms.txt`, and Go vanity-import edge Worker for **TreeDB** and **TreeDB for Agents** (`treedb-repo-mcp` + `@snissn/pi-treedb`).
 
-See the [palette studio](https://treedb.dev/palette) for Sunrise Mix, the shared components and page templates. [`BRAND_GUIDE.md`](./BRAND_GUIDE.md) covers typography and layout rules.
+Explore [Sunrise Mix and database templates](https://treedb.dev/palette) or [Cyber Neon for agents](https://treedb.ai/palette). [`BRAND_GUIDE.md`](./BRAND_GUIDE.md) covers typography and layout rules.
 
 ## Architecture
 
@@ -35,7 +35,7 @@ npm run types      # Generate worker-configuration.d.ts from wrangler.jsonc
 npm run typecheck  # Strict TypeScript validation
 npm test           # Build dist/, check POSIX install.sh syntax, and test Worker routes
 npm run dev        # Local Cloudflare workerd preview
-npm run dev:ai     # Local treedb.ai preview at http://127.0.0.1:8789/palette
+npm run dev:ai     # Local treedb.ai homepage and studio at http://127.0.0.1:8789/ and /palette
 ```
 
 ## Deploy
@@ -52,13 +52,29 @@ npm run deploy
 ### Static rendering
 
 Astro owns the HTML routes, shared shell and public assets in `dist/`.
-Content routes in `src/pages` compose the shared Site layout with a Page template.
-The two palette editors have dedicated controls. The agent editor has its own document and styles.
+Database routes in `src/pages` compose the shared Site layout with a Page template.
+The two palette editors have dedicated controls. The agent homepage and editor each use a dedicated document and stylesheet.
 `scripts/markdown.mjs` produces the Markdown records and LLM collection.
 The postbuild writes machine documents and themed favicons without replacing
 existing files. The Cloudflare Worker remains the only request handler.
 
 The Astro checker uses a pinned language server because the newer WASM converter returns undefined exports on the local Node runtime. Recheck this pin with the next tooling update.
+
+### Agent homepage
+
+The Worker maps `treedb.ai/` to the `agent-home` document and serves `/agents.md` when
+the client requests Markdown. The `treedb.dev/agents` compatibility page retains its
+original HTML and links to the canonical agent homepage. Both pages use
+[AgentSections](src/content/AgentSections.astro) for public search, setup, prompts,
+benchmarks and integrations. Keep their fragment identifiers and command text in sync.
+The Worker allows only the published agent assets on treedb.ai and returns 404 for
+their `/agent-home/` and `/agent-palette/` paths on the database site.
+
+[AgentHome](src/agents/AgentHome.astro) builds its colors and typography from the
+Cyber Neon defaults. The first visit uses dark mode. The sun and moon switch modes
+and save an explicit choice in `treedb-theme` on this origin. With storage blocked,
+the switch works until reload. The homepage never reads studio drafts. The shared
+`app.js` still handles menus, command tabs, fragment links and clipboard feedback.
 
 ### Palette Studio
 
