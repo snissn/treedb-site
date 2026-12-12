@@ -22,6 +22,7 @@
     "@astrojs/compiler": "2.13.1",
     "@types/node": "^22.20.8",
     "astro": "^7.5.1",
+    "fflate": "0.8.4",
     "playwright-core": "1.66.0",
     "typescript": "^5.8.2",
     "wrangler": "^4.16.0"

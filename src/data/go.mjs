@@ -1,5 +1,8 @@
 // Use the published module until the standalone module cutover.
-export const goInstall = "go get github.com/snissn/gomap/TreeDB@v0.6.1";
+export const goVersion = "v0.6.1";
+// Pin the module before saving main.go. Tidy then resolves its imports.
+export const goInstall = `go get \\
+  github.com/snissn/gomap@${goVersion}`;
 export const goResult = "Honolulu";
 const program = (body) => `package main
 
@@ -35,8 +38,8 @@ export const goOpen = program(`    key := []byte("city:hnl")
 
 export const goQuickstart = [
   { id: "go-install", label: "1. Install", code: `go mod init example.com/demo\n${goInstall}` },
-  { id: "go-open", label: "2. main.go", code: goOpen },
-  { id: "go-run", label: "3. Run", code: "go run ." },
+  { id: "go-open", label: "2. main.go", code: goOpen, language: "go" },
+  { id: "go-run", label: "3. Run", code: "go mod tidy\ngo run ." },
 ];
 
 export const goPreview = [
@@ -85,6 +88,6 @@ ${rows.map(([key, city]) => `        "${key}": "${city}",`).join("\n")}
 
 export const scanSteps = [
   { ...goQuickstart[0], id: "scan-install" },
-  { id: "scan-example", label: "2. main.go", code: scanProgram },
+  { id: "scan-example", label: "2. main.go", code: scanProgram, language: "go" },
   { ...goQuickstart[2], id: "scan-run" },
 ];

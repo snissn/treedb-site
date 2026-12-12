@@ -296,7 +296,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     'href="https://treedb.ai/"',
     'href="/use-cases"',
     'role="tablist" aria-label="Go quickstart"',
-    "go get github.com/snissn/gomap/TreeDB@v0.6.1",
+    "go get \\\n  github.com/snissn/gomap@v0.6.1",
     "ProfileCommandWALDurable",
     "go run .",
     'href="/benchmarks#clickhouse"',

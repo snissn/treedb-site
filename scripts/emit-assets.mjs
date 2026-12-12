@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import { zipSync } from "fflate";
+import { eventsZip } from "../src/data/events.mjs";
 import path from "node:path";
 import { buildMarkdownPages, studioDefault, studioBrand, studioDarkBrand } from "./markdown.mjs";
 
@@ -13,6 +15,14 @@ for (const [theme, disk, index] of [["light", studioBrand, 2], ["dark", studioDa
 }
 
 for (const [name, content] of buildMarkdownPages()) emit(name, content);
+
+// Ship the same source shown by the workbench with its module checksums.
+// Use a fixed local date because ZIP timestamps are local wall-clock values.
+const events = Object.fromEntries(["main.go", "go.mod", "go.sum"].map(name => [
+  `treedb-events/${name}`, fs.readFileSync(`examples/events/${name}`),
+]));
+fs.mkdirSync("dist/examples", { recursive: true });
+emit(eventsZip, zipSync(events, { mtime: new Date(2026, 0, 1) }));
 
 // Keep the Worker stylesheet URL stable for all catalog components.
 for (const name of ["benchmark", "table", "catalog"]) {

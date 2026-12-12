@@ -1,7 +1,7 @@
 ---
 import Action from "../components/Action.astro";
 import { sample, type Variant } from "../design/catalog";
-interface Tab { id: string; label: string; code: string; buttonId?: string; prompt?: string }
+interface Tab { id: string; label: string; code: string; buttonId?: string; prompt?: string; language?: string }
 interface Props {
   id?: string;
   prefix?: string;
@@ -13,7 +13,7 @@ interface Props {
 }
 const { id, prefix = "", variant = "setup", title, intro, label, tabs } = Astro.props;
 const quick = variant === "quickstart";
-const action = quick ? "Copy command" : "Copy";
+const action = quick && !tabs.some(t => t.language) ? "Copy command" : "Copy";
 if (!tabs.length || tabs.some(t => !t.label || !t.id || !t.code) || new Set(tabs.map(t => t.id)).size !== tabs.length) {
   throw new Error(`Invalid workbench tabs for ${title}`);
 }
@@ -33,11 +33,11 @@ const targets = tabs.map(t => ({
         aria-controls={target} id={trigger} tabindex={index === 0 ? 0 : -1}>{label}</button>
     ))}
   </div>
-  {targets.map(({ id, target, trigger, label, code, prompt }, index) => (
+  {targets.map(({ id, target, trigger, label, code, prompt, language }, index) => (
     <div class:list={["tab-panel", index === 0 && "is-active"]} id={target}
       role="tabpanel" aria-labelledby={trigger} hidden={index !== 0}>
       <noscript><strong>{label}</strong></noscript>
-      <pre tabindex="0" data-copy-source={quick ? code : undefined}><code>{code}</code></pre>
+      <pre tabindex="0" data-language={language} data-copy-source={quick ? code : undefined}><code>{code}</code></pre>
       {prompt && (
         <div class="prompt-option">
           <Action copy={{ text: prompt }} tone="primary">Copy install prompt</Action>

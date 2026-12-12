@@ -1,6 +1,7 @@
 ---
 import Action from "../components/Action.astro";
 import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
 import DataTable from "../components/DataTable.astro";
 import Disclosure from "../components/Disclosure.astro";
 import Grid from "../components/Grid.astro";
@@ -10,13 +11,16 @@ import Kicker from "../components/Kicker.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
+import Workbench from "../patterns/Workbench.astro";
 import Walkthrough from "../components/Walkthrough.astro";
+import { goVersion } from "../data/go.mjs";
+import { eventsOutput, eventsSteps, eventsZip } from "../data/events.mjs";
 import {
   comparisonSource, layouts, layoutTable, loadTable, matrixSource,
   measurements, queryResults, queryTable,
 } from "../content/analytics-tables";
 
-const description = "Compare JSON lookups, aggregations and disk use for three TreeDB layouts on the same ten million events. See when precomputed counts can replace a column scan.";
+const description = "Run a Go example that reads a document and counts JSON events two ways. Compare reads, counts and disk space across three layouts on ten million events.";
 const metadata = {
   title: "JSON analytics in Go — Row, hybrid and column storage in TreeDB",
   description,
@@ -25,7 +29,7 @@ const metadata = {
   currentNav: "analytics",
   jsonLd: {
     "@context": "https://schema.org", "@type": "TechArticle",
-    headline: "Which storage layout fits your JSON data?",
+    headline: "Read one event or count millions.",
     url: "https://treedb.dev/analytics", description,
   },
 };
@@ -34,18 +38,39 @@ const [counts, authors] = queryResults;
 <Site {...metadata}>
   <Page template="product">
     <Hero slot="hero" kicker="JSON analytics" title="Read one event or count millions.">
-      <p>Store events as rows for fast lookups or as columns to save space. Choose hybrid when your Go application serves both records and reports.</p>
+      <p>Store events as rows for fast lookups or as columns to save space. Use a hybrid layout for both lookups and reports.</p>
       <Group layout="row">
-        <Action href="/#quickstart" tone="primary">Get started in Go</Action>
-        <a href="#aggregate-metadata">How counts work ↓</a>
-        <a href="#query-times">All six queries ↓</a>
+        <Action href="#json-example" tone="primary">Try JSON in Go</Action>
+        <a href="#layouts">Layouts ↓</a>
+        <a href="#query-times">Six queries ↓</a>
       </Group>
     </Hero>
+    <Section id="json-example">
+      <Card variant="split">
+        <Group>
+          <Kicker>Go 1.26 · Hybrid storage</Kicker>
+          <h2>Two posts and a like</h2>
+          <p>Write three JSON events. Read the first by ID to get “Aloha”, then group all three by <code>data.commit.collection</code>.</p>
+          <p>TreeDB keeps the JSON and builds a column for that field. The program counts posts and likes twice, once by scanning the column and once using stored counts. It checks that both answers match.</p>
+          <Group layout="row">
+            <Action href={eventsZip} tone="primary">Download Go project (.zip)</Action>
+            <a href="#aggregate-metadata">Why zero rows? ↓</a>
+          </Group>
+          <p>Unzip and run <code>go run .</code> in <code>treedb-events</code>. The program removes its temporary database on exit.</p>
+          <CodeBlock title="Expected output" code={eventsOutput} />
+        </Group>
+        <Workbench variant="quickstart" title="Build from scratch" label="Go JSON example" tabs={eventsSteps}>
+          <Fragment slot="events-install"><p>Start in an empty directory. These commands pin TreeDB <code>{goVersion}</code>. Save the next tab as <code>main.go</code>.</p></Fragment>
+          <Fragment slot="events-source"><p>Save as <code>main.go</code> beside <code>go.mod</code>. The command write-ahead log must be enabled for column writes.</p></Fragment>
+          <Fragment slot="events-run"><p>Change <code>"like"</code> to <code>"post"</code> and run it again. Both queries should find three posts.</p></Fragment>
+        </Workbench>
+      </Card>
+    </Section>
     <Section id="layouts" variant="compact">
       <Kicker>10 million events · Three layouts</Kicker>
       <h2>Compare reads, counts and disk use</h2>
       <DataTable table={layoutTable} />
-      <p>{measurements.workload} Bold marks the lowest value in each row. <a href={matrixSource}>See the run ↗</a></p>
+      <p>{measurements.workload} Bold marks the lowest value in each row. <a href={matrixSource}>See the run&nbsp;↗</a></p>
       <Grid columns="three">
         {layouts.map(layout => (
           <Card>
@@ -61,7 +86,8 @@ const [counts, authors] = queryResults;
         <Group>
           <Kicker>Hybrid · Aggregate metadata</Kicker>
           <h2>When can TreeDB skip a scan?</h2>
-          <p>While preparing columns, TreeDB can store counts for groups of rows. To count events by collection, Auto combines those counts instead of reading every collection value.</p>
+          <p>TreeDB can save counts for each group of rows as it prepares a column. The <a href="#json-example">Go example</a> explicitly requests those counts on its second query. It reads the summaries and scans zero event rows.</p>
+          <p>In the ten-million-event run, Auto chose the same shortcut for the count by collection.</p>
           <p>Distinct authors are different. One author may appear in several groups, so adding the counts could count that author twice. Here Auto and the scan both took about {Math.round(Number(authors[2]))} ms.</p>
         </Group>
         <Walkthrough title="Count events by collection" steps={[
@@ -83,6 +109,7 @@ const [counts, authors] = queryResults;
         <a href={comparisonSource}>Original layout and load tables ↗</a>
       </Disclosure>
       <Group layout="row">
+        <a href="/#quickstart">Start with one key →</a>
         <a href="/benchmarks#json-analytics-1000m">JSONBench on a billion events →</a>
         <a href="/clickbench">43 SQL queries on 100 million rows →</a>
       </Group>
