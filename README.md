@@ -35,6 +35,7 @@ npm run types      # Generate worker-configuration.d.ts from wrangler.jsonc
 npm run typecheck  # Strict TypeScript validation
 npm test           # Build dist/, check POSIX install.sh syntax, and test Worker routes
 npm run dev        # Local Cloudflare workerd preview
+npm run dev:ai     # Local treedb.ai preview at http://127.0.0.1:8789/palette
 ```
 
 ## Deploy
@@ -51,8 +52,8 @@ npm run deploy
 ### Static rendering
 
 Astro owns the HTML routes, shared shell and public assets in `dist/`.
-Each route in `src/pages` composes the shared Site layout with a Page template.
-The editor at `/palette` is the only route with dedicated editing controls.
+Content routes in `src/pages` compose the shared Site layout with a Page template.
+The two palette editors have dedicated controls. The agent editor has its own document and styles.
 `scripts/markdown.mjs` produces the Markdown records and LLM collection.
 The postbuild writes machine documents and themed favicons without replacing
 existing files. The Cloudflare Worker remains the only request handler.
@@ -60,6 +61,19 @@ existing files. The Cloudflare Worker remains the only request handler.
 The Astro checker uses a pinned language server because the newer WASM converter returns undefined exports on the local Node runtime. Recheck this pin with the next tooling update.
 
 ### Palette Studio
+
+The [TreeDB.ai studio](https://treedb.ai/palette) starts in Cyber Neon dark.
+Use the sun or moon to switch modes. Each preset keeps separate dark and light drafts in this
+browser. Reset and Undo affect only the current draft. Expand the contrast reading to see
+the text colors, including the darker ink used with bright fills. Compare shows the same
+example in Sunrise Mix and the draft. Copy CSS exports the current values. Edits leave both
+homepages and the database palette unchanged.
+
+Run `npm run dev:ai` and open [the local studio](http://127.0.0.1:8789/palette).
+Run `npm run build` and refresh after source edits. The Worker serves both spellings of the
+studio on each domain. Only treedb.ai serves the files under `/agent-palette/`.
+
+### Database palette
 
 Open `/palette` and choose **Components** to see the same Astro components used by the site. Switch themes, change a swatch and inspect the templates, including the keyboard-operated workbenches and tables. `/pallette` remains a byte-identical alias.
 

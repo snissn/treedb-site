@@ -4,11 +4,16 @@ const AGENT_ROUTES = new Map([
   ["/", "/agents"],
   ["/index.md", "/agents.md"],
   ["/llms.txt", "/agents-llms.txt"],
+  ["/palette", "/agent-palette"],
+  ["/palette/", "/agent-palette"],
+  ["/pallette", "/agent-palette"],
+  ["/pallette/", "/agent-palette"],
 ]);
 const AGENT_ASSETS = new Set([
   "/agents.md", "/install.sh", "/llms-full.txt", "/styles.css", "/app.js",
   "/favicon.svg", "/favicon-dark.svg", "/favicon-light.svg", "/og-agents.png",
   "/treedb-logo-light.svg", "/treedb-logo-dark.svg",
+  "/palette-colors.js", "/agent-palette/studio.css", "/agent-palette/studio.js", "/agent-palette/theme.js",
 ]);
 const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/snissn/treedb";
@@ -186,6 +191,16 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
 
   if (discovery) {
     return discoveryResponse(request, url.pathname, agentSite);
+  }
+
+  // Don't expose the studio's backing files on .dev. With drop-trailing-slash
+  // the asset binding serves the existing 404 document at /404.
+  if (!agentSite && /^\/agent-palette(?:\/|$)/.test(url.pathname)) {
+    url.pathname = "/404";
+    const page = await env.ASSETS.fetch(new Request(url.toString(), request));
+    return withSecurityHeaders(new Response(request.method === "HEAD" ? null : page.body, {
+      status: 404, headers: page.headers,
+    }), url.pathname);
   }
 
   // Short CLI installer alias (/install -> /install.sh)

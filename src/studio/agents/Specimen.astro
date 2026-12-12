@@ -1,0 +1,52 @@
+---
+import { clients, syncRegistry } from "../../data/setup";
+import { example } from "../../data/agents.mjs";
+import CopyIcon from "../CopyIcon.astro";
+import Icon from "./Icon.astro";
+
+interface Props { kind: "live" | "reference" | "draft" }
+const { kind } = Astro.props;
+const demo = clients.find(client => client.id === "codex")!;
+const terminal = [syncRegistry, "treedb-repo-mcp repos status"];
+---
+<div class="specimen" data-example={kind}>
+  <div class="sample-brand">
+    <svg width="26" height="26" aria-hidden="true"><use href="#tree-mark" /></svg>
+    <strong>Tree<span>DB</span></strong> for Agents
+    <button type="button" class="connect" data-connect>Connect agent <Icon name="arrow" size={15} /></button>
+  </div>
+  <section data-view="terminal" aria-label="Example terminal">
+    <div class="console">
+      <code>{terminal.map(line => <span class="command"><b aria-hidden="true">$</b> {line.split(/(--[\w-]+)/).map(part => part.startsWith("--") ? <span class="flag">{part}</span> : part)}</span>)}</code>
+      <button class="icon-button" type="button" data-copy-commands title="Copy terminal commands" aria-label="Copy terminal commands"><CopyIcon /></button>
+    </div>
+    <button type="button" class="sample-link" data-show-search>Explore search results <Icon name="arrow" size={16} /></button>
+  </section>
+  <section data-view="search" aria-label="Search results preview" hidden>
+    <label class="example-search">
+      <Icon name="search" />
+      <input type="search" aria-label="Filter example source files" placeholder="Filter example source files" value="vacuum" autocomplete="off"/>
+    </label>
+    <p data-result-count role="status"></p>
+    <ul>
+      {example.steps.map(({ code, href, detail }) => (
+        <li>
+          <a href={href} target="_blank" rel="noopener">{code} <Icon name="external" size={14} /></a>
+          <p>{detail}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <section data-view="setup" aria-label="Agent setup preview" hidden>
+    <label class="client">Client
+      <select aria-label="Agent client">
+        {clients.map(({ id, label }) => <option value={id} selected={id === demo.id}>{label}</option>)}
+      </select>
+    </label>
+    <div class="console">
+      {clients.map(({ id, code }) => <code hidden={id !== demo.id} data-client={id}>{code}</code>)}
+      <button class="icon-button" type="button" data-copy-commands aria-label="Copy setup commands" title="Copy setup commands"><CopyIcon /></button>
+    </div>
+    <a class="sample-link" href="https://treedb.dev/docs#install" target="_blank" rel="noopener">Installation guide <Icon name="external" size={16} /></a>
+  </section>
+</div>

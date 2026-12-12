@@ -1219,6 +1219,39 @@ test("the agent domain serves the agent page, Markdown and local dependencies di
   }
 });
 
+test("the agent palette and its assets stay isolated from the database site", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  const get = (host, path, init) => worker.handleRequest(new Request("https://treedb." + host + path, init), env);
+  const studio = fs.readFileSync(DIST + "/agent-palette/index.html", "utf8");
+  assert.match(studio, /rel="canonical" href="https:\/\/treedb\.ai\/palette"/);
+  assert.match(studio, /name="robots" content="noindex"/);
+  for (const path of ["/palette", "/pallette", "/palette/", "/pallette/?draft=1"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await get("ai", path, { method, headers: { Accept: "text/markdown, text/html" } });
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get("X-Frame-Options"), "DENY");
+      assert.match(response.headers.get("Content-Type"), /^text\/html/);
+      assert.equal(await response.text(), method === "GET" ? studio : "");
+    }
+  }
+  const assets = ["/agent-palette/studio.css", "/agent-palette/studio.js", "/agent-palette/theme.js"];
+  for (const path of [...assets, "/palette-colors.js"]) {
+    const response = await get("ai", path);
+    assert.equal(response.status, 200, path);
+    assert.equal(await response.text(), fs.readFileSync(DIST + path, "utf8"));
+  }
+  const missing = fs.readFileSync(DIST + "/404.html", "utf8");
+  for (const path of ["/agent-palette", "/agent-palette/", "/agent-palette/index.html", ...assets]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await get("dev", path, { method });
+      assert.equal(response.status, 404, path);
+      assert.equal(response.headers.get("Location"), null);
+      assert.equal(await response.text(), method === "GET" ? missing : "");
+    }
+  }
+});
+
 test("domain aliases preserve links across the two sites", async () => {
   const worker = await loadWorker();
   const env = makeMockEnv();
@@ -1694,7 +1727,7 @@ test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay 
   }
 });
 
-test("sitemaps list the canonical pages on each host and leave crawler policy alone", async () => {
+test("sitemaps list the indexable canonical pages on each host and leave crawler policy alone", async () => {
   const worker = await loadWorker();
   const env = makeMockEnv();
   const get = (url, init) => worker.handleRequest(new Request(url, init), env);
@@ -1703,6 +1736,10 @@ test("sitemaps list the canonical pages on each host and leave crawler policy al
     const html = fs.readFileSync(path.join(DIST, file), "utf8");
     const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
     assert.ok(canonical, file);
+    if (html.includes('name="robots" content="noindex"')) {
+      assert.equal(canonical, "https://treedb.ai/palette", file);
+      continue;
+    }
     pages.add(canonical);
   }
 
