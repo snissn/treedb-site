@@ -153,6 +153,16 @@ async function checkQuickstart(page) {
   }
   await page.getByRole("button", { name: "Copy install prompt" }).click();
   assert.match(await page.evaluate(() => window.copiedCommand), /treedb\.ai\/llms\.txt/);
+  for (const id of ["memory", "mem0", "es"]) {
+    await page.goto(origin + "/agents/#qs-" + id);
+    const target = page.locator("#qs-" + id);
+    await target.waitFor({ state: "visible" });
+    assert.equal(await page.locator("#qs-tab-" + id).getAttribute("aria-selected"), "true");
+    const command = await target.locator("pre").textContent();
+    const button = target.locator("..").locator("[data-copy-active]");
+    await button.click();
+    assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
+  }
   await page.goto(origin + "/agents/#multi-agent-coordination");
   assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
 }
@@ -165,6 +175,22 @@ async function checkBenchmarkTabs(page, theme) {
   const panel = page.locator('[data-suite="clickhouse"]');
   const first = tabs.first();
   assert.equal(await first.getAttribute("aria-selected"), "true");
+  const index = page.locator("#benchmark-index");
+  const reportLinks = index.locator('a[href^="#"]');
+  assert.equal(await reportLinks.count(), 9);
+  for (const link of await reportLinks.all()) {
+    const href = await link.getAttribute("href");
+    await link.click();
+    const chapter = page.locator(href);
+    await chapter.waitFor({ state: "visible" });
+    assert.ok(await chapter.locator("h2 + p").first().evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth;
+    }), href + " must show a finding on arrival");
+    await page.goBack();
+    await index.waitFor({ state: "visible" });
+  }
+  await page.evaluate(() => scrollTo(0, 0));
   await first.press("ArrowRight");
   const next = tabs.nth(1);
   assert.equal(await next.getAttribute("aria-selected"), "true");

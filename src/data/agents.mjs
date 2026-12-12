@@ -9,6 +9,7 @@ function pairedResults(before, after, total) {
   const result = 100 * after / total;
   const gain = result - baseline;
   return {
+    baselineHits: before, resultHits: after, total,
     before: `${before} / ${total} (${baseline.toFixed(1)}%)`,
     after: `${after} / ${total} (${result.toFixed(1)}%)`,
     gain: gain === 0 ? "Tie" : `${gain > 0 ? "+" : ""}${gain.toFixed(1)} pp`,

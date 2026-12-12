@@ -1,0 +1,17 @@
+---
+import { sample } from "../design/catalog";
+interface Props {
+  title: string;
+  items: readonly { href: string; title: string; summary: string }[];
+}
+const { title, items } = Astro.props;
+---
+<section class="result-list" data-ui={sample("ResultList", "index")}>
+  <h2>{title}</h2>
+  {items.map(item => (
+    <a href={item.href}>
+      <strong>{item.title}</strong><span aria-hidden="true">→</span>
+      <span>{item.summary}</span>
+    </a>
+  ))}
+</section>

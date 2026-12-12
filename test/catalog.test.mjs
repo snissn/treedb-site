@@ -101,3 +101,25 @@ test("query measurements stay in shared data, outside the templates", async () =
     }
   }
 });
+
+test("the workload index links to each published report and cites its results", async () => {
+  const { workloads, clickbench } = await import("../src/data/workloads.mjs");
+  const body = readFileSync("dist/benchmarks/index.html", "utf8");
+  const index = body.split('id="benchmark-index"')[1].split('id="core-engine"')[0];
+  assert.equal(workloads.length, 9);
+  assert.ok(index.includes('href="' + clickbench.href + '"'));
+  for (const { href, key, summary } of workloads) {
+    assert.ok(index.includes('href="' + href + '"'), key);
+    assert.ok(body.includes('data-suite-filter="' + key + '"'), key);
+    const chapter = body.split('id="' + href.slice(1) + '"')[1].split('data-suite="')[1];
+    assert.ok(chapter.startsWith(key + '"'), key);
+    assert.ok(chapter.includes(summary), key);
+    assert.ok(summary.split(/\s+/).length <= 35, key);
+    // Independently transcribed summaries must stay consistent with the evidence.
+    const evidence = chapter.slice(chapter.indexOf(summary) + summary.length).split('data-suite="')[0].replace(/<[^>]*>/g, "");
+    for (const value of summary.match(/\b[\d,.]+ (?:docs\/s|ms|s\b)|\d+h \d+m \d+s|\d+m \d+s/g) ?? []) {
+      const [number, unit] = value.split(" ");
+      assert.ok((value.includes("m ") ? evidence.includes(value) : evidence.includes(number) && evidence.includes(unit)), key + " " + value);
+    }
+  }
+});

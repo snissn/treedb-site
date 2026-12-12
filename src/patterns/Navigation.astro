@@ -10,7 +10,7 @@ const suites = kind === "suites";
 ---
 <nav class="directory" data-ui={sample("Navigation", kind)} aria-label={label} role={suites ? "tablist" : undefined}>
   {links.map(([href, title, controls], index) => suites ? (
-    <button id={"suite-" + href} type="button" role="tab" data-suite-filter={href} data-default-suite={!index ? "" : undefined}
-      aria-selected={index === 0 ? "true" : "false"} aria-controls={controls} tabindex={index === 0 ? 0 : -1}>{title}</button>
+    <a href={"#" + (href === "all" ? href : controls?.split(" ")[0] ?? href)} id={"suite-" + href} role="tab" data-suite-filter={href} data-default-suite={!index ? "" : undefined}
+      aria-selected={index === 0 ? "true" : "false"} aria-controls={controls} tabindex={index === 0 ? 0 : -1}>{title}</a>
   ) : <a href={href}>{title}</a>)}
 </nav>

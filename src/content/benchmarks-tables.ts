@@ -100,7 +100,7 @@ export const tables = [
   {
     caption: "TreeDB Pooled FDW vs. PostgreSQL 17.5 Heap — GROUP BY Pushdown & Ingest (500k × 4 KiB Incompressible)",
     stickyFirst: true,
-    columns: [[["code", "GROUP BY"], " Pushdown & Ingest (500k × 4 KiB Incompressible)"], {"content": "TreeDB FDW (Pushdown)", "align": "numeric"}, {"content": "PostgreSQL 17.5 Heap", "align": "numeric"}, {"content": "TreeDB Pre-Pushdown", "align": "numeric"}, "Outcome"],
+    columns: ["Operation", {"content": "TreeDB FDW (Pushdown)", "align": "numeric"}, {"content": "PostgreSQL 17.5 Heap", "align": "numeric"}, {"content": "TreeDB Pre-Pushdown", "align": "numeric"}, "Outcome"],
     rows: [
       [[["strong", ["Bulk Ingest (", ["code", "COPY"], ", 500k × 4 KiB synced)"]]], [["strong", "29,285 rows/s"], " (17.1 s)"], "18,773 rows/s (26.6 s)", "—", [["strong", "1.56× faster"], " durable ingest"]],
       [[["strong", "On-Disk Footprint (2.0 GiB raw random bytes)"]], [["strong", "2.02 GiB"], " (2,168.9 MB)"], ["2.63 GiB rel+TOAST+idx", ["br"], "(3.63 GiB incl. ", ["code", "pg_wal"], ")"], "—", [["strong", "23% smaller"], " table/index (", ["strong", "44% smaller"], " incl. WAL)"]],
