@@ -31,3 +31,30 @@ export const highlights = /** @type {const} */ ([
   [agentResults.swe.rates, "Relevant file identified", "https://treedb.dev/benchmarks#agent-results"],
   [agentResults.swe.meanTokens, "Mean tokens per attempt", "https://treedb.dev/benchmarks#token-efficiency"],
 ]);
+
+// These permalinks follow one changed method, its caller and the filesystem
+// assertion in snissn/gomap#7287. Keep the three locations on the same tree.
+const source = "https://github.com/snissn/gomap/blob/5e53002e2524be63d3ab52de3ec3e25683503140/TreeDB/db/";
+export const example = {
+  title: "Can vacuum safely return early?",
+  steps: [
+    {
+      label: "Change",
+      code: "vacuum_online.go:650",
+      href: source + "vacuum_online.go#L650-L657",
+      detail: "pristineVacuumIndex lets vacuum skip rebuilding a brand-new index.",
+    },
+    {
+      label: "Caller",
+      code: "compact_storage.go:1582",
+      href: source + "compact_storage.go#L1580-L1586",
+      detail: "Compaction checks WorkCompleted. A successful return alone would let it assume the index was replaced.",
+    },
+    {
+      label: "Test",
+      code: "vacuum_online_pristine_test.go:52",
+      href: source + "vacuum_online_pristine_test.go#L44-L54",
+      detail: "TestVacuumIndexOnlinePristine checks that the original index stays in place.",
+    },
+  ],
+};

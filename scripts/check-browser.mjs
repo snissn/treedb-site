@@ -164,9 +164,19 @@ async function checkQuickstart(page) {
     const text = await setup.getByRole("tabpanel").locator("pre").textContent();
     await setup.locator("[data-copy-active]").click();
     assert.equal(await page.evaluate(() => window.copiedCommand), text.trim());
+    const label = (await tab.textContent()).trim();
+    await setup.getByRole("button", { name: "Copy install prompt" }).click();
+    const prompt = await page.evaluate(() => window.copiedCommand);
+    assert.ok(prompt.includes(label) && prompt.includes(text.trim()));
+    assert.ok(prompt.includes("treedb-repo-mcp repos status"));
+    assert.match(prompt, /treedb\.ai\/llms\.txt/);
+    if (label === "Pi") {
+      assert.ok(text.includes("pi install npm:@snissn/pi-treedb"));
+      assert.doesNotMatch(text, /setup --client/);
+    } else {
+      assert.ok(text.includes("setup --client " + label.split(" ")[0].toLowerCase()));
+    }
   }
-  await page.getByRole("button", { name: "Copy install prompt" }).click();
-  assert.match(await page.evaluate(() => window.copiedCommand), /treedb\.ai\/llms\.txt/);
   for (const id of ["memory", "mem0", "es"]) {
     await page.goto(origin + "/agents/#qs-" + id);
     const target = page.locator("#qs-" + id);

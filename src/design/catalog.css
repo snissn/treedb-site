@@ -61,10 +61,10 @@ main > .publication {
   border-bottom: 1px solid var(--rule-strong);
 }
 .publication > [data-ui="Card.split"]:first-child .intro { padding: 0; }
-.publication > [data-ui="Card.split"]:first-child .workbench {
-  padding: clamp(1rem, 2vw, 1.6rem);
-  container-type: inline-size;
-}
+.workbench { container-type: inline-size; }
+.prompt-option { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.prompt-option p { flex: 1 1 14rem; }
+.workbench:has(.prompt-option) { padding: clamp(1rem, 2vw, 1.6rem); }
 .workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] {
   font-size: .94rem;
   padding-inline: .62rem;
@@ -375,7 +375,7 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 }
 
 @media (scripting: none) {
-  .workbench [role="tablist"], [data-ui="Action.copy"] { display: none; }
+  .prompt-option, .workbench [role="tablist"], [data-ui="Action.copy"] { display: none; }
   .workbench > .tab-panel[hidden] { display: block; }
   .workbench > .tab-panel { margin-top: 1rem; }
 }

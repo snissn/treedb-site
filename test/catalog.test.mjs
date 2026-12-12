@@ -19,14 +19,22 @@ test("Studio renders all public catalog variants and unique fragment destination
 });
 
 test("each homepage shares its examples and outcomes with the relevant reference", async () => {
-  const { agentResults, highlights } = await import("../src/data/agents.mjs");
-  const { clients, prompt } = await import("../src/data/setup.ts");
+  const { agentResults, example, highlights } = await import("../src/data/agents.mjs");
+  const { clients } = await import("../src/data/setup.ts");
   const home = readFileSync("dist/index.html", "utf8");
   const agents = readFileSync("dist/agents/index.html", "utf8");
   const benchmarks = readFileSync("dist/benchmarks/index.html", "utf8");
   const { goQuickstart } = await import("../src/data/go.mjs");
   const { clickhouseQueries } = await import("../src/data/queries.mjs");
-  assert.ok(agents.includes(prompt));
+  const agentGuide = readFileSync("dist/agents.md", "utf8");
+  for (const { code, href } of example.steps) {
+    assert.ok(agents.includes(code) && agents.includes(href));
+    assert.ok(agentGuide.includes(code) && agentGuide.includes(href));
+  }
+  assert.equal(new Set(clients.map(c => c.prompt)).size, 5);
+  for (const { label, code, prompt } of clients) {
+    assert.ok(prompt.includes(code) && prompt.includes(label));
+  }
   for (const [value, label] of highlights) assert.ok(agents.includes(value) && agents.includes(label));
   for (const { id } of goQuickstart) assert.ok(home.includes('id="' + id + '"'));
   for (const cache of ["warm", "cold"]) {

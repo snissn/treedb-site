@@ -1,5 +1,5 @@
 ---
-import { evaluationSource, highlights } from "../data/agents.mjs";
+import { agentResults, evaluationSource, example, highlights } from "../data/agents.mjs";
 import Action from "../components/Action.astro";
 import Card from "../components/Card.astro";
 import DataTable from "../components/DataTable.astro";
@@ -12,10 +12,12 @@ import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Workbench from "../patterns/Workbench.astro";
-import { clients, prompt } from "../data/setup";
+import Walkthrough from "../components/Walkthrough.astro";
+import { clients } from "../data/setup";
 import { prompts, quickstart } from "../content/agent-examples";
 import { tables } from "../content/agents-tables";
 
+const { swe } = agentResults;
 const description = "Give your coding agent local code search, call graphs and memory linked to your repository. Connect Claude Code, Codex, Cursor, Pi or Antigravity.";
 const metadata = {
   title: "TreeDB for Agents — Local code search and memory",
@@ -40,27 +42,39 @@ const metadata = {
   <Page template="landing">
     <Card slot="hero" variant="split">
       <Hero variant="headline" kicker="TreeDB for Agents" title="Code search and memory for coding agents.">
-        <p>Index your repository locally. Your agent can trace callers at a specific commit and check saved notes against the code as it changes.</p>
+        <p>Search your repository locally. Find the callers a change could break, then save the reasoning alongside the code for your next session.</p>
         <Group layout="row">
-          <Action tone="primary" copy={{ text: prompt }}>Copy install prompt</Action>
-          <Action href="#how-it-works">How it works</Action>
+          <Action tone="primary" href="#setup">Connect your agent</Action>
+          <Action href="#how-it-works">Try a prompt</Action>
         </Group>
+        <p>In a {swe.total}-issue pilot, an agent found a relevant file <strong>{swe.resultHits} times</strong> with TreeDB and a handoff, up from {swe.baselineHits} with grep. It used more tokens. <a href="#agent-benchmarks">See the pilot&nbsp;↓</a></p>
       </Hero>
-      <Workbench id="setup" title="Connect your agent" label="Coding agent setup" prefix="agents-" tabs={clients}>
-        <p>Run in your repository on macOS or Linux, then restart your agent.</p>
-        <Group layout="row">
-          <a href="https://treedb.dev/docs#install">Installation guide →</a>
-          <a href="/install.sh">Inspect installer →</a>
-        </Group>
-      </Workbench>
+      <Walkthrough title={example.title} steps={example.steps} />
     </Card>
+    <Section id="setup">
+      <Card variant="split">
+        <Group>
+          <Kicker>Local setup · macOS and Linux</Kicker>
+          <h2>Index your first repository</h2>
+          <p>Choose your client. Run the commands from your Git repository or copy the prompt to let your agent handle setup.</p>
+          <Group layout="row">
+            <a href="https://treedb.dev/docs#install">Installation guide →</a>
+            <a href="/install.sh">Inspect installer →</a>
+          </Group>
+        </Group>
+        <Workbench title="Connect your agent" label="Coding agent setup" prefix="agents-" tabs={clients}>
+          <p>Restart your agent and ask it to list indexed repositories using TreeDB. Your project should appear in the response.</p>
+        </Workbench>
+      </Card>
+    </Section>
     <Section id="how-it-works">
       <Card variant="split">
         <Group>
           <Kicker>How it works</Kicker>
-          <h2>Follow a change across your codebase</h2>
-          <p>The local MCP server (<code>treedb-repo-mcp</code>) builds a local index of definitions, references and Git history. Your agent can follow a function to its callers and show you the lines it used.</p>
-          <p>When you pause, save a handoff linked to those files. The next session can check what changed before relying on it.</p>
+          <h2>Trace a change in your own code</h2>
+          <p>The TreeDB MCP server (<code>treedb-repo-mcp</code>) indexes your code and Git history locally. Your agent can check a definition, follow its callers and link each finding to a line at the same commit.</p>
+          <p>Try a prompt on your latest change, then save a handoff. The next session can check the linked files for edits before relying on the note.</p>
+          <a href="https://github.com/snissn/gomap/pull/7287">Read the pull request behind the example ↗</a>
         </Group>
         <Workbench title="Try a prompt" label="Example prompts" prefix="try-" tabs={prompts}>
           <p>Paste into your connected agent. PR history requires GitHub sync.</p>
@@ -70,7 +84,7 @@ const metadata = {
     <Section id="agent-benchmarks">
       <Kicker>Agent benchmarks · File identification</Kicker>
       <h2>Did the agent find a file involved in the fix?</h2>
-      <p>On 20 SWE-bench Verified issues, Gemini 3 Flash Preview named a relevant file in 10 cases using grep and file reads. With TreeDB and a two-stage handoff scoped to each issue, it did so in 15. Average token use rose.</p>
+      <p>On {swe.total} SWE-bench Verified issues, Gemini 3 Flash Preview named a relevant file in {swe.baselineHits} cases with grep and file reads. With TreeDB and a two-stage handoff scoped to each issue, it did so in {swe.resultHits}.</p>
       <Metrics label="Grep and file reads compared with TreeDB and scoped handoff" items={highlights} />
       <p>The pilot checked filenames against the reference patch. It did not run tests or grade fixes. <a href={evaluationSource}>Inspect the evaluation →</a></p>
     </Section>

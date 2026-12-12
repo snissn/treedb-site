@@ -1,12 +1,21 @@
 export const installer = "curl -fsSL https://treedb.ai/install.sh | sh";
-export const prompt = "Follow https://treedb.ai/llms.txt to install treedb-repo-mcp, wire its search and scoped-memory skills (treedb-repo-mcp setup), and index this workspace.";
+const path = 'export PATH="$HOME/.local/bin:$PATH"';
+const sync = ['treedb-repo-mcp repo add "$(pwd)"', "treedb-repo-mcp sync"];
 
+export const autoSetup = [installer, path, "treedb-repo-mcp setup", ...sync].join("\n");
+export const piExtension = "pi install npm:@snissn/pi-treedb";
 export const clients = [
   ["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["pi", "Pi"], ["agy", "Antigravity"],
 ].map(([id, label]) => {
-  const sync = ['treedb-repo-mcp repo add "$(pwd)"', "treedb-repo-mcp sync"];
   const commands = id === "pi"
-    ? [...sync, "pi install npm:@snissn/pi-treedb"]
+    ? [...sync, piExtension]
     : [`treedb-repo-mcp setup --client ${id === "agy" ? "antigravity" : id}`, ...sync];
-  return { id, label, code: [installer, ...commands].join("\n") };
+  const code = [installer, path, ...commands].join("\n");
+  const prompt = [
+    `Set up TreeDB for ${label} in this Git repository. See https://treedb.ai/llms.txt for reference.`,
+    "Check for an existing installation first. Preserve unrelated settings and skip completed steps.",
+    code,
+    "Use treedb-repo-mcp repos status to confirm this repository is indexed. Tell me how to restart the client and verify the connection.",
+  ].join("\n\n");
+  return { id, label, code, prompt };
 });
