@@ -200,3 +200,23 @@ test("registry setup and local adapter commands match the released CLI", async (
     assert.doesNotMatch(page, /treedb-repo-mcp sync\n/);
   }
 });
+
+test("the layout guide compares the same measurements for all three storage layouts", async () => {
+  const { layouts, layoutRows, queryResults, loadRows, matrixSource, comparisonSource } =
+    await import("../src/content/analytics-tables.ts");
+  assert.deepEqual(layouts.map(l => l.short), ["Row", "Hybrid", "Column"]);
+  assert.deepEqual(layoutRows[0].slice(1), ["8.9 µs", "13.7 µs", "38.4 ms"]);
+  assert.deepEqual(layoutRows[2].slice(1), ["621.01 ms", "0.82 ms", "3.62 ms"]);
+  assert.equal(queryResults.length, 6);
+  for (const path of ["analytics/index.html", "analytics.md"]) {
+    const guide = readFileSync("dist/" + path, "utf8");
+    for (const row of [...layoutRows, ...queryResults, ...loadRows]) {
+      for (const cell of row) assert.ok(guide.includes(cell), path + " " + cell);
+    }
+    for (const item of [matrixSource, comparisonSource, "9,999,994", "ran it once", "write-ahead log"]) {
+      assert.ok(guide.includes(item), path + " " + item);
+    }
+  }
+  const home = readFileSync("dist/index.html", "utf8");
+  assert.ok(home.includes('href="/analytics#aggregate-metadata"'));
+});

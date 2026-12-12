@@ -1,3 +1,7 @@
+import {
+  comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
+  matrixSource, measurements, queryColumns, queryResults,
+} from "../src/content/analytics-tables.ts";
 import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
@@ -86,7 +90,7 @@ ${goGuide}
 - [Use Cases](https://treedb.dev/use-cases) (\`/use-cases.md\`) offers eight examples for applications and coding agents, with measurements and demo commands.
 - [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
 - [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees).
-- [Real-Time JSON Analytics](https://treedb.dev/analytics) (\`/analytics.md\`): Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine (microsecond \`_id\` point reads + 5/5 wins vs. ClickHouse 26.12 on 1B Bluesky events).
+- [JSON analytics](https://treedb.dev/analytics) (\`/analytics.md\`) compares reads, counts and disk use on ten million events across row, hybrid and column layouts.
 - [Benchmarks](https://treedb.dev/benchmarks) (\`/benchmarks.md\`): Full bare-metal numbers and honest caveats across all suites (coding agents, 5-way & 4 GiB survival, ClickHouse, PostgreSQL 17, MongoDB 9, SQLite, vectors, OpenSearch, \`server-memory\`, and \`mem0\` unified vector + graph).
 - [ClickBench 100M (43/43 SQL) Milestone](https://treedb.dev/clickbench) (\`/clickbench.md\`): 43/43 (100%) official ClickBench SQL queries passing in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`, \`CGO_ENABLED=0\`) on full 100M (\`99,997,497\` rows) \`hits\` in durable hybrid columnar mode on AWS EC2 \`m6i.8xlarge\` (\`370.27 s\` best-of-3 / \`386.03 s\` med sum, \`3.672 s\` geomean, \`13.57 s\` reopen, \`51.98 GiB\` post-load / \`63.95 GiB\` post-compaction WAL-excl. disk), plus bare-metal \`100k\` (\`845.41 ms\`) & \`1M\` (\`11.24 s\`) row-store baselines.
 - [Docs](https://treedb.dev/docs) (\`/docs.md\`): Install, \`repos.toml\`, \`ref\` overlays, \`agent_memories\`, Pi extension, and Go engine profiles.
@@ -330,26 +334,39 @@ Measured directly on the same \`c7i.xlarge\`, same S3 Standard bucket (plus same
 ${searchBenchMarkdown("object-storage")}
 `;
 
-  const analyticsMd = `# Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine
+  const layoutMarkdown = (columns, rows) =>
+    [columns, ["---", ...columns.slice(1).map(() => "---:")], ...rows]
+      .map(row => "| " + row.join(" | ") + " |").join("\n");
 
-> Pick Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection in one embedded process — pairing microsecond \`_id\` point reads with 6/6 analytical wins over ClickHouse 26.11.6.4 on 10M & 1M Bluesky events.
+  const analyticsMd = `# JSON analytics in TreeDB
 
-## Three Storage Layouts (10M Bluesky Event Stream, Cold Reopen, \`command_wal_durable\`)
+Choose a storage layout per collection in your Go application.
 
-1. **Row Store (\`json\` & slotted \`template-v1\`):** Zero upfront column schema, zero columnar build step. Slotted \`template-v1\` delivers \`8.9 us\` p50 / \`36.0 us\` p99 \`_id\` point reads, \`562.1-1,373.5 ms\` 10M scans (\`48.6-111.5 ms\` @ 1M; \`1.9-2.1 us\` p50 @ 1M with packed micro-blocks), \`27.27 s\` load, and \`1.99 GiB\` WAL-excluded disk (\`json\`: \`9.6 us\` p50, \`775.2-1,599.5 ms\`, \`23.78 s\` load, \`2.08 GiB\`).
-2. **Hybrid Row + Column Sidecars:** Keeps primary-indexed JSON documents for **\`13.7 us\` p50 \`_id\` point reads at 10M** (\`2,805x\` faster than full-column reconstruction; **\`2.2 us\` / \`17,087x\` faster at 1M**) while beating ClickHouse 26.11 across all 6/6 analytical workloads at \`2.21 GiB\` (\`2,267.3 MiB\`) WAL-excluded disk (\`24.27 s\` parallel load + \`2.07 s\` streaming prep).
-3. **Lossless Column Store:** Compacts 10M full lossless JSON documents + primary index + typed columns into **\`1.05 GiB\` (\`1,070.6 MiB\`) WAL-excluded disk** (\`1.08x\` ClickHouse's \`988.3 MiB\` analytics-only table), running all 6 analytical queries in \`0.66-47.24 ms\` (\`23.68 s\` load + \`2.06 s\` prep; \`38.4 ms\` p50 full-row reconstruction).
+${layouts.map(({name, usage, detail}) => `- **${name}** — ${usage}. ${detail}`).join("\n")}
 
-## 10M Analytical Query Latencies (Hybrid Default / Hybrid Pure Scan / Column Store vs. ClickHouse 26.11.6.4)
+## Lookup, aggregation and disk use
 
-- **Event Volume Breakdown (\`q1\`):** \`0.82 ms\` / \`14.15 ms\` / \`3.62 ms\` vs. \`28.0 ms\` ClickHouse
-- **Filtered Unique-Author Reach (\`q2\`):** \`41.42 ms\` / \`41.40 ms\` / \`37.35 ms\` vs. \`116.0 ms\` ClickHouse
-- **Hourly Feed Engagement Histogram (\`q3\`):** \`0.71 ms\` / \`26.70 ms\` / \`0.66 ms\` vs. \`54.0 ms\` ClickHouse
-- **Earliest Post per Author (Top 3) (\`q4\`):** \`43.16 ms\` / \`46.18 ms\` / \`41.25 ms\` vs. \`65.0 ms\` ClickHouse
-- **Longest Author Activity Span (Top 3) (\`q5\`):** \`47.27 ms\` / \`47.85 ms\` / \`47.24 ms\` vs. \`62.0 ms\` ClickHouse
-- **Full-Stream Time-of-Day Math Scan (\`qexpr\`):** \`17.41 ms\` / \`19.39 ms\` / \`16.52 ms\` vs. \`39.0 ms\` ClickHouse
+${measurements.workload} Times for a single lookup use µs or ms as indicated.
 
-Harness: https://github.com/snissn/JSONBench/tree/main/treedb · Full tables: https://treedb.dev/benchmarks.md
+${layoutMarkdown(layoutColumns, layoutRows)}
+
+## Aggregate metadata
+
+Hybrid Auto can combine stored counts to group events by collection. Distinct authors can appear in multiple groups, so adding distinct counts could count one author twice. Compare Auto and scan on both queries below.
+
+## Six analytical queries in milliseconds
+
+${measurements.conditions} ${measurements.comparison}
+
+${layoutMarkdown(queryColumns, queryResults)}
+
+## Load times
+
+${measurements.timing}
+
+${layoutMarkdown(loadColumns, loadRows)}
+
+[TreeDB run and result checks](${matrixSource}) · [Original layout and ClickHouse tables](${comparisonSource}) · [Separate billion-event run](https://treedb.dev/benchmarks#json-analytics-1000m)
 `;
 
   const benchmarksMd = `# TreeDB & TreeDB for Agents — Bare-Metal Benchmarks
