@@ -1,6 +1,4 @@
-import { installer } from "../data/setup.ts";
-
-export const packInstall = installer + '\nexport PATH="$HOME/.local/bin:$PATH"';
+export { cliInstall as packInstall } from "../data/setup.ts";
 
 export const publicPacks = [
   {

@@ -18,7 +18,7 @@ import Disclosure from "../components/Disclosure.astro";
 import Grid from "../components/Grid.astro";
 import Metrics from "../components/Metrics.astro";
 import Notice from "../components/Notice.astro";
-import { clients, installer } from "../data/setup";
+import { clients, installer, setupScope, syncRegistry } from "../data/setup";
 import Page from "../layouts/Page.astro";
 import Hero from "../patterns/Hero.astro";
 import Navigation from "../patterns/Navigation.astro";
@@ -44,7 +44,7 @@ import Workbench from "../patterns/Workbench.astro";
         <Badge tone="red">Warning</Badge><Badge tone="ivory">Pending</Badge>
       </Group>
     </Card>
-    <Workbench title="CLI Setup by Agent" label="Coding agent setup" prefix="palette-" tabs={clients} />
+    <Workbench title="CLI Setup by Agent" label="Coding agent setup" prefix="palette-" intro={setupScope} tabs={clients} />
   </Grid>
   <Grid columns="three">
     <Notice tone="green" title="Success">All queries returned matching results.</Notice>
@@ -69,7 +69,7 @@ import Workbench from "../patterns/Workbench.astro";
           </Group>
         </Hero>
         <Workbench variant="quickstart" title="Quickstart" label="Installation steps" prefix="example-"
-          tabs={[{ id: "install", label: "Install", code: installer }, { id: "sync", label: "Index", code: 'treedb-repo-mcp repo add "$(pwd)"\ntreedb-repo-mcp sync' }]} />
+          tabs={[{ id: "install", label: "Install", code: installer }, { id: "sync", label: "Index", code: 'treedb-repo-mcp repo add "$(pwd)"\n' + syncRegistry }]} />
       </Card>
       <Walkthrough title="A key and its value" steps={goPreview} />
       <Group>

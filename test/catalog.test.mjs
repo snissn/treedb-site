@@ -205,7 +205,8 @@ test("registry setup and local adapter commands match the released CLI", async (
   const { servers } = await import("../src/content/agent-examples.ts");
   const { traceCommand } = await import("../src/content/use-cases-examples.ts");
   const { autoSetup, syncRegistry } = await import("../src/data/setup.ts");
-  assert.match(autoSetup, /sync --config ~\/.config\/treedb-mcp\/repos.toml\ntreedb-repo-mcp repos status/);
+  const unwrapped = code => code.replace(/\\\n\s*/g, "");
+  assert.match(unwrapped(autoSetup), /sync --config ~\/.config\/treedb-mcp\/repos.toml\ntreedb-repo-mcp repos status/);
   assert.match(servers.memory.code, /memory-serve --compat=server-memory --data-dir /);
   assert.match(servers.mem0.code, /memory-serve --enable-mem0-api --data-dir .* --http 127\.0\.0\.1:7338/);
   assert.match(servers.es.code, /daemon --repo "\$\(pwd\)" --no-github --enable-es-compat --http 127\.0\.0\.1:7339/);
@@ -217,7 +218,7 @@ test("registry setup and local adapter commands match the released CLI", async (
   }
   for (const path of ["install.sh", "llms.txt", "docs/index.html", "agents.md", "docs.md", "agents/index.html"]) {
     const page = readFileSync("dist/" + path, "utf8");
-    assert.ok(page.includes(syncRegistry.slice("treedb-repo-mcp ".length)), path);
+    assert.ok(unwrapped(page).includes(syncRegistry.slice("treedb-repo-mcp ".length)), path);
     assert.doesNotMatch(page, /treedb-repo-mcp sync\n/);
   }
 });
@@ -283,4 +284,25 @@ test("ClickBench labels, SQL links and timings match the source rows", async () 
     assert.ok(md.includes([q.id, ...baseline].join(" | ")));
     for (const token of baseline) assert.ok(row.includes(token), q.id + " missing " + token);
   }
+});
+
+test("visitors can query a public code pack before registering a repository", async () => {
+  const { trial } = await import("../src/data/agents.mjs");
+  const { cliInstall, setupScope, clients } = await import("../src/data/setup.ts");
+  assert.match(trial.query, /--pack snissn\/gomap /);
+  assert.match(trial.query, /--remote-range --top-k 1 /);
+  assert.match(trial.query, /--target symbol VacuumIndexOnline$/);
+  assert.doesNotMatch(cliInstall + trial.query, /\b(setup|sync|repo add|git clone)\b/);
+  for (const file of ["agents/index.html", "agents.md", "agents-llms.txt", "llms-full.txt"]) {
+    const content = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"');
+    for (const value of [cliInstall, trial.query, trial.symbol, trial.path, trial.href]) {
+      assert.ok(content.includes(value), file + " missing " + value);
+    }
+  }
+  const site = readFileSync("dist/agents/index.html", "utf8");
+  assert.ok(site.indexOf('href="#public-search"') >= 0);
+  assert.ok(site.indexOf('id="public-search"') < site.indexOf('id="setup"'));
+  const setup = site.split('id="setup"')[1].split("</section>")[0];
+  assert.ok(setup.includes(setupScope) && setup.indexOf(setupScope) < setup.indexOf("data-copy-active"));
+  for (const client of clients) assert.ok(client.prompt.includes(setupScope));
 });

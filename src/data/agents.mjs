@@ -58,3 +58,15 @@ export const example = {
     },
   ],
 };
+
+// This query follows the latest published pack. The source link records a
+// checked example, independently of the PR revision used in the walkthrough.
+export const trial = {
+  query: String.raw`treedb-repo-mcp query \
+  --pack snissn/gomap \
+  --remote-range --top-k 1 \
+  --target symbol VacuumIndexOnline`,
+  symbol: "DB.VacuumIndexOnline",
+  path: "TreeDB/db/vacuum_online.go",
+  href: "https://github.com/snissn/gomap/blob/65c4c391ef682be42552521537ae9a5b7df3686c/TreeDB/db/vacuum_online.go#L434-L436",
+};

@@ -1,7 +1,9 @@
 ---
-import { agentResults, evaluationSource, example, highlights } from "../data/agents.mjs";
+import { agentResults, evaluationSource, example, highlights, trial } from "../data/agents.mjs";
+import { atlasSearch } from "../data/atlas.mjs";
 import Action from "../components/Action.astro";
 import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
 import DataTable from "../components/DataTable.astro";
 import Disclosure from "../components/Disclosure.astro";
 import Group from "../components/Group.astro";
@@ -13,7 +15,7 @@ import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Workbench from "../patterns/Workbench.astro";
 import Walkthrough from "../components/Walkthrough.astro";
-import { autoSetup, clients } from "../data/setup";
+import { autoSetup, clients, cliInstall, setupScope } from "../data/setup";
 import { prompts, servers } from "../content/agent-examples";
 import { tables } from "../content/agents-tables";
 
@@ -48,26 +50,43 @@ const metadata = {
       <Hero variant="headline" kicker="TreeDB for Agents" title="Code search and memory for coding agents.">
         <p>Search your repository locally. Find the callers a change could break, then save the reasoning alongside the code for your next session.</p>
         <Group layout="row">
-          <Action tone="primary" href="#setup">Connect your agent</Action>
-          <Action href="#how-it-works">Try a prompt</Action>
+          <Action tone="primary" href="#public-search">Try code search</Action>
+          <Action href="#setup">Connect your agent</Action>
         </Group>
         <p>In a {swe.total}-issue pilot, an agent found a relevant file <strong>{swe.resultHits} times</strong> with TreeDB and a handoff, up from {swe.baselineHits} with grep. It used more tokens. <a href="#agent-benchmarks">See the pilot&nbsp;↓</a></p>
       </Hero>
       <Walkthrough title={example.title} steps={example.steps} />
     </Card>
+    <Section id="public-search">
+      <Card variant="split">
+        <Group>
+          <Kicker>Public code search · macOS and Linux</Kicker>
+          <h2>Search code without a clone</h2>
+          <p>Find the vacuum method in TreeDB’s public index. The CLI caches blocks locally. No GitHub token or agent required.</p>
+          <CodeBlock title="1. Install the CLI" copy code={cliInstall} />
+          <p>Already installed? Skip to step 2. Agent setup is optional. <a href="/install.sh">Inspect the installer →</a></p>
+        </Group>
+        <Group>
+          <CodeBlock title="2. Search the index" copy code={trial.query} />
+          <p>Look for <strong>{trial.symbol}</strong> in <a href={trial.href}>{trial.path}</a>. The JSON includes the line number and commit. Your result may point to a newer revision.</p>
+          <p>No terminal? <a href={atlasSearch}>Try a math search in your browser ↗</a></p>
+        </Group>
+      </Card>
+    </Section>
     <Section id="setup">
       <Card variant="split">
         <Group>
           <Kicker>Local setup · macOS and Linux</Kicker>
           <h2>Index your first repository</h2>
-          <p>Choose your client. Run the commands from your Git repository or copy the prompt to let your agent handle setup.</p>
+          <p>Choose a client and run the commands yourself or copy the install prompt for your agent.</p>
           <Group layout="row">
             <a href="https://treedb.dev/docs#install">Installation guide →</a>
             <a href="/install.sh">Inspect installer →</a>
+            <a href="#how-it-works">Try a prompt ↓</a>
           </Group>
         </Group>
-        <Workbench title="Connect your agent" label="Coding agent setup" prefix="agents-" tabs={clients}>
-          <p>Sync updates every registered repository. Look for your project with green health and zero lag. Restart your agent and ask it to list indexed repositories using TreeDB.</p>
+        <Workbench title="Connect your agent" label="Coding agent setup" prefix="agents-" intro={setupScope} tabs={clients}>
+          <p>Look for your project with green health and zero lag. Restart your agent and ask it to list indexed repositories using TreeDB.</p>
         </Workbench>
       </Card>
     </Section>

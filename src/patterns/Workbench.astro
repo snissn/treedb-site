@@ -7,10 +7,11 @@ interface Props {
   prefix?: string;
   variant?: Variant<"Workbench">;
   title: string;
+  intro?: string;
   label: string;
   tabs: readonly Tab[];
 }
-const { id, prefix = "", variant = "setup", title, label, tabs } = Astro.props;
+const { id, prefix = "", variant = "setup", title, intro, label, tabs } = Astro.props;
 const quick = variant === "quickstart";
 const action = quick ? "Copy command" : "Copy";
 if (!tabs.length || tabs.some(t => !t.label || !t.id || !t.code) || new Set(tabs.map(t => t.id)).size !== tabs.length) {
@@ -21,6 +22,7 @@ const targets = tabs.map(t => ({
 }));
 ---
 <div class="workbench" data-ui={sample("Workbench", variant)} id={id} data-workbench data-no-hash={quick ? "" : undefined}>
+  {intro && <p>{intro}</p>}
   <div class="code-heading">
     <strong>{title}</strong>
     <Action small copy="active" copyLabel={`${action} · ${label} · ${tabs[0].label}`}>{action}</Action>
