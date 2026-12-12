@@ -16,11 +16,11 @@ export const localDemo = "[Write and read a key in your browser](https://treedb.
 
 export const databaseIntro = `# TreeDB — An embedded database for Go
 
-> Look up one JSON event by key or count millions by type. TreeDB stores keys, documents and compressed columns in the same process as your application.
+> Store keys on disk and query JSON without a separate server.
 
-${preview} [Share feedback on GitHub](https://github.com/snissn/gomap).
+${preview} [Share feedback on GitHub](https://github.com/snissn/gomap).`;
 
-${localDemo}
+export const databaseDemos = `${localDemo}
 
 ${browser}`;
 
@@ -71,6 +71,10 @@ export function databaseGuide({ goGuide, moreGo, sourceGuide }) {
 ## Write and read a key
 
 ${goGuide}
+
+## Try TreeDB in your browser
+
+${databaseDemos}
 
 ${moreGo}
 

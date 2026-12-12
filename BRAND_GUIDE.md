@@ -98,6 +98,7 @@ the exact title and path in the heading check in `test/catalog.test.mjs`.
 ## Content guardrails
 
 - Lead `treedb.dev` with embedded Go storage and `treedb.ai` with local code search and memory. Use Card.split, Hero.headline and Workbench for the database example. On the agent homepage, link to the real source lines and a reproducible public search. Link to shared evidence on `treedb.dev/benchmarks`.
+- Give a first-time visitor a concrete result and a direct way to try it. On the database homepage and in Docs, name the Go project download, show its Go version and expected output, and keep the instructions for an existing module separate from the downloaded project and the empty-folder tutorial.
 - Preserve benchmark comparison scope and caveats in HTML, Markdown and the corresponding LLM documents. Comparators include ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ and `git grep + read_file`.
 
 ## Query comparisons

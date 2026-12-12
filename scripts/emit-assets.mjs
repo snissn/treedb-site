@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { zipSync } from "fflate";
-import { goOpen, keyZip, rangeZip, scanProgram } from "../src/data/go.mjs";
+import { goOpen, keyReadme, keyZip, rangeZip, scanProgram } from "../src/data/go.mjs";
 import { eventsProgram, eventsZip, indexProgram, indexZip } from "../src/data/collections.mjs";
 import { parquetZip, snapshotZip } from "../src/data/snapshot.mjs";
 import path from "node:path";
@@ -34,6 +34,7 @@ for (const [zip, source, deps] of [
   [indexZip, indexProgram, "collections"],
 ]) {
   packageExample(zip, {
+    ...(zip === keyZip ? { "README.md": Buffer.from(keyReadme) } : {}),
     "main.go": Buffer.from(source + "\n"),
     "go.mod": fs.readFileSync(`examples/${deps}/go.mod`),
     "go.sum": fs.readFileSync(`examples/${deps}/go.sum`),

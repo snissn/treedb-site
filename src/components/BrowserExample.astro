@@ -8,8 +8,8 @@ import { sample } from "../design/catalog";
 <div id="browser-demo" class="browser-example" data-ui={sample("BrowserExample", "local")}>
   <div data-live hidden role="group" aria-labelledby="demo-heading">
     <div class="demo-heading">
-      <h2 id="demo-heading">Run TreeDB in your browser</h2>
-      <p>Experimental Wasm · 8.3 MiB download</p>
+      <h2 id="demo-heading">Save a city in your browser</h2>
+      <p>No Go required. Experimental Wasm with an <span>8.3 MiB download</span> on first use.</p>
     </div>
     <div class="demo-controls">
       <div class="demo-fields">
@@ -21,7 +21,7 @@ import { sample } from "../design/catalog";
       </div>
       <p id="demo-storage">Use test data. Each write replaces the saved value in this browser.</p>
       <div class="demo-actions">
-        <Action control="write" tone="primary">Write &amp; read</Action>
+        <Action control="write">Write &amp; read</Action>
         <Action control="read">Read saved</Action>
         <button type="button" data-control="clear" aria-label="Clear demo">Clear</button>
       </div>
@@ -32,7 +32,7 @@ import { sample } from "../design/catalog";
         <span>After writing, reload the page and choose “Read saved”.</span>
       </div>
       <Group layout="row">
-        <a href="/#quickstart">Try it in Go →</a>
+        <a href="/#quickstart">Run the Go example →</a>
         <a href="/engine#browser">How it works →</a>
       </Group>
     </div>

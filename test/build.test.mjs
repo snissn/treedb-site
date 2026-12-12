@@ -24,8 +24,11 @@ async function checkComposition(source, file) {
   const { ast, diagnostics } = await parse(source);
   assert.deepEqual(diagnostics.filter(d => d.severity === 1), [], file);
   const allowed = new Map(views);
-  allowed.set("GoQuickstart", "../content/GoQuickstart.astro");
-  allowed.set("GoReference", "../content/GoReference.astro");
+  allowed.set("GoDownload", "../content/GoDownload.astro");
+  allowed.set("GoFirstRun", "../content/GoFirstRun.astro");
+  for (const name of ["GoQuickstart", "GoReference"]) {
+    allowed.set(name, file === "GoFirstRun.astro" ? `./${name}.astro` : `../content/${name}.astro`);
+  }
   allowed.set("GoSetup", file === "GoQuickstart.astro" ? "./GoSetup.astro" : "../content/GoSetup.astro");
   allowed.set("SearchBench", "../content/SearchBench.astro");
   if (file === "palette.astro") allowed.set("PaletteEditor", "../studio/PaletteEditor.astro");

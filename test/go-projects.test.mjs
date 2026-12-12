@@ -7,7 +7,33 @@ import { examples as parquetExamples, parquetOutput, sourceRequirements } from "
 import { mirrorExample, parquetExample } from "../src/content/object-storage-examples.ts";
 import { parquetZip, snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { goApi, goExamples, goVersion } from "../src/data/go-package.ts";
-import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
+import { goAdd, goQuickstart, keyZip, rangeZip, runKeyZip, scanSteps } from "../src/data/go.mjs";
+
+for (const page of ["index", "docs"]) {
+  test(`${page} offers the Go ZIP first and separates it from an existing module`, () => {
+    const html = readFileSync(page === "index" ? "dist/index.html" : "dist/docs/index.html", "utf8");
+    const intro = html.match(/<header class="intro"[^>]*>([\s\S]*?)<\/header>/)?.[1];
+    assert.equal(intro?.match(/<a [^>]*href="([^"]+)"/)?.[1], keyZip);
+    assert.match(intro, /Go 1\.26/);
+    assert.match(intro, /Honolulu/);
+    assert.ok(intro.includes('href="#add-to-project"'));
+    assert.ok(html.includes('data-copy-text="cd treedb-key\ngo run ."'));
+    assert.ok(html.includes(`data-copy-text="go get github.com/snissn/gomap/TreeDB@${goVersion}"`));
+    assert.ok(html.includes('id="add-to-project"'));
+  });
+}
+
+test("all Go guides separate the downloaded project from installation and a scratch build", () => {
+  assert.equal(goAdd, `go get github.com/snissn/gomap/TreeDB@${goVersion}`);
+  assert.equal(runKeyZip, "cd treedb-key\ngo run .");
+  for (const path of ["index.md", "docs.md", "engine.md", "llms.txt", "llms-full.txt"]) {
+    const guide = readFileSync("dist/" + path, "utf8");
+    const run = guide.indexOf(runKeyZip);
+    const add = guide.indexOf(goAdd);
+    const init = guide.indexOf(goQuickstart[0].code);
+    assert.ok(run >= 0 && run < add && add < init, path);
+  }
+});
 
 for (const [name, zip, steps, deps, page] of [
   ["treedb-key", keyZip, goQuickstart, "keys", "index"],
@@ -17,7 +43,15 @@ for (const [name, zip, steps, deps, page] of [
 ]) {
   test(`${name} ships the displayed program with pinned dependencies`, () => {
     const files = unzipSync(readFileSync("dist" + zip));
-    assert.deepEqual(Object.keys(files).sort(), ["go.mod", "go.sum", "main.go"].map(file => `${name}/${file}`));
+    const entries = ["go.mod", "go.sum", "main.go"];
+    if (zip === keyZip) {
+      entries.unshift("README.md");
+      const readme = Buffer.from(files[`${name}/README.md`]).toString();
+      for (const text of ["Go 1.26", "go run .", "city:hnl", "Honolulu", "./data", "https://treedb.dev/docs#add-to-project"]) {
+        assert.ok(readme.includes(text), text);
+      }
+    }
+    assert.deepEqual(Object.keys(files).sort(), entries.map(file => `${name}/${file}`));
     for (const file of ["go.mod", "go.sum"]) {
       assert.deepEqual(Buffer.from(files[`${name}/${file}`]), readFileSync(`examples/${deps}/${file}`));
     }

@@ -1,4 +1,4 @@
-import { goInstall } from "../data/go.mjs";
+import { goAdd } from "../data/go.mjs";
 
 const source = "https://github.com/snissn/gomap/tree/5e53002e2524be63d3ab52de3ec3e25683503140";
 export const engineLinks = {
@@ -11,7 +11,7 @@ export const engineLinks = {
 };
 
 export const examples = [
-  { id: "eng-go", label: "Embedded Go", code: goInstall },
+  { id: "eng-go", label: "Embedded Go", code: goAdd },
   {
     id: "eng-mongo", label: "MongoDB gateway",
     code: `GOWORK=off go run ./TreeDB/mongo_gateway/server.go \\

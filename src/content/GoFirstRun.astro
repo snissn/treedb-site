@@ -1,0 +1,34 @@
+---
+import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Group from "../components/Group.astro";
+import Kicker from "../components/Kicker.astro";
+import GoQuickstart from "./GoQuickstart.astro";
+import GoReference from "./GoReference.astro";
+import { goAdd, goKey, goResult, keyZip, runKeyZip } from "../data/go.mjs";
+import { goPackage } from "../data/go-package";
+interface Props { workbench: string }
+const { workbench } = Astro.props;
+---
+<Card variant="split">
+  <Group>
+    <Kicker>Go 1.26 · ZIP example</Kicker>
+    <h2>Look up a city by key</h2>
+    <p>Unzip <a href={keyZip}>treedb-key.zip</a>. Open a terminal in the folder that contains <code>treedb-key</code>. The first run downloads dependencies.</p>
+    <CodeBlock title="Run the example" code={runKeyZip} copyLabel="Go example commands" copy />
+    <p>Your terminal should print <code>{goResult}</code>. The example saves the city under <code>{goKey}</code> in <code>./data</code> and reads it back.</p>
+    <a href="/engine#range-scan">Scan a range of city keys →</a>
+  </Group>
+  <Group id="add-to-project">
+    <Kicker>Existing Go module</Kicker>
+    <h2>Add TreeDB to your app</h2>
+    <p>Run this in the folder with your <code>go.mod</code>. Go updates your module files with TreeDB and its dependencies.</p>
+    <CodeBlock title="Add TreeDB" code={goAdd} copy />
+    <p>Import <code>{goPackage}</code> in your Go code. Keep the sample data in the example folder.</p>
+    <GoReference example="key" />
+  </Group>
+</Card>
+<Disclosure title="See the Go code and build the example from scratch">
+  <GoQuickstart id={workbench} />
+</Disclosure>

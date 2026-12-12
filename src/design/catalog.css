@@ -97,6 +97,30 @@ main > .publication {
   .workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] { flex-basis: 25%; padding-inline: .3rem; }
   #setup [role="tab"]:first-child { flex-basis: 41%; }
 }
+@media (max-width: 980px) {
+  /* Keep the complete versioned package name together at 320px. */
+  :is(#quickstart, #engine-quickstart) .code-sample :is(.code-heading, pre) { padding-inline: .65rem; }
+}
+@media (max-width: 480px) {
+  .publication > [data-ui="Card.split"]:first-child:has(#go-download) {
+    padding-block: 1rem;
+    gap: 1rem;
+  }
+}
+details > [data-ui="Workbench.quickstart"] {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+#go-download .tactile-btn { min-height: 44px; }
+#go-download [data-ui="Group.row"] { gap: .45rem 1rem; }
+#go-download > * + * { margin-top: .8rem; }
+[data-ui="Card.split"] > :is([id="add-to-project"], .browser-example) { margin: 0; }
+@media (min-width: 921px) {
+  .reference [data-ui="Grid.three"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+}
 .intro p { text-wrap: pretty; }
 .intro > h1 + p { margin-block-start: .75rem; }
 .intro .statement {
@@ -613,6 +637,7 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 }
 .demo-heading p, .demo-controls p, .demo-result a { font-size: .94rem; line-height: 1.4; }
 .browser-example .demo-heading p { margin-top: .22rem; }
+.demo-heading span { white-space: nowrap; }
 .demo-controls { padding: 1rem 5% 1.3rem; }
 .demo-fields {
   display: grid;
