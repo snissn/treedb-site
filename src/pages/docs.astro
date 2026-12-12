@@ -53,7 +53,7 @@ const metadata = {
       <p>Choose <a href="https://treedb.ai/#setup">one coding agent</a> or use these commands to configure all detected clients. Run them in a Git repository on macOS or Linux (arm64 or amd64). The installer verifies the release checksum and writes to <code>~/.local/bin</code>.</p>
       <CodeBlock id="doc-install-cmd" title="Install, configure and sync" copy code={doc_install_cmd} />
       <p><code>setup</code> configures MCP and skills for Claude Code, Codex, Cursor and Antigravity. For Pi, <a href="#pi-extension">install the extension</a>.</p>
-      <p>Run <code>treedb-repo-mcp repos status</code> and check that your repository is listed. Restart your client and ask it to find a function you know by name. Keep <code>~/.local/bin</code> on your shell’s <code>PATH</code>.</p>
+      <p>Sync updates all registered repositories. In <code>treedb-repo-mcp repos status</code>, look for green health and zero lag on your project. Restart your client and ask it to find a function you know by name. Keep <code>~/.local/bin</code> on your shell’s <code>PATH</code>.</p>
       <p>To generate project instructions for <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code> and <code>AGENTS.md</code>, run <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code>.</p>
     </Card>
     <Card id="multirepo">

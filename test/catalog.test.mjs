@@ -166,3 +166,24 @@ test("public pack queries, expected hits and templates agree across HTML and Mar
     for (const { code } of templates) assert.ok(page.includes(code));
   }
 });
+
+test("registry setup and local adapter commands match the released CLI", async () => {
+  const { servers } = await import("../src/content/agent-examples.ts");
+  const { traceCommand } = await import("../src/content/use-cases-examples.ts");
+  const { autoSetup, syncRegistry } = await import("../src/data/setup.ts");
+  assert.match(autoSetup, /sync --config ~\/.config\/treedb-mcp\/repos.toml\ntreedb-repo-mcp repos status/);
+  assert.match(servers.memory.code, /memory-serve --compat=server-memory --data-dir /);
+  assert.match(servers.mem0.code, /memory-serve --enable-mem0-api --data-dir .* --http 127\.0\.0\.1:7338/);
+  assert.match(servers.es.code, /daemon --repo "\$\(pwd\)" --no-github --enable-es-compat --http 127\.0\.0\.1:7339/);
+  assert.match(traceCommand, /daemon --config \S+ --otlp-http --http 127\.0\.0\.1:7337/);
+  for (const path of ["agents/index.html", "use-cases/index.html", "agents.md", "use-cases.md", "docs.md"]) {
+    const page = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"');
+    for (const { code } of Object.values(servers)) assert.ok(page.includes(code), path + " " + code);
+    assert.doesNotMatch(page, /treedb-repo-mcp (serve |memory-serve [^\n<]*--db )/);
+  }
+  for (const path of ["install.sh", "llms.txt", "docs/index.html", "agents.md", "docs.md", "use-cases/index.html"]) {
+    const page = readFileSync("dist/" + path, "utf8");
+    assert.ok(page.includes(syncRegistry.slice("treedb-repo-mcp ".length)), path);
+    assert.doesNotMatch(page, /treedb-repo-mcp sync\n/);
+  }
+});

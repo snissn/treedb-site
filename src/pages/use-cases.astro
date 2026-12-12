@@ -15,7 +15,9 @@ import Navigation from "../patterns/Navigation.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
-import { command, command1 } from "../content/use-cases-examples";
+import { traceCommand } from "../content/use-cases-examples";
+import { autoSetup } from "../data/setup";
+import { servers } from "../content/agent-examples";
 import { tables } from "../content/use-cases-tables";
 
 const metadata = {
@@ -80,8 +82,8 @@ const metadata = {
             <strong>4.8×–9.3× less RAM</strong>
           </Group>
           <h3>ES-Compat vs. OpenSearch 2.19</h3>
-          <p>Reproducible 10k / 100k / 1M <code>/_bulk</code> &amp; <code>/_search</code> head-to-head harness with 100% hit parity.</p>
-          <CodeBlock copy copyLabel="Elasticsearch compatibility command" code={"treedb-repo-mcp serve --enable-es-compat --db ~/.treedb/es"} />
+          <p>{servers.es.detail}</p>
+          <CodeBlock copy copyLabel="Elasticsearch compatibility command" code={servers.es.code} />
           <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/es-compat-bench" target="_blank" rel="noopener">examples/es-compat-bench ↗</a>
         </Card>
         <Card>
@@ -90,8 +92,8 @@ const metadata = {
             <strong>1,361× open_nodes</strong>
           </Group>
           <h3>server-memory Drop-In Bench</h3>
-          <p>All 9 <code>@modelcontextprotocol/server-memory</code> tools, WAL crash durability, scaling 1k to 1M entities.</p>
-          <CodeBlock copy copyLabel="memory server command" code={"treedb-repo-mcp memory-serve --compat=server-memory --db ~/.treedb/memory"} />
+          <p>{servers.memory.detail}</p>
+          <CodeBlock copy copyLabel="memory server command" code={servers.memory.code} />
           <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/examples/server-memory-bench" target="_blank" rel="noopener">examples/server-memory-bench ↗</a>
         </Card>
         <Card>
@@ -100,8 +102,8 @@ const metadata = {
             <strong>5.6× graph · 1 binary</strong>
           </Group>
           <h3>mem0 Unified Vector + Graph</h3>
-          <p>Drop-in <code>--enable-mem0-api</code> adapter collapsing vector + graph memory into one persistent binary.</p>
-          <CodeBlock copy copyLabel="Mem0 adapter command" code={"treedb-repo-mcp serve --enable-mem0-api --db ~/.treedb/mem0"} />
+          <p>{servers.mem0.detail}</p>
+          <CodeBlock copy copyLabel="Mem0 adapter command" code={servers.mem0.code} />
           <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener">adapters/mem0/ ↗</a>
         </Card>
         <Card>
@@ -279,7 +281,8 @@ const metadata = {
             ["19.12 MiB", "50k spans WAL-excl. (>6.5×)"],
             ["1 vs. 5", "Single binary vs. 5-service stack*"],
           ]} />
-          <CodeBlock title="Enable Local OTLP + Agent Tracing" code={command} />
+          <CodeBlock title="Enable Local OTLP + Agent Tracing" copy code={traceCommand} />
+          <p>Open <code>http://127.0.0.1:7337/dashboard</code>. For Antigravity transcripts, run <code>treedb-repo-mcp trace-tail</code> in a second terminal.</p>
         </Group>
       </Card>
     </Section>
@@ -303,7 +306,7 @@ const metadata = {
             <Action href="/use-cases.md">Markdown Mirror</Action>
           </Group>
         </Group>
-        <CodeBlock title="Quick Install" copy code={command1} />
+        <CodeBlock title="Quick Install" copy code={autoSetup} />
       </Card>
     </Section>
   </Page>
