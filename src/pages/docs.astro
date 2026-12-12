@@ -1,4 +1,5 @@
 ---
+import GoReference from "../content/GoReference.astro";
 import Action from "../components/Action.astro";
 import Grid from "../components/Grid.astro";
 import { keyZip, rangeZip } from "../data/go.mjs";
@@ -61,6 +62,7 @@ const metadata = {
         <Action href={keyZip} tone="primary">Download key example (.zip)</Action>
         <a href="/engine#range-scan">Next, scan a range →</a>
       </Group>
+      <GoReference example="key" />
       <GoQuickstart id="doc-go-cmd" />
       <Disclosure title="Which write policy should I use?">
         <p>Start with <code>ProfileCommandWALDurable</code>. It keeps a write-ahead log for recovery. <code>ProfileCommandWALRelaxed</code> can lose recent writes in a crash. Use <code>ProfileNoWALFast</code> only for data you can rebuild.</p>

@@ -1,0 +1,12 @@
+---
+import Group from "../components/Group.astro";
+import { goApi, goExamples, goVersion } from "../data/go-package";
+interface Props { example: keyof typeof goExamples }
+const { example } = Astro.props;
+---
+<Group layout="row" label={`Go API ${goVersion}`}>
+  <strong>Go API · {goVersion}</strong>
+  <Group layout="row">
+    {goApi(example).map(({ name, href }) => <a href={href}>{name} ↗</a>)}
+  </Group>
+</Group>

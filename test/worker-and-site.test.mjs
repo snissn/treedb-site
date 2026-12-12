@@ -10,6 +10,7 @@ import {
   accentScale, brandGreen, harmonizePaper, parseHex, weightedMix,
 } from "../public/palette-colors.js";
 import { labelPair, measureHarmony } from "../public/palette.js";
+import { goVersion } from "../src/data/go-package.ts";
 import { clickhouseQueries, studioQueries } from "../src/data/queries.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -1344,7 +1345,7 @@ test("domain aliases preserve links across the two sites", async () => {
   assert.equal(r6.headers.get("Location"), "https://treedb.dev/benchmarks?tab=xerj");
 });
 
-test("Go vanity import (?go-get=1) serves root, subpackages, HEAD, and sanitizes unsafe paths", async () => {
+test("Go vanity metadata stays reserved and redirects readers to published packages", async () => {
   const worker = await loadWorker();
   const env = makeMockEnv();
 
@@ -1352,13 +1353,23 @@ test("Go vanity import (?go-get=1) serves root, subpackages, HEAD, and sanitizes
   assert.equal(rootRes.status, 200);
   const rootBody = await rootRes.text();
   assert.match(rootBody, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/snissn\/treedb">/);
-  assert.match(rootBody, /https:\/\/pkg\.go\.dev\/treedb\.dev"/);
+  const published = `https://pkg.go.dev/github.com/snissn/gomap@${goVersion}/TreeDB`;
+  assert.ok(rootBody.includes(`content="0; url=${published}"`));
+  const source = '<meta name="go-source" content="treedb.dev https://github.com/snissn/treedb ';
+  assert.ok(rootBody.includes(source));
 
-  const subRes = await worker.handleRequest(new Request("https://treedb.dev/collections?go-get=1"), env);
-  assert.equal(subRes.status, 200);
-  const subBody = await subRes.text();
-  assert.match(subBody, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/snissn\/treedb">/);
-  assert.match(subBody, /https:\/\/pkg\.go\.dev\/treedb\.dev\/collections"/);
+  for (const [route, suffix] of [
+    ["/collections", "/collections"], ["/nativewire/", "/nativewire"], ["/TreeDB/db", "/db"],
+    ["/TreeDB/", ""], ["/unknown", "#section-directories"], ["/db//", "#section-directories"],
+  ]) {
+    const res = await worker.handleRequest(new Request(`https://treedb.dev${route}?go-get=1`), env);
+    assert.equal(res.status, 200);
+    const body = await res.text();
+    assert.match(body, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/snissn\/treedb">/);
+    assert.ok(body.includes(source));
+    assert.ok(body.includes(`content="0; url=${published}${suffix}"`), route);
+    assert.ok(body.includes(`href="${published}${suffix}"`), route);
+  }
 
   const headRes = await worker.handleRequest(new Request("https://treedb.dev/nativewire?go-get=1", { method: "HEAD" }), env);
   assert.equal(headRes.status, 200);

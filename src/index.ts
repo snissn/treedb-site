@@ -1,3 +1,5 @@
+import { goPackage, goReference } from "./data/go-package";
+
 const CANONICAL_ORIGIN = "https://treedb.dev";
 const AGENT_ORIGIN = "https://treedb.ai";
 const AGENT_ROUTES = new Map([
@@ -21,7 +23,9 @@ const AGENT_ASSETS = new Set([
 ]);
 const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/snissn/treedb";
-const SAFE_GO_SUBPATH_RE = /^\/[A-Za-z0-9._/-]*$/;
+// The vanity path is reserved for a future module. Send people to the
+// published API, falling back to its package list for other paths.
+const PUBLISHED_GO_PATHS = new Set(["", "/db", "/collections", "/nativewire"]);
 
 const DATABASE_PAGES = {
   "/": "/index.md",
@@ -54,16 +58,9 @@ function wantsMarkdown(request: Request): boolean {
   return accept.includes("text/markdown");
 }
 
-function sanitizeGoSubpath(pathname: string): string {
-  if (pathname === "/" || !SAFE_GO_SUBPATH_RE.test(pathname) || pathname.includes("//") || pathname.includes("..")) {
-    return "";
-  }
-  return pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-}
-
 function renderGoImportHtml(pathname: string): string {
-  const subpath = sanitizeGoSubpath(pathname);
-  const pkgUrl = `https://pkg.go.dev/${GO_MODULE_NAME}${subpath}`;
+  const path = pathname.replace(/^\/TreeDB(?=\/|$)/, "").replace(/\/$/, "");
+  const pkgUrl = goReference + (PUBLISHED_GO_PATHS.has(path) ? path : "#section-directories");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -71,10 +68,10 @@ function renderGoImportHtml(pathname: string): string {
   <meta name="go-import" content="${GO_MODULE_NAME} git ${GO_VCS_REPO}">
   <meta name="go-source" content="${GO_MODULE_NAME} ${GO_VCS_REPO} ${GO_VCS_REPO}/tree/main{/dir} ${GO_VCS_REPO}/blob/main{/dir}/{file}#L{line}">
   <meta http-equiv="refresh" content="0; url=${pkgUrl}">
-  <title>${GO_MODULE_NAME}${subpath}</title>
+  <title>TreeDB Go package</title>
 </head>
 <body>
-  Redirecting to <a href="${pkgUrl}">pkg.go.dev/${GO_MODULE_NAME}${subpath}</a>...
+  Read the <a href="${pkgUrl}">${goPackage} API reference</a> or <a href="/docs#engine-quickstart">run the Go example</a>.
 </body>
 </html>
 `;
