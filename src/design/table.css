@@ -389,6 +389,12 @@
   container: results / inline-size;
   max-height: none;
 }
+/* Reserve room for the operation name, then divide the remaining space
+   evenly. Auto sizing can trigger a spurious horizontal scroll hint in WebKit. */
+@container results (width > 50rem) {
+  [data-ui="DataTable.comparison"] table { table-layout: fixed; }
+  [data-ui="DataTable.comparison"] .catalog-table thead th:first-child { width: 14rem; }
+}
 [data-ui="DataTable.comparison"] td.num { white-space: nowrap; }
 @container results (max-width: 50rem) {
   .catalog-table {

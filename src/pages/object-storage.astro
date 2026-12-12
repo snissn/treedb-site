@@ -21,7 +21,7 @@ import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
 import { publicPacks, packInstall, templates, mirrorExample, parquetExample } from "../content/object-storage-examples";
-import { tables } from "../content/object-storage-tables";
+import { landscape, storageReports, symbolSteps, transferIntro, transferSizes } from "../content/object-storage-tables";
 
 const description = "Search a TreeDB index in your browser. See what WebAssembly reads from object storage, build the Go reader and compare cold and cached lookups on S3.";
 const metadata = {
@@ -60,7 +60,7 @@ const metadata = {
       ["#quickstart", "Try the CLI"], ["#go-snapshot", "Go snapshot"], ["#live-measurement", "Transfer sizes"],
       ["#three-tiers", "Deployment options"], ["#live-aws-s3", "S3 latency"],
       ["#s3-h2h-benchmark", "Database comparisons"], ["#parquet-column-split", "Parquet"],
-      ["#searchbench-1b-s3", "1B log search"],
+      ["#s3-vector-scale", "Vector search"], ["#searchbench-1b-s3", "1B log search"],
     ]} />
     <Disclosure id="browser-reads" title="Inspect one HTTP range request">
       <Card variant="split">
@@ -163,48 +163,28 @@ const metadata = {
     <Section id="live-measurement">
       <Kicker>Transfer sizes · snissn/gomap</Kicker>
       <h2>What does a reader download?</h2>
-      <p>In a separate test on the Go repository, five queries and their repeats fetched 19.44 MiB from the remote data files. A broad scan can read much more.</p>
-      <Metrics label="Repository index sizes" items={[
-        ["187 MiB", "Full compressed pack"],
-        ["1.53 MiB", "Initial download"],
-        ["12.05 MiB", "Unpacked index on disk"],
-        ["19.44 MiB", "Remote reads across five queries"],
-      ]} />
-      <Disclosure title="Requests and bytes by query" id="http-range">
-        <Walkthrough title="Find a symbol in snissn/gomap" steps={[
-          { label: "Open", code: "1.53 MiB", detail: "A small metadata archive opens the 187 MiB pack." },
-          { label: "Find", code: "7 requests · 896 KiB", detail: "The first lookup fetches byte ranges from the remote files." },
-          { label: "Repeat", code: "0 requests · 0.31 ms", detail: "The same lookup reads cached blocks on this machine." },
-        ]} />
-        <p>Measured TreeDB on a 1.12 GB working tree with 7,677 files, 81,819 symbols and 743,127 call graph edges. The 209.5 MB database held 187.78 MiB of remote leaf and value logs. Opening it downloaded no log files.</p>
-        <p>The table shows three query types and totals for the five-query run. The two cold symbol timings use different network delays. See the next report for actual S3 latency.</p>
-        <DataTable table={tables[0]} />
-      </Disclosure>
-      <Disclosure id="live-aws-s3" title="Cold S3 reads, disk cache and memory">
-        <p>From a c7i.xlarge in us-east-1a to S3 Standard in the same region, one 128 KiB range request took 25.14 ms at p50 and 38.49 ms at p95. Warm disk timings used a new process with cached blocks. Warm memory timings repeated the query in process.</p>
-        <h3>Repository search</h3>
-        <p>On the 211.6 MB <code>snissn/gomap</code> index, symbol and caller lookups target <code>OpenBackend</code>. Neither the disk nor the memory cache required new S3 requests on repeat.</p>
-        <p>Opening the index took 274.8 ms. The four cold queries fetched 8.60 MiB. A repeat symbol lookup after restart took 0.91 ms with no S3 requests.</p>
-        <DataTable table={tables[1]} />
-        <h3>Vector and hybrid search</h3>
-        <p>The <code>snissn/treedb-repo-mcp</code> index includes 384-dimensional vectors. The symbol is <code>NewHTTPRangeReaderAt</code> and the caller query targets <code>FetchRemoteRange</code>. The hybrid query combines BM25 with nearest neighbors.</p>
-        <p>Opening this second index took 471.0 ms. The 85.5 KiB archive expanded to 779 KiB locally. All ten logs and thirteen column and vector files stayed on S3.</p>
-        <DataTable table={tables[2]} />
-      </Disclosure>
-      <Disclosure id="s3-h2h-benchmark" title="TreeDB, SlateDB, LanceDB and DuckDB on S3">
-        <p>Each system used a c7i.xlarge in us-west-2a and the same S3 Standard bucket. TreeDB also ran against S3 Express One Zone in that availability zone. Compare the Standard columns for the same storage tier.</p>
-        <h3>50,000 documents · 128 dimensions</h3>
-        <p>The baseline used <a href="https://github.com/snissn/gomap/commit/d950de13">TreeDB d950de13</a>, SlateDB 0.4, LanceDB 0.42.1 and DuckDB 2.0.1 with httpfs. The incremental update added 5,000 documents. SlateDB only participated in key-value tests.</p>
-        <DataTable table={tables[4]} />
-        <p>Later <a href="https://github.com/snissn/gomap/commit/6ed876f46">TreeDB changes</a> cut the cold 10% filtered vector query from 3,047 to 242.4 ms on Standard and from 838.5 to 92.1 ms on Express. Both returned the exact top ten.</p>
-        <h3>1 million documents · 64 dimensions</h3>
-        <p>The TreeDB snapshot included JSON, full-text, secondary and vector indexes (1,582.24 MiB). DuckDB read 234.83 MiB of compressed Parquet. The table labels the separate 10-million-document vector test.</p>
-        <DataTable table={tables[5]} />
-        <p><a href="/object-storage.md">Versions, additional measurements and methods →</a></p>
-      </Disclosure>
+      <p>{transferIntro}</p>
+      <Metrics label="Repository index sizes" items={transferSizes} />
+      {storageReports.map(report => (
+        <Disclosure id={report.id} title={report.title}>
+          <p>{report.intro}</p>
+          {report.id === "http-range" && <Walkthrough title="Find a symbol in snissn/gomap" steps={symbolSteps} />}
+          {report.sections.map(section => (
+            <Fragment>
+              <h3>{section.title}</h3>
+              <p>{section.detail}</p>
+              <DataTable table={section.results.table} />
+              {section.notes?.map(note => <p>{note}</p>)}
+              {section.sources && <Group layout="row">
+                {section.sources.map(([label, href]) => <a href={href}>{label} →</a>)}
+              </Group>}
+            </Fragment>
+          ))}
+        </Disclosure>
+      ))}
       <Disclosure id="landscape" title="How other storage services describe their products">
         <p>The other services describe different workloads and pricing models. Their published claims are here for context. Only the TreeDB row uses our measurements.</p>
-        <DataTable table={tables[3]} />
+        <DataTable table={landscape} />
       </Disclosure>
       <Disclosure id="searchbench-1b-s3" title="Cold search across a billion OpenTelemetry logs">
         <p>SearchBench used the hippo-20261105 dataset on S3 Standard in us-east-1. The client ran on an m8gd.4xlarge with 16 Graviton4 vCPUs and 64 GiB of memory. Each cold query started with cleared OS caches and a server restart.</p>

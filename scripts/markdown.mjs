@@ -6,6 +6,7 @@ import {
   comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
   matrixSource, measurements, queryColumns, queryResults,
 } from "../src/content/analytics-tables.ts";
+import { storageReports, symbolSteps, transferIntro, transferSizes } from "../src/content/object-storage-tables.ts";
 import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
 import { snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { browserBuild, browserSource } from "../src/data/browser.mjs";
@@ -342,33 +343,23 @@ ${snapshotReads.map(step => `- **${step.label}** · ${step.code}. ${step.detail}
 
 To repeat the demo, run only \`${snapshotRun}\`. Each run creates and removes its temporary database and cache. Delete the extracted project to remove the checkout.
 
-## Verified Live \`snissn/gomap\` Measurement (Measured TreeDB)
+## What does a reader download?
 
-Corpus: \`209.5 MB\` TreeDB database, \`7,677\` files, \`53,367\` chunks, \`81,819\` AST symbols, \`743,127\` call-graph edges.
+${transferIntro}
 
-- **Bootstrap funnel:** \`1.12 GB\` repo working tree -> \`187.0 MiB\` full \`.tar.zst\` pack -> **\`1.53 MiB\`** compressed meta-archive (**\`99.2%\` / \`122x\` smaller initial download**, \`12.05 MiB\` unpacked local cache with **0 \`.log\` files**).
-- **\`find_symbol\`:** cold \`7\` HTTP \`Range\` requests (\`896 KiB\`), \`9.8 ms\` (\`0 ms\` RTT) / \`211.9 ms\` (\`25 ms\` S3/CDN RTT); warm \`0\` requests, \`0.31 ms\`.
-- **\`search_code\`:** cold \`51\` Range requests (\`6.38 MiB\`); warm \`11.67 ms\` (\`0\` requests).
-- **\`code_graph(callers)\`:** cold \`93\` Range requests (\`11.55 MiB\`); warm \`21.66 ms\` (\`0\` requests).
-- **Total across all 5 queries + warm repeats:** \`19.44 MiB\` (\`10.35%\` of \`187.78 MiB\` remote segments).
+${transferSizes.map(([value, label]) => `- **${label}** · ${value}`).join("\n")}
 
-## Live AWS Cloud Measurement (EC2 \`c7i.xlarge\` -> S3 Standard \`us-east-1\`)
-
-Measured live on AWS EC2 \`c7i.xlarge\` (\`us-east-1a\`) querying same-region AWS S3 Standard (raw 128 KiB \`Range\` RTT: \`25.14 ms\` p50 / \`38.49 ms\` p95):
-
-- **\`snissn/gomap\` Lexical + AST + Call Graph (\`211.6 MB\` DB, \`0\` local \`.log\` files):**
-  - Cold S3 bootstrap: \`274.8 ms\` (\`7.07 MiB\` local cache, \`1.59 MiB\` compressed meta-archive). The four cold queries fetched \`8.60 MiB\` (**\`4.42%\`** of \`194.7 MiB\` remote segments).
-  - \`find_symbol("OpenBackend")\`: \`288.8 ms\` cold (\`4\` reqs / \`473 KiB\`) -> **\`0.91 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`0.017 ms\`** warm RAM.
-  - \`code_graph(callers, "OpenBackend")\`: \`317.4 ms\` cold (\`3\` reqs / \`384 KiB\`) -> **\`1.95 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`0.071 ms\`** warm RAM.
-  - \`search_code\` (BM25 lexical): \`1,432.2 ms\` cold (\`37\` reqs / \`4.49 MiB\`) -> **\`31.64 ms\`** warm disk restart -> **\`4.35 ms\`** warm RAM.
-  - \`phrase_search\`: \`840.5 ms\` cold (\`26\` reqs / \`3.25 MiB\`) -> **\`50.57 ms\`** warm disk restart -> **\`3.19 ms\`** warm RAM.
-- **\`snissn/treedb-repo-mcp\` Vector + Hybrid (384-dim \`column_assets/\` HNSW + \`quantized_rerank\`, \`0\` local \`.log\` and \`0\` local \`.tca\` files):**
-  - Cold S3 bootstrap: \`471.0 ms\` (\`779 KiB\` local cache, \`85.5 KiB\` compressed meta-archive, streaming \`10\` \`.log\` + \`13\` \`.tca\` packs).
-  - \`find_symbol\`: \`95.8 ms\` cold -> **\`0.92 ms\`** warm disk restart -> **\`0.022 ms\`** warm RAM.
-  - \`code_graph(callers)\`: \`37.6 ms\` cold -> **\`0.70 ms\`** warm disk restart -> **\`0.018 ms\`** warm RAM.
-  - \`search_code(mode="vector")\` (ANN + \`quantized_rerank\`): \`1,356.6 ms\` cold (\`117\` reqs / \`13.6 MiB\`) -> **\`45.03 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`5.40 ms\`** warm RAM.
-  - \`search_code(mode="hybrid")\` (BM25 + ANN): \`245.2 ms\` cold (\`8\` reqs / \`833 KiB\`) -> **\`12.05 ms\`** warm disk restart (\`0\` S3 reqs) -> **\`7.50 ms\`** warm RAM.
-- **S3 Economics (\`us-east-1\`, \`$0.023/GB-mo\`, \`$0.0004\`/1k GETs, \`$0\` same-region EC2 transfer):** Storing the \`211.6 MB\` DB costs \`~$0.005/month\`; 10,000 cold symbol lookups cost \`$0.016\`; warm disk/RAM repeats cost \`$0.00\`.
+${storageReports.map(report => [
+  `## ${report.title}`,
+  report.intro,
+  ...(report.id === "http-range" ? [symbolSteps.map(step => `- **${step.label}** · ${step.code}. ${step.detail}`).join("\n")] : []),
+  ...report.sections.flatMap(({ title, detail, results, notes = [], sources = [] }) => [
+    `### ${title}`, detail,
+    layoutMarkdown(results.headings, results.rows),
+    ...notes,
+    ...sources.map(([label, href]) => `[${label}](${href})`),
+  ]),
+].join("\n\n")).join("\n\n")}
 
 ## Object-Storage Landscape Control Matrix
 
@@ -388,30 +379,6 @@ Shipped on \`snissn/gomap\` \`main@954e12ca\` (plus \`snissn/treedb-repo-mcp#374
 1. **O-1 / F1 / F2 (PRs \`#6589\`, \`#6651\`, \`#6658\`) — Zero-dep \`TreeDB/objstore\` package (POSIX + Windows):** Pure-stdlib HTTP 206 \`Range\` client (\`Accept-Encoding: identity\`, \`Content-Range\`/\`ETag\` validation -> typed \`ErrRemoteSnapshotStale\`), \`(segment_sha256, block_size, block_idx)\`-keyed shared RAM (\`44.48 ns/op · 0 allocs/op\`) + CRC32C disk block cache (\`8.29 us/op\`), singleflight + parallel prefetch, and quiesced \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\` / \`OpenHybridSnapshot\`) compatible with \`TreeDB/readonly\` WASM/OPFS manifests and Windows durable-root snapshot rebind.
 2. **O-2a / O-2b / F1 / F2 (PRs \`#6595\`, \`#6596\`, \`#6651\`, \`#6658\`) — Opt-in Hybrid Cold-Remote / Hot-Local R/W & Cold-Tier Rehydration:** Mount immutable remote cold \`.log\` and \`.tca\` segments read-only alongside fresh local active writes (\`AllowHybridRemoteReadWrite\`) with pre-WAL-replay remote wiring, persistent \`FileID\` floors, local-only Band-2 bloat accounting, and opt-in \`AllowRemoteRehydration\` reporting \`RetiredRemoteSegmentIDs\`/\`Paths\` only after recoverable roots and historical snapshots release them (never calling \`os.Remove\` on remote paths).
 3. **O-3 / F1 / F4 / Live AWS S3 (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\` + bare-metal \`host111\`, PRs \`#6592\`, \`#6651\`, \`#6664\`):** \`examples/streaming_lakehouse\` (\`--open-hybrid\`, 10k ticks across 3 waves, \`0\` local \`.log\` files on remote open) via zero-dep \`NewS3SigV4Backend\` — **Live AWS S3 Express One Zone:** \`4.37 ms\` p50 128 KiB Range RTT (\`5.65x\` vs S3 Standard \`24.69 ms\`), **\`9.77 ms\`** cold point lookup (\`52.6 ms\` Standard, \`2\` GETs / \`7.4 KiB\`), **\`67.7 ms\`** cold 10k-tick replay (\`211.5 ms\` Standard), **\`28.1–33.2 ms\`** warm RAM/disk at \`0\` S3 GETs, \`1.20–1.41 ms\` hybrid cold+hot OHLCV, \`73.4%\` incremental delta publish savings (\`103.9 ms\` Express / \`393.8 ms\` Standard), and live S3 \`DELETE\` after \`AllowRemoteRehydration\` verified on both tiers.
-
-## 4-Way Live AWS S3 Head-to-Head Benchmark (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\`, 50,000 Docs · 128D Vectors, 2026-12-07)
-
-Measured directly on the same \`c7i.xlarge\`, same S3 Standard bucket (plus same-AZ S3 Express One Zone for TreeDB), and identical deterministic 50,000-doc + 5,000-doc delta corpus (\`26.20 MiB\` ZSTD Parquet / \`69.17 MiB\` JSONL):
-
-- **TreeDB (\`snissn/gomap@d950de13\`, Go 1.26.0, zero-dep \`NewS3SigV4Backend\`):** Only engine serving all 4 axes in one zero-server S3 DB — **Axis 1** \`60.94 ms\` cold / \`10.88 ms\` warm \`col.Get\` (\`26.35 ms\` cold S3 Express); **Axis 2a** filtered 10% ANN **\`1.44 ms\` warm** (\`3,047 ms\` cold Standard / \`838.5 ms\` Express) @ **\`1.0000\` Recall@10**; **Axis 2b** selective BM25 FTS **\`0.61–0.68 ms\` cold / \`0.59 ms\` warm**; **Axis 3** \`GROUP BY SUM(amount)\` **\`80.20 ms\` cold (\`68.01 ms\` Express) / \`0.43 ms\` warm RAM**; **Axis 4** 5k incremental delta publish \`81.0 ms\` Express / \`267.0 ms\` Standard uploading \`2.22 MiB / 114.18 MiB\` (**\`98.05%\` dedup**).
-- **SlateDB \`0.4\` (Rust, KV-only):** \`414.3 ms\` cold open, \`24.03 ms\` cold / \`0.30 ms\` warm raw KV \`get\`, \`162.3 ms\` 5k flush (no vector ANN, BM25 FTS, or \`GROUP BY\`).
-- **LanceDB \`0.42.1\` (native S3):** \`257.60 ms\` cold / \`36.27 ms\` warm point lookup, \`498.5 ms\` cold / \`54.23 ms\` warm filtered ANN @ \`0.34\` Recall@10 (\`826.2 ms\` cold / \`79.89 ms\` warm @ \`0.77\` Recall@10 with \`nprobes=32, refine_factor=10\`), \`555.08 ms\` cold / \`114.59 ms\` warm BM25 FTS, \`163.05 ms\` cold / \`33.09 ms\` warm \`GROUP BY\`, \`155.8 ms\` 5k append.
-- **DuckDB \`2.0.1\` (\`httpfs\` Parquet):** \`75.57 ms\` cold / \`10.54 ms\` warm point lookup, \`83.32 ms\` cold / \`10.32 ms\` warm \`GROUP BY\` (read-only Parquet; no vector ANN, FTS, or transactional writes).
-
-## Wave O-5 through O-8 Upgrades (\`snissn/gomap@40414f595\`, PRs \`#6761\`–\`#6763\`, \`#6827\`, \`#6829\`, \`#6843\`, \`#6868\`, \`#6917\`, \`#6922\`, \`#6934\`) & 1M / 10M Live AWS S3 Scale-Up
-
-1. **50k Before/After Retest (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\`, 50k docs · 128D):**
-   - **Cold Filtered 10% ANN (\`1.0000\` Recall@10, O5-1 + O6-1 \`24×2 MiB\` parallel Range prefetch):** \`3,047 ms -> 242.4 ms\` on S3 Standard (**12.6x faster**, **2.1x–3.4x faster than LanceDB**), \`838.5 ms -> 92.1 ms\` on S3 Express (**9.1x faster**, **5.4x–9.0x faster than LanceDB**); cold unfiltered ANN \`88.1 ms\` Express / \`253.5 ms\` Standard (\`22 us\` warm); warm filtered ANN \`0.34 ms\`.
-   - **Remote Single-Row \`col.Get\` (O5-2):** Warm RAM \`10.88 ms -> 8.8 us\` on S3 Standard (**1,240x faster**) and \`12.35 ms -> 11.3 us\` on S3 Express (**1,090x faster**); cold S3 Express \`26.35 ms -> 15.05 ms\` (beating SlateDB \`24.03 ms\`).
-   - **Analytical \`GROUP BY\`:** Cold \`80.20 ms -> 29.94 ms\` Standard / \`68.01 ms -> 7.30 ms\` Express (**9.3x faster**); warm \`0.43 ms -> 0.071 ms\`.
-2. **1,000,000-Doc & 10,000,000-Doc Scale-Up Live AWS S3 Shootout (\`64D\` float32 vectors + JSON + HNSW + SQ4, \`c7i.4xlarge\` \`us-west-2a\` / \`usw2-az1\`):**
-   - **TreeDB 1M (\`40414f595\`, \`1.54–1.58 GiB\` on S3 Standard / Turnkey S3 Express):** Cold open **\`93.8 ms\` / \`32.4 ms\`**, cold \`col.Get\` \`158.8 ms\` / **\`12.35 ms\`**, warm \`col.Get\` **\`8.3 us\` / \`6.2 us\`**; Wave O-8 bulk Layer-0 adjacency + SQ4-Rerank + single-gen \`RowRef\` + compound \`AND\`/\`Range\` columnar filter delivers **\`471.7 ms\` cold 10%-filtered ANN** on S3 Express @ **\`1.0000\` Recall@10** (**1.29x–1.59x faster cold than LanceDB \`607–751 ms\`**, **\`4.91–11.15 ms\` warm**), **\`561.8 ms\` cold compound \`AND\`+\`Range\` (3%) ANN** @ **\`1.0000\` Recall@10** (**\`9.39 ms\` warm**), **\`1.33–1.63 s\` cold filtered ANN** on S3 Standard (**3.26x–3.97x faster than Wave O-5**), **\`333.9–367.4 ms\` cold unfiltered ANN** (**1.8x–2.2x faster than LanceDB**), **\`195.8 ms\` cold tiny-filter ANN**, and live \`FailoverBackend\` S3 Express outage failover to mirrored S3 Standard in **\`1.26 s\` @ \`1.0000\` Recall@10** (\`0\` errors); BM25 FTS \`344.3 ms\` / **\`67.7 ms\`** cold & **\`0.52 ms\` warm**; \`GROUP BY\` \`289.6 ms\` / **\`29.9 ms\`** cold & **\`0.90 ms\` warm**.
-   - **TreeDB 10M (\`40414f595\`, \`~15.8 GiB\` on S3 Express One Zone, \`0\` local \`.log\`/\`.tca\` files):** Cold unfiltered ANN **\`2.07 s\`** (\`483\` GETs, \`765.5 MiB\` wire = **~20x less egress**), cold 10%-filtered ANN (1M matches) **\`2.32 s\` @ \`1.0000\` Recall@10**, cold compound \`AND\`+\`Range\` (300k matches) **\`3.22 s\`**, warm repeats **\`203.7–210.4 ms\`**.
-   - **LanceDB \`0.42.1\` (IVF-PQ + FTS, S3 Standard):** \`100.1 ms\` open, \`176.2 ms\` cold / \`122.4 ms\` warm point lookup, \`606.9 ms\` cold / \`105.6 ms\` warm filtered ANN @ \`0.90\` recall (\`751.2 ms\` cold / \`128.4 ms\` warm @ \`1.0000\` recall with \`nprobes=32, refine_factor=10\` — **TreeDB 26x faster warm**), \`485.6 ms\` cold / \`34.27 ms\` warm BM25 FTS (**TreeDB 65x faster warm**), \`101.0 ms\` cold / \`42.51 ms\` warm \`GROUP BY\` (**TreeDB 47x faster warm**), \`331.3 ms\` +50k append.
-   - **DuckDB \`2.0.1\` (\`httpfs\` \`234.83 MiB\` ZSTD Parquet, S3 Standard):** \`114.8 ms\` cold / \`28.98 ms\` warm point lookup (**TreeDB 3,500x faster warm**), \`121.4 ms\` cold / \`13.00 ms\` warm \`GROUP BY\` (**TreeDB 14.4x faster warm**).
-3. **Turnkey S3 Express One Zone + Async Multi-AZ Mirror (\`objstore.NewS3ExpressBackend\` + \`objstore.MirrorSnapshot\`, PR \`#6761\`):**
-   - Pure-stdlib \`NewS3ExpressBackend(S3ExpressConfig{Bucket, Region, AccessKeyID, SecretAccessKey}, ...)\` auto-extracts AZID from \`--<azid>--x-s3\`, exchanges IAM keys via \`GET /?session\` (\`CreateSession\` XML signed with \`s3express\` SigV4), attaches \`x-amz-s3session-token\`, proactively refreshes via singleflight with clock-skew protection and zero background goroutines, and performs a single reactive refresh+retry on HTTP 403.
-   - \`objstore.MirrorSnapshot(ctx, express, standard, prefix, opts)\` asynchronously copies only missing content-addressed immutable segments/column assets from S3 Express One Zone to S3 Standard with bounded concurrency, SHA-256 verification, and atomic manifest-last cutover: **\`8.99 s\`** initial 1.58 GiB mirror (**\`176 MiB/s\`**), **\`96.2 ms\`** idempotent repeat (**\`0\` objects / \`0 B\` copied**), and **\`6.06 s\`** +50k incremental delta mirror (\`514.65 / 1,619.32 MiB\`).
 
 ## First-Class Parquet Ingest, Unified \`AutoCodec\` & Native \`ColumnSplit\` (\`T3CS\`) (\`snissn/gomap#7049\` + \`#7230\` \`cdebb31af967\`)
 
