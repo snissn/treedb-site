@@ -237,7 +237,7 @@ const metadata = {
         <h3>4-Bundle OKF v0.3 Retrieval, Validation &amp; Lineage Scorecard</h3>
         <p>Evaluated via <code>benchmarks/doc-retrieval/run_bench.py --okf --okf-upstream-dir</code> across 4 upstream OKF bundles (<code>acme_retail</code>, <code>ga4</code>, <code>stackoverflow</code>, <code>crypto_bitcoin</code> — 78 <code>.md</code> files, 53 concepts, 21 competency queries) with zero new top-level MCP tools.</p>
         <DataTable table={tables[2]} />
-        <p><strong>Scope &amp; release note:</strong> Landed on <code>snissn/treedb-repo-mcp</code> <code>main@745a9bcc</code> (PRs <code>#405</code>, <code>#410</code>, <code>#409</code>, <code>#411</code>; upcoming in the next tagged release after <code>v0.18.0</code>). Sprint 1 implements Direction A (read-only OKF v0.3 consumer, validator, inline <code>okf:*</code> qualifiers, and <code>doc_graph(mode="okf")</code>); bidirectional <code>memory_*</code> ↔ OKF export/import is deferred.</p>
+        <p>These results cover the <a href="/docs#okf-bundles">read-only OKF v0.3 support</a> in <code>treedb-repo-mcp</code> at <code>745a9bcc</code> (Direction A). The v0.18.1 CLI lacks the <code>okf:*</code> filters and <code>doc_graph(mode="okf")</code>. This test excludes memory import and export.</p>
       </Disclosure>
     </Section>
     <Section id="agent-suites" suite="codegraph">

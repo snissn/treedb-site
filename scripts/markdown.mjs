@@ -10,6 +10,7 @@ import { agentResults, evaluationSource, example } from "../src/data/agents.mjs"
 import { cases } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
+import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetSource } from "../src/content/docs-examples.ts";
 import { servers, prompts } from "../src/content/agent-examples.ts";
 import { autoSetup, piExtension, syncRegistry, clients } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
@@ -140,7 +141,7 @@ ${serverGuide}
 
 ${pilot}
 - **Mixed-Format Document Retrieval (\`benchmarks/doc-retrieval/RESULTS.md\`, 22 docs across PDF/DOCX/XLSX/PPTX/HTML/EPUB/MD/TEX):** \`20/20\` Recall@1 (\`1.0000\`, \`1.06 ms\` p50), \`4/4\` PDF page ground truth, \`3/3\` caption ground truth, \`2/2\` O(1) outline captions (\`0.80 ms\`), \`4/4\` \`doc_graph\` (\`0.26 ms\`), \`0\` local \`.log\`/\`.tca\` segments and \`0\` warm Range GETs.
-- **Native Open Knowledge Format (OKF v0.3) Consumer (\`snissn/treedb-repo-mcp\` \`main@745a9bcc\`, \`#397\`, 4 upstream bundles — \`acme_retail\`, \`ga4\`, \`stackoverflow\`, \`crypto_bitcoin\`, 78 \`.md\` files, 53 concepts):** \`314.89 ms\` cold sync (\`1,402,948 B\` disk), \`4,500 B\` \`--profile=docs\` \`tools/list\` (\`+11 B\` delta, zero new top-level MCP tools), \`0.39 ms\` p50 / \`0.46 ms\` p95 \`doc_graph(mode="okf")\` (4/4 conformant, \`0\` broken links), \`4/4\` 2-hop lineage (\`0.39 ms\`), and 21-query competency eval **\`Recall@1 = 0.9524\` (\`+0.4762\`), \`Recall@5 = 1.0000\` (\`+0.0952\`), \`MRR@10 = 0.9762\` (\`+0.3095\`)** vs. Raw Markdown FTS5 (TreeDB search p50 \`0.83 ms\`). Supports collision-free inline qualifiers (\`okf:type=\`, \`okf:tag=\`, \`okf:trust=\`, \`okf:status=\`, \`okf:fresh\`, \`okf:bundle=\`) and commit-overlay parity.
+- **Native Open Knowledge Format (OKF v0.3) Consumer (\`snissn/treedb-repo-mcp\` \`main@745a9bcc\`, \`#397\`, source build, unavailable in \`v0.18.1\`, 4 upstream bundles — \`acme_retail\`, \`ga4\`, \`stackoverflow\`, \`crypto_bitcoin\`, 78 \`.md\` files, 53 concepts):** \`314.89 ms\` cold sync (\`1,402,948 B\` disk), \`4,500 B\` \`--profile=docs\` \`tools/list\` (\`+11 B\` delta, zero new top-level MCP tools), \`0.39 ms\` p50 / \`0.46 ms\` p95 \`doc_graph(mode="okf")\` (4/4 conformant, \`0\` broken links), \`4/4\` 2-hop lineage (\`0.39 ms\`), and 21-query competency eval **\`Recall@1 = 0.9524\` (\`+0.4762\`), \`Recall@5 = 1.0000\` (\`+0.0952\`), \`MRR@10 = 0.9762\` (\`+0.3095\`)** vs. Raw Markdown FTS5 (TreeDB search p50 \`0.83 ms\`). Supports collision-free inline qualifiers (\`okf:type=\`, \`okf:tag=\`, \`okf:trust=\`, \`okf:status=\`, \`okf:fresh\`, \`okf:bundle=\`) and commit-overlay parity.
 - **Infrastructure & laptop survival:** \`14.5x\` smaller search payloads (\`-93.1%\`), the only engine of five (vs. CodeGraph, CodeDB, XERJ, codebase-memory-mcp) to finish indexing both \`kubernetes/kubernetes\` (32k files) and \`torvalds/linux\` (97k files) inside a strict \`4 GiB\` no-swap cap, #1 smallest disk (\`331.73 MiB\`), #1 lowest peak RAM (\`1,106.8 MiB\`), and \`0.48 ms\` / \`0.40 ms\` warm symbol/callers RPC on \`snissn/gomap\`.
 
 ## Multi-Agent Coordination & Peer Overlap Handshake
@@ -384,7 +385,7 @@ ${pilot}
   - Cold sync: \`314.89 ms\` · durable TreeDB disk: \`1,402,948 B\` · \`--profile=docs\` \`tools/list\`: \`4,500 B\` (\`+11 B\`, \`< 6,000 B\` budget, zero new top-level tools).
   - \`doc_graph(mode="okf")\`: \`0.39 ms\` p50 / \`0.46 ms\` p95 (4/4 bundles \`conformant=true\`, \`0\` errors/warnings/broken links); 2-hop lineage: \`4/4\` PASS (\`0.39 ms\`).
   - 21-query competency eval vs. Raw Markdown FTS5: \`Recall@1 = 0.9524\` vs. \`0.4762\` (\`+0.4762\`), \`Recall@5 = 1.0000\` vs. \`0.9048\` (\`+0.0952\`), \`MRR@10 = 0.9762\` vs. \`0.6667\` (\`+0.3095\`), search p50 \`0.83 ms\`.
-  - Scope & release caveat: Landed on \`snissn/treedb-repo-mcp\` \`main@745a9bcc\` (upcoming in the next tagged release after \`v0.18.0\`). Sprint 1 covers Direction A (read-only OKF v0.3 consumer); bidirectional \`memory_*\` <-> OKF export/import is deferred.
+  - Scope & release caveat: Landed on \`snissn/treedb-repo-mcp\` \`main@745a9bcc\` (source build, unavailable in \`v0.18.1\`). Sprint 1 covers Direction A (read-only OKF v0.3 consumer); bidirectional \`memory_*\` <-> OKF export/import is deferred.
 
 ## 2. 5-Way Code-Graph & 2-Tier No-Swap Survival (vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, codebase-memory-mcp v0.12.1)
 
@@ -572,102 +573,95 @@ ${clickbenchMdRows}
 - \`Q23\` and \`Q32\` were verified in the final \`v5\` pass on the exact same 100M database after adding sorted \`RowLocators\` late-materialization and parallel merge \`releaseMemory()\` (all optimizations merged in \`snissn/gomap#7114\`).
 `;
 
-  const docsMd = `# TreeDB & TreeDB for Agents — Documentation
+  const docsMd = `# TreeDB documentation
 
-## 1. Install the agent tools
+## 1. Write a key and read it back
 
-Run from the root of a Git repository on macOS or Linux. Sync updates all registered repositories. Look for green health and zero lag in the status output.
+${goGuide}
+
+Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed\` can lose recent writes in a crash. Reserve \`ProfileNoWALFast\` for data you can rebuild. [Compare the profiles](https://treedb.dev/benchmarks#core-engine).
+
+## 2. Index a Git repository
+
+Run from a Git repository on macOS or Linux. The [installer](https://treedb.ai/install.sh) checks the release checksum and writes to \`~/.local/bin\`. Setup configures detected clients. You can [choose one client](https://treedb.ai/#setup) or preview changes with \`treedb-repo-mcp setup --dry-run\`.
 
 \`\`\`sh
 ${autoSetup}
 \`\`\`
-\`treedb-repo-mcp setup\` installs the bundled \`treedb-repo-mcp-search\` and \`treedb-agent-memory\` skills into \`~/.claude/skills/\`, \`~/.codex/skills/\`, and \`~/.gemini/skills/\`, writes \`~/.cursor/rules/treedb.mdc\`, and updates client directive files (\`CLAUDE.md\`, \`AGENTS.md\`, \`GEMINI.md\`) without overwriting user-customized skills.
 
-For project instructions, run \`treedb-repo-mcp setup --emit-templates "$(pwd)"\`.
+Look for green health and zero commit lag on your project. Restart your agent and ask it to find a function you know. For project instructions, run \`treedb-repo-mcp setup --emit-templates "$(pwd)"\` and review the files.
+
+## 3. Add another repository
+
+Run in the second checkout. This skips GitHub indexing for this project. Sync updates all registered repositories.
+
+\`\`\`sh
+${addRepo}
+\`\`\`
+
+## 4. Open a local dashboard
+
+Pick one command. Check any existing daemon's HTTP settings before starting another instance. Press Ctrl+C to stop.
+${dashboards.map(d => `
+### ${d.label}
+
+\`\`\`sh
+${d.code}
+\`\`\`
+
+Open \`${d.url}\`.`).join("\n")}
+
+## 5. Search a specific commit
+
+Use \`ref="HEAD"\` with \`search_code\`, \`find_symbol\` or \`code_graph\` for committed files. Pin a full SHA to repeat the search.
+
+> ${prompts[0].code}
+
+## 6. Hand work to another session
+
+Use \`memory_retain\` for lasting decisions and \`memory_handoff\` for work in progress. Use \`memory_pack\` to recall notes and check linked files for changes.
+
+> ${prompts[2].code}
+
+## 7. Connect the Pi extension
+
+After indexing, install the extension, restart Pi and run \`/treedb-stats\`. [Full Pi setup](https://treedb.ai/#agents-pi).
+
+\`\`\`sh
+${piExtension}
+\`\`\`
+
+## 8. Open Knowledge Format (OKF v0.3) and Markdown folders
+
+Replace the folder path and keep the index outside it. In a terminal run
+
+\`\`\`sh
+${indexFolder}
+\`\`\`
+
+Set your MCP client to launch this command using absolute paths for both directories.
+
+\`\`\`sh
+${serveFolder}
+\`\`\`
+
+CLI v0.18.1 supports plain Markdown search and \`doc_graph(mode="summary")\`. The [source build](${okfSource}) adds \`doc_graph(mode="okf")\` and filters like \`okf:type=Metric okf:fresh revenue\`. Include deprecated concepts with \`okf:status=any\`. Also available are \`okf:tag=\`, \`okf:trust=\` and \`okf:bundle=.\` for the root. [Four-bundle evaluation](https://treedb.dev/benchmarks#okf-benchmarks) with a 4,500 B tool schema.
+
+## 9. First-Class Parquet Ingest
+
+Use [TreeDB source at 5e53002e](${parquetSource}). The v0.6.1 quickstart module predates these APIs. Choose one path.
+${parquetExamples.map(({label, detail, language, code}) => `
+### ${label}
+
+${detail}
+
+\`\`\`${language}
+${code}
+\`\`\``).join("\n")}
+
+Separate tests measured 1.33M rows/s on row storage, 864k rows/s with the ColumnSplit (T3CS) builder and 5.14M rows/s with the codec alone. [Workloads and sizes](https://treedb.dev/object-storage#parquet-column-split).
 
 ${serverGuide}
-
-## 2. Multi-Repo Control Plane (\`~/.config/treedb-mcp/repos.toml\`)
-\`\`\`sh
-treedb-repo-mcp repo add ~/dev/project-a
-treedb-repo-mcp repo add ~/dev/project-b --no-github
-treedb-repo-mcp repos status
-${syncRegistry}
-treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337
-\`\`\`
-
-## 3. Commit-Pinned Queries (\`ref\`)
-Pass \`ref="HEAD"\` (or any commit SHA, branch, or tag) to \`search\`, \`search_code\`, \`phrase_search\`, \`find_symbol\`, \`code_graph\`, or \`get_file_context\`. Zero-cost base fast path when clean base == \`ref\`; in-memory \`git diff-tree\` + \`git cat-file\` overlay otherwise; fail-closed above 500 changed files or 32 MiB.
-
-## 4. Code-Linked Agent Memory & Multi-Agent Coordination
-Memory tools: \`memory_pack\`, \`memory_handoff\`, \`memory_retain\`, \`memory_recall\`, \`memory_link\`, \`memory_graph\`, \`memory_consolidate\`, \`memory_invalidate\`. Links notes to \`linked_paths\` / \`linked_symbols\` / \`linked_commit_sha\`, flags \`stale_code_warning: true\` when linked files change, and rejects secrets before persistence. Scope task-specific handoffs with \`namespace="incident:<id>"\` (or \`branch\`) and reserve global \`memory_retain\` for timeless repo invariants.
-Coordination tools (in both full \`treedb-repo-mcp\` and standalone \`memory-serve\`): \`agent_activity\` (active sessions, recent \`register_turn\` updates, active/stale leases, unread inbox), \`agent_message\` (\`send\`/\`inbox\`/\`ack\` direct or \`*\` broadcasts), and optional cooperative heartbeat leases via \`agent_lease\` (\`acquire\`/\`heartbeat\`/\`release\`/\`override\`/\`inspect\`/\`list\` with TTL staleness, \`owned_paths\` overlap checks, monotonic \`fence_token\`, and audited overrides that notify the displaced holder).
-
-## 5. Web Dashboard & Memory Explorer (\`/dashboard\`)
-Built directly into the \`treedb-repo-mcp\` binary (no separate server to install; available in both multi-repo \`daemon --http\` and standalone \`memory-serve --http\`). Default stdio mode uses a private \`0600\` Unix socket; opt into the embedded Owner Activity Dashboard, Leases & Heartbeats, Agent Messages, and Memory & Drift Explorer via \`treedb-repo-mcp repo add "$(pwd)" --http 127.0.0.1:7337\` (persists \`http_addr\` in \`~/.config/treedb-mcp/repos.toml\` for auto-started daemons; pass \`--no-http\` to clear), \`treedb-repo-mcp memory-serve --http 127.0.0.1:7338\`, or \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 0.0.0.0:7337\` on a trusted LAN/workstation host, then open \`http://<host>:7337/dashboard\` (\`/\` redirects to \`/dashboard\`). Includes \`/api/dashboard\`, \`/api/activity\`, \`/api/leases\`, \`/api/leases/override\`, \`/api/leases/release\`, \`/api/messages\`, \`/api/messages/ack\`, \`/api/memories*\`, \`/api/turns\`, \`/api/events\`, and \`/api/repos*\`.
-
-## 6. Pi Extension
-\`\`\`sh
-${clients.find(c => c.id === "pi").code}
-\`\`\`
-
-## 7. Go Engine Quickstart
-
-${goGuide}
-
-Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in \`snissn/gomap#5972\`). Profiles: \`ProfileCommandWALDurable\`, \`ProfileCommandWALRelaxed\`, \`ProfileNoWALFast\`.
-
-## 8. Open Knowledge Format (OKF v0.3) Knowledge Bundles (Landed on \`main\`)
-Available on \`snissn/treedb-repo-mcp\` \`main@745a9bcc\` (\`#397\`, upcoming in the next tagged release after \`v0.18.0\`):
-- Auto-detects OKF v0.3 bundles (\`index.md\`, \`log.md\`, concepts), strips YAML frontmatter with line-exact chunk offsets, indexes OKF §6.4 links into \`doc_edges\`, and evaluates trust tiers (\`attested\` / \`verified\` / \`unverified\`) and presence-aware freshness (\`stale_after\`).
-- Collision-free inline search qualifiers on \`search\` / \`search_code\` (zero new top-level tools): \`okf:type=\`, \`okf:tag=\`, \`okf:trust=\`, \`okf:status=\` (default excludes deprecated; pass \`okf:status=any\` to include), \`okf:fresh\`, and \`okf:bundle=\` (\`okf:bundle=.\` for root-level bundles), with commit-overlay parity.
-- Zero-FS bundle inventory, conformance, trust/freshness breakdown, and superseded concept maps via \`doc_graph(mode="okf")\` (\`+11 B\` schema delta, keeping \`--profile=docs\` at \`4,500 B\`).
-
-\`\`\`sh
-# Index a local OKF v0.3 bundle folder (built from snissn/treedb-repo-mcp main):
-treedb-repo-mcp sync --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf
-treedb-repo-mcp mcp --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf --profile=docs
-
-# Example MCP search queries (zero extra schema params):
-#   search(query="okf:type=Metric okf:fresh revenue")
-#   search(query="okf:trust=attested okf:bundle=.")
-#   doc_graph(mode="okf", path=".")
-\`\`\`
-
-## 9. First-Class Parquet Ingest, Unified \`AutoCodec\` & Native \`ColumnSplit\` (\`T3CS\`) (Landed on \`snissn/gomap\` \`main\`)
-Pure-Go (\`CGO_ENABLED=0\`) parallel Parquet ingestion across embedded collections, SQL \`COPY\`, and immutable S3/object-store split sets (\`snissn/gomap#7049\` + \`#7230\` deep optimization wave \`cdebb31af967\`: \`#7248\`, \`#7245\`, \`#7243\`, \`#7247\`, \`#7265\`, \`#7282\`):
-- **Parallel local Parquet ingest (\`Collection.IngestFiles\` & SQL \`COPY FROM '*.parquet'\`):** Row-group-parallel ingestion with direct columnar page reads, leaf-level column projection (\`ParquetColumns\`), automatic \`.parquet\` glob detection, explicit SQL column lists, and \`ON_ERROR ignore\`. Arena-backed parallel \`TD1D\` pre-encoding on durable \`ENGINE = row\` delivers **\`1.33M rows/s\`** median (**\`1.40M rows/s\`** peak, \`-95.3%\` allocs, \`6.43 MB\` vs. \`10.99 MB\` Parquet = **42% smaller**); direct declared-column prebuild on \`ENGINE = column\` cuts heap allocs \`-96.2% to -98.9%\`; mixed 11-col OTel runs **\`266k–322k rows/s\`** at **\`14.71 MB\`** WAL-excluded vs. **\`24.07 MB\`** Parquet (**39% smaller than Parquet**, \`host111\`).
-- **Shared \`AutoCodec\` & zero-map primitives:** \`collections.EncodeAutoBlock\` / \`DecodeAutoBlock\` (\`AutoBlockCodecRaw\`, \`AutoBlockCodecMinLZ\`, \`AutoBlockCodecZSTD\`; profiles \`AutoCodecSpeed\` **\`5.14M rows/s\`** / \`6.11x\` / \`-99.8%\` allocs, \`AutoCodecBalanced\` **\`3.24M rows/s\`** / \`6.53x\`, \`AutoCodecDensity\` **\`2.72M rows/s\`** / \`6.58x\` on \`host111\` Ryzen 7 9700X); \`AppendStringMapPairs\` **\`9.59M rows/s\`** (\`-99.9%\` allocs), \`TextV3Writer.AddDocument\` **\`1.67M docs/s\`** (\`2.48x\`, \`-96.9%\` allocs).
-- **O(R) Streaming \`objstore.BuildSplitSetFromParquet\` (\`ColumnSplit\` \`T3CS\`):** Single-pass bounded-RAM streaming builder with flat arenas and parallel straddling-unit split finishing producing \`cols.tcs\`, optional cold \`extra.tcs\`, and optional \`text_v3.tca\` with delta+zigzag \`int64\` zone maps & bucketed RLE (\`GroupByCountRLE\`/\`GroupByCountRLEPair\`), sorted dictionaries with partition ranges, automatic lower-hex nibble packing (\`TraceId\`/\`SpanId\`), key-interned \`StringMap\`, per-block Castagnoli CRC32C payload integrity, single-Range-GET footer + coalesced parallel prefetch, and atomic \`splitset.json\` publish at **\`864k rows/s\`** median (**\`894k rows/s\`** peak, \`1.64x\` faster, \`-93.8%\` allocs on 100k streaming 16-col OTel + \`TextV3\`) and **\`3.20–3.26 s\`** on real 1M OTel Parquet (\`1.39x\` faster, \`host111\`).
-
-\`\`\`go
-// 1. Embedded collection parallel Parquet ingest
-res, err := col.IngestFiles(ctx, []string{"data/*.parquet"}, collections.IngestFilesOptions{
-	Format:         collections.IngestFilesFormatParquet,
-	ParquetColumns: []string{"_id", "ts", "service", "body"},
-})
-
-// 2. O(R) bounded-RAM object-store ColumnSplit (T3CS) + TextV3 split-set builder
-manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []string{"data/*.parquet"}, objstore.ParquetSplitBuildOptions{
-	NumSplits: 64,
-	WithinSplitSortKeys: []objstore.ParquetSplitSortKey{
-		{Column: "Timestamp", BucketDiv: 60e9},
-		{Column: "ServiceName"},
-		{Column: "Timestamp"},
-	},
-	TimestampColumn:    "Timestamp",
-	TimestampBucketDiv: 60e9,
-	PartitionColumn:    "ServiceName",
-	TextIndexColumn:    "Body",
-	ColdColumns:        []string{"LogAttributes", "ResourceAttributes"},
-})
-\`\`\`
-
-\`\`\`sql
--- 3. SQL COPY directly from Parquet globs (supports column lists and ON_ERROR ignore)
-COPY logs FROM '/data/otel/*.parquet' WITH (FORMAT parquet);
-COPY logs (_id, ts, service, body) FROM '/data/otel/*.parquet' WITH (FORMAT parquet, ON_ERROR ignore);
-\`\`\`
 `;
 
   const llmsFull = [
