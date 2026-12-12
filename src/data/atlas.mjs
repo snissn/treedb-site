@@ -16,9 +16,13 @@ export const atlasSources = {
 
 // Chrome, Dec 12 2026. Sum of response byte ranges on /release/segments/
 // after loading the query URL in a new context and reloading it once.
+// 5,144,712 segment bytes. For each inclusive Content-Range, count
+// floor(end / 131072) - floor(start / 131072) + 1 blocks.
+export const atlasResult = "2,476 results for “quantum group”";
+export const atlasRequests = "The inspector on this Atlas release labels 40 block downloads as “HTTP 206”. Chrome recorded 22 responses because one request can fetch several adjacent blocks.";
 export const atlasReads = [
   { label: "Open", code: "843.5 KiB", detail: "TreeDB opens a compressed metadata archive for 4.1 million entries." },
-  { label: "Search", code: "4.9 MiB", detail: "The first search read 22 byte ranges from 721.6 MiB of remote data." },
+  { label: "Search", code: "4.9 MiB", detail: "The browser fetched 40 blocks in 22 HTTP requests from 721.6 MiB of remote data." },
   { label: "Repeat", code: "0 B", detail: "On reload, the browser read every requested block from its cache." },
 ];
 

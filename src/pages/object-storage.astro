@@ -1,5 +1,5 @@
 ---
-import { atlasSearch, atlasBuild, atlasReads, atlasRevision, atlasSources, atlasPipeline } from "../data/atlas.mjs";
+import { atlasSearch, atlasBuild, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSources, atlasPipeline } from "../data/atlas.mjs";
 import Action from "../components/Action.astro";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
@@ -53,7 +53,7 @@ const metadata = {
         ]} />
       </Hero>
       <Group>
-        <Walkthrough title="One search for “quantum group”" steps={atlasReads} />
+        <Walkthrough title={atlasResult} steps={atlasReads} />
         <p>One Chrome session on <a href={atlasSources.checkout}>Atlas {atlasRevision.slice(0, 7)}</a>. Search and repeat count segment bytes only. The app and WebAssembly download separately.</p>
       </Group>
     </Card>
@@ -71,7 +71,7 @@ const metadata = {
       </Card>
       <Disclosure id="browser-reads" title="What travels over the network?">
         <p>The Atlas serves static files from GitHub Pages through Cloudflare. The same layout works on S3 or R2. The <a href={atlasSources.manifest}>live manifest</a> lists the metadata archive, block size and remote segments.</p>
-        <p>In your browser’s Network panel, filter for <code>.log</code> on a fresh search. A <code>206 Partial Content</code> response can contain several adjacent blocks. If a host ignores the range, the browser may receive a whole segment. Opening a full pack instead downloads the archive.</p>
+        <p>In your browser’s Network panel, filter for <code>.log</code> on a fresh search. {atlasRequests} If a host ignores the range, the browser may receive a whole segment. Opening a full pack instead downloads the archive.</p>
       </Disclosure>
     </Section>
     <Section id="quickstart">

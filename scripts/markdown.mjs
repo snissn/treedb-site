@@ -5,7 +5,7 @@ import {
   matrixSource, measurements, queryColumns, queryResults,
 } from "../src/content/analytics-tables.ts";
 import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
-import { atlasBuild, atlasPipeline, atlasReads, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
+import { atlasBuild, atlasPipeline, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { baselines, distribution } from "../src/content/clickbench-tables.ts";
 import { CLICKBENCH_HOT_COLUMNS, best as bestTimes, first, grouped, groupedPct, queries } from "../src/data/clickbench.mjs";
@@ -257,6 +257,8 @@ Full tables & caveats: https://treedb.dev/benchmarks.md
 
 [Search “quantum group” in Frontier Math Atlas](${atlasSearch}). The browser runs the query in WebAssembly. Select **Inspect** to see which blocks are cached, then reload to compare **Network Downloaded**.
 
+**${atlasResult}**
+
 ${atlasReads.map(step => `- **${step.label} · ${step.code}** — ${step.detail}`).join("\n")}
 
 One Chrome session on [Atlas ${atlasRevision.slice(0, 7)}](${atlasSources.checkout}). Search and repeat count only segment bytes. App files, the module and metadata travel separately. A broad query or an empty cache can require more data.
@@ -271,7 +273,7 @@ From the root of a fresh [Atlas checkout](${atlasSources.checkout}) with Go 1.26
 ${atlasBuild}
 \`\`\`
 
-The [workflow](${atlasSources.build}) serves the web directory with the index under /release/. The [manifest](${atlasSources.manifest}) names the metadata and segments. On a fresh search, filter for .log in the Network panel. HTTP 206 responses may combine adjacent blocks. Hosts ignoring Range can send an entire segment. Full-pack mode downloads the archive.
+The [workflow](${atlasSources.build}) serves the web directory with the index under /release/. The [manifest](${atlasSources.manifest}) names the metadata and segments. On a fresh search, filter for .log in the Network panel. ${atlasRequests} Hosts ignoring Range can send an entire segment. Full-pack mode downloads the archive.
 
 ## Search a public index
 
