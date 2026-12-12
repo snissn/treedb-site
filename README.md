@@ -64,6 +64,10 @@ Open `/palette` and choose **Components** to see the same Astro components used 
 
 Public variants are listed in `src/design/catalog.ts`. Use the typed components in `src/components`, patterns in `src/patterns`, and a template from `src/layouts/Page.astro`. Add a real example in `src/studio/Catalog.astro` whenever a new variant is needed. Table captions, column alignment and row groups are content in `src/data/table.ts`. The catalog test compares all rendered variant IDs with the registry.
 
+### Link previews
+
+[Palette Studio](https://treedb.dev/palette#share-previews) renders the link previews from [share.mjs](src/data/share.mjs). The image description and the visible card share the same headline. Keep the lines short enough for a phone thumbnail. After changing the template, fonts, palette or wording, run `npm run previews` with Chromium installed and commit the resulting `public/og-*.png` files. Ordinary builds only read the images to version each URL.
+
 ### Adding a pattern
 
 1. Start with a page template and pass content through slots or typed props. Keep markup in routes and shared content to headings, links, lists and prose.

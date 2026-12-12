@@ -1,4 +1,6 @@
 ---
+import SharePreview from "../components/SharePreview.astro";
+import { previews } from "../data/share.mjs";
 import Group from "../components/Group.astro";
 import Kicker from "../components/Kicker.astro";
 import ResultList from "../components/ResultList.astro";
@@ -51,7 +53,7 @@ import Workbench from "../patterns/Workbench.astro";
     <h2 id="templates">Page templates</h2>
     <Navigation kind="links" label="Template examples" links={[
       ["#landing-example", "Landing"], ["#product-example", "Product"],
-      ["#documentation-example", "Documentation"], ["#benchmark-example", "Benchmarks"],
+      ["#documentation-example", "Documentation"], ["#benchmark-example", "Benchmarks"], ["#share-previews", "Link previews"],
     ]} />
   </div>
   <div class="specimen" id="landing-example">
@@ -123,4 +125,9 @@ import Workbench from "../patterns/Workbench.astro";
       </Section>
     </Page>
   </div>
+  <Disclosure id="share-previews" title="Link previews">
+    <Grid columns="two">
+      {previews.map(card => <SharePreview {card} />)}
+    </Grid>
+  </Disclosure>
 </div>

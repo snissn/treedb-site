@@ -1703,3 +1703,33 @@ test("a missing page gives both products a way back and stays out of the index",
   assert.match(html, /href="\/"[^>]*>TreeDB for Go/);
   assert.match(html, /href="https:\/\/treedb\.ai\/"[^>]*>TreeDB for Agents/);
 });
+
+test("each canonical page shares the matching Studio preview from its own origin", async () => {
+  const { previews } = await import("../src/data/share.mjs");
+  const { createHash } = await import("node:crypto");
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  const get = url => worker.handleRequest(new Request(url), env);
+  const unique = new Set();
+  const studio = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf8");
+  for (const { route, image, host, lines } of previews) {
+    const url = `https://${host}${route === "/agents" ? "/" : route}`;
+    const page = await (await get(url)).text();
+    assert.ok(page.includes(`rel="canonical" href="${url}"`), url);
+    const bytes = fs.readFileSync(path.join(DIST, image));
+    const version = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+    const src = `https://${host}/${image}?v=${version}`;
+    const response = await get(src);
+    assert.equal(response.status, 200);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+    assert.equal(bytes.toString("ascii", 1, 4), "PNG");
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
+    assert.ok(studio.includes(`data-image="${image}"`));
+    for (const name of ["og:image", "twitter:image"]) {
+      assert.ok(page.includes(`"${name}" content="${src}"`), url);
+      assert.ok(page.includes(`"${name}:alt" content="TreeDB · ${lines.join(" ")} ${host}"`), url);
+    }
+    unique.add(version);
+  }
+  assert.equal(unique.size, previews.length);
+});
