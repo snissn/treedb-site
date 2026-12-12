@@ -1,4 +1,5 @@
 ---
+import { atlas } from "../data/atlas.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { collections, defaultCollection } from "../../public/palette-colors.js";
@@ -133,7 +134,7 @@ const darkCanvas = studioDefault.paper[3].split(" ")[0];
         <a href="/install.sh">install.sh</a>
       </Fragment> : <Fragment>
         <a href="/clickbench">ClickBench</a>
-        <a href="https://formal-papers.treedb.dev">Formal Papers</a>
+        <a href={atlas}>Frontier Math Atlas ↗</a>
       </Fragment>}
       <a href="/llms.txt">llms.txt</a>
       <a href="/llms-full.txt">llms-full.txt</a>

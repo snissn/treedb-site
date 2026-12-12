@@ -3,6 +3,7 @@ import {
   matrixSource, measurements, queryColumns, queryResults,
 } from "../src/content/analytics-tables.ts";
 import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
+import { atlasBuild, atlasPipeline, atlasReads, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
@@ -78,7 +79,7 @@ TreeDB stores keys and JSON documents in a compressed B+Tree. Query columns in t
 
 > TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. [Share feedback on GitHub](https://github.com/snissn/gomap).
 
-[Try a live search in your browser](https://formal-papers.treedb.dev/?q=quantum+group)
+[Search “quantum group” in Frontier Math Atlas](${atlasSearch}). TreeDB runs in your browser and reads blocks from object storage. [See how Go becomes WebAssembly](https://treedb.dev/object-storage#wasm-build).
 
 ## Write and read a key
 
@@ -91,7 +92,7 @@ ${goGuide}
 - [TreeDB for Agents](https://treedb.ai/) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
 - [Use Cases](https://treedb.dev/use-cases) (\`/use-cases.md\`) offers eight examples for applications and coding agents, with measurements and demo commands.
 - [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
-- [Zero-Server Object-Storage Mode](https://treedb.dev/object-storage) (\`/object-storage.md\`): Index-local, log-remote HTTP \`Range\` serving over S3, Cloudflare R2, Latitude.sh, or GitHub Releases (\`1.53 MiB\` bootstrap, \`$0\` compute, \`$0\` TreeDB query fees).
+- [Object storage](https://treedb.dev/object-storage) (\`/object-storage.md\`) shows how to query a remote index from a browser or CLI and compare cold and cached reads.
 - [JSON analytics](https://treedb.dev/analytics) (\`/analytics.md\`) compares reads, counts and disk use on ten million events across row, hybrid and column layouts.
 - [Benchmarks](https://treedb.dev/benchmarks) (\`/benchmarks.md\`): Full bare-metal numbers and honest caveats across all suites (coding agents, 5-way & 4 GiB survival, ClickHouse, PostgreSQL 17, MongoDB 9, SQLite, vectors, OpenSearch, \`server-memory\`, and \`mem0\` unified vector + graph).
 - [ClickBench 100M (43/43 SQL) Milestone](https://treedb.dev/clickbench) (\`/clickbench.md\`): 43/43 (100%) official ClickBench SQL queries passing in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`, \`CGO_ENABLED=0\`) on full 100M (\`99,997,497\` rows) \`hits\` in durable hybrid columnar mode on AWS EC2 \`m6i.8xlarge\` (\`370.27 s\` best-of-3 / \`386.03 s\` med sum, \`3.672 s\` geomean, \`13.57 s\` reopen, \`51.98 GiB\` post-load / \`63.95 GiB\` post-compaction WAL-excl. disk), plus bare-metal \`100k\` (\`845.41 ms\`) & \`1M\` (\`11.24 s\`) row-store baselines.
@@ -255,9 +256,29 @@ ${engineSummary}
 Full tables & caveats: https://treedb.dev/benchmarks.md
 `;
 
-  const objectStorageMd = `# Zero-Server Object-Storage Mode (Index-Local, Log-Remote)
+  const objectStorageMd = `# Object storage in the browser and Go
 
 > Keep the index on your machine and fetch data blocks from S3, R2, Latitude.sh or GitHub Releases over HTTP. The client runs queries locally. Storage, requests and data transfer may incur provider charges.
+
+## Search in your browser
+
+[Search “quantum group” in Frontier Math Atlas](${atlasSearch}). The browser runs the query in WebAssembly. Select **Inspect** to see which blocks are cached, then reload to compare **Network Downloaded**.
+
+${atlasReads.map(step => `- **${step.label} · ${step.code}** — ${step.detail}`).join("\n")}
+
+One Chrome session on [Atlas ${atlasRevision.slice(0, 7)}](${atlasSources.checkout}). Search and repeat count only segment bytes. App files, the module and metadata travel separately. A broad query or an empty cache can require more data.
+
+## From Go to WebAssembly
+
+${atlasPipeline.map(step => `- [${step.code}](${step.href}) — ${step.detail}`).join("\n")}
+
+From the root of a fresh [Atlas checkout](${atlasSources.checkout}) with Go 1.26, compile the read-only module and copy its matching runtime.
+
+\`\`\`sh
+${atlasBuild}
+\`\`\`
+
+The [workflow](${atlasSources.build}) serves the web directory with the index under /release/. The [manifest](${atlasSources.manifest}) names the metadata and segments. On a fresh search, filter for .log in the Network panel. HTTP 206 responses may combine adjacent blocks. Hosts ignoring Range can send an entire segment. Full-pack mode downloads the archive.
 
 ## Search a public index
 
@@ -611,6 +632,8 @@ ${clickbenchMdRows}
 ${goGuide}
 
 Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed\` can lose recent writes in a crash. Reserve \`ProfileNoWALFast\` for data you can rebuild. [Compare the profiles](https://treedb.dev/benchmarks#core-engine).
+
+[Compile the Atlas reader from Go to WebAssembly](https://treedb.dev/object-storage#wasm-build).
 
 ## 2. Index a Git repository
 

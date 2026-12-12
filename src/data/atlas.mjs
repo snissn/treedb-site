@@ -1,0 +1,39 @@
+// Build revision from the deployed module and /release/manifest.json.
+// Keep the live query unpinned so visitors can search the latest index.
+export const atlas = "https://math.treedb.dev/";
+export const atlasSearch = atlas + "?q=quantum+group";
+export const atlasRevision = "e2995f79f89b2fc6bd90ecad63a42e6d5793904b";
+const repository = "https://github.com/snissn/frontier-math";
+const source = repository + "/blob/" + atlasRevision;
+export const atlasSources = {
+  checkout: repository + "/tree/" + atlasRevision,
+  index: source + "/.github/workflows/build-index.yml",
+  build: source + "/.github/workflows/deploy-web.yml",
+  reader: source + "/tools/treedb-wasm/main_js.go",
+  worker: source + "/web/worker.js",
+  manifest: atlas + "release/manifest.json",
+};
+
+// Chrome, Dec 12 2026. Sum of response byte ranges on /release/segments/
+// after loading the query URL in a new context and reloading it once.
+export const atlasReads = [
+  { label: "Open", code: "843.5 KiB", detail: "TreeDB opens a compressed metadata archive for 4.1 million entries." },
+  { label: "Search", code: "4.9 MiB", detail: "The first search read 22 byte ranges from 721.6 MiB of remote data." },
+  { label: "Repeat", code: "0 B", detail: "On reload, the browser read every requested block from its cache." },
+];
+
+export const atlasPipeline = [
+  { label: "Index", code: "Lean files → TreeDB", href: atlasSources.index, detail: "A native Go program indexes Lean declarations and manuscripts. The release publishes a manifest, compressed metadata and immutable data files." },
+  { label: "Build", code: "Go → treedb.wasm", href: atlasSources.reader, detail: "Go compiles the search code and TreeDB/readonly into a WebAssembly module. The index ships separately." },
+  { label: "Run", code: "Web Worker → HTTP Range", href: atlasSources.worker, detail: "A browser worker loads the module with Go’s wasm_exec.js, runs the query and caches 128 KiB blocks in the origin private file system (OPFS)." },
+];
+
+export const atlasBuild = String.raw`cd tools
+mkdir -p ../web/wasm
+GOOS=js GOARCH=wasm go build \
+  -trimpath -ldflags="-s -w" \
+  -o ../web/wasm/treedb.wasm \
+  ./treedb-wasm
+runtime="$(go env GOROOT)/lib/wasm"
+cp "$runtime/wasm_exec.js" \
+  ../web/wasm/`;

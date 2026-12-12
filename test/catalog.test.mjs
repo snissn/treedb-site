@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { catalog, sample } from "../src/design/catalog.ts";
 
 const html = readFileSync("dist/palette/index.html", "utf8");
@@ -145,10 +145,9 @@ test("the workload index links to each published report and cites its results", 
   }
 });
 
-test("the Go example, its output and the live search link agree across the guides", async () => {
+test("the Go example and its output agree across the guides", async () => {
   const { goOpen, goPreview, goQuickstart, goResult } = await import("../src/data/go.mjs");
   const home = readFileSync("dist/index.html", "utf8");
-  assert.match(home, /href="https:\/\/formal-papers\.treedb\.dev\/\?q=quantum\+group"/);
   for (const step of goPreview) assert.ok(goOpen.includes(step.code));
   assert.match(goOpen, /if err := db\.SetSync\(.+; err != nil/);
   assert.match(goOpen, /value, err := db\.Get\(key\)\s+if err != nil/);
@@ -164,6 +163,28 @@ test("the Go example, its output and the live search link agree across the guide
   }
   for (const route of ["engine", "analytics", "use-cases"]) {
     assert.ok(readFileSync(`dist/${route}/index.html`, "utf8").includes('href="/#quickstart"'), route);
+  }
+});
+
+test("Atlas search and the Wasm build agree across the site and plain text guides", async () => {
+  const { atlasBuild, atlasSearch, atlasSources, atlasReads, atlasPipeline } = await import("../src/data/atlas.mjs");
+  assert.equal(atlasSearch, "https://math.treedb.dev/?q=quantum+group");
+  for (const path of readdirSync("dist", { recursive: true }).filter(p => /\.(html|md|txt|xml|js)$/.test(p))) {
+    assert.doesNotMatch(readFileSync("dist/" + path, "utf8"), /formal-papers\.treedb\.dev/i, path);
+  }
+  for (const path of ["index.html", "index.md", "object-storage/index.html", "object-storage.md", "llms.txt", "llms-full.txt"]) {
+    assert.ok(readFileSync("dist/" + path, "utf8").includes(atlasSearch), path);
+  }
+  assert.match(readFileSync("dist/docs/index.html", "utf8"), /href="\/object-storage#wasm-build"/);
+  assert.match(readFileSync("dist/engine/index.html", "utf8"), /href="https:\/\/math\.treedb\.dev\/"/);
+  assert.match(atlasBuild, /GOOS=js GOARCH=wasm go build/);
+  assert.match(atlasBuild, /go env GOROOT\)\/lib\/wasm/);
+  assert.match(atlasBuild, /cp "\$runtime\/wasm_exec\.js"/);
+  for (const path of ["object-storage/index.html", "object-storage.md", "llms-full.txt"]) {
+    const body = readFileSync("dist/" + path, "utf8").replaceAll("&#34;", '"').replaceAll("&quot;", '"');
+    assert.ok(body.includes(atlasBuild), path);
+    for (const href of Object.values(atlasSources)) assert.ok(body.includes(href), href);
+    for (const { code } of [...atlasReads, ...atlasPipeline]) assert.ok(body.includes(code), code);
   }
 });
 

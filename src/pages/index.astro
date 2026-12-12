@@ -1,4 +1,5 @@
 ---
+import { atlasSearch } from "../data/atlas.mjs";
 import Action from "../components/Action.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
@@ -15,7 +16,6 @@ import { goPreview } from "../data/go.mjs";
 import { clickhouseQueries } from "../data/queries.mjs";
 
 const count = clickhouseQueries[0].warm.postLoad;
-const demo = "https://formal-papers.treedb.dev/?q=quantum+group";
 
 const description = "Embed TreeDB in a Go application to store key-value pairs, keep complete JSON documents and query compressed columns in the same process.";
 const metadata = {
@@ -43,7 +43,7 @@ const metadata = {
         <p>Store keys and whole JSON documents. Query selected fields as columns, all inside your Go program.</p>
         <Group layout="row">
           <Action tone="primary" href="#quickstart">Get started in Go</Action>
-          <Action href={demo}>Live paper search ↗</Action>
+          <Action href={atlasSearch}>Live math search ↗</Action>
         </Group>
         <p>Group a billion events by collection in <strong>{count.scan?.ms} ms</strong> with a column scan or <strong>{count.auto?.ms} ms</strong> with precomputed counts. <a href="#query-example">See warm runs&nbsp;↓</a></p>
       </Hero>
@@ -71,6 +71,15 @@ const metadata = {
         <a href="/analytics#aggregate-metadata">How aggregate metadata works →</a>
       </Group>
     </Section>
+    <Section id="live-wasm-demos">
+      <Kicker>Object storage · Live demo</Kicker>
+      <h2>Search a math library in your browser</h2>
+      <p>Frontier Math Atlas runs TreeDB as WebAssembly. Search for “quantum group” and select <strong>Inspect</strong> to see which parts of the index your browser fetched and which stayed in object storage.</p>
+      <Group layout="row">
+        <Action href={atlasSearch} tone="primary">Search “quantum group” ↗</Action>
+        <a href="/object-storage#wasm-build">How Go becomes WebAssembly →</a>
+      </Group>
+    </Section>
     <Section id="under-the-hood">
       <Kicker>Working with TreeDB</Kicker>
       <h2>Choose a storage layout</h2>
@@ -91,15 +100,6 @@ const metadata = {
           <a href="/object-storage">Try remote reads →</a>
         </Card>
       </Grid>
-    </Section>
-    <Section id="live-wasm-demos">
-      <Kicker>Live WebAssembly demo</Kicker>
-      <h2>Search a math library in your browser</h2>
-      <p>Start with “quantum group” in Formal Papers, then try your own search. TreeDB runs inside the browser and fetches blocks as you need them.</p>
-      <Group layout="row">
-        <Action href={demo} tone="primary">Explore Formal Papers ↗</Action>
-        <a href="/use-cases">More use cases →</a>
-      </Group>
     </Section>
   </Page>
 </Site>

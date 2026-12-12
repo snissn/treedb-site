@@ -111,7 +111,7 @@ async function checkQuickstart(page) {
   const tabs = workbench.getByRole("tab");
   const start = page.getByRole("link", { name: "Get started in Go", exact: true });
   assert.ok(await start.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
-  const demo = page.locator('main a[href*="formal-papers.treedb.dev/?q="]').first();
+  const demo = page.locator('main a[href="https://math.treedb.dev/?q=quantum+group"]').first();
   assert.ok(await demo.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
   await start.click();
   assert.ok(await workbench.evaluate(el => el.getBoundingClientRect().top >= 0));
@@ -234,13 +234,24 @@ async function checkUseCases(page) {
 
 async function checkPublicPack(page) {
   await open(page, "/object-storage/");
-  const demo = page.locator("#quickstart [data-workbench]").filter({ has: page.locator("#obj-gh-release") });
-  await page.getByRole("link", { name: "Try a public index" }).click();
-  const tabs = demo.getByRole("tab");
-  assert.equal(await tabs.count(), 2);
+  const atlas = page.locator('#browser-demo a[href="https://math.treedb.dev/?q=quantum+group"]');
+  assert.ok(await atlas.isVisible());
+  assert.equal(await atlas.getAttribute("target"), "_blank");
+  assert.equal(await atlas.getAttribute("aria-description"), "Opens in a new tab");
+  await page.getByRole("link", { name: "See the Wasm build" }).click();
+  const build = page.locator("#wasm-build");
+  assert.equal(new URL(page.url()).hash, "#wasm-build");
+  assert.ok(await build.evaluate(el => el.getBoundingClientRect().top >= 0));
+  assert.match(await build.locator("pre").textContent(), /GOOS=js GOARCH=wasm go build/);
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
     value: { writeText: async text => { window.copiedCommand = text; } },
   }));
+  await build.locator("[data-copy-text]").press("Enter");
+  assert.equal(await page.evaluate(() => window.copiedCommand), await build.locator("pre").textContent());
+  const demo = page.locator("#quickstart [data-workbench]").filter({ has: page.locator("#obj-gh-release") });
+  await page.getByRole("link", { name: "Try the CLI" }).click();
+  const tabs = demo.getByRole("tab");
+  assert.equal(await tabs.count(), 2);
   for (const [n, title] of ["RFC 9110", "Attention Is All You Need"].entries()) {
     await tabs.nth(n).press("Enter");
     const example = demo.getByRole("tabpanel");
