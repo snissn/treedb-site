@@ -1,0 +1,75 @@
+---
+import { CLICKBENCH_HOT_COLUMNS } from "../data/clickbench.mjs";
+import Action from "../components/Action.astro";
+import Card from "../components/Card.astro";
+import DataTable from "../components/DataTable.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Group from "../components/Group.astro";
+import Hero from "../patterns/Hero.astro";
+import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
+import Page from "../layouts/Page.astro";
+import Section from "../patterns/Section.astro";
+import Site from "../layouts/Site.astro";
+import { tables } from "../content/clickbench-tables";
+
+const metadata = {
+  "title": "ClickBench 100M (43/43 SQL) Hybrid Columnar Milestone — TreeDB",
+  "description": "TreeDB passes 43/43 (100%) official ClickBench SQL queries on the full 100M (99,997,497-row) hits dataset in pure Go (CGO_ENABLED=0) on AWS EC2 m6i.8xlarge in 370.27 s best-of-3 sum (3.672 s geomean, 51.98 GiB post-load WAL-excl. disk), alongside 100k and 1M bare-metal baselines.",
+  "canonicalPath": "/clickbench",
+  "markdownPath": "/clickbench.md",
+  "currentNav": "benchmarks",
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "TreeDB ClickBench 100M (43/43) Pure-Go Hybrid Columnar SQL Milestone",
+    "url": "https://treedb.dev/clickbench",
+    "description": "Verified 100M (99,997,497 rows) AWS EC2 m6i.8xlarge ClickBench 43/43 hybrid columnar SQL benchmark results for TreeDB's embedded pure-Go SQL engine, alongside bare-metal 100k and 1M row-store baselines."
+  }
+};
+---
+<Site {...metadata}>
+  <Page template="benchmarks">
+    <Hero slot="hero" kicker="100M Hybrid Columnar SQL Milestone · Pure Go CGO_ENABLED=0" title={"ClickBench 43 / 43 (100%) SQL"}>
+      <p>All 43 official ClickBench analytical SQL queries pass end-to-end on the full <strong>100M (<code>99,997,497</code> rows, 105 columns)</strong> <code>hits</code> dataset through TreeDB's embedded pure-Go <code>database/sql</code> driver (<code>TreeDB/sql</code> → <code>TreeDB/query</code>) in durable hybrid columnar mode — <strong>370.27 s</strong> best-of-3 sum (<strong>3.672 s</strong> geomean, <strong>14/43 under 2 s</strong>, <strong>27/43 under 5 s</strong>), zero CGO, zero external query daemon.</p>
+      <Group layout="row">
+        <Action href="/benchmarks#json-analytics" tone="primary">JSONBench 1B (EC2) →</Action>
+        <Action href="/analytics">Three Storage Layouts</Action>
+        <Action href="/benchmarks">All Benchmarks</Action>
+      </Group>
+    </Hero>
+    <Section>
+      <Card>
+        <Metrics label="ClickBench 100M 43/43 headline metrics" items={[
+          ["43 / 43 (100%)", "Official ClickBench SQL PASS (99,997,497 rows)"],
+          ["370.27 s", "100M best-of-3 sum (386.03 s med · 396.00 s cold)"],
+          ["3.672 s", "100M geomean (2.555 s median · 27/43 < 5 s)"],
+          ["51.98 GiB", "Post-load WAL-excl. disk (13.57 s reopen · 4.74× smaller)"],
+        ]} />
+      </Card>
+    </Section>
+    <Section id="clickbench-summary">
+      <Kicker>100k → 1M → 100M Scale Progression · EC2 <code>m6i.8xlarge</code> (Hybrid Columnar) &amp; Bare-Metal <code>host111</code> (Row Store)</Kicker>
+      <h2>100M Hybrid Columnar Milestone &amp; 100k / 1M Baselines</h2>
+      <p><strong>100M Hybrid:</strong> <code>snissn/gomap@4d037d86b</code> (PRs <code>#7075</code>, <code>#7077</code>, <code>#7114</code>) · Go 1.26 · <code>CGO_ENABLED=0</code> · AWS EC2 <code>m6i.8xlarge</code> (32 vCPU Intel Xeon Ice Lake, 128 GiB RAM, <code>350 GiB gp3</code> EBS <code>6000 IOPS / 750 MB/s</code>, <code>us-east-1</code>) · <code>-engine hybrid -hybrid-columns auto -profile durable -compression minlz</code> · <code>ORDER BY (CounterID, EventDate, UserID)</code> · <code>-tries 3</code></p>
+      <p>The <strong>100M (<code>99,997,497</code> rows)</strong> milestone runs the full official 105-column ClickBench <code>hits</code> dataset in TreeDB's durable <code>hybrid</code> HTAP engine — storing all 105 columns in the durable row store (<code>value_vlog</code> + <code>leaf_vlog</code> + <code>index.db</code>) for full <code>SELECT *</code>, point lookups, and OLTP mutations alongside 25 auto-selected hot columnar sidecars (<code>TypedStorageOwnerColumnPart</code>). Bare-metal <code>host111</code> (AMD Ryzen 7 9700X, 8C/16T, 29 GiB RAM, <code>snissn/gomap@e2d6fe66b</code>, <code>ProfileFast</code>) <code>100k</code> and <code>1M</code> <code>DocumentFormatTemplateV1</code> row-store baselines are retained alongside for end-to-end scale progression.</p>
+      <DataTable table={tables[0]} />
+      <Disclosure title={"25 Auto-Selected Hot Analytical Columns (TypedStorageOwnerColumnPart) + Full 105-Column HTAP Row Store"}>
+        <p>With <code>-engine hybrid -hybrid-columns auto</code>, TreeDB automatically projects 25 hot analytical columns into compressed columnar sidecars ({CLICKBENCH_HOT_COLUMNS.map((name, i) => <Fragment>{i ? ", " : ""}<code>{name}</code></Fragment>)}) while retaining all 105 columns in the durable row store (<code>value_vlog</code> + <code>leaf_vlog</code> + <code>index.db</code>) so full-row <code>SELECT *</code>, primary-key point lookups, and transactional mutations run in the same embedded database.</p>
+      </Disclosure>
+      <p><strong>Honest disclosure &amp; hardware/architecture caveats:</strong> (1) Measured on AWS EC2 <code>m6i.8xlarge</code> (32 vCPU / 128 GiB RAM), which differs from ClickBench's reference <code>c6a.4xlarge</code> (16 vCPU / 32 GiB RAM); this is an internal verified TreeDB milestone run, not an official ClickBench leaderboard submission yet. (2) TreeDB runs in <code>-engine hybrid -hybrid-columns auto</code> HTAP mode storing all 105 columns in the durable row store (<code>35 GiB</code> <code>value_vlog</code>) alongside 25 hot columnar sidecars (<code>16 GiB</code> <code>column_assets</code>; <code>51.98 GiB</code> post-load / <code>63.95 GiB</code> post-compaction WAL-excluded), rather than a pure-columnar-only engine. (3) High-cardinality full-table group-by queries like <code>Q32</code> (<code>67.41 s</code> best, <code>~91.7 GiB</code> peak RSS for 100M unique <code>(WatchID, ClientIP)</code> groups) and <code>Q18</code> (<code>48.89 s</code> best) remain the main optimization targets for pure-columnar parity; a reference <code>c6a.4xlarge</code> 32 GiB RAM submission will require disk-spilling hash aggregation and full-columnar mode. (4) <code>Q23</code> and <code>Q32</code> were verified in the final <code>v5</code> pass on the exact same 100M database after adding sorted <code>RowLocators</code> late-materialization and parallel merge <code>releaseMemory()</code> (all optimizations merged in <a href="https://github.com/snissn/gomap/pull/7114" target="_blank" rel="noopener"><code>snissn/gomap#7114</code></a> alongside <a href="https://github.com/snissn/gomap/pull/7075" target="_blank" rel="noopener"><code>#7075</code></a> and <a href="https://github.com/snissn/gomap/pull/7077" target="_blank" rel="noopener"><code>#7077</code></a>).</p>
+    </Section>
+    <Section id="clickbench-highlights">
+      <Kicker>Key Query Highlights</Kicker>
+      <h2>Representative 100M Queries Across Fast Paths &amp; Complex SQL</h2>
+      <p>From sub-150 ms columnar metadata aggregates and 90-expression scalar projections to 17.6M-unique sharded distinct counts, late-materialized <code>SELECT *</code> Top-N, regex extraction, and 100M-group stress tests.</p>
+      <DataTable table={tables[1]} />
+    </Section>
+    <Section id="clickbench-all-43">
+      <Kicker>Full 43-Query Scorecard</Kicker>
+      <h2>All 43 Official ClickBench Queries (<code>Q00–Q42</code>)</h2>
+      <p>Every query executed unmodified from the official ClickBench SQL suite (<code>Q00</code> through <code>Q42</code>), <code>-tries 3</code>, with 100M <code>EXPLAIN</code> route and exact result row count alongside the <code>1M</code> and <code>100k</code> bare-metal row-store medians.</p>
+      <DataTable table={tables[2]} />
+    </Section>
+  </Page>
+</Site>

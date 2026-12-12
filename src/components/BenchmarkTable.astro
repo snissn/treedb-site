@@ -26,6 +26,9 @@ function gain(ratio: string) {
   return `--gain:${width.toFixed(2)}%`;
 }
 ---
+<div class:list={["table-wrap", "benchmark-table-wrap", !studio && "benchmark-table-wrap--production"]}
+  data-layout={studio ? undefined : "stacked"} role="region"
+  aria-label="Warm and cold queries on the Bluesky dataset" tabindex="0">
 <table
   class="data-table ch-bench-table table--no-sticky-col benchmark-query-table"
   data-ui={sample("BenchmarkTable", "stacked")}
@@ -158,3 +161,4 @@ function gain(ratio: string) {
     );
   })}
 </table>
+</div>

@@ -57,3 +57,10 @@ The Astro checker uses a pinned language server because the newer WASM converter
 Open `/palette` and choose **Components** to see the same Astro components used by the site. Switch themes, change a swatch and inspect the templates, including the keyboard-operated workbenches and tables. `/pallette` remains a byte-identical alias.
 
 Public variants are listed in `src/design/catalog.ts`. Use the typed components in `src/components`, patterns in `src/patterns`, and a template from `src/layouts/Page.astro`. Add a real example in `src/studio/Catalog.astro` whenever a new variant is needed. Table captions, column alignment and row groups are content in `src/data/table.ts`. The catalog test compares all rendered variant IDs with the registry.
+
+### Benchmark evidence
+
+Edit the measured records in `src/data/` for agent results, ClickHouse queries,
+SearchBench and the 43 ClickBench rows. HTML and Markdown read these records.
+The historical scorecards in `src/content/*-tables.ts` use the shared DataTable.
+Keep the published suite fragments and methodology next to their results.
