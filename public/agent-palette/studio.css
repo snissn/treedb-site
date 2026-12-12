@@ -1,23 +1,4 @@
 /* Studio controls stay readable even when a draft has low contrast. */
-@font-face {
-  font-family: "Source Sans Pro";
-  src: url("/fonts/SourceSansPro-Regular.otf") format("opentype");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Source Sans Pro";
-  src: url("/fonts/SourceSansPro-Semibold.otf") format("opentype");
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Source Sans Pro";
-  src: url("/fonts/SourceSansPro-Bold.otf") format("opentype");
-  font-weight: 700;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
   --studio: #080e14;
@@ -222,8 +203,8 @@ th:first-child { text-align: left; }
 
 /* Live example */
 .workspace { display: grid; grid-template-columns: minmax(0, 1.78fr) minmax(290px, 1fr); gap: 32px; padding-block: 32px 52px; }
-.view-switch { gap: 4px; }
-.view-switch button { padding: 6px 11px; color: var(--secondary); font-size: 15px; gap: 6px; }
+.view-switch { gap: 2px; }
+.view-switch button { padding: 6px 9px; color: var(--secondary); font-size: 15px; gap: 5px; }
 .view-switch button:hover { color: var(--copy); background: var(--raised); }
 .view-switch button[aria-pressed="true"] {
   color: var(--copy);
@@ -239,6 +220,7 @@ th:first-child { text-align: left; }
   --line-color: color-mix(in srgb, var(--text) var(--border-contrast), var(--surface));
   --link: var(--accent-secondary);
   --prompt: var(--accent-text);
+  font-family: var(--font-body);
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line-color);
@@ -247,7 +229,7 @@ th:first-child { text-align: left; }
   box-shadow: 0 12px 28px -10px color-mix(in srgb, black var(--shadow-depth), transparent);
 }
 .sample-brand { gap: 6px; font-size: 17px; }
-.sample-brand strong { font: 700 20px/1.2 var(--display); letter-spacing: -.035em; }
+.sample-brand strong { font: 700 20px/1.2 var(--font-display); letter-spacing: -.035em; }
 .sample-brand strong span { color: var(--brand-green); }
 .sample-brand > svg { filter: drop-shadow(0 0 calc(6px * var(--glow)) color-mix(in srgb, var(--brand-green) 55%, transparent)); }
 .connect {
@@ -275,7 +257,7 @@ th:first-child { text-align: left; }
 .console code {
   flex: 1;
   min-width: 0;
-  font: 14px/1.8 var(--mono);
+  font: 14px/1.8 var(--font-code);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -294,11 +276,46 @@ th:first-child { text-align: left; }
 [data-result-count][data-empty="true"] { color: var(--accent-red); }
 .specimen ul { list-style: none; padding: 0; }
 .specimen li { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line-color); overflow-wrap: anywhere; }
-.specimen li a { font: 14px/1.5 var(--mono); }
+.specimen li a { font: 14px/1.5 var(--font-code); }
 .specimen li p { margin-top: 4px; }
 .client { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
 select { background: var(--studio); color: var(--copy); border: 1px solid var(--stroke); padding: 6px 8px; border-radius: 6px; }
 .client select { background: var(--bg); color: var(--text); }
+.sample-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.sample-actions button { margin: 0; padding: 8px 14px; font-size: 15px; }
+.sample-actions [data-copy-path] { color: var(--link); border: 1px solid; }
+.sample-actions [data-copy-path]:hover { background: var(--bg); }
+.sample-actions button:disabled { cursor: not-allowed; opacity: .55; background: var(--line-color); }
+.focus-sample { display: grid; gap: 9px; font-weight: 600; }
+.focus-sample input {
+  font: 14px/1.6 var(--font-code);
+  width: 100%;
+  min-width: 0;
+  border-radius: 6px;
+  background: var(--bg);
+  padding: 8px 12px;
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.focus-sample input:focus-visible { outline-color: var(--prompt); }
+.alert-sample { display: flex; align-items: center; gap: 8px; margin-top: 18px; color: var(--accent-red); }
+.alert-sample svg { flex: none; }
+.type-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-family: "Source Sans Pro", sans-serif;
+  min-height: 38px;
+  justify-content: space-between;
+}
+.type-choice select { margin-left: 6px; }
+.type-choice small { font-size: 14px; }
+.type-sample { margin-top: 12px; border-top: 1px solid var(--line-color); padding-top: 12px; overflow-wrap: anywhere; }
+.type-sample span { color: var(--prompt); font: 13px/1.3 var(--font-code); text-transform: uppercase; letter-spacing: .1em; }
+.type-sample .sample-title { font: 700 clamp(28px, 3vw, 40px)/1.1 var(--font-display); letter-spacing: -.045em; margin: 6px 0; }
+.type-sample p { font-size: 18px; line-height: 1.45; max-width: 40ch; }
+.type-sample code { display: block; margin-top: 8px; color: var(--link); font: 15px/1.5 var(--font-code); }
 .effects > .section-bar svg { color: var(--secondary); }
 .effect-list { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 19px 22px; background: var(--raised); }
 .effect-list label { display: grid; align-items: center; grid-template-columns: 1fr auto; font-weight: 600; }
@@ -351,7 +368,7 @@ dialog .section-bar { position: sticky; top: -24px; z-index: 1; padding-block: 8
   --link: #29639d;
   --line-color: var(--text);
 }
-[data-mode="light"] [data-compare="reference"] [data-empty="true"] { color: var(--text); }
+[data-mode="light"] [data-compare="reference"] :is([data-empty="true"], .alert-sample) { color: var(--text); }
 #copy-fallback { width: min(94vw, 580px); }
 textarea { width: 100%; border: 1px solid var(--edge); padding: 8px; font: 14px/1.6 var(--mono); }
 #message:not(:empty) {
@@ -369,6 +386,9 @@ textarea { width: 100%; border: 1px solid var(--edge); padding: 8px; font: 14px/
   font-weight: 600;
   pointer-events: none;
   box-shadow: 0 6px 20px #0007;
+}
+@media (min-width: 931px) and (max-width: 1160px), (max-width: 710px) {
+  .preview .view-switch svg { display: none; }
 }
 @media (max-width: 1100px) {
   :root { --gutter: 3.5vw; }
@@ -450,9 +470,9 @@ textarea { width: 100%; border: 1px solid var(--edge); padding: 8px; font: 14px/
   .hex-row button { padding: 4px; min-width: 26px; }
   .hex-row button svg { width: 14px; }
   .workspace { padding-block: 24px 36px; }
-  .preview > .section-bar { flex-wrap: wrap; }
-  .view-switch { gap: 0; }
-  .view-switch button { padding: 8px; gap: 4px; font-size: 14px; }
+  .preview > .section-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .view-switch { gap: 0; justify-content: space-between; }
+  .view-switch button { flex: 1 0 auto; padding: 9px 5px; font-size: 14px; }
   .specimen { padding: 14px; }
   .sample-brand { font-size: 15px; gap: 4px; flex-wrap: wrap; }
   .sample-brand strong { font-size: 18px; }
@@ -468,21 +488,22 @@ textarea { width: 100%; border: 1px solid var(--edge); padding: 8px; font: 14px/
   .pair .sample-brand svg { display: none; }
   .comparison-tools { gap: 10px; margin-bottom: 14px; }
   .comparison-tools .view-switch { width: 100%; }
-  .comparison-tools .view-switch button { flex: 1; }
   .ribbon { margin: 9px 0 12px; }
   .ribbon i { height: 18px; }
 }
-@media (max-width: 420px) {
+@media (max-width: 438px) {
   :root { --gutter: 14px; }
-  .preview .view-switch svg, #undo svg { display: none; }
+  #undo svg { display: none; }
+  .view-switch button { padding-inline: 3px; }
   .swatches { gap: 9px; }
   .swatch-detail { padding-inline: 8px 2px; }
   .actions { gap: 4px; }
   .topbar { gap: 5px; }
   .actions .button { padding-inline: 8px; }
+  .actions .solid { font-size: 14px; gap: 4px; }
   .actions .button:not(.solid) { width: 36px; }
 }
-@media (max-width: 380px) {
+@media (max-width: 385px) {
   .actions .solid svg { display: none; }
 }
 @media (max-width: 365px) {
@@ -496,7 +517,8 @@ textarea { width: 100%; border: 1px solid var(--edge); padding: 8px; font: 14px/
   .presets button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--control); }
   .tokens .section-bar { flex-wrap: wrap; }
   .eyebrow { letter-spacing: .09em; }
-  .actions .button { padding-inline: 8px; }
+  .actions .button { padding-inline: 5px; }
   .sample-brand { font-size: 14px; }
+  .view-switch button { font-size: 13px; padding-inline: 2px; }
   .specimen { padding: 10px; }
 }

@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { clients, syncRegistry } from "../src/data/setup.ts";
+import { example } from "../src/data/agents.mjs";
 import { accentText, cssText, lightPresets, presets } from "../public/agent-palette/theme.js";
 
 async function checkWidths(page) {
-  for (const width of [1440, 1280, 960, 768, 390, 381, 366, 320]) {
+  for (const width of [1440, 1280, 960, 768, 421, 390, 381, 366, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const issues = await page.evaluate(() => {
-      const clipped = [...document.querySelectorAll(".topbar, .swatch, .hex-row, .specimen, button, input, code")]
+      const clipped = [...document.querySelectorAll(".topbar, .swatch, .hex-row, .view-switch, .specimen, dialog, button, input, code")]
         .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 1)
         .map(node => node.id || node.className || node.nodeName);
       if (document.documentElement.scrollWidth > innerWidth) clipped.push("page");
@@ -43,6 +44,63 @@ export async function checkAgentPalette(browser, url) {
     assert.equal(await el("html").getAttribute("data-theme"), "dark");
     assert.equal(await el(".swatch").count(), 6);
     await checkWidths(page);
+    const components = el('.preview [data-tab="components"]');
+    const typography = el('.preview [data-tab="type"]');
+    assert.equal(await components.count(), 1, "Components preview missing");
+    assert.equal(await typography.count(), 1, "Type preview missing");
+    await components.press("Space");
+    const controls = live.locator('[data-view="components"]');
+    assert.ok(await controls.isVisible());
+    assert.equal(await components.evaluate(node => getComputedStyle(node).outlineWidth), "2px");
+    assert.equal(await controls.getByRole("button", { name: "Disabled" }).isDisabled(), true);
+    assert.ok(await controls.getByLabel("Focus example").isVisible());
+    await checkWidths(page);
+    await primary.fill("#2233aa");
+    await key("Enter");
+    assert.equal(await controls.locator("[data-show-search]").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(34, 51, 170)");
+    await controls.getByRole("button", { name: "Copy path" }).click();
+    assert.equal(await copied(), example.steps[0].code);
+    await controls.locator("[data-show-search]").click();
+    assert.ok(await live.locator('input[type="search"]:focus').count());
+    await el("#reset").click();
+    await typography.press("Enter");
+    const face = live.getByLabel("Typeface");
+    const headingFont = selector => el(selector + " .sample-title").evaluate(node => getComputedStyle(node).fontFamily);
+    assert.match(await headingFont(".preview"), /Space Grotesk/);
+    await face.selectOption("system");
+    assert.match(await live.locator("[data-pairing]").textContent(), /System mono/);
+    await checkWidths(page);
+    assert.match(await headingFont(".preview"), /^system-ui/);
+    await el("#compare").click();
+    assert.match(await headingFont('[data-example="reference"]'), /^"Source Sans Pro"/);
+    assert.match(await headingFont('[data-example="draft"]'), /^system-ui/);
+    await el('#comparison [data-typeface]').selectOption("geometric");
+    assert.match(await headingFont('[data-example="reference"]'), /^"Source Sans Pro"/);
+    assert.match(await headingFont('[data-example="draft"]'), /Space Grotesk/);
+    assert.equal(await face.inputValue(), "geometric");
+    assert.match(await live.locator("[data-pairing]").textContent(), /IBM Plex Mono/);
+    await checkWidths(page);
+    await key("Escape");
+    await el("#undo").click();
+    assert.equal(await face.inputValue(), "system");
+    await el("#export").click();
+    assert.equal(await copied(), cssText({ ...presets.cyber, type: "system" }));
+    await el("#switch-mode").click();
+    assert.equal(await face.inputValue(), "geometric");
+    await face.selectOption("source");
+    await checkWidths(page);
+    await components.click();
+    await checkWidths(page);
+    await el("#compare").click();
+    await checkWidths(page);
+    await key("Escape");
+    await page.reload();
+    assert.equal(await face.inputValue(), "source");
+    await el("#reset").click();
+    await el("#switch-mode").click();
+    assert.equal(await face.inputValue(), "system");
+    await el("#reset").click();
+    await page.reload();
 
     await key("Tab");
     assert.ok(await el(".skip:focus").count());
@@ -101,7 +159,7 @@ export async function checkAgentPalette(browser, url) {
     await live.locator('[data-view="terminal"] [data-copy-commands]').click();
     assert.equal(await copied(), syncRegistry + "\ntreedb-repo-mcp repos status");
     await live.locator("[data-connect]").click();
-    await live.locator("select").selectOption("pi");
+    await live.locator(".client select").selectOption("pi");
     await live.locator('[data-view="setup"] [data-copy-commands]').click();
     assert.equal(await copied(), clients.find(client => client.id === "pi").code);
 
@@ -110,13 +168,13 @@ export async function checkAgentPalette(browser, url) {
     assert.deepEqual(await dialog.locator(".client select").evaluateAll(nodes => nodes.map(n => n.value)), ["pi", "pi"]);
     await el("#reference-mode").selectOption("light");
     await dialog.locator('[data-tab="search"]').click();
-    await dialog.locator("input").first().fill("compact_storage");
+    await dialog.locator('input[type="search"]').first().fill("compact_storage");
     assert.equal(await dialog.locator("li:visible").count(), 2);
     await key("Tab"); // Escape in a native search input clears the filter first.
     await key("Escape");
     assert.ok(await el("#compare:focus").count());
     assert.equal(await live.locator("li:visible").count(), 1);
-    await live.locator("input").fill("unmatched");
+    await live.locator('input[type="search"]').fill("unmatched");
     assert.match(await live.locator("[data-result-count]").textContent(), /No matches/);
 
     // The original on-disk shape had only active and drafts.
@@ -128,6 +186,7 @@ export async function checkAgentPalette(browser, url) {
     });
     await page.reload();
     assert.equal(await primary.inputValue(), "#00FF77");
+    assert.equal(await face.inputValue(), "geometric");
     const toggle = el("#switch-mode");
     assert.equal(await toggle.getAttribute("aria-label"), "Switch to light mode");
     await toggle.press("Space");
@@ -189,6 +248,14 @@ export async function checkAgentPalette(browser, url) {
     assert.match(await el("#message").textContent(), /Storage unavailable/);
     await el("#glow").press("ArrowRight");
     assert.equal(await el("#glow").inputValue(), "29");
+    await page.route("**/*.woff2", route => route.abort());
+    await page.reload();
+    await typography.click();
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await live.getByText("Find every caller.").isVisible());
+    await face.selectOption("system");
+    assert.match(await headingFont(".preview"), /^system-ui/);
+    await checkWidths(page);
     assert.deepEqual(errors, []);
     console.log("Agent palette checks passed for layout, keyboard, persistence, comparison and clipboard");
   } finally {

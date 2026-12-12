@@ -69,6 +69,17 @@ the text colors, including the darker ink used with bright fills. Compare shows 
 example in Sunrise Mix and the draft. Copy CSS exports the current values. Edits leave both
 homepages and the database palette unchanged.
 
+Choose **Components** to try the button colors, focus indicator, field and alert.
+**Type** compares the same sample in three font pairings. The TreeDB.ai default uses
+Space Grotesk headings, Source Sans Pro body text and IBM Plex Mono code. The other
+options use Source Sans Pro or system sans with system monospace. Copy CSS includes
+the font stacks and fallbacks. A CSS export contains no font files.
+
+The Latin WOFF2 files come from [Fontsource](https://fontsource.org/). The bundled
+[SIL Open Font License 1.1 and credits](public/agent-palette/font-licenses.txt)
+list the source package versions. The browser loads these files from treedb.ai.
+TreeDB.dev keeps its original Source Sans Pro files.
+
 Run `npm run dev:ai` and open [the local studio](http://127.0.0.1:8789/palette).
 Run `npm run build` and refresh after source edits. The Worker serves both spellings of the
 studio on each domain. Only treedb.ai serves the files under `/agent-palette/`.

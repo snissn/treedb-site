@@ -49,6 +49,25 @@ test("restoring a draft validates each field and never changes the original pres
   assert.equal(sunrise("dark").name, "Sunrise Mix");
 });
 
+test("type choices only restore approved family stacks and keep the reference fixed", () => {
+  const defaults = variables(presets.cyber);
+  assert.match(defaults["--font-display"], /^"Space Grotesk", "Source Sans Pro", system-ui, sans-serif$/);
+  assert.match(defaults["--font-body"], /^"Source Sans Pro", system-ui, sans-serif$/);
+  assert.match(defaults["--font-code"], /^"IBM Plex Mono", .*monospace$/);
+  assert.equal(variables(sunrise("light"))["--font-display"], defaults["--font-body"]);
+  for (const type of ["geometric", "source", "system"]) {
+    const draft = restoreDraft(lightPresets.cyber, { type });
+    assert.equal(draft.type, type);
+    assert.match(cssText(draft), /--font-body: .*sans-serif;/);
+    assert.match(cssText(draft), /--font-code: .*monospace;/);
+  }
+  for (const type of [null, "bad", "__proto__", "constructor", ["system"], "x; background:url(evil)"]) {
+    const draft = restoreDraft(presets.cyber, { type, primary: "#def" });
+    assert.equal(draft.type, "geometric");
+    assert.equal(draft.primary, "#ddeeff");
+  }
+});
+
 test("exported CSS uses the same tokens as the live preview", () => {
   const theme = restoreDraft(presets.cyber, { primary: "#000", glow: 18, border: 0, shadow: 100 });
   const output = cssText(theme);

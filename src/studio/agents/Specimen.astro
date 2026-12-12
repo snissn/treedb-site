@@ -1,6 +1,7 @@
 ---
 import { clients, syncRegistry } from "../../data/setup";
 import { example } from "../../data/agents.mjs";
+import { typefaces } from "../../../public/agent-palette/theme.js";
 import CopyIcon from "../CopyIcon.astro";
 import Icon from "./Icon.astro";
 
@@ -8,6 +9,8 @@ interface Props { kind: "live" | "reference" | "draft" }
 const { kind } = Astro.props;
 const demo = clients.find(client => client.id === "codex")!;
 const terminal = [syncRegistry, "treedb-repo-mcp repos status"];
+const location = example.steps[0].code;
+const Title = kind === "live" ? "h3" : "h4";
 ---
 <div class="specimen" data-example={kind}>
   <div class="sample-brand">
@@ -48,5 +51,37 @@ const terminal = [syncRegistry, "treedb-repo-mcp repos status"];
       <button class="icon-button" type="button" data-copy-commands aria-label="Copy setup commands" title="Copy setup commands"><CopyIcon /></button>
     </div>
     <a class="sample-link" href="https://treedb.dev/docs#install" target="_blank" rel="noopener">Installation guide <Icon name="external" size={16} /></a>
+  </section>
+  <section data-view="components" aria-label="Component states" hidden>
+    <div class="sample-actions">
+      <button type="button" class="connect" data-show-search><Icon name="search" size={16} />Search files</button>
+      <button type="button" data-copy-path={location}><CopyIcon />Copy path</button>
+      <button type="button" disabled>Disabled</button>
+    </div>
+    <label class="focus-sample">Focus example
+      <input readonly value={location} />
+    </label>
+    <p class="alert-sample"><Icon name="warning" size={16} />Example alert — no matches found.</p>
+  </section>
+  <section data-view="type" aria-label="Typography sample" hidden>
+    <div class="type-choice">
+      {kind === "reference" ? (
+        <p>Typeface <strong>{typefaces.source.name}</strong></p>
+        <small>{typefaces.source.notes}</small>
+      ) : (
+        <label>Typeface
+          <select data-typeface aria-describedby={kind + "-pairing"}>
+            {Object.entries(typefaces).map(([id, face]) => <option value={id}>{face.name}</option>)}
+          </select>
+        </label>
+        <small data-pairing id={kind + "-pairing"} aria-live="polite">{typefaces.geometric.notes}</small>
+      )}
+    </div>
+    <div class="type-sample">
+      <span>Code search</span>
+      <Title class="sample-title">Find every caller.</Title>
+      <p>Trace a change from the function to its caller and the test that covers it.</p>
+      <code>{location}</code>
+    </div>
   </section>
 </div>

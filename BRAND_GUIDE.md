@@ -10,6 +10,14 @@ lettering and the separate label ink on lime buttons. Each mode has independent 
 The studio uses the tree mark, a static branching illustration, and immediate state changes.
 Its examples draw on the same commands and source links as the agent homepage.
 
+Use the Cyber Neon defaults from `public/agent-palette/theme.js` on the agent homepage.
+Space Grotesk gives headings and the wordmark a geometric shape. Use Source Sans Pro for
+reading and IBM Plex Mono for code. The studio's Type view also offers Source Sans Pro
+headings and system fonts. Keep the editor controls stable while the sample changes.
+Serve the [Fontsource](https://fontsource.org/) WOFF2 files locally with
+[their SIL Open Font License 1.1](public/agent-palette/font-licenses.txt).
+Use the system fallbacks in `--font-display`, `--font-body` and `--font-code` if a file is unavailable.
+
 ## TreeDB.dev palette
 
 | Role | Token | Light | Dark |

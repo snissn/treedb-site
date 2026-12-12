@@ -1,5 +1,5 @@
 import { contrast, ink, parseHex } from "../palette-colors.js";
-import { accentText, cssText, effects, lightPresets, presets, readings, restoreDraft, roles, sunrise, variables } from "./theme.js";
+import { accentText, cssText, effects, lightPresets, presets, readings, restoreDraft, roles, sunrise, typefaces, variables } from "./theme.js";
 
 const one = selector => document.querySelector(selector);
 const all = selector => document.querySelectorAll(selector);
@@ -46,7 +46,7 @@ const modes = {
 let mode = saved?.mode === "light" ? "light" : "dark";
 let { drafts, undo, defaults } = modes[mode];
 let last = { ...drafts[active] };
-const fields = [...Object.keys(roles), ...Object.keys(effects)];
+const fields = [...Object.keys(roles), ...Object.keys(effects), "type"];
 const changed = (a, b) => fields.some(key => a[key] !== b[key]);
 
 function remember() {
@@ -105,6 +105,11 @@ function paint() {
   root.style.setProperty("--control", accent);
   root.style.setProperty("--control-fill", light ? defaults.cyber.primary : accent);
   root.style.setProperty("--control-ink", light ? "#0c1923" : ink(accent));
+  for (const select of all("[data-typeface]")) select.value = theme.type;
+  for (const note of all("[data-pairing]")) {
+    const text = typefaces[theme.type].notes;
+    if (text !== note.textContent) note.textContent = text;
+  }
   for (const cell of all(".swatch")) {
     const hex = theme[cell.dataset.role];
     const chip = cell.querySelector(".chip");
@@ -246,6 +251,7 @@ one("#contrast").addEventListener("click", event => {
 function showExample(view) {
   for (const tab of all("[data-tab]")) tab.setAttribute("aria-pressed", String(tab.dataset.tab === view));
   for (const panel of all("[data-view]")) panel.hidden = panel.dataset.view !== view;
+  for (const brand of all(".sample-brand")) brand.hidden = view === "components" || view === "type";
   for (const button of all("[data-connect]")) button.hidden = view === "setup";
 }
 
@@ -258,6 +264,15 @@ function switchFrom(button, view) {
 for (const tab of all("[data-tab]")) tab.addEventListener("click", () => showExample(tab.dataset.tab));
 for (const button of all("[data-connect]")) button.addEventListener("click", () => switchFrom(button, "setup"));
 for (const button of all("[data-show-search]")) button.addEventListener("click", () => switchFrom(button, "search"));
+for (const button of all("[data-copy-path]")) button.addEventListener("click", () => copy(button.dataset.copyPath, "Source location"));
+for (const select of all("[data-typeface]")) {
+  select.addEventListener("change", () => {
+    drafts[active].type = select.value;
+    commit();
+    paint();
+    if (comparison.open) refreshComparison();
+  });
+}
 
 function filterExamples(value) {
   const query = value.trim().toLowerCase();
