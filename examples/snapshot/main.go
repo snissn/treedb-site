@@ -1,5 +1,5 @@
-// Publish a TreeDB snapshot to a local directory, serve it over HTTP,
-// then read the same key twice with a fresh reader and a shared disk cache.
+// Publish a snapshot, mirror it twice and serve the copy on localhost.
+// Read one key twice with a fresh reader and a shared disk cache.
 package main
 
 import (
@@ -33,16 +33,30 @@ func demo() error {
 	key := []byte("city:hnl")
 	value := []byte(`{"city":"Honolulu","island":"Oahu","airport":"HNL","timezone":"Pacific/Honolulu"}`)
 	ctx := context.Background()
-	bucket := filepath.Join(root, "bucket")
+	source, err := objstore.NewFSBackend(filepath.Join(root, "published"))
+	if err != nil {
+		return err
+	}
+	if err := publish(ctx, filepath.Join(root, "source"), source, key, value); err != nil {
+		return err
+	}
+
+	// An empty destination needs all objects. The second pass can reuse them.
+	bucket := filepath.Join(root, "mirror")
 	store, err := objstore.NewFSBackend(bucket)
 	if err != nil {
 		return err
 	}
-	if err := publish(ctx, filepath.Join(root, "source"), store, key, value); err != nil {
-		return err
+	for _, pass := range []string{"first", "repeat"} {
+		_, stats, err := objstore.MirrorSnapshot(ctx, source, store, "cities",
+			objstore.MirrorOptions{VerifyDestination: true})
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%s mirror: %d copied, %d skipped\n", pass, stats.ObjectsCopied, stats.ObjectsSkipped)
 	}
 
-	// Only the published objects are served, on a loopback port.
+	// Serve only the copy. The reader never sees the original snapshot.
 	files := http.FileServer(http.Dir(bucket))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// FileServer handles Range. Send the same ETag the publisher recorded.

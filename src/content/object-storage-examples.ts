@@ -34,6 +34,40 @@ export const templates = [
   },
 ];
 
-export const mirrorExample = "// 1. Hot tier: turnkey S3 Express One Zone (auto CreateSession + proactive refresh, zero SDK deps)\nexpress, err := objstore.NewS3ExpressBackend(objstore.S3ExpressConfig{\n    Bucket:          \"my-lakehouse--usw2-az1--x-s3\", // AZID \"usw2-az1\" auto-extracted\n    Region:          \"us-west-2\",\n    AccessKeyID:     os.Getenv(\"AWS_ACCESS_KEY_ID\"),\n    SecretAccessKey: os.Getenv(\"AWS_SECRET_ACCESS_KEY\"),\n}, httpClient, nil)\n\n// 2. Durable multi-AZ archive tier: standard S3 (zero-dep SigV4)\nstandard, err := objstore.NewS3SigV4Backend(\"https://my-archive.s3.us-west-2.amazonaws.com\", objstore.SigV4Config{\n    AccessKeyID:     os.Getenv(\"AWS_ACCESS_KEY_ID\"),\n    SecretAccessKey: os.Getenv(\"AWS_SECRET_ACCESS_KEY\"),\n    Region:          \"us-west-2\",\n    Service:         \"s3\",\n}, httpClient, nil)\n\n// 3. Publish O(delta) to Express, then asynchronously mirror missing immutable objects to Standard\n_, err = objstore.PublishIncrementalSnapshot(ctx, db, localDir, express, \"prod\", prevManifest, objstore.PublishOptions{})\n_, stats, err := objstore.MirrorSnapshot(ctx, express, standard, \"prod\", objstore.MirrorOptions{Concurrency: 8})\n// Initial 1.58 GiB mirror: 8.99s (176 MiB/s) · Repeat idempotent mirror: 96.2ms (0 objects / 0 B copied)";
+export const mirrorExample = `func mirrorCities(ctx context.Context, client *http.Client,
+	region, directoryBucket, archiveBucket string,
+) (objstore.MirrorStats, error) {
+	key := os.Getenv("AWS_ACCESS_KEY_ID")
+	secret := os.Getenv("AWS_SECRET_ACCESS_KEY")
+	token := os.Getenv("AWS_SESSION_TOKEN")
+
+	src, err := objstore.NewS3ExpressBackend(objstore.S3ExpressConfig{
+		Bucket:          directoryBucket,
+		SessionMode:     "ReadOnly",
+		Region:          region,
+		AccessKeyID:     key,
+		SecretAccessKey: secret,
+		SessionToken:    token,
+	}, client, nil)
+	if err != nil {
+		return objstore.MirrorStats{}, err
+	}
+
+	archiveURL := "https://" + archiveBucket + ".s3." + region + ".amazonaws.com"
+	dst, err := objstore.NewS3SigV4Backend(archiveURL, objstore.SigV4Config{
+		Region:          region,
+		Service:         "s3",
+		AccessKeyID:     key,
+		SecretAccessKey: secret,
+		SessionToken:    token,
+	}, client, nil)
+	if err != nil {
+		return objstore.MirrorStats{}, err
+	}
+
+	_, stats, err := objstore.MirrorSnapshot(ctx, src, dst, "cities",
+		objstore.MirrorOptions{VerifyDestination: true})
+	return stats, err
+}`;
 
 export const parquetExample = "// Stream Parquet globs directly into immutable S3 ColumnSplit (T3CS) + TextV3 splits in O(R) bounded RAM\nmanifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, \"otel_logs\", []string{\"data/*.parquet\"}, objstore.ParquetSplitBuildOptions{\n    NumSplits: 64,\n    WithinSplitSortKeys: []objstore.ParquetSplitSortKey{\n        {Column: \"Timestamp\", BucketDiv: 60e9},\n        {Column: \"ServiceName\"},\n        {Column: \"Timestamp\"},\n    },\n    TimestampColumn:    \"Timestamp\",\n    TimestampBucketDiv: 60e9,\n    PartitionColumn:    \"ServiceName\",\n    TextIndexColumn:    \"Body\",\n    ColdColumns:        []string{\"LogAttributes\", \"ResourceAttributes\"},\n})\n// Emits SHA-256 content-addressed cols.tcs + extra.tcs + text_v3.tca and publishes splitset.json atomically";

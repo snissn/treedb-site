@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { unzipSync } from "fflate";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
-import { snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
+import { mirrorExample } from "../src/content/object-storage-examples.ts";
+import { snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { goApi, goExamples, goVersion } from "../src/data/go-package.ts";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
 
@@ -92,7 +93,7 @@ test("the docs lead with the database tasks and starter projects", () => {
   }
 });
 
-test("the HTTP snapshot project uses the same pinned source, commands and data block counts as the guide", () => {
+test("the HTTP snapshot project uses the same pinned source, commands and counts as the guide", () => {
   const files = unzipSync(readFileSync("dist" + snapshotZip));
   const names = ["README.md", "checkout.sh", "main.go"];
   assert.deepEqual(Object.keys(files).sort(), names.map(file => `treedb-snapshot/${file}`));
@@ -103,13 +104,22 @@ test("the HTTP snapshot project uses the same pinned source, commands and data b
   assert.match(snapshotRevision, /^[a-f0-9]{40}$/);
   assert.ok(checkout.includes(` origin ${snapshotRevision}\n`));
   assert.ok(snapshotPackage.includes(`/tree/${snapshotRevision}/TreeDB/objstore`));
-  assert.ok(readFileSync("examples/snapshot/README.md", "utf8").includes(snapshotSetup));
+  const readme = readFileSync("examples/snapshot/README.md", "utf8");
+  assert.ok(readme.includes(snapshotSetup));
+  for (const copy of snapshotCopies) assert.ok(readme.includes(copy.code));
+  for (const code of [mirrorExample, readFileSync("examples/snapshot/main.go", "utf8")]) {
+    assert.ok(code.includes("objstore.MirrorSnapshot("));
+    assert.ok(code.includes("VerifyDestination: true"));
+  }
   assert.ok(snapshotSetup.includes(snapshotRun));
   assert.ok(readFileSync("dist/docs.md", "utf8").includes("https://treedb.dev" + snapshotZip));
   for (const file of ["dist/object-storage/index.html", "dist/object-storage.md", "dist/llms-full.txt"]) {
     const guide = readFileSync(file, "utf8");
-    if (!file.endsWith(".html")) assert.ok(guide.includes(snapshotSetup), file);
-    for (const text of [snapshotPackage, snapshotZip, "v0.6.1", "TreeDB/objstore", ...snapshotReads.map(step => step.code)]) {
+    if (!file.endsWith(".html")) {
+      assert.ok(guide.includes(snapshotSetup), file);
+      assert.ok(guide.includes(mirrorExample), file);
+    }
+    for (const text of [snapshotPackage, snapshotZip, "v0.6.1", "TreeDB/objstore", ...[...snapshotCopies, ...snapshotReads].map(step => step.code)]) {
       assert.ok(guide.includes(text), file + " " + text);
     }
   }

@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { loadRows, queryColumns, queryResults } from "../src/content/analytics-tables.ts";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
+import { mirrorExample } from "../src/content/object-storage-examples.ts";
 import { snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { cases, starters } from "../src/data/use-cases.mjs";
 import { trial } from "../src/data/agents.mjs";
@@ -385,6 +386,11 @@ async function checkSnapshot(page) {
     { label: "checkout.sh", language: "shell", code: (await readFile("examples/snapshot/checkout.sh", "utf8")).trimEnd() },
     { label: "main.go", language: "go", code: (await readFile("examples/snapshot/main.go", "utf8")).trimEnd() },
   ]);
+  await page.getByRole("navigation", { name: "Object storage topics" })
+    .getByRole("link", { name: "Mirror to S3" }).press("Enter");
+  const mirror = page.locator("details#mirror[open]");
+  await mirror.getByRole("button", { name: "Copy Go · Mirror a snapshot" }).press("Enter");
+  assert.equal(await page.evaluate(() => window.copiedCommand), mirrorExample);
 }
 
 async function checkStorageReports(page) {

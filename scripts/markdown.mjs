@@ -7,8 +7,8 @@ import {
   matrixSource, measurements, queryColumns, queryResults,
 } from "../src/content/analytics-tables.ts";
 import { storageReports, symbolSteps, transferIntro, transferSizes } from "../src/content/object-storage-tables.ts";
-import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
-import { snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
+import { mirrorExample, packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
+import { snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { browserBuild, browserSource } from "../src/data/browser.mjs";
 import { atlasBlockCommand, atlasBuild, atlasPipeline, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
 import { engineSummary } from "../src/data/engine.mjs";
@@ -377,7 +377,7 @@ ${tab.code}
 
 ## Read a snapshot over HTTP in Go
 
-[Download the snapshot example](https://treedb.dev${snapshotZip}). It publishes a record and serves it on localhost. No cloud account or credentials are needed.
+[Download the snapshot example](https://treedb.dev${snapshotZip}). It publishes a record, mirrors the snapshot to a second folder and serves the copy on localhost. No cloud account or credentials are needed.
 
 Use Go 1.26, a recent Git and a POSIX shell. The v0.6.1 quickstart doesn’t include \`TreeDB/objstore\`. The script fetches [source at ${snapshotRevision.slice(0, 7)}](${snapshotPackage}). Unzip the project, review \`checkout.sh\` and \`main.go\`, and run these commands in \`treedb-snapshot\`. The first run downloads the source and dependencies.
 
@@ -387,9 +387,29 @@ ${snapshotSetup}
 
 Both reads return Honolulu for \`city:hnl\`. The data block counts exclude manifest and metadata requests.
 
-${snapshotReads.map(step => `- **${step.label}** · ${step.code}. ${step.detail}`).join("\n")}
+${[...snapshotCopies, ...snapshotReads].map(step => `- **${step.label}** · ${step.code}. ${step.detail}`).join("\n")}
 
-To repeat the demo, run only \`${snapshotRun}\`. Each run creates and removes its temporary database and cache. Delete the extracted project to remove the checkout.
+To repeat the demo, run only \`${snapshotRun}\`. Each run removes its temporary files on exit. Delete the extracted project to remove the checkout.
+
+## Where should the data live?
+
+Keep a database [on local disk](https://treedb.dev/engine) for frequent writes. Share a published snapshot for read-only access. A hybrid database keeps new writes local while reading older data from remote segments.
+
+In the [streaming example](https://github.com/snissn/gomap/tree/954e12ca/examples/streaming_lakehouse), \`AllowHybridRemoteReadWrite\` lets the database accept writes alongside immutable remote data. The separate \`AllowRemoteRehydration\` option lets you restore a local copy.
+
+### Mirror a snapshot from S3 Express One Zone to S3 Standard
+
+Use two test buckets in the same region. The directory bucket needs a published \`cities/manifest.json\`. Use a destination bucket with [no dots in its name](https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html) and a dedicated \`cities/\` prefix. The function updates the destination manifest after all referenced objects are in place.
+
+Set the AWS environment variables below, including the session token for temporary credentials. Allow [read-only sessions](https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateSession.html) on the source. Allow reads and writes on the destination, plus [\`s3:ListBucket\`](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html) so S3 returns a 404 for missing objects. Storage and request charges may apply.
+
+Import \`context\`, \`net/http\`, \`os\` and [\`github.com/snissn/gomap/TreeDB/objstore\`](${snapshotPackage}) using the same revision as the localhost example.
+
+\`\`\`go
+${mirrorExample}
+\`\`\`
+
+Call the function again after publishing an update. Check the error before using \`ObjectsCopied\` and \`ObjectsSkipped\`. With verification on, TreeDB reads existing objects of the expected size and checks their SHA-256 hashes before skipping them. The counts exclude manifest writes.
 
 ## What does a reader download?
 
@@ -419,14 +439,6 @@ ${storageReports.map(report => [
 - **Kosha (Published vendor claim):** OSS Rust S3+NVMe search cluster; \`13.8 ms\` warm p50 BM25 on 10M MS MARCO; search cluster only.
 - **Zilliz Cloud (Published vendor claim):** Managed Milvus cluster; \`2-7 ms\` warm p99; provisioned/tiered cloud compute.
 - **Latitude.sh Storage / Cloudflare R2 / GitHub Releases (Published storage substrates):** Latitude.sh \`$0.0085-$0.024/GB-mo\` NVMe S3-compatible with \`$0\` request fees and \`$0\` egress; Cloudflare R2 \`$0\` egress; GitHub Releases \`$0\` for public repos — pairing directly with TreeDB HTTP \`Range\` for \`$0\` per-query fees.
-
-## Shipped Engine Capabilities: Reusable \`TreeDB/objstore\` & Single-Binary Streaming Lakehouse (\`snissn/gomap#6582\` + Follow-Ups F1–F4)
-
-Shipped on \`snissn/gomap\` \`main@954e12ca\` (plus \`snissn/treedb-repo-mcp#374\` deduplicating \`internal/releasepack\` onto \`TreeDB/objstore\`):
-
-1. **O-1 / F1 / F2 (PRs \`#6589\`, \`#6651\`, \`#6658\`) — Zero-dep \`TreeDB/objstore\` package (POSIX + Windows):** Pure-stdlib HTTP 206 \`Range\` client (\`Accept-Encoding: identity\`, \`Content-Range\`/\`ETag\` validation -> typed \`ErrRemoteSnapshotStale\`), \`(segment_sha256, block_size, block_idx)\`-keyed shared RAM (\`44.48 ns/op · 0 allocs/op\`) + CRC32C disk block cache (\`8.29 us/op\`), singleflight + parallel prefetch, and quiesced \`SnapshotManifest\` (\`PublishSnapshot\` / \`OpenRemoteSnapshot\` / \`OpenHybridSnapshot\`) compatible with \`TreeDB/readonly\` WASM/OPFS manifests and Windows durable-root snapshot rebind.
-2. **O-2a / O-2b / F1 / F2 (PRs \`#6595\`, \`#6596\`, \`#6651\`, \`#6658\`) — Opt-in Hybrid Cold-Remote / Hot-Local R/W & Cold-Tier Rehydration:** Mount immutable remote cold \`.log\` and \`.tca\` segments read-only alongside fresh local active writes (\`AllowHybridRemoteReadWrite\`) with pre-WAL-replay remote wiring, persistent \`FileID\` floors, local-only Band-2 bloat accounting, and opt-in \`AllowRemoteRehydration\` reporting \`RetiredRemoteSegmentIDs\`/\`Paths\` only after recoverable roots and historical snapshots release them (never calling \`os.Remove\` on remote paths).
-3. **O-3 / F1 / F4 / Live AWS S3 (\`c7i.xlarge\` \`us-west-2a\` / \`usw2-az1\` + bare-metal \`host111\`, PRs \`#6592\`, \`#6651\`, \`#6664\`):** \`examples/streaming_lakehouse\` (\`--open-hybrid\`, 10k ticks across 3 waves, \`0\` local \`.log\` files on remote open) via zero-dep \`NewS3SigV4Backend\` — **Live AWS S3 Express One Zone:** \`4.37 ms\` p50 128 KiB Range RTT (\`5.65x\` vs S3 Standard \`24.69 ms\`), **\`9.77 ms\`** cold point lookup (\`52.6 ms\` Standard, \`2\` GETs / \`7.4 KiB\`), **\`67.7 ms\`** cold 10k-tick replay (\`211.5 ms\` Standard), **\`28.1–33.2 ms\`** warm RAM/disk at \`0\` S3 GETs, \`1.20–1.41 ms\` hybrid cold+hot OHLCV, \`73.4%\` incremental delta publish savings (\`103.9 ms\` Express / \`393.8 ms\` Standard), and live S3 \`DELETE\` after \`AllowRemoteRehydration\` verified on both tiers.
 
 ## First-Class Parquet Ingest, Unified \`AutoCodec\` & Native \`ColumnSplit\` (\`T3CS\`) (\`snissn/gomap#7049\` + \`#7230\` \`cdebb31af967\`)
 
