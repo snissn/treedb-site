@@ -1235,11 +1235,16 @@ test("the agent palette and its assets stay isolated from the database site", as
       assert.equal(await response.text(), method === "GET" ? studio : "");
     }
   }
-  const assets = ["/agent-palette/studio.css", "/agent-palette/studio.js", "/agent-palette/theme.js"];
+  const assets = [
+    "studio.css", "studio.js", "theme.js", "fonts.css", "font-licenses.txt", "space-grotesk.woff2",
+    "ibm-plex-mono.woff2", "source-sans-400.woff2", "source-sans-600.woff2", "source-sans-700.woff2",
+  ].map(file => "/agent-palette/" + file);
   for (const path of [...assets, "/palette-colors.js"]) {
-    const response = await get("ai", path);
-    assert.equal(response.status, 200, path);
-    assert.equal(await response.text(), fs.readFileSync(DIST + path, "utf8"));
+    for (const method of ["GET", "HEAD"]) {
+      const response = await get("ai", path, { method });
+      assert.equal(response.status, 200, path);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), method === "GET" ? fs.readFileSync(DIST + path) : Buffer.alloc(0));
+    }
   }
   const missing = fs.readFileSync(DIST + "/404.html", "utf8");
   for (const path of ["/agent-palette", "/agent-palette/", "/agent-palette/index.html", ...assets]) {

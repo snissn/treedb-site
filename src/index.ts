@@ -14,6 +14,9 @@ const AGENT_ASSETS = new Set([
   "/favicon.svg", "/favicon-dark.svg", "/favicon-light.svg", "/og-agents.png",
   "/treedb-logo-light.svg", "/treedb-logo-dark.svg",
   "/palette-colors.js", "/agent-palette/studio.css", "/agent-palette/studio.js", "/agent-palette/theme.js",
+  "/agent-palette/fonts.css", "/agent-palette/font-licenses.txt",
+  "/agent-palette/space-grotesk.woff2", "/agent-palette/ibm-plex-mono.woff2",
+  "/agent-palette/source-sans-400.woff2", "/agent-palette/source-sans-600.woff2", "/agent-palette/source-sans-700.woff2",
 ]);
 const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/snissn/treedb";

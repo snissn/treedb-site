@@ -12,21 +12,33 @@ export const roles = {
 };
 export const effects = { glow: "Glow intensity", border: "Border contrast", shadow: "Shadow depth" };
 
+const system = 'system-ui, sans-serif';
+const source = '"Source Sans Pro", ' + system;
+const mono = 'ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace';
+export const typefaces = {
+  geometric: {
+    name: "Space Grotesk", display: '"Space Grotesk", ' + source,
+    body: source, code: '"IBM Plex Mono", ' + mono, notes: "Source Sans Pro body · IBM Plex Mono code",
+  },
+  source: { name: "Source Sans Pro", display: source, body: source, code: mono, notes: "Source Sans Pro body · System mono code" },
+  system: { name: "System", display: system, body: system, code: mono, notes: "System sans body · System mono code" },
+};
+
 export const presets = {
   midnight: {
-    name: "Midnight", icon: "moon",
+    name: "Midnight", icon: "moon", type: "geometric",
     primary: "#8adfa6", secondary: "#89baff", alert: "#f0a191",
     canvas: "#0b1121", surface: "#141e32", text: "#e1e8f6",
     glow: 15, border: 15, shadow: 24,
   },
   cyber: {
-    name: "Cyber Neon", icon: "bolt",
+    name: "Cyber Neon", icon: "bolt", type: "geometric",
     primary: "#72ff48", secondary: "#3bc5ff", alert: "#ff735e",
     canvas: "#070d12", surface: "#0d1922", text: "#e5f0fb",
     glow: 65, border: 24, shadow: 45,
   },
   overdrive: {
-    name: "Overdrive", icon: "flame",
+    name: "Overdrive", icon: "flame", type: "geometric",
     primary: "#adff00", secondary: "#00f0ff", alert: "#ff5380",
     canvas: "#080619", surface: "#18122f", text: "#f4efff",
     glow: 100, border: 52, shadow: 82,
@@ -60,7 +72,7 @@ export function sunrise(mode) {
   const [canvas, , surface, text] = palette.paper[step].split(" ");
   const [primary, bright] = palette.green[step].split(" ");
   return {
-    name: defaultCollection, mode, canvas, surface, text, primary,
+    name: defaultCollection, mode, canvas, surface, text, primary, type: "source",
     secondary: palette.blue[step].split(" ")[0], alert: palette.red[step].split(" ")[0],
     brand: brandGreen(primary, mode, bright), glow: 0, border: 30, shadow: 0,
   };
@@ -69,6 +81,7 @@ export function sunrise(mode) {
 // Restore only the editable values, never CSS or markup from local storage.
 export function restoreDraft(preset, draft) {
   const result = { ...preset };
+  if (typeof draft?.type === "string" && Object.hasOwn(typefaces, draft.type)) result.type = draft.type;
   for (const key of Object.keys(roles)) {
     if (typeof draft?.[key] === "string") result[key] = parseHex(draft[key]) ?? preset[key];
   }
@@ -103,6 +116,7 @@ export function readings(theme) {
 
 export function variables(theme) {
   const primaryText = accentText(theme);
+  const fonts = typefaces[theme.type] ?? typefaces.geometric;
   return {
     "--bg": theme.canvas, "--surface": theme.surface, "--text": theme.text,
     "--brand-green": theme.brand ?? primaryText, "--accent-text": primaryText,
@@ -110,6 +124,7 @@ export function variables(theme) {
     "--accent-secondary": theme.secondary, "--accent-red": theme.alert,
     "--glow": String(theme.glow / 100), "--border-contrast": theme.border + "%",
     "--shadow-depth": theme.shadow + "%",
+    "--font-display": fonts.display, "--font-body": fonts.body, "--font-code": fonts.code,
   };
 }
 

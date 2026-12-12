@@ -10,6 +10,7 @@ import TreeScene from "./TreeScene.astro";
 const initial = presets.cyber;
 const modeList = [
   ["terminal", "Terminal"], ["search", "Search"], ["setup", "Setup"],
+  ["components", "Components"], ["type", "Type"],
 ] as const;
 const colors = Object.keys(roles) as (keyof typeof roles)[];
 const sliders = Object.keys(effects) as (keyof typeof effects)[];
@@ -34,7 +35,8 @@ const tree = readFileSync("public/treedb-logo-light.svg", "utf8")
       }
     } catch { /* The editor also works without storage. */ }
   </script>
-  <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin />
+  <link rel="preload" href="/agent-palette/source-sans-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/agent-palette/fonts.css" />
   <link rel="stylesheet" href="/agent-palette/studio.css" />
   <script is:inline type="module" src="/agent-palette/studio.js"></script>
 </head>
