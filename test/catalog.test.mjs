@@ -220,3 +220,25 @@ test("the layout guide compares the same measurements for all three storage layo
   const home = readFileSync("dist/index.html", "utf8");
   assert.ok(home.includes('href="/analytics#aggregate-metadata"'));
 });
+
+test("docs share CLI examples and keep alternative imports separate", async () => {
+  const { addRepo, dashboards, indexFolder, serveFolder, examples, okfSource, parquetSource } =
+    await import("../src/content/docs-examples.ts");
+  assert.equal(dashboards.length, 2);
+  for (const { code, url } of dashboards) {
+    assert.ok(code.includes("--http " + new URL(url).host));
+    assert.equal(code.split("\n").length, 1);
+  }
+  for (const { code } of examples.filter(e => e.language === "sql")) {
+    assert.equal(code.match(/\bCOPY\b/g)?.length, 1);
+  }
+  for (const path of ["docs/index.html", "docs.md"]) {
+    const page = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"').replaceAll("&#39;", "'");
+    for (const value of [addRepo, indexFolder, serveFolder, okfSource, parquetSource,
+      ...dashboards.flatMap(d => [d.url, d.code]), ...examples.map(e => e.code)]) {
+      assert.ok(page.includes(value), path + " " + value);
+    }
+    assert.match(page, /v0\.18\.1/);
+    assert.doesNotMatch(page, /upcoming in the next tagged release/);
+  }
+});

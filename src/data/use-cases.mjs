@@ -71,7 +71,7 @@ export const agentCases = [
     detail: "After registering a repository, configure local trace exporters and start the receiver. Restart the client, send a request and open the dashboard at http://127.0.0.1:7337/dashboard.",
     finding: findings.observability + " ClickHouse was faster on full scans of seven or thirty days.",
     primary: ["/benchmarks#llm-observability", "Compare trace queries"],
-    more: ["/docs#multirepo", "Set up the daemon"],
+    more: ["/docs#dashboard", "Open the dashboard"],
   },
 ];
 export const cases = [...databaseCases, ...agentCases];

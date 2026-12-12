@@ -148,6 +148,17 @@ async function checkQuickstart(page) {
     }));
   }
 
+  for (const [id, pattern] of [
+    ["dash-memory", /memory-serve --http 127\.0\.0\.1:7338/],
+    ["doc-pq-columns", /ON_ERROR ignore/],
+  ]) {
+    await open(page, "/docs/?guide=" + id + "#" + id);
+    const panel = page.locator("#" + id);
+    await panel.waitFor({ state: "visible" });
+    assert.equal(await panel.evaluate(el => el.closest("details").open), true);
+    assert.match(await panel.locator("pre").textContent(), pattern);
+  }
+
   await open(page, "/agents/#agents-pi");
   const setup = page.locator("#setup");
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://treedb.ai/");
