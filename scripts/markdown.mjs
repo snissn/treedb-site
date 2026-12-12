@@ -6,6 +6,7 @@ import {
   comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
   matrixSource, measurements, queryColumns, queryResults,
 } from "../src/content/analytics-tables.ts";
+import { estimateReads, transferDefaults, transferGuide, transferHeadings } from "../src/data/transfer.ts";
 import { storageReports, symbolSteps, transferIntro, transferSizes } from "../src/content/object-storage-tables.ts";
 import { mirrorExample, parquetExample, packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
 import { parquetZip, snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
@@ -313,6 +314,7 @@ ${engineSummary}
 Full tables & caveats: https://treedb.dev/benchmarks.md
 `;
 
+  const estimate = estimateReads(transferDefaults.queries, transferDefaults.cached);
   const objectStorageMd = `# Object storage in the browser and Go
 
 > Keep the index on your machine and fetch data blocks from S3, R2, Latitude.sh or GitHub Releases over HTTP. The client runs queries locally. Storage, requests and data transfer may incur provider charges.
@@ -417,6 +419,20 @@ ${transferIntro}
 
 ${transferSizes.map(([value, label]) => `- **${label}** · ${value}`).join("\n")}
 
+## ${transferGuide.title}
+
+${transferGuide.intro}
+
+**${estimate.summary}** · [Change the query count or cache rate](https://treedb.dev/object-storage#landscape)
+
+${layoutMarkdown(transferHeadings, estimate.rows)}
+
+${transferGuide.method}
+
+${transferGuide.exclusions}
+
+[See measured S3 reads](https://treedb.dev/object-storage#live-aws-s3) · ${transferGuide.sources.map(([label, href]) => `[${label}](${href})`).join(" · ")}
+
 ${storageReports.map(report => [
   `## ${report.title}`,
   report.intro,
@@ -428,17 +444,6 @@ ${storageReports.map(report => [
     ...sources.map(([label, href]) => `[${label}](${href})`),
   ]),
 ].join("\n\n")).join("\n\n")}
-
-## Object-Storage Landscape Control Matrix
-
-> Note: Competitor numbers below are **published vendor claims** (not live head-to-head benchmarks executed by us). TreeDB numbers are **Measured TreeDB** runs on \`snissn/gomap\`.
-
-- **TreeDB Object-Storage Mode (Measured TreeDB):** Multi-model B+Tree + immutable \`.log\` segments over HTTP \`Range\`; \`1.53 MiB\` bootstrap, \`9.8 ms\` (\`0 ms\` RTT) / \`211.9 ms\` (\`25 ms\` RTT) cold \`find_symbol\`, \`0.31 ms\` warm (\`0\` reqs); \`$0\` compute + \`$0\` TreeDB query fees (storage-provider request/transfer rates may apply; \`$0\` req/egress on Latitude.sh or public GitHub Releases).
-- **AWS S3 Vectors (Published vendor claim):** Vectors-only; sub-second cold, \`60-100 ms\` warm; \`$0.06/GB-mo\` + \`$2.50/1M\` queries + per-TB scan.
-- **turbopuffer (Published vendor claim):** Closed SaaS on S3/GCS; \`~316-874 ms\` cold / \`~13-14 ms\` warm; \`$16-$4,096+/mo\` + per-PB queried.
-- **Kosha (Published vendor claim):** OSS Rust S3+NVMe search cluster; \`13.8 ms\` warm p50 BM25 on 10M MS MARCO; search cluster only.
-- **Zilliz Cloud (Published vendor claim):** Managed Milvus cluster; \`2-7 ms\` warm p99; provisioned/tiered cloud compute.
-- **Latitude.sh Storage / Cloudflare R2 / GitHub Releases (Published storage substrates):** Latitude.sh \`$0.0085-$0.024/GB-mo\` NVMe S3-compatible with \`$0\` request fees and \`$0\` egress; Cloudflare R2 \`$0\` egress; GitHub Releases \`$0\` for public repos — pairing directly with TreeDB HTTP \`Range\` for \`$0\` per-query fees.
 
 ## Build a read-only index from Parquet logs
 

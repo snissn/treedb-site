@@ -342,6 +342,23 @@ async function checkColdLink(browser) {
       if (interacted) assert.equal(gap.after, gap.before, "Leave the reader in control");
       else assert.ok(gap.after >= 0, "Reveal the linked heading after the font swap");
     }
+    // The palette editor loads separately and can push the example down.
+    await page.route("**/palette.js", async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: "await window.editorReady;\n" + await response.text() });
+    });
+    await page.addInitScript(() => {
+      window.editorReady = new Promise(resolve => { window.showEditor = resolve; });
+    });
+    await page.goto(origin + "/palette/#transfer-example");
+    await page.evaluate(() => {
+      const target = document.querySelector("details:target");
+      target.style.marginTop = "400px";
+      window.finishFonts();
+      window.showEditor();
+    });
+    await page.waitForFunction(() => document.querySelector("[data-active]").textContent.trim() &&
+      document.querySelector("details:target [role=status]").getBoundingClientRect().bottom <= innerHeight);
   } finally {
     await page.close();
   }
@@ -414,19 +431,34 @@ async function checkSnapshot(page) {
 
 async function checkStorageReports(page) {
   await open(page, "/object-storage/");
-  for (const [id, count] of [["http-range", 1], ["live-aws-s3", 2], ["s3-h2h-benchmark", 4], ["s3-vector-scale", 2]]) {
+  const topics = page.getByRole("navigation", { name: "Object storage topics" });
+  for (const [id, count] of [["landscape", 1], ["http-range", 1], ["live-aws-s3", 2], ["s3-h2h-benchmark", 4], ["s3-vector-scale", 2]]) {
     const report = page.locator("#" + id);
     if (id === "http-range") await report.locator("summary").press("Enter");
-    else await page.locator(`main a[href="#${id}"]`).press("Enter");
+    else await topics.locator(`a[href="#${id}"]`).press("Enter");
     await report.locator("table").first().waitFor({ state: "visible" });
     assert.equal(await report.locator("table:visible").count(), count);
     assert.ok(await report.evaluate(el => el.open && el.getBoundingClientRect().top >= 0));
   }
+  const estimate = page.locator("#landscape");
+  const number = estimate.getByRole("spinbutton", { name: "Queries" });
+  const slider = estimate.getByRole("slider", { name: "Fully cached" });
+  const totals = estimate.locator("tbody tr").first().locator("td:nth-last-child(-n+2)");
+  assert.deepEqual(await totals.allTextContents(), ["400", "46.19 MiB"]);
+  await number.fill("0");
+  assert.equal(await number.getAttribute("aria-invalid"), "true");
+  assert.deepEqual(await totals.allTextContents(), ["—", "—"]);
+  await number.fill("1000000");
+  await slider.press("End");
+  assert.equal(await slider.getAttribute("aria-valuetext"), "100%");
+  assert.deepEqual(await totals.allTextContents(), ["0", "0 KiB"]);
+  await slider.press("Home");
+  assert.deepEqual(await totals.allTextContents(), ["4,000,000", "451.09 GiB"]);
   const frames = page.locator('[data-ui="DataTable.comparison"]');
   const viewport = page.viewportSize();
   for (const width of [viewport.width, 320, 640, 1024]) {
     await page.setViewportSize({ ...viewport, width });
-    assert.ok(await frames.evaluateAll(els => els.length === 9 && els.every(el =>
+    assert.ok(await frames.evaluateAll(els => els.length === 10 && els.every(el =>
       el.clientWidth > 0 && el.scrollWidth <= el.clientWidth &&
       Array.from(el.querySelectorAll("tbody td")).every(td =>
         td.scrollWidth <= td.clientWidth && td.dataset.heading &&
@@ -434,6 +466,9 @@ async function checkStorageReports(page) {
     )), `S3 results at ${width}px`);
   }
   await page.setViewportSize(viewport);
+  await estimate.getByRole("button", { name: "Reset" }).press("Enter");
+  assert.deepEqual(await totals.allTextContents(), ["400", "46.19 MiB"]);
+  assert.equal(await estimate.getByRole("status").textContent(), "1,000 queries · 100 cold · 900 fully cached");
 }
 
 async function checkPublicPack(page) {

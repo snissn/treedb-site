@@ -24,6 +24,8 @@ import Page from "../layouts/Page.astro";
 import Hero from "../patterns/Hero.astro";
 import Navigation from "../patterns/Navigation.astro";
 import Section from "../patterns/Section.astro";
+import TransferEstimate from "../components/TransferEstimate.astro";
+import { transferGuide } from "../data/transfer";
 import RangeExample from "../components/RangeExample.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import Walkthrough from "../components/Walkthrough.astro";
@@ -103,6 +105,9 @@ import Workbench from "../patterns/Workbench.astro";
             <a href="/object-storage#range-example">Fetch one block →</a>
           </Disclosure>
         </ResultList>
+        <Disclosure id="transfer-example" title={transferGuide.title}>
+          <TransferEstimate />
+        </Disclosure>
       </Section>
     </Page>
   </div>

@@ -69,6 +69,7 @@ ${goGuide}
 - [Go quickstart and local setup](https://treedb.dev/docs.md)
 - [Range scans, unique indexes and recovery](https://treedb.dev/engine.md)
 - [Browser storage, WebAssembly and public indexes](https://treedb.dev/object-storage.md)
+- [Estimate S3 requests and downloads for repository search](https://treedb.dev/object-storage#landscape)
 - [Read and count JSON events in Go](https://treedb.dev/analytics.md) and compare row, column and hybrid layouts
 - [Workload comparisons and test conditions](https://treedb.dev/benchmarks.md)
 - [Complete reference](https://treedb.dev/llms-full.txt)

@@ -22,7 +22,9 @@ import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
 import { publicPacks, packInstall, templates, mirrorExample, parquetExample } from "../content/object-storage-examples";
-import { landscape, storageReports, symbolSteps, transferIntro, transferSizes } from "../content/object-storage-tables";
+import TransferEstimate from "../components/TransferEstimate.astro";
+import { transferGuide } from "../data/transfer";
+import { storageReports, symbolSteps, transferIntro, transferSizes } from "../content/object-storage-tables";
 
 const description = "Search a TreeDB index in your browser. See what WebAssembly reads from object storage, build the Go reader and compare cold and cached lookups on S3.";
 const metadata = {
@@ -59,7 +61,8 @@ const metadata = {
     </Card>
     <Navigation kind="links" label="Object storage topics" links={[
       ["#quickstart", "Try the CLI"], ["#go-snapshot", "Go snapshot"], ["#live-measurement", "Transfer sizes"],
-      ["#three-tiers", "Deployment options"], ["#mirror", "Mirror to S3"], ["#live-aws-s3", "S3 latency"],
+      ["#three-tiers", "Deployment options"], ["#mirror", "Mirror to S3"], ["#landscape", "Estimate traffic"],
+      ["#live-aws-s3", "S3 latency"],
       ["#s3-h2h-benchmark", "Database comparisons"], ["#parquet-column-split", "Parquet"],
       ["#s3-vector-scale", "Vector search"], ["#searchbench-1b-s3", "1B log search"],
     ]} />
@@ -185,6 +188,13 @@ const metadata = {
       <h2>What does a reader download?</h2>
       <p>{transferIntro}</p>
       <Metrics label="Repository index sizes" items={transferSizes} />
+      <Disclosure id="landscape" title={transferGuide.title}>
+        <TransferEstimate />
+        <Group layout="row">
+          <a href="#live-aws-s3">See measured S3 reads →</a>
+          {transferGuide.sources.map(([label, href]) => <a href={href}>{label} ↗</a>)}
+        </Group>
+      </Disclosure>
       {storageReports.map(report => (
         <Disclosure id={report.id} title={report.title}>
           <p>{report.intro}</p>
@@ -202,10 +212,6 @@ const metadata = {
           ))}
         </Disclosure>
       ))}
-      <Disclosure id="landscape" title="How other storage services describe their products">
-        <p>The other services describe different workloads and pricing models. Their published claims are here for context. Only the TreeDB row uses our measurements.</p>
-        <DataTable table={landscape} />
-      </Disclosure>
       <Disclosure id="searchbench-1b-s3" title="Cold search across a billion OpenTelemetry logs">
         <p>SearchBench used the hippo-20261105 dataset on S3 Standard in us-east-1. The client ran on an m8gd.4xlarge with 16 Graviton4 vCPUs and 64 GiB of memory. Each cold query started with cleared OS caches and a server restart.</p>
         <SearchBench />

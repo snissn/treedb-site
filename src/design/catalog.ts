@@ -19,6 +19,7 @@ export const catalog = {
   Navigation: ["contents", "links", "suites"],
   BrowserExample: ["local"],
   RangeExample: ["atlas"],
+  TransferEstimate: ["repository"],
   Walkthrough: ["example"],
   Workbench: ["setup", "quickstart"],
   Hero: ["headline", "intro"],

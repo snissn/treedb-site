@@ -407,11 +407,9 @@
 
   // 4. Load the interactive palette only on the two palette routes.
   const palette = document.querySelector(".palette-page");
-  if (palette) {
-    import("/palette.js").then(({ mountPalette }) => {
-      syncPalette = mountPalette(palette, writeClipboard);
-    });
-  }
+  const paletteReady = palette && import("/palette.js").then(({ mountPalette }) => {
+    syncPalette = mountPalette(palette, writeClipboard);
+  }).catch(error => console.error("Could not load the palette editor", error));
 
   // 5. Uniform-Height Expandable SQL Blocks (.ch-bench-table)
   document.querySelectorAll(".ch-bench-table").forEach((table) => {
@@ -475,7 +473,8 @@
   syncFromHash();
   window.addEventListener("hashchange", syncFromHash);
 
-  // A late font swap can move a linked summary under the sticky header.
+  // A late font swap can put a linked summary under the sticky header.
+  // The palette editor can also grow above a linked example as it mounts.
   // Only correct the initial landing, and never after the reader takes over.
   const target = document.getElementById(currentHash());
   if (target?.matches("details[data-ui][open]")) {
@@ -485,12 +484,13 @@
       window.addEventListener(event, () => cancel.abort(), { signal, passive: true });
     }
     window.addEventListener("load", async () => {
+      if (paletteReady) await paletteReady;
       await document.fonts.ready;
       if (signal.aborted) return;
       cancel.abort();
       const header = document.querySelector(".site-header");
       if (header && target.open && currentHash() === target.id &&
-          target.getBoundingClientRect().top < header.getBoundingClientRect().bottom) {
+          (palette || target.getBoundingClientRect().top < header.getBoundingClientRect().bottom)) {
         target.scrollIntoView();
       }
     }, { once: true, signal });
