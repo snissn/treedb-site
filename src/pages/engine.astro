@@ -50,16 +50,17 @@ const metadata = {
       <Card variant="split">
         <Group>
           <Kicker>Go 1.26 · Embedded</Kicker>
-          <h2>Why are there only two results?</h2>
-          <p>The iterator starts at <code>city:hnl</code> and stops just before <code>city:ogg</code>. That leaves Honolulu and Lihue. Kahului is still in the database.</p>
-          <p>Unzip the project and run <code>go run .</code> in <code>treedb-range</code>. The three cities stay in <code>./data</code>. Change the upper bound to <code>nil</code> to include Kahului.</p>
+          <h2>Scan a range of city keys</h2>
+          <p>Write three cities, then read from <code>city:hnl</code> up to but excluding <code>city:ogg</code>. You’ll see Honolulu and Lihue.</p>
+          <p>Unzip the project and run <code>go run .</code> in <code>treedb-range</code>. All three cities stay in <code>./data</code>.</p>
           <Group layout="row">
             <Action href={rangeZip} tone="primary">Download range scan (.zip)</Action>
             <a href="/benchmarks#raw-engine">Compare lookups and scans →</a>
           </Group>
+          <p>Change the upper bound to <code>nil</code> and run it again to include Kahului.</p>
         </Group>
-        <Workbench variant="quickstart" title="Read a range" label="Go range scan" tabs={scanSteps}>
-          <Fragment slot="scan-install"><p>To build from scratch, start in an empty directory. Save the second tab as <code>main.go</code>.</p></Fragment>
+        <Workbench variant="quickstart" title="Build from scratch" label="Go range scan" tabs={scanSteps}>
+          <Fragment slot="scan-install"><p>Start in an empty directory. Save the second tab as <code>main.go</code>.</p></Fragment>
           <Fragment slot="scan-example"><p>The iterator reads from <code>./data</code>. Print the key and value before advancing. Use <code>KeyCopy</code> or <code>ValueCopy</code> to keep the bytes.</p></Fragment>
           <Fragment slot="scan-run"><CodeBlock title="Expected output" code={scanOutput} /></Fragment>
         </Workbench>

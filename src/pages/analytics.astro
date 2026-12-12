@@ -53,7 +53,7 @@ const [counts, authors] = queryResults;
           <p>Write three JSON events. Read the first by ID to get “Aloha”, then group all three by <code>data.commit.collection</code>.</p>
           <p>TreeDB keeps the JSON and builds a column for that field. The program counts posts and likes twice, once by scanning the column and once using stored counts. It checks that both answers match.</p>
           <Group layout="row">
-            <Action href={eventsZip} tone="primary">Download Go project (.zip)</Action>
+            <Action href={eventsZip} tone="primary">Download JSON example (.zip)</Action>
             <a href="#aggregate-metadata">Why zero rows? ↓</a>
           </Group>
           <p>Unzip and run <code>go run .</code> in <code>treedb-events</code>. The program removes its temporary database on exit.</p>

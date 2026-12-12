@@ -53,14 +53,14 @@ const metadata = {
     <Section id="quickstart">
       <Card variant="split">
         <Group>
-          <Kicker>Go quickstart</Kicker>
+          <Kicker>Go 1.26 · Quickstart</Kicker>
           <h2>Store your first key</h2>
-          <p>With Go 1.26, unzip the project and run <code>go run .</code> in <code>treedb-key</code>. It saves <code>city:hnl</code> in <code>./data</code> and prints <code>Honolulu</code>.</p>
+          <p>Unzip the project and run <code>go run .</code> in <code>treedb-key</code>. It stores <code>Honolulu</code> under <code>city:hnl</code> in <code>./data</code>, then reads it back and prints it.</p>
           <Group layout="row">
             <Action href={keyZip} tone="primary">Download key example (.zip)</Action>
             <a href="/docs#engine-quickstart">Go guide →</a>
           </Group>
-          <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk before it returns. Next, <a href="/engine#range-scan">scan a range of city keys →</a></p>
+          <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk. <a href="/engine#range-scan">Scan a range of city keys →</a></p>
         </Group>
         <GoQuickstart id="go-example" />
       </Card>

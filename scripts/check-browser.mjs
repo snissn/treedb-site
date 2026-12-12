@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { once } from "node:events";
 import { loadRows, queryColumns, queryResults } from "../src/content/analytics-tables.ts";
 import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
-import { goQuickstart, scanSteps } from "../src/data/go.mjs";
+import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
 import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
@@ -110,6 +111,17 @@ async function checkGoSteps(page, workbench, steps) {
   }
 }
 
+async function checkProject(page, section, zip) {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    section.locator(`a[href="${zip}"]`).press("Enter"),
+  ]);
+  assert.equal(download.suggestedFilename(), zip.split("/").at(-1));
+  assert.equal(await download.failure(), null);
+  assert.deepEqual(await readFile(await download.path()), await readFile(dist + zip));
+  await download.delete();
+}
+
 async function checkJSON(page) {
   for (const route of ["/", "/docs/", "/analytics/"]) {
     await open(page, route);
@@ -125,13 +137,7 @@ async function checkJSON(page) {
   }
   const demo = page.locator("#json-example");
   assert.equal(await demo.locator(".code-sample pre").textContent(), eventsOutput);
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    demo.locator(`a[href="${eventsZip}"]`).click(),
-  ]);
-  assert.equal(download.suggestedFilename(), eventsZip.split("/").at(-1));
-  assert.equal(await download.failure(), null);
-  await download.delete();
+  await checkProject(page, demo, eventsZip);
   await checkGoSteps(page, demo.locator("[data-workbench]"), eventsSteps);
 
   await page.locator('.intro a[href="#query-times"]').press("Enter");
@@ -170,11 +176,13 @@ async function checkQuickstart(page) {
   await tabs.first().press("ArrowRight");
   assert.equal(await tabs.nth(1).getAttribute("aria-selected"), "true");
   assert.equal(new URL(page.url()).hash, "#quickstart");
+  await checkProject(page, page.locator("#quickstart"), keyZip);
   await checkGoSteps(page, workbench, goQuickstart);
 
   await open(page, "/engine/");
   await page.locator('a[href="#range-scan"]').click();
   const scan = page.locator("#range-scan");
+  await checkProject(page, scan, rangeZip);
   await checkGoSteps(page, scan.locator("[data-workbench]"), scanSteps);
   assert.equal(await scan.getByRole("tabpanel").locator(".code-sample pre").textContent(), "city:hnl Honolulu\ncity:lih Lihue");
 
