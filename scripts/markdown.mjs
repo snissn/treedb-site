@@ -663,13 +663,20 @@ ${layoutMarkdown(["Query", "1M best", "1M median", "100k best", "100k median"], 
 
 ${goGuide}
 
-${tryEvents}
-
 Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed\` can lose recent writes in a crash. Reserve \`ProfileNoWALFast\` for data you can rebuild. [Compare the profiles](https://treedb.dev/benchmarks#core-engine).
 
-${localDemo}
+### Scan a range or query JSON
 
-[Compile the Atlas reader from Go to WebAssembly](https://treedb.dev/object-storage#wasm-build).
+Use Go 1.26. Unzip either project and run \`go run .\` in the extracted directory.
+
+- [Scan a range of city keys](https://treedb.dev/engine#range-scan) ([treedb-range.zip](https://treedb.dev${rangeZip})). From \`city:hnl\` up to but excluding \`city:ogg\`, the iterator returns Honolulu and Lihue. All three cities stay in \`./data\`.
+- [Query JSON](https://treedb.dev/analytics#json-example) ([treedb-events.zip](https://treedb.dev${eventsZip})). Read “Aloha” by ID and count two posts and one like. The program removes its temporary database on exit.
+
+### Run TreeDB in the browser
+
+${localDemo} The database stays in this browser profile until you clear it or the browser removes it.
+
+[Search for “quantum group” in Frontier Math Atlas](${atlasSearch}). The read-only app fetches blocks from [object storage](https://treedb.dev/object-storage#browser-demo) and caches them in your browser. [Compile the Atlas reader from Go to WebAssembly](https://treedb.dev/object-storage#wasm-build).
 
 ## 2. Index a Git repository
 
