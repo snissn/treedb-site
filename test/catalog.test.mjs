@@ -328,7 +328,7 @@ test("the layout guide compares the same measurements for all three storage layo
 });
 
 test("docs share CLI examples and keep alternative imports separate", async () => {
-  const { addRepo, dashboards, indexFolder, serveFolder, examples, okfSource, parquetSource } =
+  const { addRepo, dashboards, indexFolder, serveFolder, examples, okfSource, exampleSource } =
     await import("../src/content/docs-examples.ts");
   assert.equal(dashboards.length, 2);
   for (const { code, url } of dashboards) {
@@ -340,7 +340,7 @@ test("docs share CLI examples and keep alternative imports separate", async () =
   }
   for (const path of ["docs/index.html", "docs.md"]) {
     const page = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"').replaceAll("&#39;", "'");
-    for (const value of [addRepo, indexFolder, serveFolder, okfSource, parquetSource,
+    for (const value of [addRepo, indexFolder, serveFolder, okfSource, exampleSource,
       ...dashboards.flatMap(d => [d.url, d.code]), ...examples.map(e => e.code)]) {
       assert.ok(page.includes(value), path + " " + value);
     }

@@ -4,8 +4,8 @@ import { best, median } from "../src/data/clickbench.mjs";
 import { searchBenchEvidence } from "../src/data/searchbench.mjs";
 import { autoSetup, clients, cliInstall, piExtension, syncRegistry } from "../src/data/setup.ts";
 import { prompts } from "../src/content/agent-examples.ts";
-import { parquetZip } from "../src/data/snapshot.mjs";
-import { okfSource } from "../src/content/docs-examples.ts";
+import { parquetZip, snapshotZip } from "../src/data/snapshot.mjs";
+import { okfSource, sourceRequirements } from "../src/content/docs-examples.ts";
 
 const { indexed, noIndex, medianIngest, splitBuild, codecSpeed } = searchBenchEvidence;
 const { swe } = agentResults;
@@ -57,12 +57,28 @@ const integrations = `- [Pack registry](https://snissn.github.io/treedb-repo-mcp
 - [Memory integrations](https://treedb.ai/agents.md) include \`memory-serve --compat=server-memory\` with optional \`--auto-compact-interval\`. For Mem0 see \`--enable-mem0-api\`, \`adapters/mem0/\` and \`integrations/mem0-treedb/\`.
 - [OKF v0.3 source build at 745a9bcc](${okfSource}) supports \`doc_graph\` modes \`summary\`/\`citations\`/\`cited_by\`/\`path\`/\`okf\`. The \`okf\` mode is unavailable in v0.18.1. On a 21-query evaluation across four bundles, Recall@1 was 0.9524, MRR@10 was 0.9762 and TreeDB search p50 \`0.83 ms\`.`;
 
-export function databaseGuide(goGuide) {
+export function databaseGuide({ goGuide, moreGo, sourceGuide }) {
   return `${databaseIntro}
 
 ## Write and read a key
 
 ${goGuide}
+
+${moreGo}
+
+## Go examples from source
+
+${sourceGuide} ${sourceRequirements}
+
+### Read a snapshot over HTTP
+
+[Download the snapshot project](https://treedb.dev${snapshotZip}) to compare cold and cached reads on localhost. [Run the project](https://treedb.dev/docs#snapshot-example) or [inspect the Go code](https://treedb.dev/object-storage#go-snapshot).
+
+### Import Parquet files
+
+[Download a three-row example](https://treedb.dev${parquetZip}) and [follow the Go setup](https://treedb.dev/docs#parquet-ingest). SQL file access is off by default. Enable \`WithAllowCopyFromFile(true)\` and restrict \`WithCopyFromRoots\` to a trusted folder before running \`COPY\`. The collection API uses \`IngestFilesFormatParquet\`. To publish read-only splits, use [\`objstore.BuildSplitSetFromParquet\`](https://treedb.dev/object-storage#parquet-column-split).
+
+[Separate tests](https://treedb.dev/object-storage.md) measured the codec (${codecSpeed}), row ingest (${medianIngest}) and split builder (${splitBuild}).
 
 ## Guides
 
@@ -79,12 +95,6 @@ ${goGuide}
 ${clickbenchSummary}
 
 [SearchBench on S3](https://treedb.dev/object-storage.md) used one billion log records and 57 queries (hippo-20261105). The indexed run had a ${indexed.cold} cold geometric mean, downloaded ${indexed.download} and stored ${indexed.storage}. The estimate of ${indexed.cost} covers ingest, one month of storage and 1,000 cold searches. Without an index, storage fell to ${noIndex.storage} and cold time rose to ${noIndex.cold}.
-
-## Import Parquet files
-
-[Download a three-row example](https://treedb.dev${parquetZip}) and [follow the Go setup](https://treedb.dev/docs#parquet-ingest). SQL file access is off by default. Enable \`WithAllowCopyFromFile(true)\` and restrict \`WithCopyFromRoots\` to a trusted folder before running \`COPY\`. The collection API uses \`IngestFilesFormatParquet\`. To publish read-only splits, use [\`objstore.BuildSplitSetFromParquet\`](https://treedb.dev/object-storage#parquet-column-split).
-
-[Separate tests](https://treedb.dev/object-storage.md) measured the codec (${codecSpeed}), row ingest (${medianIngest}) and split builder (${splitBuild}).
 
 ## TreeDB for Agents
 

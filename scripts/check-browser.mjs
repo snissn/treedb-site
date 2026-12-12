@@ -236,7 +236,13 @@ async function checkQuickstart(page) {
     assert.match(await panel.locator("pre").textContent(), pattern);
   }
 
-  await open(page, "/docs/#parquet-ingest");
+  await open(page, "/docs/#snapshot-example");
+  const snapshot = page.locator("details#snapshot-example[open]");
+  await checkProject(page, snapshot, snapshotZip);
+  assert.equal(await snapshot.locator("pre").textContent(), snapshotSetup);
+
+  await contents.locator('a[href="#parquet-ingest"]').press("Enter");
+  await page.waitForURL(/#parquet-ingest$/);
   const parquet = page.locator("details#parquet-ingest[open]");
   await checkProject(page, parquet, parquetZip);
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {

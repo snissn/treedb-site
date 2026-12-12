@@ -26,7 +26,8 @@ const corpus = "--dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf";
 export const indexFolder = `treedb-repo-mcp sync ${corpus}`;
 export const serveFolder = `treedb-repo-mcp mcp ${corpus} --profile=docs`;
 
-export const parquetSource = `https://github.com/snissn/gomap/tree/${snapshotRevision}/TreeDB`;
+export const sourceRequirements = "Use Go 1.26, a recent version of Git and a POSIX shell.";
+export const exampleSource = `https://github.com/snissn/gomap/tree/${snapshotRevision}/TreeDB`;
 export const parquetOutput = `SQL rows: 3
 Selected rows: 3
 Collection rows: 3`;
