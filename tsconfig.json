@@ -1,17 +1,6 @@
 {
-  "compilerOptions": {
-    "target": "ES2023",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "lib": ["ES2023"],
-    "types": ["./worker-configuration.d.ts"],
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "isolatedModules": true
-  },
-  "include": ["src/**/*.ts", "worker-configuration.d.ts"]
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "src/**/*.astro", "src/**/*.ts", "astro.config.mjs"],
+  "exclude": ["dist", "src/index.ts", "worker-configuration.d.ts"],
+  "compilerOptions": { "types": ["node"] }
 }

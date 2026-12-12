@@ -1,0 +1,13 @@
+---
+import { legacyPages } from "../../scripts/build.mjs";
+import Site from "../layouts/Site.astro";
+
+export function getStaticPaths() {
+  const native = Object.keys(import.meta.glob("./*.astro"))
+    .filter(name => !name.includes("["))
+    .map(name => name.slice(2, -6).replace(/^index$/, ""));
+  return legacyPages(native);
+}
+const { bodyHtml, ...metadata } = Astro.props;
+---
+<Site {...metadata}><Fragment set:html={bodyHtml} /></Site>

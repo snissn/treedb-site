@@ -6,16 +6,22 @@
   "description": "treedb.dev — Official website, benchmarks, documentation, installer, llms.txt, and Go vanity import edge Worker for TreeDB & TreeDB for Agents",
   "license": "MIT",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "astro build && node scripts/emit-assets.mjs",
     "dev": "npm run build && wrangler dev",
     "types": "wrangler types",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit && astro check",
     "test": "npm run build && node --test test/*.test.mjs",
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.10",
+    "@types/node": "^22.20.8",
+    "astro": "^7.5.1",
     "typescript": "^5.8.2",
     "wrangler": "^4.16.0"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.7"
   }
 }

@@ -41,3 +41,13 @@ For local pre-flight checks or manual deploys:
 npm run deploy:dry-run
 npm run deploy
 ```
+
+### Static rendering
+
+Astro owns the HTML routes, shared shell and public assets in `dist/`.
+The temporary `[...legacy].astro` route renders only the entries in
+`legacyPages()`. Remove the entry when moving a route to its own template.
+The postbuild writes machine documents and themed favicons without replacing
+existing files. The Cloudflare Worker remains the only request handler.
+
+The Astro checker uses a pinned language server because the newer WASM converter returns undefined exports on the local Node runtime. Recheck this pin with the next tooling update.
