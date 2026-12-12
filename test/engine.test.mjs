@@ -1,11 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { policies, mongoComparison, engineBuild, engineSource, engineHighlights, rawRates, count } from "../src/data/engine.mjs";
+import { createHash } from "node:crypto";
+import { unzipSync } from "fflate";
+import {
+  policies, mongoComparison, engineBuild, engineSource, engineHighlights, operationRates, rawRates,
+  reportZip, insertTimings, insertExample, operationExample, repeatSource, repeatSummary, runConditions, count,
+} from "../src/data/engine.mjs";
 
-test("Sprint 36 pairs the same client path, index count and timing window", () => {
-  assert.equal(engineBuild, "3534291fa");
-  assert.match(engineSource, /7ff64ec04d88b8b98fff139831c12a6267900801\/docs\/benchmarks\/s36_/);
+test("The deep report pairs the same client path, index count and timing window", () => {
+  assert.equal(engineBuild, "ed5ec52c2");
+  assert.match(engineSource, /68740a55e23aa4aefeb43dd8929219908af6ff2f\/docs\/benchmarks\/deep_bench_refresh_2026-12-12\.md$/);
   assert.deepEqual(policies.map(p => [p.profile, p.mongo, p.sqlite]), [
     ["command_wal_durable", "w:1, j:true", "FULL"],
     ["command_wal_relaxed", "w:1", "NORMAL"],
@@ -20,12 +25,37 @@ test("Sprint 36 pairs the same client path, index count and timing window", () =
       assert.deepEqual(settled.rows[j], { label: String(n), result: treeSettled, baseline: mongoSettled });
     }
   }
-  assert.deepEqual(policies[0].inserts[2], [2, 455115, 356864, 280287, 286135]);
-  assert.deepEqual(policies[0].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [4, 8, 16, 32]);
+  assert.deepEqual(policies[0].inserts[2], [2, 1057058, 364086, 738415, 288546]);
+  assert.deepEqual(policies[1].inserts[2], [2, 1669312, 430651, 453910, 318809]);
+  assert.deepEqual(policies[2].inserts[2], [2, 2005790, 413321, 478628, 301516]);
+  assert.deepEqual(policies[0].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [1, 2, 4, 8, 16, 32]);
   assert.equal(rawRates.rows.length, 16);
   assert.deepEqual(rawRates.rows.find(([name]) => name === "Batch Write"),
-    ["Batch Write", "4,367,057", "4,343,128", "8,054,377", "11,045,139"]);
-  assert.deepEqual([engineHighlights.treeJSON, engineHighlights.sqliteJSON], ["948,767", "206,526"]);
+    ["Batch Write", "4,359,681", "4,137,425", "9,191,328", "10,883,249"]);
+  assert.deepEqual([engineHighlights.treeJSON, engineHighlights.sqliteJSON], ["1,016,673", "207,211"]);
+  assert.deepEqual(operationRates.rows[1],
+    ["ID lookup · 32 readers", "76,250", "138,570", "739", "379"]);
+  assert.deepEqual(operationRates.rows[7],
+    ["Update by ID · 16 writers", "2,383", "6,637", "8,732", "2,513"]);
+  assert.deepEqual(operationRates.rows[11],
+    ["OR with negation", "2,519", "70", "441", "131,398"]);
+  assert.equal(repeatSource, engineSource + "#repeating-durable-inserts");
+  assert.ok(repeatSummary.includes("Durable load with two extra indexes 6 times"));
+  assert.ok(repeatSummary.includes("TreeDB reached a median of 505,259 docs/s (range 200,765–849,921)"));
+  assert.ok(repeatSummary.includes("MongoDB reached a median of 216,487 docs/s (range 94,364–290,844)"));
+});
+
+test("download includes the exact three reports for the measured build", () => {
+  const files = unzipSync(readFileSync("dist" + reportZip));
+  assert.equal(Object.keys(files).length, 3);
+  for (const { report, sha256, label } of policies) {
+    const name = report.split("/").pop();
+    const file = files[name];
+    assert.ok(file, name);
+    assert.equal(createHash("sha256").update(file).digest("hex"), sha256, name);
+    const mode = label.toLowerCase();
+    assert.ok(Buffer.from(file).toString().includes(`TreeDB Deep Benchmark Report (${mode}, 1MM, main@${engineBuild})`));
+  }
 });
 
 test("HTML and machine-readable results keep the same evidence and scope", () => {
@@ -38,10 +68,13 @@ test("HTML and machine-readable results keep the same evidence and scope", () =>
         for (const value of row.slice(1)) assert.ok(content.includes(count(value)), file + " " + value);
       }
     }
-    for (const row of rawRates.rows) {
+    assert.equal(operationRates.rows.length, 12);
+    for (const row of [...operationRates.rows, ...rawRates.rows]) {
       for (const value of row) assert.ok(content.includes(value), file + " " + value);
     }
-    assert.ok(content.includes("age_1") && content.includes("95–96%"), file);
+    for (const token of [engineSource, engineBuild, reportZip, insertTimings, insertExample, operationExample, repeatSource, repeatSummary, runConditions, "age_1", "p95"]) {
+      assert.ok(content.includes(token), file + " " + token);
+    }
     assert.doesNotMatch(content, /1,904,762|41\/42 foreground|105\/105 clean/);
   }
   for (const file of ["engine/index.html", "engine.md"]) {

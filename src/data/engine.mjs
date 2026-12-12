@@ -1,102 +1,33 @@
-// Sprint 36, 2026-12-11. The report commit and the measured build differ.
-// These are the raw BSON driver rows of the full sweep on both sides.
-// Do not substitute the native TCP or in-process client-mode matrix.
-export const engineBuild = "3534291fa";
-const reports = "https://github.com/snissn/gomap/blob/7ff64ec04d88b8b98fff139831c12a6267900801/docs/benchmarks/";
-export const engineSource = reports + "s36_deep_bench_refresh_2026-12-11.md";
+import run from "./deep-reports.json" with { type: "json" };
 
-// Mongo rows: additional indexes, foreground TreeDB/MongoDB, settled TreeDB/MongoDB.
-// Collection rows: indexes, template-v1, BSON, JSON, SQLite columns, SQLite JSON.
-// All values are documents per second.
-export const policies = [
-  {
-    label: "Durable", profile: "command_wal_durable", mongo: "w:1, j:true", sqlite: "FULL",
-    report: reports + "deep_report_durable.html",
-    inserts: [
-      [0, 559849, 571402, 425251, 434622],
-      [1, 463891, 417193, 275956, 299714],
-      [2, 455115, 356864, 280287, 286135],
-      [4, 440387, 272356, 248649, 229496],
-      [8, 329501, 177869, 243422, 134522],
-      [16, 339153, 93609, 262140, 70782],
-      [32, 153087, 49677, 95866, 36231],
-    ],
-    collections: [
-      [0, 2473411, 2594707, 2720348, 743494, 806452],
-      [1, 1832509, 1783803, 1550868, 579374, 418410],
-      [2, 1333156, 1168361, 948767, 310366, 206526],
-    ],
-  },
-  {
-    label: "Relaxed", profile: "command_wal_relaxed", mongo: "w:1", sqlite: "NORMAL",
-    report: reports + "deep_report_relaxed.html",
-    inserts: [
-      [0, 1650498, 789950, 879268, 324019],
-      [1, 1480231, 520879, 616866, 378018],
-      [2, 1374174, 418964, 674370, 171748],
-      [4, 1147408, 282226, 587792, 153856],
-      [8, 778114, 173758, 436899, 108471],
-      [16, 359688, 99066, 203854, 87748],
-      [32, 173293, 34719, 108980, 28535],
-    ],
-    collections: [
-      [0, 3500175, 3531073, 4056795, 1174260, 1438849],
-      [1, 2349072, 2341372, 1963479, 895255, 821018],
-      [2, 1681237, 1386001, 1370802, 651890, 578035],
-    ],
-  },
-  {
-    label: "Fast", profile: "no_wal_fast", mongo: "w:1", sqlite: "OFF",
-    report: reports + "deep_report_fast.html",
-    inserts: [
-      [0, 2191251, 628177, 668885, 164253],
-      [1, 1947455, 524512, 737450, 377183],
-      [2, 1773084, 417862, 663124, 294361],
-      [4, 1421485, 283050, 595526, 153166],
-      [8, 893605, 192949, 438306, 98986],
-      [16, 258582, 105810, 176266, 69709],
-      [32, 325389, 52687, 129468, 38211],
-    ],
-    collections: [
-      [0, 7593014, 8474576, 8084074, 1174260, 1409642],
-      [1, 2723312, 2847380, 2585315, 920810, 809717],
-      [2, 1808973, 1542734, 1402131, 667557, 585138],
-    ],
-  },
-];
+// The report commit is newer than the build that produced the measurements.
+export const engineBuild = run.build;
+const reports = `https://github.com/snissn/gomap/blob/${run.commit}/docs/benchmarks/`;
+export const reportDate = new Date(run.date).toLocaleDateString("en-US", { timeZone: "UTC", dateStyle: "long" });
+export const engineSource = reports + `deep_bench_refresh_${run.date}.md`;
+export const insertTimings = reports + `deep_bench_inserts_${run.date}.csv`;
+export const reportZip = "/treedb-deep-reports.zip";
+
+// Inserts pair raw BSON drivers in the 1M sweep. Each pair is TreeDB then MongoDB,
+// first at the client reply and then after the final flush. See the offline importer.
+export const policies = run.policies.map(p => ({
+  ...p, report: reports + `deep_report_${p.label.toLowerCase()}.html`,
+}));
 
 /** @param {number} n */
 export const count = n => n.toLocaleString("en-US");
 
 // unified-bench uses a different pair of profiles from the collection sweep.
 // Each pair of columns varies checkpointing *between* tests.
-const rawRows = [
-  ["Sequential Write", 1349626, 176495, 3840851, 3661958],
-  ["Random Write", 1269329, 227968, 3093176, 2846053],
-  ["Dataset Write Random", 1319424, 53085, 3280879, 2921729],
-  ["Dataset Write Sorted", 1001276, 188364, 2696421, 2637747],
-  ["Batch Write", 4367057, 4343128, 8054377, 11045139],
-  ["Batch Write Steady", 370395, 61329, 1663458, 2557424],
-  ["Batch Random", 3046235, 3096609, 4301718, 4294417],
-  ["Batch Delete", 3666948, 3166314, 4579974, 3684832],
-  ["Batch Small Seq", 423566, 233259, 3754549, 3073848],
-  ["Random Delete", 603118, 255840, 3088967, 2724259],
-  ["Random Read", 661239, 665639, 842345, 839331],
-  ["Random Read Parallel", 4710520, 4384622, 10973314, 9994892],
-  ["Random Read Parallel Acquire Snapshot", 5959882, 4058928, 6472768, 5732903],
-  ["Random Read Batch", 1203967, 2971571, 5527814, 2372544],
-  ["Full Scan", 9982638, 10648636, 12322924, 9025777],
-  ["Prefix Scan", 2229982, 3571776, 3261558, 1963583],
-];
 const rawHeaders = ["Operation", "WAL on · checkpoint", "WAL on · no checkpoint", "Fast · checkpoint", "Fast · no checkpoint"];
-export const rawSetup = "800,000 mixed-length keys, 128-byte values. The two profiles are wal_on_fast and fast. Checkpoints run between tests in the marked columns.";
+export const rawSetup = "This separate test in the durable report used 800,000 mixed-length keys and 128-byte values. Its profiles were wal_on_fast and fast. Checkpoints run between tests in the marked columns.";
 
 /** @param {string[]} headers */
 function numericColumns([first, ...rates]) {
   return [first, ...rates.map(content => ({ content, align: /** @type {const} */ ("numeric") }))];
 }
 
-const formattedRaw = rawRows.map(row => row.map(v => typeof v === "number" ? count(v) : v));
+const formattedRaw = run.rawRows.map(row => row.map(v => typeof v === "number" ? count(v) : v));
 /** @type {import("./table.ts").TableData} */
 export const rawRates = {
   caption: "Raw TreeDB engine · operations per second",
@@ -112,12 +43,12 @@ function mongoViews(policy) {
   return [
     {
       label: "Final flush",
-      description: "Includes the final TreeDB checkpoint and MongoDB fsync.",
+      description: "Includes the TreeDB flush and checkpoint or MongoDB fsync.",
       rows: policy.inserts.map(([indexes, , , tree, mongo]) => ({ label: String(indexes), baseline: mongo, result: tree })),
     },
     {
       label: "Client reply",
-      description: "Stops at the last client acknowledgement, before the final flush.",
+      description: "Stops when the client receives the last acknowledgement, before the final flush.",
       rows: policy.inserts.map(([indexes, tree, mongo]) => ({ label: String(indexes), baseline: mongo, result: tree })),
     },
   ].map(view => ({ ...view, setup }));
@@ -130,6 +61,7 @@ const [, , , tree, mongo] = durable.inserts[2];
 const [, , , treeJSON, , sqliteJSON] = durable.collections[2];
 export const engineHighlights = {
   tree: count(tree), mongo: count(mongo),
+  ratio: (tree / mongo).toFixed(2) + "×",
   treeJSON: count(treeJSON), sqliteJSON: count(sqliteJSON),
   jsonRatio: (treeJSON / sqliteJSON).toFixed(2) + "×",
 };
@@ -145,13 +77,62 @@ export const collectionRates = {
   })),
 };
 
-export const engineSummary = `[Sprint 36 report](${engineSource}), 11 December 2026, build ${engineBuild}. One million documents on a Ryzen 7 9700X with NVMe.
+// Read and update phases from the same durable, two-extra-index driver pair.
+// The separate scaling suite uses a smaller dataset and different clients.
+const ops = run.operations;
+const operationHeaders = ["Operation", "MongoDB ops/s", "TreeDB ops/s", "MongoDB p95 (microseconds)", "TreeDB p95 (microseconds)"];
+/** @param {string} label @param {number[]} pair */
+function operation(label, [treeRate, mongoRate, treeP95, mongoP95]) {
+  return [label, ...[mongoRate, treeRate, mongoP95, treeP95].map(count)];
+}
+const operationRows = [
+  operation("ID lookup · 1 reader", ops.concurrent_id_find_one_r1),
+  operation("ID lookup · 32 readers", ops.concurrent_id_find_one_r32),
+  operation("Email lookup · 1 reader", ops.concurrent_email_find_one_r1),
+  operation("Email lookup · 32 readers", ops.concurrent_email_find_one_r32),
+  operation("Age range · 1 reader", ops.concurrent_age_range_indexed_limit_10_r1),
+  operation("Age range · 32 readers", ops.concurrent_age_range_indexed_limit_10_r32),
+  operation("Update by ID · 1 writer", ops.concurrent_id_update_set_w1),
+  operation("Update by ID · 16 writers", ops.concurrent_id_update_set_w16),
+  operation("Email prefix", ops.tier2_regex_anchored),
+  operation("Array element match", ops.tier2_elem_match),
+  operation("Array and age filters", ops.tier2_type_size_all),
+  operation("OR with negation", ops.tier2_or_negation),
+];
+/** @type {import("./table.ts").TableData} */
+export const operationRates = {
+  caption: "Durable BSON reads, updates and filters with two extra indexes",
+  variant: "comparison",
+  columns: numericColumns(operationHeaders),
+  rows: operationRows,
+};
+export const operationSetup = "Both systems used the same MongoDB driver and one million documents indexed by ID, age, email and city. Range queries returned up to ten documents. The last four rows used one client each.";
+const [treeReads, mongoReads] = ops.concurrent_id_find_one_r32;
+const [treeFilter, mongoFilter] = ops.tier2_or_negation;
+export const operationExample = `With 32 readers, TreeDB handled ${count(treeReads)} ID lookups/s and MongoDB handled ${count(mongoReads)}. For the single-client OR filter with negation, TreeDB handled ${count(treeFilter)} queries/s and MongoDB handled ${count(mongoFilter)}.`;
+export const operationTiming = "Higher throughput and lower latency are better. For each operation, 95% of calls finished within the time shown under p95. Each test had a time limit, so call counts can differ.";
+export const insertSetup = "Both systems used the same MongoDB driver to send batches of 2,500 BSON documents from eight producers. Every run kept the _id key and the age_1 range index. The first extra index enforces unique email addresses. The second indexes city.";
+const [, relaxedReply, , relaxedSettled] = policies[1].inserts[2];
+export const insertExample = `In Relaxed mode with two extra indexes, TreeDB acknowledged ${count(relaxedReply)} docs/s. Counting the final flush brings that rate to ${count(relaxedSettled)} docs/s for the same million documents.`;
+export const repeatSource = engineSource + "#repeating-durable-inserts";
+const repeats = run.repeats;
+export const repeatSummary = repeats
+  ? `We repeated the Durable load with two extra indexes ${repeats.count} times on this build. Including the final flush, TreeDB reached a median of ${count(repeats.tree.median)} docs/s (range ${count(repeats.tree.min)}–${count(repeats.tree.max)}). MongoDB reached a median of ${count(repeats.mongo.median)} docs/s (range ${count(repeats.mongo.min)}–${count(repeats.mongo.max)}).`
+  : "";
+export const runConditions = "The full sweep ran each configuration once. The drive was 76% full at the start, down from 95–96% in the previous run. That change can affect sync times.";
+export const engineSummary = `[${reportDate} report](${engineSource}) · build ${engineBuild}. One million documents on a Ryzen 7 9700X with NVMe.
 
-- **MongoDB 9.0.8, durable writes.** Both use the raw BSON driver with eight producers and batches of 2,500. All runs include the age_1 range index. Counting the final checkpoint or fsync, MongoDB led at 0, 1 and 2 extra indexes (${engineHighlights.mongo} vs. TreeDB's ${engineHighlights.tree} docs/s at 2). TreeDB led at 4, 8, 16 and 32. The drive was 95–96% full, increasing sync time variability.
+- **MongoDB 9.0.8, durable writes.** ${insertSetup} With two extra indexes and the final checkpoint or fsync, TreeDB wrote ${engineHighlights.tree} docs/s and MongoDB wrote ${engineHighlights.mongo} docs/s (${engineHighlights.ratio}). ${runConditions}${repeatSummary ? ` ${repeatSummary} [See all repeats](${repeatSource}).` : ""}
 - **SQLite, durable JSON inserts.** Two indexes, batches of 16,000. TreeDB ${engineHighlights.treeJSON} docs/s vs. SQLite ${engineHighlights.sqliteJSON} docs/s (${engineHighlights.jsonRatio}) with command_wal_durable and SQLite WAL / FULL.`;
 
 export function engineMarkdown() {
-  return engineSummary + "\n\nForeground ends with client acknowledgement. Settled includes TreeDB Checkpoint() or MongoDB fsync:1. Fast disables the TreeDB write-ahead log and is not a durability comparison. All rates are documents per second.\n\n" +
+  return engineSummary + `
+
+[Download all three HTML reports (ZIP)](https://treedb.dev${reportZip}) or [inspect the insert timings (CSV)](${insertTimings}).
+
+Foreground ends with the last client acknowledgement. Settled includes TreeDB FlushAll() and Checkpoint() or MongoDB fsync:1. Fast disables the TreeDB write-ahead log, so durability differs. ${insertExample} [Compare with the December 11 run](${engineSource}#change-since-december-11).
+
+` +
     policies.map(p => `### [${p.label}](${p.report}) · ${p.profile} vs. MongoDB ${p.mongo}
 
 | Extra indexes | TreeDB foreground | MongoDB foreground | TreeDB settled | MongoDB settled |
@@ -163,6 +144,16 @@ Collection inserts with SQLite WAL / ${p.sqlite}
 | Indexes | TreeDB template-v1 | TreeDB BSON | TreeDB JSON | SQLite columns | SQLite JSON |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 ${p.collections.map(row => "| " + row.map(count).join(" | ") + " |").join("\n")}`).join("\n\n") + `
+
+### Durable BSON reads, updates and filters
+
+${operationExample}
+
+${operationSetup} ${operationTiming}
+
+| ${operationHeaders.join(" | ")} |
+| --- | ---: | ---: | ---: | ---: |
+${operationRows.map(row => "| " + row.join(" | ") + " |").join("\n")}
 
 ### Raw TreeDB engine · operations per second
 

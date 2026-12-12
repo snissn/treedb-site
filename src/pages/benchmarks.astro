@@ -7,7 +7,10 @@ import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
 import Disclosure from "../components/Disclosure.astro";
 import RateComparison from "../components/RateComparison.astro";
-import { collectionRates, engineBuild, engineHighlights, engineSource, mongoComparison, policies, rawRates, rawSetup } from "../data/engine.mjs";
+import {
+  collectionRates, engineBuild, engineHighlights, engineSource, insertExample, insertSetup, insertTimings, mongoComparison,
+  operationExample, operationRates, operationSetup, operationTiming, policies, rawRates, rawSetup, repeatSource, repeatSummary, reportDate, reportZip, runConditions,
+} from "../data/engine.mjs";
 import DataTable from "../components/DataTable.astro";
 import Grid from "../components/Grid.astro";
 import Hero from "../patterns/Hero.astro";
@@ -51,15 +54,24 @@ const metadata = {
     <Section id="core-engine" suite="engine">
       <Kicker>1 million documents · MongoDB 9.0.8</Kicker>
       <h2>How indexes change insert speed</h2>
-      <p>{findings.engine} TreeDB led at 4, 8, 16 and 32 extra indexes.</p>
-      <p>Both systems kept a range index and used the same BSON driver with eight producers and batches of 2,500. <a href={engineSource}>December 11 report</a></p>
+      <p>{findings.engine}</p>
+      <p>{insertSetup} <a href={engineSource}>{reportDate} report</a></p>
       <RateComparison label="BSON inserts" series={mongoComparison} dimension="Extra indexes" baseline="MongoDB" result="TreeDB" unit="docs/s" />
+      {repeatSummary && <p>{repeatSummary} <a href={repeatSource}>See all repeats</a>.</p>}
+      <p><a href={reportZip}>Download all three HTML reports (ZIP)</a> or <a href={insertTimings}>inspect the insert timings (CSV)</a>.</p>
       <Disclosure id="insert-method" title="Write policies, hardware and source data">
-        <p>This is the load phase of the full index sweep. Both engines used <code>driver-command-raw</code> and maintained the <code>age_1</code> range index. Separate native clients and load-only runs measure different paths.</p>
-        <p>Durable pairs a synced command log with MongoDB journal acknowledgement. Relaxed and Fast use MongoDB <code>w:1</code>. Fast disables TreeDB’s write-ahead log, so the two systems provide different durability guarantees.</p>
-        <p>We used TreeDB build <code>{engineBuild}</code>, MongoDB 9.0.8 in Docker and a Ryzen 7 9700X running Linux on a Samsung 990 EVO NVMe drive. The drive was 95–96% full, increasing variation in sync times, especially for the first BSON run at each index count.</p>
-        <p>Open a pinned HTML report on GitHub and download the raw file for the full tables and commands.</p>
+        <p>This is the load phase of the full index sweep. Both engines used <code>driver-command-raw</code>. The native client and the separate load-only matrix measure different paths.</p>
+        <p>TreeDB flushes indexes in the background. Some work can remain after the last reply. {insertExample} <a href={engineSource + "#change-since-december-11"}>Compare with the December 11 run</a>.</p>
+        <p>Durable pairs a synced command log with MongoDB journal acknowledgement. For Relaxed and Fast, the driver sends <code>w:1</code> and leaves the journal option unset. The HTML reports label this <code>j:false</code>. MongoDB still journals writes. Fast disables TreeDB’s write-ahead log, so the two systems provide different durability guarantees.</p>
+        <p>We used TreeDB build <code>{engineBuild}</code>, MongoDB 9.0.8 in Docker and a Ryzen 7 9700X running Linux on a Samsung 990 EVO NVMe drive. {runConditions}</p>
+        <p>Each HTML file includes the commands and interactive charts. Open the downloaded files in a browser or inspect the source on GitHub.</p>
         <Navigation kind="links" label="Full index reports" links={policies.map(p => [p.report, p.label])} />
+      </Disclosure>
+      <Disclosure id="document-operations" title="Durable reads, updates and filters · throughput and p95 latency">
+        <p>{operationExample}</p>
+        <p>{operationSetup}</p>
+        <DataTable table={operationRates} />
+        <p>{operationTiming}</p>
       </Disclosure>
       <h3 id="collection-inserts">Embedded collections vs. SQLite</h3>
       <p>With two indexes and durable writes, TreeDB inserted <strong>{engineHighlights.treeJSON} JSON documents/s</strong> and SQLite inserted <strong>{engineHighlights.sqliteJSON} documents/s</strong>. Both used batches of 16,000. The table separates JSON, BSON, template storage and native SQL columns.</p>
@@ -72,7 +84,7 @@ const metadata = {
         <DataTable table={rawRates} />
       </Disclosure>
       <Disclosure id="engine-archive" title="Earlier runs · reads, updates, concurrency and vector search">
-        <p>These separate tests use different data, builds and client counts. See the <a href="https://github.com/snissn/gomap/blob/7ff64ec04d88b8b98fff139831c12a6267900801/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md">December 9 report</a> for the previous insert sweep.</p>
+        <p>These separate tests use different data, builds and client counts. See the <a href="https://github.com/snissn/gomap/blob/e61f4be01d72d1faeb855f0ebab8602bc2c8a314/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md">December 9 report</a> and the <a href="https://github.com/snissn/gomap/blob/7ff64ec04d88b8b98fff139831c12a6267900801/docs/benchmarks/s36_deep_bench_refresh_2026-12-11.md">December 11 report</a> for earlier insert sweeps.</p>
         <DataTable table={tables[17]} />
       </Disclosure>
       <h3>Other workloads</h3>

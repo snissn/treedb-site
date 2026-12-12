@@ -60,6 +60,26 @@ existing files. The Cloudflare Worker remains the only request handler.
 
 The Astro checker uses a pinned language server because the newer WASM converter returns undefined exports on the local Node runtime. Recheck this pin with the next tooling update.
 
+### Refresh the document benchmarks
+
+After the three HTML reports land in `snissn/gomap`, run the offline importer
+from this checkout with Chromium installed. Supply the full SHA of the commit
+that **publishes** the files. The importer reads the **measured** revision
+from the HTML and checks it against the three titles. It verifies the hashes in
+`deep_bench_refresh_YYYY-MM-DD.md` and checks both timing windows, journal counters and batch
+p95 in `deep_bench_inserts_YYYY-MM-DD.csv` from that same commit. The date comes
+from the durable report’s UTC generation time. When the note links a file named
+`deep_bench_durable_repeats_YYYY-MM-DD.csv`, the importer takes only the six
+two-index repeats from the measured revision. These never replace the full sweep.
+
+```sh
+node scripts/import-deep-reports.mjs ../gomap "$REPORT_COMMIT"
+```
+
+Commit the generated `src/data/deep-reports.json` and `public/treedb-deep-reports.zip`
+together. Review the date, hardware notes, summary and CSV links, and sample assertions
+against the new run. The normal build uses checked-in data and needs no access to GitHub.
+
 ### Agent homepage
 
 The Worker maps `treedb.ai/` to the `agent-home` document and serves `/agents.md` when
