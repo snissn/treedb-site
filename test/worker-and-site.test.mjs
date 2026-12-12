@@ -1905,3 +1905,20 @@ test("database pages and the agent compatibility alias keep the original Studio 
   }
   assert.equal(unique.size, previews.length);
 });
+
+test("only successful, revisioned browser runtime assets get immutable caching", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  const head = path => worker.handleRequest(new Request("https://treedb.dev" + path, { method: "HEAD" }), env);
+  for (const asset of ["worker.js", "opfs.js", "wasm_exec.js", "treedb.wasm.gz"]) {
+    const response = await head("/demo/fc572a5/" + asset);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "public, max-age=31536000, immutable");
+  }
+  for (const path of ["/demo/deadbee/worker.js", "/demo/worker.js", "/app.js", "/engine.md"]) {
+    assert.doesNotMatch((await head(path)).headers.get("Cache-Control") ?? "", /immutable/);
+  }
+  const path = "/demo/fc572a5/worker.js";
+  const agent = await worker.handleRequest(new Request("https://treedb.ai" + path), env);
+  assert.equal(agent.headers.get("Location"), "https://treedb.dev" + path);
+});

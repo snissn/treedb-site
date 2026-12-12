@@ -19,3 +19,23 @@ test("the browser Worker ships only the pinned runtime, compressed engine and no
   assert.equal(digest(module), "1d2bb80b328f32694c64d3c1de855665b4ff2c4a33e2784f8ae5627ac36290d1");
   assert.ok(WebAssembly.validate(module));
 });
+
+test("the same local example and source links are discoverable without client rendering", () => {
+  const contents = path => readFileSync(`dist/${path}`, "utf8");
+  for (const path of ["index.html", "palette/index.html"]) {
+    const html = contents(path);
+    assert.match(html, /id="browser-demo"/);
+    assert.match(html, /8\.3 MiB download/);
+    assert.match(html, /Go example · Expected output/);
+    assert.match(html, /href="\/engine#browser"/);
+    assert.doesNotMatch(html, /(?:src|href)="\/demo\//);
+  }
+  for (const path of ["index.md", "engine.md", "docs.md", "llms-full.txt"]) {
+    assert.ok(contents(path).includes("https://treedb.dev/#browser-demo"), path);
+  }
+  for (const path of ["engine/index.html", "engine.md"]) {
+    assert.match(contents(path), /examples\/treedb_browser/);
+    assert.match(contents(path), /examples\/browser/);
+    assert.match(contents(path), /OPFS/);
+  }
+});

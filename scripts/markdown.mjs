@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
-import { agentGuide, agentInstall, codeTrial, clickbenchSummary, databaseGuide, databaseIntro } from "./reader-guides.mjs";
+import { agentGuide, agentInstall, codeTrial, clickbenchSummary, databaseGuide, databaseIntro, localDemo } from "./reader-guides.mjs";
 import {
   comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
   matrixSource, measurements, queryColumns, queryResults,
 } from "../src/content/analytics-tables.ts";
 import { packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
+import { browserBuild, browserSource } from "../src/data/browser.mjs";
 import { atlasBuild, atlasPipeline, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { baselines, distribution } from "../src/content/clickbench-tables.ts";
@@ -219,6 +220,16 @@ ${scanOutput}
 \`\`\`
 
 Consume the iterator’s key and value before advancing. Use \`KeyCopy\` or \`ValueCopy\` if you need to keep the bytes.
+
+## Run TreeDB in your browser
+
+${localDemo}
+
+[Go source at fc572a5](${browserSource}) · [Build steps and checksums](${browserBuild})
+
+The worker writes the key to a TreeDB database in the browser’s origin private file system (OPFS), closes it and checks the value after reopening. A write replaces the previous value in this browser profile. **Clear** removes the example database. Browsers can evict site data. Use a recent version of Chrome with storage enabled. Only one tab can use the database at a time.
+
+The [Atlas reader](https://treedb.dev/object-storage#wasm-build) uses a separate read-only build for remote data.
 
 ## How an update reaches the tree
 
@@ -651,6 +662,8 @@ ${goGuide}
 ${tryEvents}
 
 Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed\` can lose recent writes in a crash. Reserve \`ProfileNoWALFast\` for data you can rebuild. [Compare the profiles](https://treedb.dev/benchmarks#core-engine).
+
+${localDemo}
 
 [Compile the Atlas reader from Go to WebAssembly](https://treedb.dev/object-storage#wasm-build).
 

@@ -1,0 +1,44 @@
+---
+import Action from "./Action.astro";
+import Walkthrough from "./Walkthrough.astro";
+import { goKey, goPreview, goResult } from "../data/go.mjs";
+import { sample } from "../design/catalog";
+---
+<div id="browser-demo" class="browser-example" data-ui={sample("BrowserExample", "local")}>
+  <div data-live hidden role="group" aria-labelledby="demo-heading">
+    <div class="demo-heading">
+      <h2 id="demo-heading">Run TreeDB in your browser</h2>
+      <p>Experimental Wasm · 8.3 MiB download</p>
+    </div>
+    <div class="demo-controls">
+      <div class="demo-fields">
+        <div><span>Key</span><code data-key>{goKey}</code></div>
+        <label><span>New value</span>
+          <input type="text" value={goResult} maxlength="64" required autocomplete="off" autocapitalize="off"
+            spellcheck="false" aria-describedby="demo-storage" dir="auto" />
+        </label>
+      </div>
+      <p id="demo-storage">Test data stays in this browser after reload. A write replaces the saved value.</p>
+      <div class="demo-actions">
+        <Action control="write" tone="primary">Write &amp; read</Action>
+        <Action control="read">Read saved</Action>
+        <button type="button" data-control="clear" aria-label="Clear demo">Clear</button>
+      </div>
+    </div>
+    <div class="demo-result">
+      <div role="status" aria-atomic="true">
+        <strong>Write, reopen, read</strong>
+        <span>TreeDB closes the database before checking your value.</span>
+      </div>
+      <a href="/engine#browser">How it works →</a>
+    </div>
+  </div>
+  <div data-static>
+    <Walkthrough title="Go example · Expected output" steps={goPreview} />
+    <p>The browser demo needs JavaScript, WebAssembly and local storage. You can also <a href="/#quickstart">run the Go example →</a></p>
+  </div>
+</div>
+<script>
+  import { connectBrowserExample } from "./browser-example";
+  document.querySelectorAll<HTMLElement>(".browser-example").forEach(connectBrowserExample);
+</script>

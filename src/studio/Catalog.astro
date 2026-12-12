@@ -24,6 +24,7 @@ import Page from "../layouts/Page.astro";
 import Hero from "../patterns/Hero.astro";
 import Navigation from "../patterns/Navigation.astro";
 import Section from "../patterns/Section.astro";
+import BrowserExample from "../components/BrowserExample.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import { goPreview } from "../data/go.mjs";
 import Workbench from "../patterns/Workbench.astro";
@@ -72,7 +73,10 @@ import Workbench from "../patterns/Workbench.astro";
         <Workbench variant="quickstart" title="Quickstart" label="Installation steps" prefix="example-"
           tabs={[{ id: "install", label: "Install", code: installer }, { id: "sync", label: "Index", code: 'treedb-repo-mcp repo add "$(pwd)"\n' + syncRegistry }]} />
       </Card>
-      <Walkthrough title="A key and its value" steps={goPreview} />
+      <Card variant="split">
+        <Walkthrough title="A key and its value" steps={goPreview} />
+        <BrowserExample />
+      </Card>
       <Group>
         <Kicker>Results and methods</Kicker>
         <Band>Read the <a href="/benchmarks">benchmarks</a>.</Band>

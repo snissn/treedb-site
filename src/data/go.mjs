@@ -3,6 +3,7 @@ export const goVersion = "v0.6.1";
 // Pin the module before saving main.go. Tidy then resolves its imports.
 export const goInstall = `go get \\
   github.com/snissn/gomap@${goVersion}`;
+export const goKey = "city:hnl";
 export const goResult = "Honolulu";
 const program = (body) => `package main
 
@@ -25,7 +26,7 @@ func main() {
 ${body}
 }`;
 
-export const goOpen = program(`    key := []byte("city:hnl")
+export const goOpen = program(`    key := []byte("${goKey}")
     if err := db.SetSync(key, []byte("${goResult}")); err != nil {
         panic(err)
     }
@@ -43,7 +44,7 @@ export const goQuickstart = [
 ];
 
 export const goPreview = [
-  { label: "Key", code: 'key := []byte("city:hnl")' },
+  { label: "Key", code: `key := []byte("${goKey}")` },
   { label: "Write", code: `db.SetSync(key, []byte("${goResult}"))` },
   { label: "Read", code: "value, err := db.Get(key)" },
   { label: "Output", code: goResult },
@@ -54,7 +55,7 @@ const cities = [
   ["hnl", goResult],
   ["lih", "Lihue"],
 ];
-const start = "city:hnl";
+const start = goKey;
 const end = "city:ogg";
 const rows = cities.map(([id, city]) => [`city:${id}`, city]);
 const selected = rows.filter(([key]) => key >= start && key < end).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
