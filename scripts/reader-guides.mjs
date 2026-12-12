@@ -1,5 +1,5 @@
 import { agentResults, evaluationSource, trial } from "../src/data/agents.mjs";
-import { atlasSearch } from "../src/data/atlas.mjs";
+import { atlasDataSize, atlasReads, atlasSearch } from "../src/data/atlas.mjs";
 import { best, median } from "../src/data/clickbench.mjs";
 import { searchBenchEvidence } from "../src/data/searchbench.mjs";
 import { autoSetup, clients, cliInstall, piExtension, syncRegistry } from "../src/data/setup.ts";
@@ -10,13 +10,13 @@ import { okfSource } from "../src/content/docs-examples.ts";
 const { indexed, noIndex, medianIngest, splitBuild, codecSpeed } = searchBenchEvidence;
 const { swe } = agentResults;
 const preview = "TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve.";
-const browser = `[Search “quantum group” in Frontier Math Atlas](${atlasSearch}). A Web Worker runs TreeDB in your browser and fetches the index blocks it needs from object storage. [Follow the Go to WebAssembly build](https://treedb.dev/object-storage#wasm-build).`;
+const browser = `[Search “quantum group” in Frontier Math Atlas](${atlasSearch}). A Web Worker runs TreeDB in your browser. Our [sample search](https://treedb.dev/object-storage#browser-demo) fetched ${atlasReads[1].code} of ${atlasDataSize} in remote blocks. The app, module and metadata downloaded separately. [Fetch one block](https://treedb.dev/object-storage#range-example). [Follow the Go to WebAssembly build](https://treedb.dev/object-storage#wasm-build).`;
 
 export const localDemo = "[Write and read a key in your browser](https://treedb.dev/#browser-demo). The [experimental WebAssembly example](https://treedb.dev/engine#browser) downloads an 8.3 MiB module when you run it. Use a test value. Reload the page and choose **Read saved** to check it again.";
 
 export const databaseIntro = `# TreeDB — An embedded database for Go
 
-> TreeDB stores keys and JSON documents in a compressed B+Tree. Query columns in the same process as your application.
+> Look up one JSON event by key or count millions by type. TreeDB stores keys, documents and compressed columns in the same process as your application.
 
 ${preview} [Share feedback on GitHub](https://github.com/snissn/gomap).
 

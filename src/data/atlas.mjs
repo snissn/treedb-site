@@ -20,9 +20,10 @@ export const atlasSources = {
 // floor(end / 131072) - floor(start / 131072) + 1 blocks.
 export const atlasResult = "2,476 results for “quantum group”";
 export const atlasRequests = "The Atlas combined adjacent blocks, fetching 40 blocks in 22 HTTP requests.";
+export const atlasDataSize = "721.6 MiB";
 export const atlasReads = [
   { label: "Open", code: "843.5 KiB", detail: "TreeDB opens a compressed metadata archive for 4.1 million entries." },
-  { label: "Search", code: "4.9 MiB", detail: "The browser fetched 40 blocks from 721.6 MiB of remote data." },
+  { label: "Search", code: "4.9 MiB", detail: `The browser fetched 40 blocks from ${atlasDataSize} of remote data.` },
   { label: "Repeat", code: "0 B", detail: "On reload, the browser read every requested block from its cache." },
 ];
 

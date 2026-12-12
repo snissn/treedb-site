@@ -83,9 +83,19 @@ Expected output: \`${goResult}\`.`;
 
 ${goGuide}
 
-${tryEvents}
+## Count JSON events by type
 
-[Compare all five queries on one billion Bluesky events](https://treedb.dev/benchmarks#json-analytics), including column scans and default aggregate metadata.
+${tryEvents} The example returns two posts and one like.
+
+${jsonStudy.summary} ${jsonStudy.counts} ${jsonStudy.hashes}
+
+[Compare all five queries on nearly a billion Bluesky events](https://treedb.dev/benchmarks#clickhouse).
+
+## More Go examples
+
+- [Find a customer by email](https://treedb.dev/engine#index-example) and reject duplicate addresses
+- [Import Parquet logs](https://treedb.dev/docs#parquet-ingest) with SQL or a Go collection
+- [Share a read-only database](https://treedb.dev/object-storage#go-snapshot) over HTTP and check the local cache
 
 ## Explore TreeDB
 
@@ -272,7 +282,7 @@ ${localDemo}
 
 [Go source at fc572a5](${browserSource}) · [Build steps and checksums](${browserBuild})
 
-The worker writes the key to a TreeDB database in the browser’s origin private file system (OPFS), closes it and checks the value after reopening. A write replaces the previous value in this browser profile. **Clear** removes the example database. Browsers can evict site data. Use a recent version of Chrome with storage enabled. Only one tab can use the database at a time.
+The worker writes the key to a TreeDB database in the browser’s origin private file system (OPFS), closes it and checks the value after reopening. A write replaces the previous value in this browser profile. **Clear** removes the example database. Browsers can evict site data. Only one tab can use the database at a time. Some private windows block file access. If storage is unavailable, try a window with site storage enabled or [run the Go quickstart](https://treedb.dev/#quickstart).
 
 The [Atlas reader](https://treedb.dev/object-storage#wasm-build) uses a separate read-only build for remote data.
 

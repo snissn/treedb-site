@@ -13,9 +13,8 @@ function supported() {
   }
 }
 
-async function hasExample() {
+async function hasExample(root: FileSystemDirectoryHandle) {
   try {
-    const root = await navigator.storage.getDirectory();
     const area = await root.getDirectoryHandle(namespace);
     await area.getDirectoryHandle(store);
     return true;
@@ -27,11 +26,10 @@ async function hasExample() {
 
 // Use the same exclusive lock as the pinned opfs.js mount. Clearing works even
 // when the Wasm download failed and never removes other stores in the bucket.
-async function clearExample() {
+async function clearExample(root: FileSystemDirectoryHandle) {
   await navigator.locks.request(`${namespace}:${store}`, { ifAvailable: true }, async lock => {
     if (!lock) throw new Error("already has an owner");
     try {
-      const root = await navigator.storage.getDirectory();
       const area = await root.getDirectoryHandle(namespace);
       await area.removeEntry(store, { recursive: true });
     } catch (error) {
@@ -102,21 +100,36 @@ export function connectBrowserExample(root: HTMLElement) {
     let timeout: number | undefined;
     let worker: Worker | undefined;
     try {
+      const write = action === "write" ? input.value : undefined;
+      if (action === "clear") show("busy", "Clearing…", "Removing the example database.");
+      else show("busy", "Opening TreeDB…", write === undefined ? "Reading the saved key." : "Writing, reopening and checking your value.");
+
+      // A private window can expose the API but refuse access to the store.
+      // Check only after a user action, before fetching the worker or Wasm.
+      let interrupted = false;
+      cancel = () => { interrupted = true; };
+      let storageRoot: FileSystemDirectoryHandle;
+      try {
+        storageRoot = await navigator.storage.getDirectory();
+      } catch {
+        show("error", "Browser storage unavailable", "Try a window with site storage enabled or run the Go example.");
+        fallback.hidden = false;
+        return;
+      }
+      if (interrupted) throw new Error("interrupted");
       if (action === "clear") {
-        show("busy", "Clearing…", "Removing the example database.");
-        await clearExample();
+        await clearExample(storageRoot);
         input.value = input.defaultValue;
         show("clear", "Demo cleared", "The example database is gone. You can write a new value.");
         return;
       }
-      const write = action === "write" ? input.value : undefined;
-      show("busy", "Opening TreeDB…", write === undefined ? "Reading the saved key." : "Writing, reopening and checking your value.");
       // A first read must leave an absent database absent. Opening TreeDB
       // unconditionally here would recreate the files after Clear demo.
-      if (write === undefined && !await hasExample()) {
+      if (write === undefined && !await hasExample(storageRoot)) {
         show("empty", "No value saved", "Choose Write & read to store a value in this browser.");
         return;
       }
+      if (interrupted) throw new Error("interrupted");
       worker = new Worker(engine);
       const value = await Promise.race([
         readValue(worker, key, write),

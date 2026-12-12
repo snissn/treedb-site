@@ -1,5 +1,6 @@
 ---
 import Action from "./Action.astro";
+import Group from "./Group.astro";
 import Walkthrough from "./Walkthrough.astro";
 import { goKey, goPreview, goResult } from "../data/go.mjs";
 import { sample } from "../design/catalog";
@@ -18,7 +19,7 @@ import { sample } from "../design/catalog";
             spellcheck="false" aria-describedby="demo-storage" dir="auto" />
         </label>
       </div>
-      <p id="demo-storage">Test data stays in this browser after reload. A write replaces the saved value.</p>
+      <p id="demo-storage">Use test data. Each write replaces the saved value in this browser.</p>
       <div class="demo-actions">
         <Action control="write" tone="primary">Write &amp; read</Action>
         <Action control="read">Read saved</Action>
@@ -27,15 +28,18 @@ import { sample } from "../design/catalog";
     </div>
     <div class="demo-result">
       <div role="status" aria-atomic="true">
-        <strong>Write, reopen, read</strong>
-        <span>TreeDB closes the database before checking your value.</span>
+        <strong>Check that it’s saved</strong>
+        <span>After writing, reload the page and choose “Read saved”.</span>
       </div>
-      <a href="/engine#browser">How it works →</a>
+      <Group layout="row">
+        <a href="/#quickstart">Try it in Go →</a>
+        <a href="/engine#browser">How it works →</a>
+      </Group>
     </div>
   </div>
   <div data-static>
     <Walkthrough title="Go example · Expected output" steps={goPreview} />
-    <p>The browser demo needs JavaScript, WebAssembly and local storage. You can also <a href="/#quickstart">run the Go example →</a></p>
+    <p>The browser demo needs JavaScript, WebAssembly and access to browser storage. You can also <a href="/#quickstart">run the Go example →</a></p>
   </div>
 </div>
 <script>

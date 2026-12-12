@@ -1,5 +1,5 @@
 ---
-import { atlasSearch } from "../data/atlas.mjs";
+import { atlasDataSize, atlasReads, atlasSearch } from "../data/atlas.mjs";
 import GoReference from "../content/GoReference.astro";
 import Action from "../components/Action.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
@@ -13,13 +13,10 @@ import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import GoQuickstart from "../content/GoQuickstart.astro";
-import { keyZip } from "../data/go.mjs";
+import { goKey, goResult, keyZip } from "../data/go.mjs";
 import { jsonStudy } from "../data/jsonbench.mjs";
-import { clickhouseQueries } from "../data/queries.mjs";
 
-const count = clickhouseQueries[0].warm.postLoad;
-
-const description = "Embed TreeDB in a Go application to store key-value pairs, keep complete JSON documents and query compressed columns in the same process.";
+const description = "Try TreeDB in your browser or a Go app. Write a key, read a JSON document by ID and count events using compressed columns. No separate database server required.";
 const metadata = {
   title: "TreeDB — An embedded database for Go",
   description,
@@ -41,14 +38,13 @@ const metadata = {
 <Site {...metadata}>
   <Page template="landing">
     <Card slot="hero" variant="split">
-      <Hero variant="headline" kicker="TreeDB · Storage engine" title="An embedded database for Go.">
-        <p>Store keys and JSON documents. Query selected fields as columns.</p>
+      <Hero variant="headline" kicker="TreeDB · MIT license" title="An embedded database for Go.">
+        <p>Look up one JSON event by key or <a href="#query-example">count millions by type</a>.</p>
         <Group layout="row">
           <Action tone="primary" href="#quickstart">Get started in Go</Action>
           <Action href="/analytics#json-example">Try JSON in Go</Action>
-          <a href={atlasSearch}>Live math search&nbsp;↗</a>
+          <a href={atlasSearch}>Search math papers&nbsp;↗</a>
         </Group>
-        <p>Group nearly a billion events by collection in <strong>{count.scan?.ms} ms</strong> with a column scan or <strong>{count.auto?.ms} ms</strong> with precomputed counts. <a href="#query-example">See warm runs&nbsp;↓</a></p>
       </Hero>
       <BrowserExample />
     </Card>
@@ -56,8 +52,8 @@ const metadata = {
       <Card variant="split">
         <Group>
           <Kicker>Go 1.26 · Quickstart</Kicker>
-          <h2>Store your first key</h2>
-          <p>Unzip the project and run <code>go run .</code> in <code>treedb-key</code>. It stores <code>Honolulu</code> under <code>city:hnl</code> in <code>./data</code>, then reads it back and prints it.</p>
+          <h2>Write and read a key in Go</h2>
+          <p>Unzip the project and run <code>go run .</code> in <code>treedb-key</code>. The program saves <code>{goResult}</code> under <code>{goKey}</code> in <code>./data</code>, then reads it back and prints it.</p>
           <Group layout="row">
             <Action href={keyZip} tone="primary">Download key example (.zip)</Action>
             <a href="/docs#engine-quickstart">Go guide →</a>
@@ -71,6 +67,7 @@ const metadata = {
     <Section id="query-example">
       <Kicker>JSON analytics · TreeDB vs. ClickHouse</Kicker>
       <h2>Count Bluesky events by collection</h2>
+      <p>The <a href="/analytics#json-example">Go example</a> counts two posts and one like. This query groups nearly a billion Bluesky events by the same field.</p>
       <p id="bench-production-note">{jsonStudy.example}</p>
       <BenchmarkTable mode="example" />
       <Group layout="row">
@@ -81,30 +78,32 @@ const metadata = {
     <Section id="live-wasm-demos">
       <Kicker>Object storage · Live demo</Kicker>
       <h2>Search a math library in your browser</h2>
-      <p>Frontier Math Atlas runs TreeDB as WebAssembly. Search for “quantum group” and select <strong>Inspect</strong> to see which parts of the index your browser fetched and which stayed in object storage.</p>
+      <p>Frontier Math Atlas runs TreeDB as WebAssembly. In our <a href="/object-storage#browser-demo">“quantum group” search</a>, the browser fetched <strong>{atlasReads[1].code}</strong> of the <strong>{atlasDataSize}</strong> in object storage. The app, module and metadata downloaded separately.</p>
+      <p>Open the search and choose <strong>Inspect</strong> to see which blocks your browser fetched. Reload to see how many came from your cache.</p>
       <Group layout="row">
         <Action href={atlasSearch} tone="primary">Search “quantum group” ↗</Action>
+        <a href="/object-storage#range-example">Fetch one 128 KiB block →</a>
         <a href="/object-storage#wasm-build">How Go becomes WebAssembly →</a>
       </Group>
     </Section>
     <Section id="under-the-hood">
-      <Kicker>Working with TreeDB</Kicker>
-      <h2>Choose a storage layout</h2>
+      <Kicker>More Go examples</Kicker>
+      <h2>What would you like to build?</h2>
       <Grid columns="three">
         <Card>
-          <h3>Key-value storage</h3>
-          <p>Read individual keys and scan sorted ranges. Choose when writes reach disk with a durability profile.</p>
-          <a href="/engine">Explore the B+Tree →</a>
+          <h3>Find a customer by email</h3>
+          <p>Create a unique index, find a customer by email and reject a duplicate address.</p>
+          <a href="/engine#index-example">Try the email index →</a>
         </Card>
         <Card>
-          <h3>Documents and columns</h3>
-          <p>Keep the original JSON and store frequently queried fields in columns for filtering and grouping.</p>
-          <a href="/analytics">Compare layouts →</a>
+          <h3>Import Parquet logs</h3>
+          <p>Generate a file with three log entries. Load all the fields or select just the columns you need with SQL.</p>
+          <a href="/docs#parquet-ingest">Import three rows →</a>
         </Card>
         <Card>
-          <h3>Object storage</h3>
-          <p>Keep the index close to the application and fetch blocks from S3 or R2 as queries need them.</p>
-          <a href="/object-storage">Try remote reads →</a>
+          <h3>Share a read-only database</h3>
+          <p>Serve a snapshot over HTTP. Read the same key twice and see how the second read uses the local cache.</p>
+          <a href="/object-storage#go-snapshot">Try the HTTP snapshot →</a>
         </Card>
       </Grid>
     </Section>

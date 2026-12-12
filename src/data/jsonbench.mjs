@@ -23,7 +23,7 @@ const format = new Intl.NumberFormat("en-US").format;
 const difference = format(clickhouse.rows - tree.rows);
 export const jsonStudy = {
   summary: `With a warm cache, TreeDB counted events by collection in ${volume.warm.postLoad.scan.ms} ms with a column scan and ${volume.warm.postLoad.auto.ms} ms with stored counts.`,
-  example: `TreeDB Auto reads stored counts. The JSONBench run scans columns. We timed both on the same EC2 instance as ClickHouse 26.12. The engines reported a ${difference}-row difference across nearly a billion events.`,
+  example: `TreeDB JSONBench scans a column. Auto reads stored counts. Both ran on the same EC2 instance as ClickHouse 26.12. The engines reported a ${difference}-row difference, so compare timings only.`,
   counts: `Both engines read the same 1,000 files. TreeDB reported ${format(tree.rows)} rows and ClickHouse reported ${format(clickhouse.rows)}, a difference of ${difference} rows.`,
   setup: "The 1,000 compressed Bluesky files totaled 125 GiB. Both engines ran on an AWS EC2 m6i.8xlarge instance with 32 vCPUs, 128 GiB of RAM and a 600 GiB gp3 volume.",
   timing: "Warm shows the best of three runs. For cold runs, the harness cleared the Linux page cache before each query (drop_caches=3).",
