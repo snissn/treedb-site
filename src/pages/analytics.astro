@@ -2,77 +2,90 @@
 import Action from "../components/Action.astro";
 import Card from "../components/Card.astro";
 import DataTable from "../components/DataTable.astro";
+import Disclosure from "../components/Disclosure.astro";
 import Grid from "../components/Grid.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
-import Metrics from "../components/Metrics.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
-import { tables } from "../content/analytics-tables";
+import Walkthrough from "../components/Walkthrough.astro";
+import {
+  comparisonSource, layouts, layoutTable, loadTable, matrixSource,
+  measurements, queryResults, queryTable,
+} from "../content/analytics-tables";
 
+const description = "Compare JSON lookups, aggregations and disk use for three TreeDB layouts on the same ten million events. See when precomputed counts can replace a column scan.";
 const metadata = {
-  "title": "Real-Time JSON Analytics — Row, Hybrid Sidecars & Column Store vs. ClickHouse 26.11",
-  "description": "Choose Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection in one embedded process — pairing microsecond _id point reads with 6/6 analytical wins over ClickHouse 26.11 on 10M Bluesky events.",
-  "canonicalPath": "/analytics",
-  "markdownPath": "/analytics.md",
-  "currentNav": "analytics",
-  "jsonLd": {
-    "@context": "https://schema.org",
-    "@type": "TechArticle",
-    "headline": "Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine",
-    "url": "https://treedb.dev/analytics",
-    "description": "How TreeDB runs Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine for microsecond point reads and sub-50 ms 10M JSON aggregations."
-  }
+  title: "JSON analytics in Go — Row, hybrid and column storage in TreeDB",
+  description,
+  canonicalPath: "/analytics",
+  markdownPath: "/analytics.md",
+  currentNav: "analytics",
+  jsonLd: {
+    "@context": "https://schema.org", "@type": "TechArticle",
+    headline: "Which storage layout fits your JSON data?",
+    url: "https://treedb.dev/analytics", description,
+  },
 };
+const [counts, authors] = queryResults;
 ---
 <Site {...metadata}>
   <Page template="product">
-    <Hero slot="hero" kicker="Real-Time JSON Analytics · One Engine" title={"Point reads and JSON aggregations without a second database."}>
-      <p>Choose a layout for each collection. Store whole rows for point reads, add columns for frequent aggregations, or use the lossless column store to reduce disk space.</p>
+    <Hero slot="hero" kicker="JSON analytics" title="Read one event or count millions.">
+      <p>Store events as rows for fast lookups or as columns to save space. Choose hybrid when your Go application serves both records and reports.</p>
       <Group layout="row">
-        <Action href="/benchmarks#json-analytics" tone="primary">JSONBench · 1B rows</Action>
-        <Action href="/clickbench">ClickBench · 100M rows</Action>
-        <a href="/#quickstart">Get started in Go →</a>
+        <Action href="/#quickstart" tone="primary">Get started in Go</Action>
+        <a href="#aggregate-metadata">How counts work ↓</a>
+        <a href="#query-times">All six queries ↓</a>
       </Group>
     </Hero>
-    <Section>
+    <Section id="layouts" variant="compact">
+      <Kicker>10 million events · Three layouts</Kicker>
+      <h2>Compare reads, counts and disk use</h2>
+      <DataTable table={layoutTable} />
+      <p>{measurements.workload} Bold marks the lowest value in each row. <a href={matrixSource}>See the run ↗</a></p>
       <Grid columns="three">
-        <Card>
-          <Kicker>01 · Operational Default</Kicker>
-          <h2>Row Store</h2>
-          <p>Store raw or slotted JSON documents directly by primary key with zero upfront column schema. Fast operational lookups plus multi-core ad-hoc scans.</p>
-          <Metrics items={[
-            ["8.9 µs", "10M point read p50"],
-            ["1.99 GiB", "10M disk"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>02 · Best of Both Worlds</Kicker>
-          <h2>Hybrid Row + Column Sidecars</h2>
-          <p>Keep primary-indexed JSON documents alongside compressed analytical sidecars — winning 6/6 analytical queries against ClickHouse 26.11 with zero ETL.</p>
-          <Metrics items={[
-            ["13.7 µs", "10M point read p50"],
-            ["6 / 6 wins", "vs. ClickHouse 26.11"],
-          ]} />
-        </Card>
-        <Card>
-          <Kicker>03 · Max Disk Density</Kicker>
-          <h2>Lossless Column Store</h2>
-          <p>Compact 10M full lossless JSON events and typed columns into 1.05 GiB on disk while running all six analytical queries in under 50 ms.</p>
-          <Metrics items={[
-            ["0.66–47 ms", "10M analytics"],
-            ["1.05 GiB", "10M disk"],
-          ]} />
-        </Card>
+        {layouts.map(layout => (
+          <Card>
+            <Kicker>{layout.name}</Kicker>
+            <h3>{layout.usage}</h3>
+            <p>{layout.detail}</p>
+          </Card>
+        ))}
       </Grid>
     </Section>
+    <Section id="aggregate-metadata">
+      <Card variant="split">
+        <Group>
+          <Kicker>Hybrid · Aggregate metadata</Kicker>
+          <h2>When can TreeDB skip a scan?</h2>
+          <p>While preparing columns, TreeDB can store counts for groups of rows. To count events by collection, Auto combines those counts instead of reading every collection value.</p>
+          <p>Distinct authors are different. One author may appear in several groups, so adding the counts could count that author twice. Here Auto and the scan both took about {Math.round(Number(authors[2]))} ms.</p>
+        </Group>
+        <Walkthrough title="Count events by collection" steps={[
+          { label: "Group by", code: "data.commit.collection" },
+          { label: "Scan", code: counts[3] + " ms", detail: "Read the column and tally each value." },
+          { label: "Auto", code: counts[2] + " ms", detail: "Combine the stored counts. The result matched the scan." },
+        ]} />
+      </Card>
+    </Section>
     <Section>
-      <Kicker>10M Bluesky Events · Bare-Metal NVMe</Kicker>
-      <h2>Side-by-side layout comparison.</h2>
-      <DataTable table={tables[0]} />
-      <p><strong>Honest trade-off:</strong> Hybrid uses 2.21 GiB at 10M (2.12× Column Store) because it keeps both primary-indexed rows and analytical sidecars, and runs a 2.07 s columnar build after ingest. <a href="/benchmarks#json-analytics">See 1B EC2 benchmark results →</a></p>
+      <Disclosure id="query-times" title="Compare all six queries with ClickHouse">
+        <p>Times in milliseconds. Lower is faster. {measurements.conditions}</p>
+        <DataTable table={queryTable} />
+        <p>{measurements.comparison}</p>
+      </Disclosure>
+      <Disclosure id="load-times" title="Compare load and preparation times">
+        <p>{measurements.timing}</p>
+        <DataTable table={loadTable} />
+        <a href={comparisonSource}>Original layout and load tables ↗</a>
+      </Disclosure>
+      <Group layout="row">
+        <a href="/benchmarks#json-analytics-1000m">JSONBench on a billion events →</a>
+        <a href="/clickbench">43 SQL queries on 100 million rows →</a>
+      </Group>
     </Section>
   </Page>
 </Site>
