@@ -293,6 +293,37 @@ async function checkQuickstart(page) {
   assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
 }
 
+async function checkColdLink(browser) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
+  try {
+    await page.route("**/*", r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+    // Control the font swap independently of Chromium's cache and scroll anchoring.
+    await page.addInitScript(() => {
+      const ready = new Promise(resolve => { window.finishFonts = resolve; });
+      Object.defineProperty(document.fonts, "ready", { value: ready });
+    });
+    for (const interacted of [false, true]) {
+      await page.goto(origin + "/use-cases/?cold=" + Number(interacted) + "#agent-memory");
+      const gap = await page.evaluate(async (interacted) => {
+        const target = document.querySelector("details:target");
+        const header = document.querySelector(".site-header");
+        const clearance = () => target.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+        if (interacted) window.dispatchEvent(new Event("wheel"));
+        target.style.transform = "translateY(-60px)";
+        const before = clearance();
+        window.finishFonts();
+        await document.fonts.ready;
+        return { before, after: clearance() };
+      }, interacted);
+      assert.ok(gap.before < 0, "The test must put the linked heading under the header");
+      if (interacted) assert.equal(gap.after, gap.before, "Leave the reader in control");
+      else assert.ok(gap.after >= 0, "Reveal the linked heading after the font swap");
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkUseCases(page) {
   await open(page, "/use-cases/");
   for (const [href] of starters) {
@@ -315,6 +346,7 @@ async function checkUseCases(page) {
     await page.goto(origin + "/use-cases/#" + id);
     const heading = page.locator(`details#${id}[open] > summary`);
     await heading.waitFor({ state: "visible" });
+    await page.evaluate(() => document.fonts.ready);
     assert.ok(await heading.evaluate(el => el.getBoundingClientRect().top >=
       document.querySelector(".site-header").getBoundingClientRect().bottom &&
       el.getBoundingClientRect().bottom < innerHeight), id);
@@ -686,6 +718,7 @@ try {
   await once(server, "listening");
   origin = `http://127.0.0.1:${server.address().port}`;
   browser = await launchBrowser();
+  await checkColdLink(browser);
   await checkBrowserRuntime(browser, origin);
   await checkBrowserExample(browser, origin);
   await checkRangeExample(browser, origin);

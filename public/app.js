@@ -474,4 +474,25 @@
   });
   syncFromHash();
   window.addEventListener("hashchange", syncFromHash);
+
+  // A late font swap can move a linked summary under the sticky header.
+  // Only correct the initial landing, and never after the reader takes over.
+  const target = document.getElementById(currentHash());
+  if (target?.matches("details[data-ui][open]")) {
+    const cancel = new AbortController();
+    const { signal } = cancel;
+    for (const event of ["wheel", "touchstart", "pointerdown", "keydown", "hashchange"]) {
+      window.addEventListener(event, () => cancel.abort(), { signal, passive: true });
+    }
+    window.addEventListener("load", async () => {
+      await document.fonts.ready;
+      if (signal.aborted) return;
+      cancel.abort();
+      const header = document.querySelector(".site-header");
+      if (header && target.open && currentHash() === target.id &&
+          target.getBoundingClientRect().top < header.getBoundingClientRect().bottom) {
+        target.scrollIntoView();
+      }
+    }, { once: true, signal });
+  }
 })();
