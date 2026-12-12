@@ -4,6 +4,7 @@ import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
 import { dist, launchBrowser, server } from "./preview-server.mjs";
+import { checkAgentPalette } from "./check-agent-palette.mjs";
 
 const pages = [
   "/", "/agents/", "/use-cases/", "/engine/", "/object-storage/", "/analytics/",
@@ -509,6 +510,7 @@ try {
   await once(server, "listening");
   origin = `http://127.0.0.1:${server.address().port}`;
   browser = await launchBrowser();
+  await checkAgentPalette(browser, origin + "/agent-palette/");
   for (const width of [390, 1440]) {
     for (const theme of ["light", "dark"]) {
       const context = await browser.newContext({ viewport: { width, height: 930 }, colorScheme: theme });

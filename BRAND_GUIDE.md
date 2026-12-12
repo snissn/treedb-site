@@ -2,7 +2,15 @@
 
 Sunrise Mix is the visual foundation for every page on treedb.dev. Open [Palette Studio](https://treedb.dev/palette) to inspect the light and dark palettes, compare presets, and see them applied to live examples. The site colors in [public/styles.css](public/styles.css) are checked against the default collection in [public/palette-colors.js](public/palette-colors.js).
 
-## Palette
+## TreeDB.ai palette studio
+
+[The agent studio](https://treedb.ai/palette) has its own layout and starts in Cyber Neon dark.
+The light companion keeps the lime fill on ice and white. Use the darker primary ink for
+lettering and the separate label ink on lime buttons. Each mode has independent edits.
+The studio uses the tree mark, a static branching illustration, and immediate state changes.
+Its examples draw on the same commands and source links as the agent homepage.
+
+## TreeDB.dev palette
 
 | Role | Token | Light | Dark |
 | --- | --- | --- | --- |

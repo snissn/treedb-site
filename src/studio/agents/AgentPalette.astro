@@ -1,0 +1,186 @@
+---
+import { readFileSync } from "node:fs";
+import { effects, presets, roles, variables } from "../../../public/agent-palette/theme.js";
+import { ink } from "../../../public/palette-colors.js";
+import CopyIcon from "../CopyIcon.astro";
+import Icon from "./Icon.astro";
+import Specimen from "./Specimen.astro";
+import TreeScene from "./TreeScene.astro";
+
+const initial = presets.cyber;
+const modeList = [
+  ["terminal", "Terminal"], ["search", "Search"], ["setup", "Setup"],
+] as const;
+const colors = Object.keys(roles) as (keyof typeof roles)[];
+const sliders = Object.keys(effects) as (keyof typeof effects)[];
+const tree = readFileSync("public/treedb-logo-light.svg", "utf8")
+  .replace("<svg ", '<svg id="tree-mark" ')
+  .replaceAll("#2d9e2c", "var(--brand-green)").replaceAll("#1d6b1c", "var(--text)");
+---
+<!doctype html>
+<html lang="en" data-theme="dark" style={variables(initial)}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#070d12" />
+  <meta name="robots" content="noindex" />
+  <title>Palette Studio — TreeDB.ai</title>
+  <link rel="canonical" href="https://treedb.ai/palette" />
+  <link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" />
+  <script is:inline>
+    try {
+      if (JSON.parse(localStorage.getItem("treedb.ai.palette.v1"))?.mode === "light") {
+        document.documentElement.dataset.theme = "light";
+      }
+    } catch { /* The editor also works without storage. */ }
+  </script>
+  <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin />
+  <link rel="stylesheet" href="/agent-palette/studio.css" />
+  <script is:inline type="module" src="/agent-palette/studio.js"></script>
+</head>
+<body>
+  <a class="skip" href="#tokens">Skip to colors</a>
+  <svg width="0" height="0" aria-hidden="true" class="symbol" set:html={tree} />
+  <header>
+    <div class="rail topbar">
+      <div class="identity">
+        <svg width="34" height="34" aria-hidden="true"><use href="#tree-mark" /></svg>
+        <span class="wordmark">TreeDB<span>.ai</span></span>
+        <span class="studio-title">Palette Studio</span>
+      </div>
+      <div class="actions">
+        <button type="button" id="switch-mode" class="button plain" title="Switch to light mode" aria-label="Switch to light mode">
+          <Icon name="sun" /><Icon name="moon" /><span>Light mode</span>
+        </button>
+        <button type="button" id="reset" class="button plain" title="Reset this preset" aria-label="Reset this preset">
+          <Icon name="reset" size={16} /><span>Reset</span>
+        </button>
+        <button type="button" id="compare" class="button outline" aria-haspopup="dialog" aria-label="Compare with Sunrise Mix" title="Compare with Sunrise Mix">
+          <Icon name="compare" /><span>Compare</span>
+        </button>
+        <button type="button" id="export" class="button solid"><CopyIcon />Copy CSS</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="mast" aria-labelledby="preset-title">
+      <div class="rail stage">
+        <TreeScene />
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="signal" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="small-title">Palette Studio</span>
+            <span class="preset-label">Preset <span id="ordinal">02</span></span>
+            <span class="modified" hidden>Edited</span>
+          </div>
+          <h1 id="preset-title" aria-live="polite">Cyber <span>Neon</span></h1>
+          <div class="presets" role="group" aria-label="Palette presets">
+            {Object.entries(presets).map(([key, { name, icon }]) => (
+              <button type="button" class="button" data-preset={key} aria-pressed={key === "cyber"}>
+                <Icon name={icon as "moon" | "bolt" | "flame"} />{name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="rail tokens" id="tokens" aria-labelledby="colors-title" tabindex="-1">
+      <div class="section-bar">
+        <h2 id="colors-title">Color tokens</h2>
+        <div class="row">
+          <button hidden type="button" id="undo" class="button plain" title="Undo last change"><Icon name="undo" size={16} />Undo</button>
+          <button type="button" id="contrast" aria-expanded="false" aria-controls="readings">
+            <Icon name="check" size={16} /><Icon name="warning" size={16} /><span aria-live="polite" aria-atomic="true"></span><Icon name="down" size={16} />
+          </button>
+        </div>
+      </div>
+      <div class="swatches">
+        {colors.map(key => (
+          <div class="swatch" data-role={key}>
+            <label class="chip" style={{ backgroundColor: initial[key], color: ink(initial[key]) }}>
+              <Icon name="pipette" size={17} />
+              <input type="color" aria-label={'Choose ' + roles[key].toLowerCase() + ' color'} value={initial[key]} />
+            </label>
+            <div class="swatch-detail">
+              <label for={'hex-' + key}>{roles[key]}</label>
+              <div class="hex-row">
+                <input type="text" id={'hex-' + key} aria-label={roles[key] + ' hex'} value={initial[key].toUpperCase()} autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                <button type="button" class="icon-button" aria-label={'Copy ' + roles[key].toLowerCase() + ' hex'} title="Copy hex"><CopyIcon /></button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div hidden id="readings">
+        <p>Normal text needs 4.5:1 contrast. These ratios use solid colors before glow.</p>
+        <p>Primary text uses <strong id="primary-text"></strong>. Button labels use <strong id="button-ink"></strong> on the primary fill.</p>
+        <table>
+          <thead><tr><th scope="col">Color</th><th scope="col">On canvas</th><th scope="col">On surface</th></tr></thead>
+          <tbody>
+            {(["text", "primary", "secondary", "alert"] as const).map(key =>
+              <tr><th scope="row">{key === "primary" ? "Primary ink" : roles[key]}</th><td data-ratio={key + '-canvas'}></td><td data-ratio={key + '-surface'}></td></tr>
+            )}
+          </tbody>
+        </table>
+        <p>Button label <strong data-ratio="label-fill"></strong></p>
+      </div>
+    </section>
+    <div class="rail workspace">
+      <section aria-labelledby="preview-title" class="preview">
+        <div class="section-bar">
+          <h2 id="preview-title">Live preview</h2>
+          <div role="group" aria-label="Preview example" class="view-switch">
+            {modeList.map(([id,label]) =>
+              <button type="button" data-tab={id} aria-pressed={id === "terminal"}><Icon name={id} size={16} />{label}</button>
+            )}
+          </div>
+        </div>
+        <Specimen kind="live" />
+      </section>
+      <section aria-labelledby="effects-title" class="effects">
+        <div class="section-bar"><h2 id="effects-title">Effects</h2><Icon name="sliders" /></div>
+        <div class="effect-list">
+          {sliders.map(key => (
+            <label>
+              <span>{effects[key]}</span><output for={key}>{initial[key]}%</output>
+              <input type="range" id={key} min="0" max="100" value={initial[key]} aria-label={effects[key]} />
+            </label>
+          ))}
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="comparison" aria-labelledby="compare-title">
+    <div class="section-bar">
+      <h2 id="compare-title">Compare palettes</h2>
+      <form method="dialog"><button type="submit" class="icon-button" aria-label="Close comparison"><Icon name="close" size={22}/></button></form>
+    </div>
+    <div class="comparison-tools">
+      <div role="group" aria-label="Comparison example" class="view-switch">
+        {modeList.map(([id,label]) => <button type="button" data-tab={id} aria-pressed={id === "terminal"}>{label}</button>)}
+      </div>
+      <label>Sunrise Mix
+        <select id="reference-mode"><option value="dark">Dark</option><option value="light">Light</option></select>
+      </label>
+    </div>
+    <div class="pair">
+      {(["reference","draft"] as const).map(kind =>
+        <section data-compare={kind}>
+          <h3>{kind === "reference" ? "Sunrise Mix" : initial.name}</h3>
+          <div class="ribbon" aria-hidden="true">{colors.map(key => <i data-color={key}></i>)}</div>
+          <Specimen kind={kind}/>
+        </section>
+      )}
+    </div>
+  </dialog>
+  <dialog id="copy-fallback" aria-labelledby="copy-title">
+    <div class="section-bar">
+      <h2 id="copy-title">Copy manually</h2>
+      <form method="dialog"><button type="submit" class="icon-button" aria-label="Close copy dialog"><Icon name="close" /></button></form>
+    </div>
+    <textarea readonly aria-label="Text to copy" rows="10"></textarea>
+  </dialog>
+  <div id="message" role="status"></div>
+  <noscript>Enable JavaScript to edit and compare palettes.</noscript>
+</body>
+</html>

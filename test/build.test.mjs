@@ -27,6 +27,7 @@ async function checkComposition(source, file) {
   allowed.set("GoQuickstart", "../content/GoQuickstart.astro");
   allowed.set("SearchBench", "../content/SearchBench.astro");
   if (file === "palette.astro") allowed.set("PaletteEditor", "../studio/PaletteEditor.astro");
+  if (file === "agent-palette.astro") allowed.set("AgentPalette", "../studio/agents/AgentPalette.astro");
   const frontmatter = ast.children.find(node => node.type === "frontmatter")?.value ?? "";
   assert.doesNotMatch(frontmatter, /\.css\b|Astro\.glob|legacyPages|buildMarkdownPages/, file);
   function visit(node) {
@@ -55,12 +56,21 @@ test("production routes and shared content compose registered UI", async () => {
     assert.doesNotMatch(file, /\[/);
     const source = readFileSync("src/pages/" + file, "utf8");
     await checkComposition(source, file);
-    assert.match(source, /<Site\s/);
-    if (file !== "palette.astro") assert.match(source, /<Page template=/);
+    const agentEditor = file === "agent-palette.astro";
+    if (agentEditor) assert.match(source, /<AgentPalette\s*\/>/);
+    else assert.match(source, /<Site\s/);
+    if (!agentEditor && file !== "palette.astro") assert.match(source, /<Page template=/);
     const name = file.slice(0, -6);
     const path = ["index", "404"].includes(name) ? name + ".html" : name + "/index.html";
     const html = readFileSync("dist/" + path, "utf8");
-    if (name !== "palette") assert.match(html, /data-ui="Page\./);
+    if (agentEditor) {
+      assert.match(html, /href="\/agent-palette\/studio\.css"/);
+      assert.match(html, /src="\/agent-palette\/studio\.js"/);
+      assert.doesNotMatch(html, /"(?:\/styles\.css|\/app\.js|\/palette\.js)"/);
+    } else {
+      assert.doesNotMatch(html, /\/agent-palette\//);
+      if (name !== "palette") assert.match(html, /data-ui="Page\./);
+    }
     assert.doesNotMatch(html, /<astro-island|&amp;amp;|\{agentResults\./);
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(ids).size, ids.length, file);

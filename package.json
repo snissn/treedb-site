@@ -9,6 +9,7 @@
     "build": "astro build && node scripts/emit-assets.mjs",
     "previews": "npm run build && node scripts/render-previews.mjs && npm run build",
     "dev": "npm run build && wrangler dev",
+    "dev:ai": "npm run build && wrangler dev --local --ip 127.0.0.1 --port 8789 --local-upstream treedb.ai",
     "types": "wrangler types",
     "typecheck": "tsc -p tsconfig.worker.json --noEmit && astro check",
     "test": "npm run build && node --test test/*.test.mjs",

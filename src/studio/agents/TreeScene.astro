@@ -1,0 +1,130 @@
+---
+// The four disks follow TreeDB's mark. Every light is driven by the editing
+// palette. Reuse geometry for the three leaves, the root and the floor traces.
+const fibers = [-6, -3, 0, 3, 6];
+const nodes = [
+  { x: 465, y: 37, scale: 0.74, tone: "blue" },
+  { x: 262, y: 96, scale: 0.92, tone: "leaf" },
+  { x: 668, y: 96, scale: 0.92, tone: "blue" },
+  { x: 465, y: 189, scale: 1.13, tone: "leaf" },
+];
+const branches = [
+  "M262 138v12q0 7 10 11l151 54",
+  "M465 68V215",
+  "M668 138v12q0 7-10 11l-151 54",
+];
+const tracks = [
+  "M-10 242 140 182h42l80-32m-252-6 112 45h33l52 21h59l121 48",
+  "M55 300 212 237h82l57-23h55l59-23",
+  "M112 319 300 244h27l68-27",
+  "M-10 70 153 135h77m-73-97 65 26v29l40 16",
+  "M260-20 396 34h46l23 9",
+  "M300-20 396 18h67l116 46 41-16h92L857-10",
+  "M550-4 625 26h85l93-37",
+  "M602 184h60l79 32h62l145 58",
+  "M610 315 538 286h-42l-81-33",
+  "M730 320 568 255h-35l-68-27",
+  "M520 218 622 259h62l123 49",
+  "M648 135h99L884 80h74m-244 48h34l66-26",
+  "M490 52 557 25l124 50h62L953-9",
+  "M720 151 823 192h57l102 41M693 152l77 31",
+  "M291 71h38l58 23h19m-157 214 118-47h44l74-30",
+];
+const sparks = [[140,182],[182,182],[207,210],[266,210],[294,237],[153,135],[222,64],[396,34],[579,64],[620,48],[625,26],[741,216],[803,216],[538,286],[684,259],[622,259],[747,135],[743,75],[823,192],[770,183],[329,71],[367,261],[406,94],[710,26],[300,244],[496,286],[387,258],[855,92]];
+// Deterministic speckles keep the scene identical between requests.
+let seed = 372;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const dust = Array.from({ length: 155 }, () => ({ x: Math.floor(60 + rand() * 830), y: Math.floor(rand() * 300), r: rand() + 0.28, opacity: rand() * .58 + .12 }));
+const colors = { leaf: "var(--wire, var(--accent))", blue: "var(--accent-secondary)" };
+const lights = { leaf: "var(--accent)", blue: "var(--light-blue, var(--accent-secondary))" };
+---
+<svg class="tree-scene" aria-hidden="true" viewBox="0 0 930 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="plane" width="100" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 0 100 40M100 0 0 40" stroke="var(--accent-secondary)" stroke-width=".65" opacity=".2" />
+      <circle r="1.1" cx="50" cy="20" fill="var(--accent-secondary)" opacity=".4"/>
+    </pattern>
+    <filter id="bloom" x="-120%" y="-120%" width="340%" height="340%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="4.2"/>
+    </filter>
+    {Object.entries(lights).map(([key, color]) => (
+      <Fragment>
+        <radialGradient id={'aura-' + key}>
+          <stop stop-color={color} stop-opacity=".76"/>
+          <stop offset=".42" stop-color={color} stop-opacity=".27"/>
+          <stop offset="1" stop-color={color} stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id={'core-' + key} x1=".12" y1=".08" x2=".77" y2=".95">
+          <stop stop-color={color} stop-opacity=".62"/>
+          <stop offset=".48" stop-color={color} stop-opacity=".08"/>
+          <stop offset=".85" stop-color={color} stop-opacity=".28"/>
+          <stop offset="1" stop-color={color} stop-opacity=".8"/>
+        </linearGradient>
+        <linearGradient id={'wall-' + key}>
+          {[.76,.1,.37,.05,.12,.02,.31,.7].map((opacity,i) => <stop offset={i/7} stop-color={color} stop-opacity={opacity}/>)}
+        </linearGradient>
+      </Fragment>
+    ))}
+    <g id="junction">
+      <circle r="7" fill="currentColor" opacity=".14" />
+      <circle r="2" fill="currentColor" />
+      <circle r=".85" fill="white" />
+    </g>
+    <g id="traces">
+      {tracks.map((d,i) => <path d={d} stroke={i % 3 ? colors.blue : colors.leaf} opacity={.34 + (i % 4) * .11} />)}
+    </g>
+    <g id="bus">
+      {branches.map((d,i) => fibers.map(offset =>
+        <path d={d} transform={'translate(' + (i === 1 ? offset : 0) + ' ' + (i === 1 ? 0 : offset) + ')'}
+          stroke={i === 0 || (i === 1 && offset < 0) ? colors.leaf : colors.blue}
+          stroke-width={offset === 0 ? 2.5 : 1} opacity={offset === 0 ? 1 : .75} />
+      ))}
+    </g>
+    <g id="stack-rims">
+      {[0, 14, 28, 42].map(y => <path d="M-60 0a60 21 0 0 0 120 0" transform={'translate(0 ' + y + ')'} />)}
+    </g>
+  </defs>
+  <rect class="grid-plane" width="930" height="300" fill="url(#plane)"/>
+  <g class="illumination">
+    <ellipse cx="330" cy="168" rx="307" ry="208" fill="url(#aura-leaf)" opacity=".34" />
+    <ellipse cx="625" cy="110" rx="310" ry="200" fill="url(#aura-blue)" opacity=".39" />
+    <use href="#traces" filter="url(#bloom)" stroke-width="3" />
+  </g>
+  <use href="#traces" stroke-width=".85"/>
+  <g class="dust">
+    {dust.map(({x,y,r,opacity},i) => <circle cx={x} cy={y} r={r} opacity={opacity} fill={i%3 ? colors.blue : colors.leaf}/>)}
+  </g>
+  {sparks.map(([x,y],i) => <use href="#junction" x={x} y={y} color={i%3===0 ? colors.leaf : colors.blue}/>)}
+  <use class="illumination" href="#bus" filter="url(#bloom)" />
+  <use href="#bus" />
+  {nodes.map(({x,y,scale,tone}) => (
+    <g transform={'translate(' + x + ' ' + y + ') scale(' + scale + ')'} color={tone === "leaf" ? colors.leaf : colors.blue}>
+      <ellipse class="illumination" cy="42" rx="138" ry="53" fill={'url(#aura-' + tone + ')'}/>
+      <ellipse cy="49" rx="82" ry="29" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="1 4" />
+      <ellipse cy="49" rx="73" ry="25.55" stroke="currentColor" stroke-width=".6" stroke-opacity=".65" />
+      <path d="M-60 0h120v42a60 21 0 0 1-120 0Z" fill="var(--bg)"/>
+      <path d="M-60 0h120v42a60 21 0 0 1-120 0Z" fill={'url(#wall-' + tone + ')'} stroke="currentColor"/>
+      {[0,14,28].map(dy => (
+        <g transform={'translate(0 ' + dy + ')'}>
+          <path d="M-60 7a60 21 0 0 0 120 0v5a60 21 0 0 1-120 0Z" fill="var(--bg)" opacity=".9"/>
+          <path d="M-60 3a60 21 0 0 0 120 0" stroke="currentColor" stroke-opacity=".5" stroke-width="2" stroke-dasharray="1 3"/>
+          <path d="M-60 10a60 21 0 0 0 120 0" stroke="currentColor" stroke-opacity=".46" stroke-width=".8"/>
+          <path d="M21 27.5l6-1m4-1 2-.5m3-.9 2-.6" stroke="currentColor" stroke-width="2"/>
+        </g>
+      ))}
+      <use class="illumination" href="#stack-rims" filter="url(#bloom)" stroke="currentColor" stroke-width="5"/>
+      <use href="#stack-rims" stroke="currentColor" stroke-width="1.8"/>
+      <ellipse rx="60" ry="21" fill="var(--bg)"/>
+      <ellipse rx="60" ry="21" fill={'url(#core-' + tone + ')'} stroke="currentColor" stroke-width="2.2"/>
+      <ellipse rx="55" ry="18" stroke="currentColor" stroke-opacity=".8" />
+      <ellipse rx="47" ry="15.8" stroke="currentColor" stroke-width="2.3" stroke-opacity=".75" stroke-dasharray="1 3" />
+      <ellipse rx="38" ry="12.6" stroke="currentColor" stroke-opacity=".6" stroke-dasharray="57 12 9 7" />
+      <ellipse rx="20" ry="6.7" fill={tone === "leaf" ? lights.leaf : lights.blue} fill-opacity="var(--disk-fill, .16)" stroke="currentColor" />
+      <ellipse rx="9" ry="3" fill="currentColor" />
+      <ellipse class="illumination" rx="36" ry="12" fill={'url(#aura-' + tone + ')'} />
+      <path d="M-58-5Q-50-16-24-19M27 19q23-5 29-12" stroke="white" stroke-opacity=".8" stroke-width="1.4"/>
+      <path d="M0-11v-23" stroke="currentColor" stroke-opacity=".7" stroke-dasharray="1 3"/>
+      <use href="#junction" y="-35"/>
+    </g>
+  ))}
+</svg>
