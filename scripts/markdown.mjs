@@ -3,7 +3,8 @@ import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
 import { goOpen, goQuickstart, goResult } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
-import { autoSetup, piExtension } from "../src/data/setup.ts";
+import { servers } from "../src/content/agent-examples.ts";
+import { autoSetup, piExtension, syncRegistry, clients } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
@@ -103,6 +104,19 @@ ${goGuide}
 - [Docs](https://treedb.dev/docs) (\`/docs.md\`): Install, \`repos.toml\`, \`ref\` overlays, \`agent_memories\`, Pi extension, and Go engine profiles.
 `;
 
+  const serverGuide = `## Local server commands
+
+Install the TreeDB CLI first. Choose one integration.
+
+${Object.values(servers).map(({ label, detail, code }) =>
+  `### ${label}
+
+${detail}
+
+\`\`\`sh
+${code}
+\`\`\``).join("\n\n")}`;
+
   const agentsMd = `# TreeDB for Agents (\`treedb-repo-mcp\`)
 
 > Local code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static MIT-licensed Go binary.
@@ -119,9 +133,11 @@ ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). $
 ${autoSetup}
 \`\`\`
 
-For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. Check \`treedb-repo-mcp repos status\` for your repository. Restart the agent and ask it to list indexed repositories.
+For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. Sync updates all registered repositories. Check \`treedb-repo-mcp repos status\` for green health and zero lag. Restart the agent and ask it to list indexed repositories.
 
-## Four Core Capabilities (\`v0.16.0\`)
+${serverGuide}
+
+## Four Core Capabilities
 
 1. **Commit-exact code search (\`ref="HEAD"\`):** When \`ref\` matches the clean indexed base commit, queries hit TreeDB directly. When ahead on a feature branch, TreeDB computes \`git diff-tree\` and overlays \`git cat-file\` blobs in memory, proving \`drift: false\` (failing closed instead of returning stale code). Scaffold repo directives with \`treedb-repo-mcp setup --emit-templates <dir>\` (\`.cursor/rules/treedb.mdc\`, \`CLAUDE.md\`, \`AGENTS.md\`).
 2. **AST call graphs, O(1) depth-3 blast radius & pure-Go HTTP API contracts (\`code_graph\`):** Persistent compressed adjacency lists across Go, C, C++, Rust, Python, TypeScript, JavaScript, and Java answer \`callers\`, \`callees\`, \`blast_radius\`, and \`call_path\` in sub-millisecond warm RPC without holding uncompressed graphs in RAM. Precomputed depth-3 reach indexes (upcoming on \`main\`) answer \`blast_radius(depth=3, summary_only=true)\` with compact impact counts in **\`9.17 us\`** (**\`19.8x\` faster** than live BFS, **\`97.6%\` smaller payload**; use full traversal without \`summary_only=true\` for caller file lists), while pure-Go (\`CGO_ENABLED=0\`) HTTP API contract detection & bridge matching links server routes and client HTTP calls across repositories — powering the vendor-neutral PR Review Bot (\`examples/pr-review-demo/\`, \`ref=<pr_sha>\` AST blast radius + \`[STALE CODE]\` drift).
@@ -159,6 +175,8 @@ Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool s
 - **server-memory Drop-In Bench:** https://github.com/snissn/treedb-repo-mcp/tree/main/examples/server-memory-bench (\`memory-serve --compat=server-memory\`, \`1,361x\` faster \`open_nodes\`)
 - **mem0 Unified Vector + Graph:** https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0 (\`--enable-mem0-api\`, \`5.6x\` faster 10k scoped graph)
 - **Federated Pack Catalog:** https://snissn.github.io/treedb-repo-mcp/ (live registry: \`https://snissn.github.io/treedb-repo-mcp/v1/registry.json\`)
+
+${serverGuide}
 
 ## 1. Column Store / HTAP Analytics
 
@@ -607,22 +625,25 @@ ${clickbenchMdRows}
 
   const docsMd = `# TreeDB & TreeDB for Agents — Documentation
 
-## 1. Install (MCP + Bundled Skills + Client Directives, \`v0.16.0\`)
+## 1. Install the agent tools
+
+Run from the root of a Git repository on macOS or Linux. Sync updates all registered repositories. Look for green health and zero lag in the status output.
+
 \`\`\`sh
-curl -fsSL https://treedb.ai/install.sh | sh
-treedb-repo-mcp setup          # wires MCP + treedb-repo-mcp-search & treedb-agent-memory skills + directives
-treedb-repo-mcp setup --emit-templates "$(pwd)"  # optional: emit .cursor/rules/treedb.mdc, CLAUDE.md, AGENTS.md
-treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync
+${autoSetup}
 \`\`\`
 \`treedb-repo-mcp setup\` installs the bundled \`treedb-repo-mcp-search\` and \`treedb-agent-memory\` skills into \`~/.claude/skills/\`, \`~/.codex/skills/\`, and \`~/.gemini/skills/\`, writes \`~/.cursor/rules/treedb.mdc\`, and updates client directive files (\`CLAUDE.md\`, \`AGENTS.md\`, \`GEMINI.md\`) without overwriting user-customized skills.
+
+For project instructions, run \`treedb-repo-mcp setup --emit-templates "$(pwd)"\`.
+
+${serverGuide}
 
 ## 2. Multi-Repo Control Plane (\`~/.config/treedb-mcp/repos.toml\`)
 \`\`\`sh
 treedb-repo-mcp repo add ~/dev/project-a
 treedb-repo-mcp repo add ~/dev/project-b --no-github
 treedb-repo-mcp repos status
-treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
+${syncRegistry}
 treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337
 \`\`\`
 
@@ -638,8 +659,7 @@ Built directly into the \`treedb-repo-mcp\` binary (no separate server to instal
 
 ## 6. Pi Extension
 \`\`\`sh
-treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
-pi install npm:@snissn/pi-treedb
+${clients.find(c => c.id === "pi").code}
 \`\`\`
 
 ## 7. Go Engine Quickstart

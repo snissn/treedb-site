@@ -199,7 +199,8 @@ main() {
     say ""
     say "Next — configure MCP + bundled search & scoped-memory skills (recommended):"
     say "  ${target_bin} setup"
-    say "  ${target_bin} repo add \"\$(pwd)\" && ${target_bin} sync"
+    say "  ${target_bin} repo add \"\$(pwd)\" && ${target_bin} sync --config ~/.config/treedb-mcp/repos.toml"
+    say "  ${target_bin} repos status"
   fi
 
   case ":${PATH:-}:" in

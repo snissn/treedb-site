@@ -1,29 +1,20 @@
-export const quickstart = [
-  {
-    "id": "qs-mcp",
-    "buttonId": "qs-tab-mcp",
-    "label": "Code Agent MCP",
-    "code": "curl -fsSL https://treedb.ai/install.sh | TREEDB_MCP_AUTO_SETUP=1 sh"
+export const servers = {
+  memory: {
+    id: "qs-memory", buttonId: "qs-tab-memory", label: "server-memory",
+    code: "treedb-repo-mcp memory-serve --compat=server-memory --data-dir ~/.treedb/memory",
+    detail: "Use this as your MCP client’s stdio command. It exposes the nine server-memory tools and waits for the client to send a request.",
   },
-  {
-    "id": "qs-memory",
-    "buttonId": "qs-tab-memory",
-    "label": "server-memory Drop-In",
-    "code": "treedb-repo-mcp memory-serve --compat=server-memory --db ~/.treedb/memory"
+  mem0: {
+    id: "qs-mem0", buttonId: "qs-tab-mem0", label: "mem0 Vector+Graph",
+    code: "treedb-repo-mcp memory-serve --enable-mem0-api --data-dir ~/.treedb/mem0 --http 127.0.0.1:7338",
+    detail: "Keep this process running. Point the mem0 adapter at http://127.0.0.1:7338 for local vector and graph storage.",
   },
-  {
-    "id": "qs-mem0",
-    "buttonId": "qs-tab-mem0",
-    "label": "mem0 Vector+Graph",
-    "code": "treedb-repo-mcp serve --enable-mem0-api --db ~/.treedb/mem0"
+  es: {
+    id: "qs-es", buttonId: "qs-tab-es", label: "ES-Compat",
+    code: 'treedb-repo-mcp daemon --repo "$(pwd)" --no-github --enable-es-compat --http 127.0.0.1:7339',
+    detail: "Run from a Git repository. After indexing, send a POST request to http://127.0.0.1:7339/_search. This Elasticsearch-compatible subset leaves bulk writes disabled.",
   },
-  {
-    "id": "qs-es",
-    "buttonId": "qs-tab-es",
-    "label": "ES-Compat",
-    "code": "treedb-repo-mcp serve --enable-es-compat --db ~/.treedb/es"
-  }
-];
+};
 
 export const prompts = [
   {

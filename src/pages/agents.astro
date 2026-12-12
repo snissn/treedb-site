@@ -13,12 +13,16 @@ import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Workbench from "../patterns/Workbench.astro";
 import Walkthrough from "../components/Walkthrough.astro";
-import { clients } from "../data/setup";
-import { prompts, quickstart } from "../content/agent-examples";
+import { autoSetup, clients } from "../data/setup";
+import { prompts, servers } from "../content/agent-examples";
 import { tables } from "../content/agents-tables";
 
 const { swe } = agentResults;
 const description = "Give your coding agent local code search, call graphs and memory linked to your repository. Connect Claude Code, Codex, Cursor, Pi or Antigravity.";
+const quickstart = [
+  { id: "qs-mcp", buttonId: "qs-tab-mcp", label: "Code Agent MCP", code: autoSetup },
+  ...Object.values(servers),
+];
 const metadata = {
   title: "TreeDB for Agents — Local code search and memory",
   description,
@@ -63,7 +67,7 @@ const metadata = {
           </Group>
         </Group>
         <Workbench title="Connect your agent" label="Coding agent setup" prefix="agents-" tabs={clients}>
-          <p>Restart your agent and ask it to list indexed repositories using TreeDB. Your project should appear in the response.</p>
+          <p>Sync updates every registered repository. Look for your project with green health and zero lag. Restart your agent and ask it to list indexed repositories using TreeDB.</p>
         </Workbench>
       </Card>
     </Section>
@@ -99,7 +103,12 @@ const metadata = {
       <h2>Connect other tools and sources</h2>
       <Disclosure title="Memory adapters and client setup">
         <p>Run <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> to generate client instructions. For existing memory integrations, choose the server that matches your client.</p>
-        <Workbench variant="quickstart" title="Server commands" label="Integration commands" tabs={quickstart} />
+        <Workbench variant="quickstart" title="Server commands" label="Integration commands" tabs={quickstart}>
+          <Fragment slot="qs-mcp"><p>Run from the root of a Git repository to configure detected clients and index registered repositories.</p></Fragment>
+          <Fragment slot="qs-memory"><p>{servers.memory.detail}</p></Fragment>
+          <Fragment slot="qs-mem0"><p>{servers.mem0.detail}</p></Fragment>
+          <Fragment slot="qs-es"><p>{servers.es.detail}</p></Fragment>
+        </Workbench>
         <p>See the <a href="https://treedb.dev/use-cases#runnable-kits">customer RAG and PR review examples</a> or the <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/integrations/mem0-treedb">Mem0 integration</a>.</p>
       </Disclosure>
       <Disclosure id="multi-agent-coordination" title="Coordinating several agents">

@@ -9,22 +9,21 @@
 ```sh
 # 1. Install the static binary (SHA-256 verified)
 curl -fsSL https://treedb.ai/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 
 # 2. Wire MCP config + install bundled skills (treedb-repo-mcp-search & treedb-agent-memory)
 #    + write client directives (CLAUDE.md / AGENTS.md / GEMINI.md / .cursor/rules/treedb.mdc)
 treedb-repo-mcp setup
-# Or emit project-local directive templates into any repository directory:
-treedb-repo-mcp setup --emit-templates /path/to/repo
 
-# 3. Register and index the current workspace
+# 3. Register the current workspace and sync all registered repositories
 treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync
+treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml
 
 # 4. Verify green health and zero commit lag
 treedb-repo-mcp repos status
 ```
 
-*(Non-interactive 1-liner: `TREEDB_MCP_AUTO_SETUP=1 sh -c "$(curl -fsSL https://treedb.ai/install.sh)" && treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync`.)*
+Optional project-local directives: `treedb-repo-mcp setup --emit-templates /path/to/repo`. To run setup during installation, use `curl -fsSL https://treedb.ai/install.sh | TREEDB_MCP_AUTO_SETUP=1 sh`.
 
 ## Install TreeDB for Agents (`treedb-repo-mcp`)
 

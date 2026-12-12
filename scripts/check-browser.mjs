@@ -168,7 +168,7 @@ async function checkQuickstart(page) {
     await setup.getByRole("button", { name: "Copy install prompt" }).click();
     const prompt = await page.evaluate(() => window.copiedCommand);
     assert.ok(prompt.includes(label) && prompt.includes(text.trim()));
-    assert.ok(prompt.includes("treedb-repo-mcp repos status"));
+    assert.ok(text.includes("sync --config ~/.config/treedb-mcp/repos.toml\ntreedb-repo-mcp repos status"));
     assert.match(prompt, /treedb\.ai\/llms\.txt/);
     if (label === "Pi") {
       assert.ok(text.includes("pi install npm:@snissn/pi-treedb"));
