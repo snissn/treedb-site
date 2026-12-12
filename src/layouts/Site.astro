@@ -29,7 +29,7 @@ const nav = agents ? [
   ["/use-cases", "Use Cases"], ["/benchmarks", "Benchmarks"], ["/docs#engine-quickstart", "Docs"],
   ["https://treedb.ai/", "For Agents ↗"],
 ];
-const canonicalUrl = agents ? home : `https://treedb.dev${canonicalPath}`;
+const canonicalUrl = canonicalPath === "/404" ? null : agents ? home : `https://treedb.dev${canonicalPath}`;
 const ogImage = agents ? "https://treedb.ai/og-agents.png" : "https://treedb.dev/og-engine.png";
 const ghHref = agents ? "https://github.com/snissn/treedb-repo-mcp" : "https://github.com/snissn/gomap";
 const paletteRoute = canonicalPath === "/pallette";
@@ -44,8 +44,9 @@ const darkCanvas = studioDefault.paper[3].split(" ")[0];
   <title>{title}</title>
   <meta name="description" content={description}>
   <meta name="theme-color" content={lightCanvas} data-light={lightCanvas} data-dark={darkCanvas}>
-  <link rel="canonical" href={canonicalUrl}>
+  {canonicalUrl ? <link rel="canonical" href={canonicalUrl}> : <meta name="robots" content="noindex">}
   {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} title="Markdown version">}
+  {canonicalUrl && <Fragment>
   <meta property="og:type" content="website">
   <meta property="og:title" content={title}>
   <meta property="og:description" content={description}>
@@ -57,6 +58,7 @@ const darkCanvas = studioDefault.paper[3].split(" ")[0];
   <meta name="twitter:title" content={title}>
   <meta name="twitter:description" content={description}>
   <meta name="twitter:image" content={ogImage}>
+  </Fragment>}
   {!agents && <Fragment>
   <meta name="go-import" content="treedb.dev git https://github.com/snissn/treedb">
   <meta name="go-source" content={"treedb.dev https://github.com/snissn/treedb https://github.com/snissn/treedb/tree/main{/dir} https://github.com/snissn/treedb/blob/main{/dir}/{file}#L{line}"}>
