@@ -257,6 +257,10 @@ async function checkBenchmarkTabs(page, theme) {
     }
   }
   assert.ok(await page.locator("#json-analytics-1000m").isVisible());
+  const load = panel.locator(".catalog-table-wrap:has(.ch-ingest-table)");
+  await page.waitForFunction(() => !document.querySelector(".ch-ingest-table").closest(".table-wrap").hasAttribute("tabindex"));
+  assert.ok(await load.evaluate(frame => frame.scrollWidth <= frame.clientWidth),
+    "Load time and storage should keep both systems visible together");
   const query = panel.locator("[data-sql-expandable]").first();
   const full = query.locator(".ch-sql--full");
   const expand = query.locator(".ch-sql-ellipsis").first();
@@ -276,10 +280,20 @@ async function checkBenchmarkTabs(page, theme) {
   assert.ok(await page.locator("#postgres-phase-history").isVisible());
   const history = page.locator(".table-wrap:has(.phase-history-table)");
   assert.equal(await history.getAttribute("tabindex"), "0");
+  assert.ok(await history.evaluate(frame => {
+    frame.scrollTop = frame.scrollHeight;
+    const top = frame.querySelector("thead").getBoundingClientRect().top;
+    return frame.scrollTop > 0 && Math.abs(top - frame.getBoundingClientRect().top) <= 3;
+  }), "The phase history must keep its headers visible");
   if (page.viewportSize().width < 500) {
-    assert.ok(await history.evaluate(el => el.scrollWidth > el.clientWidth));
+    assert.ok(await history.evaluate(el => el.scrollWidth > el.clientWidth && el.hasAttribute("data-wide")));
     await history.press("ArrowRight");
     await page.waitForFunction(() => document.querySelector(".phase-history-table").closest(".table-wrap").scrollLeft > 0);
+    assert.ok(await history.evaluate(frame => {
+      frame.scrollLeft = frame.scrollWidth;
+      const left = frame.querySelector('th[scope="row"]').getBoundingClientRect().left;
+      return Math.abs(left - frame.getBoundingClientRect().left) <= 3;
+    }), "A phone user should still see the phase after scrolling to the source");
   }
 }
 

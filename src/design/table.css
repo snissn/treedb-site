@@ -243,19 +243,9 @@
 }
 
 @media (max-width: 640px) {
-  .catalog-table.ch-ingest-table {
-    --table-min-width: max(100%, 34rem);
-  }
-
   .data-table :is(th, td) {
     padding: 0.5rem 0.58rem;
     font-size: 0.8rem;
-  }
-
-  .catalog-table.table--sticky-col :is(thead th:first-child, tbody th[scope="row"]) {
-    min-width: 6.75rem;
-    width: clamp(6.75rem, 32vw, 9.5rem);
-    max-width: clamp(6.75rem, 32vw, 9.5rem);
   }
 }
 
@@ -348,4 +338,91 @@
   .rate-comparison th:first-child { width: 21%; }
   .rate-comparison th:last-child { width: 21%; }
   .rate-comparison p, .rate-comparison p + p { font-size: .86rem; }
+}
+
+/* Pin column labels on tall reports. The small-screen query table repeats
+   the labels per query, so it scrolls with the rest of the page. */
+.table-wrap.catalog-table-wrap {
+  max-height: 72svh;
+  scroll-padding-block-start: 5rem;
+  scroll-padding-inline-start: min(34vw, 16rem);
+  scrollbar-color: var(--rule-strong) var(--surface);
+}
+.catalog-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.catalog-table thead th { background: var(--bg-secondary); }
+.table-wrap[data-wide]::before {
+  content: "Scroll for more columns ↔";
+  display: block;
+  position: sticky;
+  left: 0;
+  width: 100%;
+  font-size: .85rem;
+  font-weight: 600;
+  line-height: 2;
+  text-align: center;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--rule-strong);
+}
+@media (min-width: 921px) {
+  .table-wrap.benchmark-table-wrap { max-height: 76svh; }
+  .benchmark-query-table thead { position: sticky; top: 0; z-index: 2; }
+}
+@media (max-width: 640px) {
+  .catalog-table-wrap { container-type: inline-size; }
+  .catalog-table.table--sticky-col :is(thead th:first-child, tbody th[scope="row"]) {
+    min-width: min(6.75rem, 41cqi);
+    width: clamp(min(6.75rem, 41cqi), 36cqi, 9.5rem);
+    max-width: clamp(min(6.75rem, 41cqi), 36cqi, 9.5rem);
+    hyphens: auto;
+  }
+  .catalog-table :is(th,td):not(:first-child) { min-width: 8rem; }
+  .catalog-table thead th { font-size: .76rem; letter-spacing: .025em; }
+}
+/* Stack each load or storage metric above its three values. Keep column
+   headings in the accessibility tree while repeating them inside the row. */
+@media (max-width: 700px) {
+  .catalog-table.ch-ingest-table {
+    display: block;
+    --table-min-width: 100%;
+  }
+  .ch-ingest-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ch-ingest-table tbody { display: block; }
+  .ch-ingest-table tr { display: grid; grid-template-columns: 1.1fr 1fr 1fr; }
+  .catalog-table.ch-ingest-table.table--sticky-col tbody th[scope="row"] {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    position: static;
+    border-inline-end: none;
+    background: var(--bg-secondary);
+  }
+  .catalog-table.ch-ingest-table tbody td[data-heading] {
+    min-width: 0;
+    text-align: center;
+    white-space: normal;
+    padding-inline: .2rem;
+  }
+  .ch-ingest-table td::before {
+    content: attr(data-heading);
+    display: block;
+    font-size: .8rem;
+    color: var(--text-muted);
+  }
+}
+@media (max-height: 500px) {
+  .catalog-table thead th { font-size: .76rem; padding-block: .4rem; }
+}
+@media print {
+  .table-wrap.catalog-table-wrap, .table-wrap.benchmark-table-wrap { max-height: none; overflow: visible; }
+  .table-wrap[data-wide]::before { display: none; }
 }

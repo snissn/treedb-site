@@ -81,7 +81,7 @@ const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
       variant === "phase-history" && "phase-history-table",
       "catalog-table",
       ingest && "ch-ingest-table",
-      table.stickyFirst && "table--sticky-col",
+      table.stickyFirst !== false && "table--sticky-col",
     ]}
     style={`--table-columns: ${colCount}`}
   >
@@ -131,7 +131,7 @@ const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
                   );
                 }
                 return (
-                  <td colspan={cell.span} class:list={[
+                  <td colspan={cell.span} data-heading={ingest ? String(columns[index].content) : undefined} class:list={[
                     cellClass(cell),
                     ingest && cell.align === "center" && "ch-group-val",
                     ingest && index === cells.length - 1 && "ch-outcome-col",
