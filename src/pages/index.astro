@@ -35,47 +35,53 @@ const metadata = {
 ---
 <Site {...metadata}>
   <Page template="landing">
-    <Hero slot="hero" variant="headline" title={"TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency."} />
-    <Band>TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.</Band>
+    <Hero slot="hero" variant="headline" title="TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.">
+      <Group layout="row">
+        <Action tone="primary" href="#quickstart">Set up an agent</Action>
+        <Action href="/docs#engine-quickstart">Use TreeDB in Go</Action>
+        <Band>TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.</Band>
+      </Group>
+    </Hero>
     <Section id="mcp-agents">
       <Card variant="split">
         <Group>
-          <Kicker>TreeDB for Coding Agents · 100% Local · v0.16.0</Kicker>
+          <Kicker>Local indexing</Kicker>
           <h2>TreeDB-powered Code Search and Memory for your agents</h2>
-          <p>Faster completion times and higher coding success rates for Claude Code, Codex, Cursor, Pi, and Antigravity. Code indexing runs locally on your development environment and uses fewer resources than competitors.</p>
-          <Metrics label="Measured improvements" items={highlights} />
+          <p>Index a repository on your machine. Your agent can find a definition, follow its callers and check whether a saved note still matches the code.</p>
+          <p>On 20 SWE-bench Verified issues, we compared TreeDB with grep and file reads.</p>
+          <Metrics label="SWE-bench Verified vs. grep and file reads" items={highlights} />
         </Group>
-        <Workbench variant="quickstart" title="Quickstart" label="1-command quickstart" tabs={quickstart}>
-          <Fragment slot="qs-mcp"><p>Installs the local binary and wires Claude Code, Codex, Cursor, Pi, and Antigravity. Or paste <a href="/llms.txt"><code>treedb.dev/llms.txt</code></a> into your agent.</p></Fragment>
+        <Workbench id="quickstart" variant="quickstart" title="Quickstart" label="1-command quickstart" tabs={quickstart}>
+          <Fragment slot="qs-mcp"><p>Install the MCP server and run setup on macOS or Linux. Then <a href="/docs#install">index your repository</a>. Pi uses a <a href="/agents#agents-pi">separate extension</a>.</p></Fragment>
           <Fragment slot="qs-memory"><p>Drop-in replacement for all 9 <code>@modelcontextprotocol/server-memory</code> tools with WAL crash durability and 1,361× faster <code>open_nodes</code>.</p></Fragment>
           <Fragment slot="qs-mem0"><p>Unified vector + graph memory in 1 binary (lazy-HNSW + <code>scalar_u8</code> + <code>5.6×</code> faster 10k scoped graph traversal).</p></Fragment>
           <Fragment slot="qs-es"><p>Elasticsearch-compatible <code>/_bulk</code> &amp; <code>/_search</code> HTTP subset with 4.8×–9.3× lower RAM than OpenSearch 2.19.0.</p></Fragment>
           <Group layout="row">
             <Action copy={{ text: prompt }}>Copy agent prompt</Action>
-            <a href="/agents">Learn more →</a>
-            <a href="/use-cases#runnable-kits">Runnable kits →</a>
+            <a href="/agents#setup">Setup by agent →</a>
+            <a href="/use-cases#runnable-kits">Examples →</a>
           </Group>
         </Workbench>
       </Card>
     </Section>
     <Section id="under-the-hood">
-      <Kicker>Under the Hood</Kicker>
-      <h2>The engine powering it.</h2>
+      <Kicker>Under the hood</Kicker>
+      <h2>Build with TreeDB</h2>
       <Grid columns="three">
         <Card>
           <h3>Storage Engine</h3>
           <p>Embedded Go library, MongoDB-compatible gateway, native TCP wire server, and multi-node Raft.</p>
-          <a href="/engine">Explore /engine →</a>
+          <a href="/engine">Explore the engine →</a>
         </Card>
         <Card>
           <h3>Real-Time JSON Analytics</h3>
           <p>Keep full lossless JSON documents alongside compressed analytical columns in one process.</p>
-          <a href="/analytics">Explore /analytics →</a>
+          <a href="/analytics">Compare storage layouts →</a>
         </Card>
         <Card>
           <h3>Benchmarks &amp; Caveats</h3>
-          <p>All 5-way coding agent, ORCA &amp; SWE-bench, 4 GiB survival, ClickHouse, PostgreSQL 17, MongoDB 9, SQLite, vector, OpenSearch, <code>server-memory</code>, and <code>mem0</code> results.</p>
-          <a href="/benchmarks">Explore /benchmarks →</a>
+          <p>Compare query latency, memory and disk use by workload. Each suite includes its test conditions and tradeoffs.</p>
+          <a href="/benchmarks">Browse benchmarks →</a>
         </Card>
       </Grid>
       <Group layout="row">
@@ -84,14 +90,14 @@ const metadata = {
       </Group>
     </Section>
     <Section id="live-wasm-demos">
-      <Kicker>Live in Browser WebAssembly</Kicker>
-      <h2>Try TreeDB WASM + OPFS with zero server.</h2>
+      <Kicker>Live WebAssembly demo</Kicker>
+      <h2>Search a math library in your browser</h2>
       <Card variant="recessed">
         <Group>
           <Group>
             <Kicker>Google DeepMind Formal Papers &amp; PaperLib</Kicker>
             <h3>Interactive Lean 4 Mathematical Atlas powered by TreeDB WASM</h3>
-            <p>Browse 30 mathematical areas, formalized papers, subtopics, and 566,231 Lean 4 declarations directly in your browser. TreeDB compiles to <code>js/wasm</code> on OPFS, boots from a <code>0.11 MiB</code> metadata pack, and lazy-fetches only the <code>128 KiB</code> value-log blocks your queries touch over HTTP <code>206 Range</code> — with a live BitTorrent-style OPFS piece-map inspector.</p>
+            <p>Browse 30 areas of mathematics and watch the storage map fill in as you search. TreeDB runs in your browser and downloads only the blocks each query needs.</p>
           </Group>
           <Group layout="row">
             <Action href="https://formal-papers.treedb.dev" tone="primary">Explore Formal Papers →</Action>

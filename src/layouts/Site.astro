@@ -85,6 +85,7 @@ const darkCanvas = studioDefault.paper[3].split(" ")[0];
   </script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <div class="preview-banner" role="region" aria-label="Pre-Alpha Developer Preview status">
     <div class="preview-banner-inner">
       <p class="preview-banner-text"><span class="preview-banner-badge">Pre-Alpha</span>TreeDB is in Pre-Alpha Developer Preview&nbsp;— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on <a class="preview-banner-link" href="https://github.com/snissn/gomap" target="_blank" rel="noopener">GitHub&nbsp;<span aria-hidden="true">→</span></a></p>
@@ -96,12 +97,12 @@ const darkCanvas = studioDefault.paper[3].split(" ")[0];
         <svg class="brand-logo" width="32" height="32" aria-hidden="true" set:html={tree} />
         <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
       </a>
+      <button class="nav-menu-btn" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         {nav.map(([href, label]) => <a href={href} aria-current={currentNav === href.slice(1) ? "page" : undefined}>{label}</a>)}
         <a class="nav-ext" href={ghHref} target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
       <div class="header-actions">
-        <button class="nav-menu-btn" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
           <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -110,7 +111,7 @@ const darkCanvas = studioDefault.paper[3].split(" ")[0];
     </div>
   </header>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <slot />
   </main>
 

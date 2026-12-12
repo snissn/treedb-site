@@ -471,6 +471,12 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
+  for (const html of [indexHtml, agentsHtml]) {
+    assert.ok(html.includes("20 SWE-bench Verified issues"));
+    assert.ok(html.includes("50% → 75%"), "Show absolute rates for the 25 percentage point change");
+    assert.ok(html.includes('href="/benchmarks#agent-results"'));
+    assert.ok(html.includes('href="/benchmarks#token-efficiency"'));
+  }
   for (const snippet of [
     "v0.16.0",
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
@@ -534,12 +540,12 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(!benchHtml.includes('id="json-analytics-auto-agg"'), "separate Automatic Aggregate Metadata table section should be consolidated into the single table");
   assert.ok(!benchHtml.includes('id="json-analytics-100m"'), "home-box 100M section must be removed from /benchmarks");
   assert.ok(!benchHtml.includes('id="json-analytics-10m"'), "home-box 10M section must be removed from /benchmarks");
-  assert.ok(benchHtml.includes("Suite 04 · 1,000M"), "missing Suite 04 label for 1,000M");
+  assert.ok(benchHtml.includes("Suite 04 · 1 billion Bluesky events"), "missing Suite 04 dataset size");
 
   for (const id of ["phase11-execution-tiers", "postgres-phase-history", "xerj"]) {
     assert.ok(benchHtml.includes('id="' + id + '"'), "missing benchmark anchor " + id);
   }
-  assert.match(benchHtml, /Fewer tokens per SWE-bench solve<\/dt>\s*<dd>-27\.3%<\/dd>/);
+  assert.match(benchHtml, /Tokens per SWE-bench solve<\/dt>\s*<dd>-27\.3%<\/dd>/);
   const clickhouseSuiteMatch = benchHtml.match(/<section id="json-analytics"[^>]*data-suite="clickhouse">([\s\S]*?)<\/section>\s*<\/section>/);
   assert.ok(clickhouseSuiteMatch, "missing #json-analytics ClickHouse suite container on /benchmarks");
   const clickhouseSuiteHtml = clickhouseSuiteMatch[1];
@@ -594,6 +600,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     assert.ok(group?.includes('scope="rowgroup"') && group.includes("/pull/"), `missing phase group or source for #${issue}`);
   }
   const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
+  assert.ok(benchMd.includes("codebase-memory-mcp finished Kubernetes (1/2)"));
   assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
   assert.ok(benchMd.includes("1,000M / 1 Billion Row Bluesky on AWS EC2"), "missing 1B EC2 JSON Analytics section in benchmarks.md");
   assert.ok(benchMd.includes("16m 11s") && benchMd.includes("1,029,638 rows/s") && benchMd.includes("a62c87de"), "missing 1B EC2 16m 11s durable ingest results in benchmarks.md");
@@ -604,7 +611,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const clickbenchHtml = fs.readFileSync(path.join(DIST, "clickbench/index.html"), "utf-8");
   for (const snippet of [
-    "ClickBench 43 / 43 (100%) SQL",
+    "TreeDB ran all 43 ClickBench queries",
+    "ClickBench’s reference machine has 32 GiB",
     "99,997,497",
     "4d037d86b",
     "370.27 s",
@@ -1402,7 +1410,7 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(cbRes.status, 200);
   assert.equal(cbRes.headers.get("X-Frame-Options"), "DENY");
   assert.equal(cbRes.headers.get("Vary"), "Accept");
-  assert.match(await cbRes.text(), /ClickBench 43 \/ 43 \(100%\) SQL/);
+  assert.match(await cbRes.text(), /TreeDB ran all 43 ClickBench queries/);
 
   const cbMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/clickbench.md"), env);
   assert.equal(cbMdDirectRes.status, 200);

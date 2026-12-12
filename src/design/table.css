@@ -74,10 +74,14 @@
   color: var(--text-body);
 }
 
-.catalog-table tbody th[scope="row"] {
-  font-weight: 400;
-  overflow-wrap: anywhere;
+/* Several result columns include prose and multiple measurements. Let them
+   wrap without squeezing their neighbors down to one letter per line. */
+.catalog-table :is(th, td) {
+  min-width: 7rem;
+  overflow-wrap: break-word;
 }
+
+.catalog-table tbody th[scope="row"] { font-weight: 400; }
 
 .catalog-table :is(th, td) strong {
   color: var(--text);
@@ -91,13 +95,7 @@
   border-bottom: 0;
 }
 
-.catalog-table .num {
-  white-space: nowrap;
-}
-
-.catalog-table .num--stack {
-  white-space: normal;
-}
+.catalog-table .num { text-wrap: pretty; }
 
 .catalog-table .data-table-center {
   text-align: center;
@@ -138,6 +136,7 @@
   z-index: 1;
   min-width: 8rem;
   max-width: 16rem;
+  overflow-wrap: anywhere;
   border-inline-end: 1px solid var(--rule-strong);
 }
 
@@ -244,6 +243,10 @@
 }
 
 @media (max-width: 640px) {
+  .catalog-table.ch-ingest-table {
+    --table-min-width: max(100%, 34rem);
+  }
+
   .data-table :is(th, td) {
     padding: 0.5rem 0.58rem;
     font-size: 0.8rem;
@@ -251,7 +254,8 @@
 
   .catalog-table.table--sticky-col :is(thead th:first-child, tbody th[scope="row"]) {
     min-width: 6.75rem;
-    max-width: 9.5rem;
+    width: clamp(6.75rem, 32vw, 9.5rem);
+    max-width: clamp(6.75rem, 32vw, 9.5rem);
   }
 }
 

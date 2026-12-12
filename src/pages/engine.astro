@@ -40,9 +40,9 @@ const metadata = {
     <Section>
       <Card variant="split">
         <Group>
-          <Kicker>Why It Beats Both LSMs &amp; Classic B+Trees</Kicker>
-          <h2>One ordered tree. Zero compaction storms.</h2>
-          <p>Mutations batch sequentially through a checksummed WAL and memtable, then flush cleanly into a single copy-on-write B+Tree. Outer leaves, secondary indexes, text postings, and vectors stay compressed on disk so routing pages stay hot in RAM.</p>
+          <Kicker>How the engine works</Kicker>
+          <h2>Batch writes and read from one ordered tree</h2>
+          <p>TreeDB records writes in a checksummed log and batches them in memory before flushing them to a copy-on-write B+Tree. It compresses leaves, secondary indexes, text postings and vectors on disk to leave more memory for routing pages.</p>
           <Metrics label="Measured engine efficiency" items={[
             ["65–73%", "Less disk vs. MongoDB 9"],
             ["12.9×", "Smaller vs. SQLite WAL"],

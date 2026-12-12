@@ -26,7 +26,7 @@ export const examples = [
   {
     "id": "doc-pq-split",
     "buttonId": "tab-doc-pq-split",
-    "label": "S3 BuildSplitSetFromParquet",
+    "label": "Build for S3",
     "code": "// Single-pass O(R) bounded-RAM streaming builder (peak producer FDs = 1) -> cols.tcs + extra.tcs + text_v3.tca\nmanifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, \"otel_logs\", []string{\"data/*.parquet\"}, objstore.ParquetSplitBuildOptions{\n\tNumSplits: 64,\n\tWithinSplitSortKeys: []objstore.ParquetSplitSortKey{\n\t\t{Column: \"Timestamp\", BucketDiv: 60e9},\n\t\t{Column: \"ServiceName\"},\n\t\t{Column: \"Timestamp\"},\n\t},\n\tTimestampColumn:    \"Timestamp\",\n\tTimestampBucketDiv: 60e9,\n\tPartitionColumn:    \"ServiceName\",\n\tTextIndexColumn:    \"Body\",\n\tColdColumns:        []string{\"LogAttributes\", \"ResourceAttributes\"},\n})\n// Measured (host111, 16-col OTel Parquet -> 4 sorted splits + TextV3 + splitset.json): 361,330 rows/s"
   }
 ];

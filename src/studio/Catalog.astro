@@ -51,8 +51,13 @@ import Workbench from "../patterns/Workbench.astro";
   </div>
   <div class="specimen" id="landing-example">
     <Page template="landing">
-      <Hero slot="hero" variant="headline" preview title="TreeDB for coding agents" />
-      <Band>Install the local index and <a href="/agents">connect your agent</a>.</Band>
+      <Hero slot="hero" variant="headline" preview title="TreeDB for coding agents">
+        <Group layout="row">
+          <Action tone="primary" href="/agents#setup">Set up an agent</Action>
+          <Action href="/docs#engine-quickstart">Use TreeDB in Go</Action>
+          <Band>Read the <a href="/benchmarks">benchmarks</a>.</Band>
+        </Group>
+      </Hero>
       <Section>
         <Card variant="split">
           <Group>
@@ -97,7 +102,7 @@ import Workbench from "../patterns/Workbench.astro";
         ["sample-data", "Dataset", "studio-data"], ["sample-tables", "Tables", "studio-tables"],
       ]} />
       <Section id="studio-data" suite="sample-data">
-        <Metrics items={[["1,000M", "Bluesky events"], ["5", "Queries"], ["2", "Cache states"]]} />
+        <Metrics items={[["1,000M", "Bluesky events"], ["5", "Queries", "/benchmarks#clickhouse"], ["2", "Cache states"]]} />
       </Section>
       <Section id="studio-tables" suite="sample-tables">
         <p>Compare <a href="#table-specimens">query results</a>.</p>
