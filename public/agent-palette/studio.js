@@ -18,14 +18,27 @@ function notify(text) {
   timeout = setTimeout(() => { message.textContent = ""; }, 2400);
 }
 
-async function copy(text, label) {
+function openDialog(dialog, button) {
+  // WebKit pointer clicks can leave focus on the body. Give the native dialog a return target.
+  button.focus({ preventScroll: true });
+  dialog.showModal();
+}
+
+let copyVersion = 0;
+async function copy(button, text, label) {
+  const version = ++copyVersion;
+  const focus = document.activeElement;
   try {
     await navigator.clipboard.writeText(text);
-    notify(label + " copied");
+    if (version === copyVersion) notify(label + " copied");
   } catch {
-    fallback.querySelector("textarea").value = text;
-    fallback.showModal();
-    fallback.querySelector("textarea").select();
+    // Permission prompts can outlive the view or a newer copy request.
+    if (version !== copyVersion || document.activeElement !== focus || !button.getClientRects().length || fallback.open) return;
+    const field = fallback.querySelector("textarea");
+    field.value = text;
+    openDialog(fallback, button);
+    field.focus({ preventScroll: true });
+    field.select();
   }
 }
 
@@ -209,7 +222,7 @@ for (const cell of all(".swatch")) {
     finishHex();
     hex.select();
   });
-  button.addEventListener("click", () => copy(drafts[active][key].toUpperCase(), roles[key]));
+  button.addEventListener("click", () => copy(button, drafts[active][key].toUpperCase(), roles[key]));
 }
 
 for (const key of Object.keys(effects)) {
@@ -240,7 +253,7 @@ one("#undo").addEventListener("click", () => {
   if (one("#undo").hidden) one("#contrast").focus();
   notify("Change undone");
 });
-one("#export").addEventListener("click", () => copy(cssText(drafts[active]), "CSS"));
+one("#export").addEventListener("click", event => copy(event.currentTarget, cssText(drafts[active]), "CSS"));
 one("#contrast").addEventListener("click", event => {
   const panel = one("#readings");
   panel.hidden = !panel.hidden;
@@ -264,7 +277,7 @@ function switchFrom(button, view) {
 for (const tab of all("[data-tab]")) tab.addEventListener("click", () => showExample(tab.dataset.tab));
 for (const button of all("[data-connect]")) button.addEventListener("click", () => switchFrom(button, "setup"));
 for (const button of all("[data-show-search]")) button.addEventListener("click", () => switchFrom(button, "search"));
-for (const button of all("[data-copy-path]")) button.addEventListener("click", () => copy(button.dataset.copyPath, "Source location"));
+for (const button of all("[data-copy-path]")) button.addEventListener("click", () => copy(button, button.dataset.copyPath, "Source location"));
 for (const select of all("[data-typeface]")) {
   select.addEventListener("change", () => {
     drafts[active].type = select.value;
@@ -300,7 +313,7 @@ for (const button of all("[data-copy-commands]")) {
   button.addEventListener("click", () => {
     const code = button.parentElement.querySelector("code:not([hidden])");
     const lines = Array.from(code.querySelectorAll(".command"), line => line.textContent.replace(/^\$\s*/, ""));
-    copy(lines.length ? lines.join("\n") : code.textContent, "Commands");
+    copy(button, lines.length ? lines.join("\n") : code.textContent, "Commands");
   });
 }
 
@@ -320,9 +333,10 @@ function refreshComparison() {
   comparison.dataset.mode = one("#reference-mode").value;
 }
 
-one("#compare").addEventListener("click", () => {
+one("#compare").addEventListener("click", event => {
+  copyVersion++; // Discard pending requests even when reopening the same comparison.
   refreshComparison();
-  comparison.showModal();
+  openDialog(comparison, event.currentTarget);
 });
 one("#reference-mode").addEventListener("change", refreshComparison);
 applyMode();
