@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { agentGuide, agentInstall, clickbenchSummary, databaseGuide, databaseIntro } from "./reader-guides.mjs";
 import {
   comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
   matrixSource, measurements, queryColumns, queryResults,
@@ -15,7 +17,7 @@ import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
 import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetSource } from "../src/content/docs-examples.ts";
 import { servers, prompts } from "../src/content/agent-examples.ts";
-import { autoSetup, piExtension, syncRegistry, clients } from "../src/data/setup.ts";
+import { autoSetup, piExtension } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
@@ -74,30 +76,24 @@ ${goOpen}
 
 Expected output: \`${goResult}\`.`;
 
-  const indexMd = `# TreeDB — An embedded database for Go
-
-TreeDB stores keys and JSON documents in a compressed B+Tree. Query columns in the same process as your application.
-
-> TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. [Share feedback on GitHub](https://github.com/snissn/gomap).
-
-[Search “quantum group” in Frontier Math Atlas](${atlasSearch}). TreeDB runs in your browser and reads blocks from object storage. [See how Go becomes WebAssembly](https://treedb.dev/object-storage#wasm-build).
+  const indexMd = `${databaseIntro}
 
 ## Write and read a key
 
 ${goGuide}
 
-[Compare all five queries on one billion Bluesky events](https://treedb.dev/benchmarks#clickhouse), including column scans and default aggregate metadata.
+[Compare all five queries on one billion Bluesky events](https://treedb.dev/benchmarks#json-analytics), including column scans and default aggregate metadata.
 
-## Site Pages
+## Explore TreeDB
 
-- [TreeDB for Agents](https://treedb.ai/) (\`/agents.md\`): Commit-exact code search, AST call graphs, GitHub PR search, and drift-checked memory.
-- [Use Cases](https://treedb.dev/use-cases) (\`/use-cases.md\`) offers eight examples for applications and coding agents, with measurements and demo commands.
-- [Storage Engine](https://treedb.dev/engine) (\`/engine.md\`): Command WAL + arena Memtable + dictionary-ZSTD compressed COW B+Tree; Embedded Go, MongoDB gateway, Native Wire, Raft.
-- [Object storage](https://treedb.dev/object-storage) (\`/object-storage.md\`) shows how to query a remote index from a browser or CLI and compare cold and cached reads.
-- [JSON analytics](https://treedb.dev/analytics) (\`/analytics.md\`) compares reads, counts and disk use on ten million events across row, hybrid and column layouts.
-- [Benchmarks](https://treedb.dev/benchmarks) (\`/benchmarks.md\`): Full bare-metal numbers and honest caveats across all suites (coding agents, 5-way & 4 GiB survival, ClickHouse, PostgreSQL 17, MongoDB 9, SQLite, vectors, OpenSearch, \`server-memory\`, and \`mem0\` unified vector + graph).
-- [ClickBench 100M (43/43 SQL) Milestone](https://treedb.dev/clickbench) (\`/clickbench.md\`): 43/43 (100%) official ClickBench SQL queries passing in pure Go (\`TreeDB/sql\` -> \`TreeDB/query\`, \`CGO_ENABLED=0\`) on full 100M (\`99,997,497\` rows) \`hits\` in durable hybrid columnar mode on AWS EC2 \`m6i.8xlarge\` (\`370.27 s\` best-of-3 / \`386.03 s\` med sum, \`3.672 s\` geomean, \`13.57 s\` reopen, \`51.98 GiB\` post-load / \`63.95 GiB\` post-compaction WAL-excl. disk), plus bare-metal \`100k\` (\`845.41 ms\`) & \`1M\` (\`11.24 s\`) row-store baselines.
-- [Docs](https://treedb.dev/docs) (\`/docs.md\`): Install, \`repos.toml\`, \`ref\` overlays, \`agent_memories\`, Pi extension, and Go engine profiles.
+- [Use cases](https://treedb.dev/use-cases.md) with example workloads and commands
+- [Storage engine](https://treedb.dev/engine.md) with a Go range scan and durability settings
+- [Object storage](https://treedb.dev/object-storage.md) with remote reads in a browser and CLI
+- [JSON analytics](https://treedb.dev/analytics.md) comparing reads and disk use on ten million events
+- [Benchmarks](https://treedb.dev/benchmarks.md) with measurements, sources and test conditions
+- [ClickBench](https://treedb.dev/clickbench.md) with SQL and timings for all 43 queries
+- [Documentation](https://treedb.dev/docs.md) for the Go library and local servers
+- [TreeDB for Agents](https://treedb.ai/agents.md) for repository search and agent setup
 `;
 
   const serverGuide = `## Local server commands
@@ -123,13 +119,7 @@ ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). $
 
 ## Install
 
-[Choose a client](https://treedb.ai/#setup) or configure detected clients from the root of a Git repository on macOS or Linux.
-
-\`\`\`sh
-${autoSetup}
-\`\`\`
-
-For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. Sync updates all registered repositories. Check \`treedb-repo-mcp repos status\` for green health and zero lag. Restart the agent and ask it to list indexed repositories.
+${agentInstall}
 
 ${serverGuide}
 
@@ -156,7 +146,7 @@ Coordinate parallel coding agents with human-legible live status on \`/dashboard
 3. Acquire a scoped heartbeat \`agent_lease\` on \`owned_paths\` (with TTL staleness checks and monotonic fence tokens).
 4. Broadcast structured \`register_turn\` updates (\`Goal | Repos | Owned Paths | Non-Overlap\`) visible at a glance on \`/dashboard\`.
 
-Full benchmarks and caveats: https://treedb.dev/benchmarks.md · Complete tool spec: https://treedb.dev/llms-full.txt
+Full benchmarks and caveats: https://treedb.dev/benchmarks.md · MCP tool reference: https://treedb.ai/llms-full.txt
 `;
 
   const guideLink = ([path, label]) => `[${label}](${new URL(path, "https://treedb.dev/")})`;
@@ -484,7 +474,9 @@ ${clickhouseQueries.map(queryMarkdown).join("\n")}
     - True OS-Cold (\`drop_caches=3\`, Auto | Pure): ${clickhouseQueries.map(query => compactedMarkdown(query, "cold")).join(", ")}.
   - **Automatic Aggregate Metadata (\`auto_aggregate_metadata\`, enabled by default in TreeDB):** Automatically maintains compact per-part summary buckets and consolidates them into a single generation-level \`TCMR\` summary (\`1,834 B\` on 1B rows) for low-cardinality \`GROUP BY\` patterns with zero materialized views to define or refresh, staying 100% snapshot-consistent across inserts, updates, deletes, and compaction with identical bit-exact SHA-256 result hashes.
 
-- **ClickBench 100M (43/43 SQL) Hybrid Columnar Milestone (\`TreeDB/sql\` -> \`TreeDB/query\`, pure Go \`CGO_ENABLED=0\`, \`snissn/gomap@4d037d86b\`, PRs \`#7075\`/\`#7077\`/\`#7114\`):** **43/43 (100%)** official ClickBench queries pass (\`0\` errors, \`0\` timeouts, \`-tries 3\`) on the full **100M (\`99,997,497\` rows, 105 columns)** \`hits\` dataset on AWS EC2 \`m6i.8xlarge\` (32 vCPU Ice Lake, 128 GiB RAM, \`350 GiB gp3\`, \`-engine hybrid -hybrid-columns auto -profile durable -compression minlz\`, \`ORDER BY (CounterID, EventDate, UserID)\`): **\`370.27 s\`** best-of-3 sum (**\`386.03 s\`** med, **\`396.00 s\`** cold), **\`3.672 s\`** geomean (\`2.555 s\` median, \`19.724 s\` rank-38 p90 / \`20.345 s\` interpolated, \`14/43 < 2 s\`, \`27/43 < 5 s\`), **\`~45 min\`** durable 16-shard load (\`~37,000 rows/s\`), **\`13.57 s\`** clean \`Open()\` reopen (\`74.4x\` faster than pre-\`#7077\` \`1,008.76 s\`), and **\`51.98 GiB\`** post-load WAL-excl. disk (\`16 GiB\` 25 hot \`column_assets\` + \`35 GiB\` 105-col \`value_vlog\` + \`899 MiB\` \`leaf_vlog\` + \`49 MiB\` \`index.db\`, \`4.74x\` smaller than pre-\`#7075\` \`246 GiB\`; \`63.95 GiB\` WAL-excl. / \`63.96 GiB\` total post-compaction). Bare-metal \`host111\` (\`DocumentFormatTemplateV1\` row store) progression baselines: \`845.41 ms\` sum (\`19.38 ms\` med) at 100k rows and \`11.24 s\` sum (\`251.06 ms\` med) at 1M rows. Caveats: internal verified \`m6i.8xlarge\` (128 GiB RAM) HTAP milestone run (not an official \`c6a.4xlarge\` 32 GiB ClickBench leaderboard submission yet); high-cardinality \`Q32\` (\`67.41 s\` best, \`~91.7 GiB\` peak RSS) and \`Q18\` (\`48.89 s\` best) need disk-spilling hash aggregation + full-columnar mode for 32 GiB RAM parity. Full breakdown: https://treedb.dev/clickbench (\`/clickbench.md\`).
+### ClickBench on 100M rows
+
+${clickbenchSummary}
 
 ## 5. PostgreSQL 17 Foreign Data Wrapper (2.0 GiB Heavy Corpus: 500k x 4 KiB Incompressible, 50 Buckets)
 Hardware: bare-metal Linux NVMe (i5-11400F, \`GOMAXPROCS=4\`, PostgreSQL 17.5, Go 1.26.3, \`snissn/gomap@14f005079\` & \`e4d2770f9\`, shared native-wire owner over \`AF_UNIX\`). Kernel \`strace -f\` verified commit-durability parity: \`1.05 fdatasync/commit\` (\`ProfileCommandWALDurable\`) vs. \`1.00 fdatasync/commit\` (PostgreSQL \`fsync=on\`, \`synchronous_commit=on\`, \`full_page_writes=on\`).
@@ -700,45 +692,13 @@ ${serverGuide}
 
   const llmsFull = [
     "# TreeDB & TreeDB for Agents — Complete Machine Reference (llms-full.txt)",
-    "",
-    "Canonical site: https://treedb.dev · Agent tools: https://treedb.ai/ · Concise index: https://treedb.dev/llms.txt",
-    "All pages also support `Accept: text/markdown` content negotiation and direct `.md` URLs (`/index.md`, `/agents.md`, `/use-cases.md`, `/engine.md`, `/object-storage.md`, `/analytics.md`, `/benchmarks.md`, `/clickbench.md`, `/docs.md`).",
-    "",
-    "> **Pre-Alpha Developer Preview:** TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. Test it out & share feedback on GitHub: https://github.com/snissn/gomap",
-    "",
-    "---",
-    "",
-    agentsMd.trim(),
-    "",
-    "---",
-    "",
-    useCasesMd.trim(),
-    "",
-    "---",
-    "",
-    engineMd.trim(),
-    "",
-    "---",
-    "",
-    objectStorageMd.trim(),
-    "",
-    "---",
-    "",
-    analyticsMd.trim(),
-    "",
-    "---",
-    "",
-    benchmarksMd.trim(),
-    "",
-    "---",
-    "",
-    clickbenchMd.trim(),
-    "",
-    "---",
-    "",
-    docsMd.trim(),
-    "",
-  ].join("\n");
+    "[Go library and benchmarks](https://treedb.dev/llms.txt) · [Agent setup](https://treedb.ai/llms.txt)",
+    "For a single page, request its `.md` URL or send `Accept: text/markdown`.",
+    ...[
+      indexMd, agentsMd, readFileSync(new URL("../src/content/agent-tools.md", import.meta.url), "utf8"),
+      useCasesMd, engineMd, objectStorageMd, analyticsMd, benchmarksMd, clickbenchMd, docsMd,
+    ].map(page => "---\n\n" + page.trim()),
+  ].join("\n\n") + "\n";
 
   function paletteLine(role, [, name, light, dark], labels = ["", "bright ", "soft ", "tint "]) {
     const format = (scale) => scale.split(" ").map((hex, i) => labels[i] + "`" + hex + "`").join(" / ");
@@ -798,6 +758,8 @@ ${harmonyLine("Dark", 3)}
     ["clickbench.md", clickbenchMd],
     ["docs.md", docsMd],
     ["pallette.md", palletteMd],
+    ["llms.txt", databaseGuide(goGuide)],
+    ["agents-llms.txt", agentGuide],
     ["llms-full.txt", llmsFull],
   ];
 }

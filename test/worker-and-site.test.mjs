@@ -185,6 +185,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "docs.md",
     "pallette.md",
     "llms.txt",
+    "agents-llms.txt",
     "llms-full.txt",
     "styles.css",
     "app.js",
@@ -1137,6 +1138,50 @@ test("green, crimson and ivory stay within a small OKLab step of each original s
   }
 });
 
+test("each product serves its own short guide and shares the complete machine reference", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  const { goQuickstart, goResult } = await import("../src/data/go.mjs");
+  const { autoSetup } = await import("../src/data/setup.ts");
+  const { prompts } = await import("../src/content/agent-examples.ts");
+  const { atlasSearch } = await import("../src/data/atlas.mjs");
+  for (const [host, index] of [["treedb.ai", "agents-llms.txt"], ["treedb.dev", "llms.txt"]]) {
+    for (const [url, file] of [["llms.txt", index], ["llms-full.txt", "llms-full.txt"]]) {
+      const body = fs.readFileSync(path.join(DIST, file), "utf8");
+      for (const method of ["GET", "HEAD"]) {
+        const req = new Request(`https://${host}/${url}?via=setup`, { method, headers: { Accept: "text/markdown" } });
+        const res = await worker.handleRequest(req, env);
+        assert.equal(res.status, 200, req.url);
+        assert.equal(res.headers.get("Content-Type"), "text/plain; charset=utf-8");
+        assert.equal(res.headers.get("Cache-Control"), "public, max-age=300");
+        assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
+        assert.equal(await res.text(), method === "GET" ? body : "");
+      }
+      assert.ok(body.includes(atlasSearch) && body.includes("https://treedb.dev/object-storage#wasm-build"));
+      assert.doesNotMatch(body, /Mandatory Agent Directive|Mandatory TreeDB MCP Operating Protocol/);
+      if (url === "llms-full.txt") {
+        assert.ok(body.includes(goQuickstart[1].code) && body.includes(autoSetup));
+        assert.ok(body.includes(fs.readFileSync("src/content/agent-tools.md", "utf8").trim()));
+      } else {
+        assert.ok(body.includes(`https://${host}/llms-full.txt`));
+        if (host === "treedb.ai") {
+          assert.match(body, /^# TreeDB for Agents/);
+          assert.ok(body.includes(autoSetup) && body.includes(prompts[0].code));
+          assert.ok(body.includes("zero commit lag") && body.includes("https://treedb.dev/llms.txt"));
+          assert.ok(!body.includes(goQuickstart[1].code));
+        } else {
+          assert.match(body, /^# TreeDB — An embedded database for Go/);
+          for (const { code } of goQuickstart) assert.ok(body.includes(code));
+          assert.ok(body.includes(goResult) && body.includes("https://treedb.ai/llms.txt"));
+          assert.ok(!body.includes(autoSetup));
+        }
+      }
+    }
+  }
+  const legacy = await worker.handleRequest(new Request("https://treedb.dev/agents"), env);
+  assert.match(await legacy.text(), /href="https:\/\/treedb\.ai\/llms\.txt"/);
+});
+
 test("the agent domain serves the agent page, Markdown and local dependencies directly", async () => {
   const worker = await loadWorker();
   const env = makeMockEnv();
@@ -1161,7 +1206,7 @@ test("the agent domain serves the agent page, Markdown and local dependencies di
     assert.match(res.headers.get("Content-Type"), /^text\/markdown/);
     assert.equal(await res.text(), fs.readFileSync(DIST + "/agents.md", "utf8"));
   }
-  for (const path of ["/install.sh", "/llms.txt", "/llms-full.txt", "/styles.css", "/app.js", "/favicon-dark.svg", "/favicon-light.svg", "/fonts/SourceSansPro-Regular.otf"]) {
+  for (const path of ["/install.sh", "/llms-full.txt", "/styles.css", "/app.js", "/favicon-dark.svg", "/favicon-light.svg", "/fonts/SourceSansPro-Regular.otf"]) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     assert.deepEqual(Buffer.from(await res.arrayBuffer()), fs.readFileSync(DIST + path), path);
