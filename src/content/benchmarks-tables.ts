@@ -1,3 +1,4 @@
+import { jsonLoad } from "../data/jsonbench.mjs";
 import { agentResults } from "../data/agents.mjs";
 import type { TableData } from '../data/table';
 
@@ -80,19 +81,19 @@ export const tables = [
     ],
   },
   {
-    caption: "1B Row Bluesky JSON Analytics vs. ClickHouse 26.12",
+    caption: "Bluesky load and disk use before compaction",
     variant: "ingest",
     stickyFirst: true,
     columns: ["Load & Storage", {"content": "ClickHouse", "align": "numeric", "span": 2}, {"content": "TreeDB", "align": "center", "span": 2}, {"content": "Ratio", "align": "center", "span": 2}],
     groups: [
       {
         rows: [
-          {"cells": [[["title", "Load Time"], " ", ["sql", [["keyword", "COPY"], " bluesky ", ["keyword", "FROM"], " '/data/bluesky/*.json.gz'\n", ["keyword", "WITH"], " (", ["keyword", "FORMAT"], " json);"]]], {"content": [["strong", "1h 53m 49s"]], "span": 2}, {"content": [["strong", "16m 11s"]], "span": 2}, {"content": [["strong", "7.03× faster"]], "span": 2}], "kind": "parallel-load"},
+          {"cells": [[["title", "Load time · TreeDB reads files in parallel"], " ", ["sql", [["keyword", "COPY"], " bluesky ", ["keyword", "FROM"], " '/data/bluesky/*.json.gz'\n", ["keyword", "WITH"], " (", ["keyword", "FORMAT"], " json);"]]], {"content": [["strong", jsonLoad.clickhouse.time]], "span": 2}, {"content": [["strong", jsonLoad.tree.time]], "span": 2}, {"content": [["strong", jsonLoad.timeRatio]], "span": 2}], "kind": "parallel-load"},
         ],
       },
       {
         rows: [
-          [[["title", "Durable Disk Footprint"]], {"content": [["strong", "185.79 GiB"]], "span": 2}, {"content": [["strong", "97.94 GiB"]], "span": 2}, {"content": [["strong", "1.90× smaller"]], "span": 2}],
+          [[["title", "Disk · excludes TreeDB’s write-ahead log"]], {"content": [["strong", jsonLoad.clickhouse.disk]], "span": 2}, {"content": [["strong", jsonLoad.tree.disk]], "span": 2}, {"content": [["strong", jsonLoad.diskRatio]], "span": 2}],
         ],
       },
     ],

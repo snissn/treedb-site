@@ -3,15 +3,16 @@ import { sample } from "../design/catalog";
 import { cacheModes, clickhouseQueries, studioQueries } from "../data/queries.mjs";
 
 interface Props {
-  mode: "studio" | "production" | "example";
+  mode: "studio" | "production" | "example" | "compacted";
 }
 
 const { mode } = Astro.props;
 const studio = mode === "studio";
+const compacted = mode === "compacted";
 const queries = studio ? studioQueries : mode === "example" ? clickhouseQueries.slice(0, 1) : clickhouseQueries;
-const prefix = studio ? "bench" : "bench-production";
+const prefix = studio ? "bench" : compacted ? "bench-compacted" : "bench-production";
 const sqlId = (id: string) => `${prefix}-${id.toLowerCase()}-sql`;
-const disclosures = queries.filter(({ shortSql }) => shortSql).map(({ id }) => sqlId(id)).join(" ");
+const disclosures = !compacted && queries.filter(({ shortSql }) => shortSql).map(({ id }) => sqlId(id)).join(" ");
 const methods = [
   { key: "scan", label: "TreeDB JSONBench", subtitle: "Column scan" },
   { key: "auto", label: "TreeDB Auto", subtitle: "Default · Aggregate metadata" },
@@ -28,11 +29,11 @@ function gain(ratio: string) {
 ---
 <div class:list={["table-wrap", "benchmark-table-wrap", !studio && "benchmark-table-wrap--production"]}
   data-layout={studio ? undefined : "stacked"} role="region"
-  aria-label="Warm and cold queries on the Bluesky dataset" tabindex="0">
+  aria-label={compacted ? "Warm and cold queries after ZSTD compaction" : "Warm and cold queries on the Bluesky dataset"} tabindex="0">
 <table
   class="data-table ch-bench-table table--no-sticky-col benchmark-query-table"
   data-ui={sample("BenchmarkTable", "stacked")}
-  aria-describedby={studio ? "bench-key bench-note" : "bench-production-note"}
+  aria-describedby={studio ? "bench-key bench-note" : `${prefix}-note`}
 >
   {!studio && disclosures && (
     <caption class="benchmark-sql-controls">
@@ -76,10 +77,12 @@ function gain(ratio: string) {
   {queries.map((query) => {
     const heading = mode === "example" ? "bench-example" : `${prefix}-${query.id.toLowerCase()}`;
     const disclosure = sqlId(query.id);
+    const expandable = !compacted && query.shortSql;
     return (
       <tbody class="ch-query-group">
         {cacheModes.map(({ key, label }) => {
-          const { clickhouse, postLoad } = query[key];
+          const { clickhouse } = query[key];
+          const times = compacted ? query[key].compacted : query[key].postLoad;
           const warm = key === "warm";
           return (
             <tr class={`ch-row--${key}`}>
@@ -89,13 +92,13 @@ function gain(ratio: string) {
                   class="ch-query-cell"
                   rowspan="2"
                   aria-labelledby={mode === "example" ? `${heading}-title` : `${heading}-tag ${heading}-title`}
-                  data-sql-expandable={query.shortSql ? "" : undefined}
-                  data-sql-expanded={query.shortSql ? "false" : undefined}
+                  data-sql-expandable={expandable ? "" : undefined}
+                  data-sql-expanded={expandable ? "false" : undefined}
                 >
                   <div class="ch-query-head" id={heading}>
                     {mode !== "example" && <span class="ch-query-tag" id={`${heading}-tag`}>{query.id}</span>}
                     <span class="ch-query-title" id={`${heading}-title`}>{query.title}</span>
-                    {query.shortSql && (
+                    {expandable && (
                       <button
                         class="ch-sql-collapse"
                         type="button"
@@ -107,7 +110,7 @@ function gain(ratio: string) {
                       >Collapse</button>
                     )}
                   </div>
-                  <pre class="ch-sql ch-sql--compact"><code>{sqlTokens(query.shortSql ?? query.sql).map((token) =>
+                  {!compacted && <pre class="ch-sql ch-sql--compact"><code>{sqlTokens(query.shortSql ?? query.sql).map((token) =>
                     token === "…" ? (
                       <button
                         class="ch-sql-ellipsis"
@@ -119,8 +122,8 @@ function gain(ratio: string) {
                         title="Expand full SQL"
                       >…</button>
                     ) : sqlKeyword.test(token) ? <span class="ch-sql-kw">{token}</span> : token
-                  )}</code></pre>
-                  {query.shortSql && (
+                  )}</code></pre>}
+                  {!compacted && query.shortSql && (
                     <pre class="ch-sql ch-sql--full" id={disclosure} hidden><code>{sqlTokens(query.sql).map((token) =>
                       sqlKeyword.test(token) ? <span class="ch-sql-kw">{token}</span> : token
                     )}</code></pre>
@@ -135,7 +138,7 @@ function gain(ratio: string) {
                   : <span class="bench-time"><span aria-hidden="true">—</span><span class="bench-cell-status">Unavailable</span></span>}
               </td>
               {methods.map(({ key }) => {
-                const reading = postLoad[key];
+                const reading = times[key];
                 return (
                   <td class={`num bench-${key}`}>
                     {warm && (

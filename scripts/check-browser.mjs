@@ -518,6 +518,18 @@ async function checkBenchmarkTabs(page, theme) {
   assert.equal(await panel.locator(".ch-sql--full:visible").count(), await panel.locator("[data-sql-expandable]").count());
   await toggle.press("Enter");
   assert.equal(await panel.locator(".ch-sql--full:visible").count(), 0);
+  const compact = panel.locator("#json-compaction");
+  await compact.locator("summary").press("Enter");
+  assert.equal(await compact.locator(".bench-time:visible").count(), 30);
+  await compact.locator("summary").press("Space");
+  assert.equal(await compact.locator(".bench-time:visible").count(), 0);
+
+  for (const id of ["json-test-conditions", "json-compaction"]) {
+    await open(page, "/docs/");
+    await open(page, `/benchmarks/#${id}`);
+    assert.equal(await clickHouse.getAttribute("aria-selected"), "true");
+    assert.ok(await panel.locator(`#${id}[open] > p`).first().isVisible());
+  }
 
   await open(page, "/");
   await open(page, "/benchmarks/#postgres-phase-history");

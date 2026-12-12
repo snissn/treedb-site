@@ -1,8 +1,9 @@
+import { jsonLoad } from "../data/jsonbench.mjs";
 import type { TableData } from "../data/table";
 
 // One resource, unit and corpus per row. The same records feed the Markdown guide.
 export const footprints = [
-  ["JSON events", "1B rows · disk without WAL", "97.94 GiB", "185.79 GiB", "ClickHouse 26.12", "/benchmarks#json-analytics-1000m"],
+  ["JSON events", "1B rows · disk without WAL", jsonLoad.tree.disk, jsonLoad.clickhouse.disk, "ClickHouse 26.12", "/benchmarks#json-analytics-1000m"],
   ["HTTP search", "1M documents · RAM", "1,123.3 MiB", "4,855.8 MiB", "OpenSearch 2.19", "/benchmarks#compat-adapters"],
   ["HTTP search", "1M documents · disk", "279.73 MiB", "84.31 MiB", "OpenSearch 2.19", "/benchmarks#compat-adapters"],
   ["Agent memory", "100k entities · disk", "19.43 MiB", "30.34 MiB", "server-memory", "/benchmarks#compat-adapters"],
