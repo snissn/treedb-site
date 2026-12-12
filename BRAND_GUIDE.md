@@ -38,16 +38,18 @@ changes immediate, with no animation in either mode.
 
 | Role | Token | Light | Dark |
 | --- | --- | --- | --- |
-| Canvas | `--bg` | `#fafffa` | `#141613` |
-| Recessed | `--bg-secondary` | `#f4ebce` | `#1f2322` |
-| Surface | `--surface` | `#ffffff` | `#181c1a` |
-| Text | `--text` | `#091018` | `#e5f0fb` |
-| Brand Green | `--brand-green` | `#31951d` | `#b0ffa3` |
-| Lime Leaf | `--accent` | `#47d52a` | `#47d52a` |
-| Reef Blue | `--accent-secondary` | `#3f9af6` | `#3f9af6` |
-| Blood Orange | `--accent-red` | `#ce5e4b` | `#ce5e4b` |
+| Canvas | `--bg` | `#fafffa` | `#0f1419` |
+| Recessed | `--bg-secondary` | `#f4ebce` | `#242e35` |
+| Surface | `--surface` | `#ffffff` | `#182128` |
+| Text | `--text` | `#091018` | `#e8eff7` |
+| Brand Green | `--brand-green` | `#31951d` | `#cdffc4` |
+| Lime Leaf | `--accent` | `#47d52a` | `#7dd36f` |
+| Reef Blue | `--accent-secondary` | `#3f9af6` | `#82bcfc` |
+| Blood Orange | `--accent-red` | `#ce5e4b` | `#ee8774` |
 
 Use Canvas for the page, Recessed for bands and table headers, and Surface for raised cards and workbenches. Headings use Text. Body and muted text use blends of Text and Canvas.
+
+In dark mode, the three slate backgrounds separate the page, cards and headers by lightness. Sunrise Mix keeps each accent’s hue and reduces its saturation. Use the green fill for primary actions and selected tabs, and the lighter blue for links.
 
 Accent fills carry a matching `-ink` token. Buttons pair the base fill with its ink at rest and use `-bright` with `-hover-ink` on hover. Use `-soft` for badges and emphasis, and `-tint` for light-touch highlights such as benchmark cache rows. Use `--accent-text` or `--accent-secondary-text` for colored text on paper. In light mode those text colors are `#287321` and `#29639d`. They clear 4.5:1 against Canvas, Recessed and Surface in both modes.
 
@@ -62,7 +64,7 @@ Self-hosted Source Sans Pro comes in regular, italic, semibold and bold. Use the
 ## TreeDB.dev layout and surfaces
 
 - The outer page rail is `--page-rail`, capped at 1220px with responsive gutters. Use `--space-1`, `--space-2`, `--space-3`, `--space-4` and `--space-6` for recurring gaps of 0.25, 0.5, 0.75, 1 and 1.5rem.
-- Raised elements use a 2px `--frame-width` border and a hard 3px by 3px `--frame-shadow`. Dark mode softens the border and shadow colors while keeping their dimensions. Use `--rule` and `--rule-strong` for dividers within or between surfaces.
+- Raised elements use a 2px `--frame-width` border and a hard 3px by 3px `--frame-shadow`. Dark mode pairs subtle card borders with dark shadows. Outlined controls use the stronger `--control-edge`. Use `--rule` and `--rule-strong` for dividers within or between surfaces.
 - Compose Landing, Product, Documentation and Benchmarks with the shared `Page` template. Use `Card` for raised content, `Metrics` for related figures, `Action` for buttons and `Workbench` for tabbed commands. Use `DataTable` for scorecards and `BenchmarkTable` for stacked query results.
 - Put new variants in the catalog and show them in Palette Studio before using them in a page. Keep route files free of styles and custom controls. The [development guide](README.md#adding-a-pattern) covers registration and verification.
 - The Pre-Alpha announcement sits above the sticky header. Its badge pairs Lime Leaf with its ink, and its GitHub link uses a Lime Leaf underline.

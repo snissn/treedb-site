@@ -112,7 +112,9 @@ export function harmonizePaper(canvas, green, blue, red) {
   const fallback = ink(canvas);
   const dark = fallback === "#ffffff";
   const sand = (k) => 0.25 * paper[k] + 0.1 * (leaf[k] + flower[k] - ocean[k]);
-  const mist = (k) => 0.25 * paper[k] + 0.02 * (leaf[k] + ocean[k]);
+  const mist = (k) => dark
+    ? paper[k] + 0.02 * leaf[k] + 0.06 * ocean[k]
+    : 0.25 * paper[k] + 0.02 * (leaf[k] + ocean[k]);
   const tint = (axis, lightness, limit) => {
     const a = axis("a");
     const b = axis("b");
@@ -128,11 +130,15 @@ export function harmonizePaper(canvas, green, blue, red) {
   let l = Math.max(0.1, paper.lightness);
   let recessed, surface;
   do {
-    // On dark paper distinguish the header from the card by lightness alone.
-    recessed = dark ? tint(mist, l + 0.055, 0.012) : tint(sand, l - 0.055, 0.045);
-    // Above 99% lightness the 99.5% tint cap leaves almost no lift.
-    // Use the white endpoint so cards stay lighter than near-white paper.
-    surface = l >= 0.99 ? "#ffffff" : tint(mist, Math.min(0.995, l + 0.025), 0.012);
+    if (dark) {
+      // Lift cards off the canvas and headers off cards using the same tint.
+      surface = tint(mist, l + 0.055, 0.022);
+      recessed = tint(mist, l + 0.105, 0.022);
+    } else {
+      recessed = tint(sand, l - 0.055, 0.045);
+      // Use white so cards stay lighter than near-white paper.
+      surface = l >= 0.99 ? "#ffffff" : tint(mist, Math.min(0.995, l + 0.025), 0.012);
+    }
     l += dark ? -0.01 : 0.01;
   } while (contrast(text, recessed) < normalText || contrast(text, surface) < normalText);
   return [canvas, recessed, surface, text];
@@ -212,7 +218,6 @@ const pacific = { green: greens[0], blue: blues[0], red: reds[1], paper: papers[
 
 function sunriseAccent(name, base) {
   const id = name.toLowerCase().replaceAll(" ", "-");
-  // All Sunrise palettes keep Base and Bright fixed. Only Soft and Tint adapt.
   return [id, name, accentScale(base, "light").join(" "), accentScale(base, "dark").join(" ")];
 }
 
@@ -233,9 +238,11 @@ function towardTriad(row, name, offset, amount = 1) {
 }
 
 function sunriseMix() {
-  const green = sunrise.green;
-  const blue = towardTriad(sunrise.blue, "Reef Blue", 120, 0.5);
-  const red = sunriseAccent("Blood Orange", "#ce5e4b");
+  // Keep the light hues, soften the dark accents and tint the fills toward slate.
+  const withDark = ([id, name, light], dark) => [id, name, light, dark];
+  const green = withDark(sunrise.green, "#7dd36f #97ee88 #1e372d #16281f");
+  const blue = withDark(towardTriad(sunrise.blue, "Reef Blue", 120, 0.5), "#82bcfc #b0d5fe #1e344b #152536");
+  const red = withDark(sunriseAccent("Blood Orange", "#ce5e4b"), "#ee8774 #ffa796 #432c2b #302121");
   // Store the same starting swatches for Manual, comparison and CSS export.
   const paper = (index, canvas) => {
     const base = (row) => row[index].split(" ")[0];
@@ -243,7 +250,7 @@ function sunriseMix() {
   };
   return {
     green, blue, red,
-    paper: ["soft-mint", "Soft Mint", paper(2, "#fafffa"), paper(3, sunrise.paper[3].split(" ")[0])],
+    paper: ["soft-mint", "Soft Mint", paper(2, "#fafffa"), paper(3, "#0f1419")],
   };
 }
 

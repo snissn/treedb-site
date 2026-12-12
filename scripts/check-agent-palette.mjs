@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { clients, syncRegistry } from "../src/data/setup.ts";
 import { example } from "../src/data/agents.mjs";
 import { accentText, cssText, lightPresets, presets } from "../public/agent-palette/theme.js";
+import { collections, defaultCollection } from "../public/palette-colors.js";
 
 async function checkWidths(page) {
   for (const width of [1440, 1280, 960, 768, 421, 390, 381, 366, 320]) {
@@ -243,8 +244,20 @@ export async function checkAgentPalette(browser, url) {
 
     await el("#compare").click();
     const dialog = el("#comparison");
+    const checkReference = async index => {
+      const palette = collections[defaultCollection];
+      const [canvas, , surface, text] = palette.paper[index].split(" ");
+      const colors = await dialog.locator('[data-compare="reference"]').evaluate(node =>
+        ["--bg", "--surface", "--text", "--accent", "--accent-secondary", "--accent-red"]
+          .map(token => node.style.getPropertyValue(token).trim()));
+      assert.deepEqual(colors, [canvas, surface, text, ...[palette.green, palette.blue, palette.red].map(row => row[index].split(" ")[0])]);
+      assert.equal(await dialog.locator('[data-compare="draft"]').evaluate(node =>
+        node.style.getPropertyValue("--accent-secondary").trim()), "#abcdff");
+    };
     assert.deepEqual(await dialog.locator(".client select").evaluateAll(nodes => nodes.map(n => n.value)), ["pi", "pi"]);
+    await checkReference(3);
     await el("#reference-mode").selectOption("light");
+    await checkReference(2);
     await dialog.locator('[data-tab="search"]').click();
     await dialog.locator('input[type="search"]').first().fill("compact_storage");
     assert.equal(await dialog.locator("li:visible").count(), 2);

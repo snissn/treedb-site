@@ -19,6 +19,7 @@ main > .publication {
 :is(.publication,.catalog) h3 { font-size: 1.35rem; }
 :is(.publication,.catalog) h4 { font-size: 1.1rem; }
 :is(.publication,.catalog) :where(p,ul,ol,dl) { margin-block: 0; }
+:where(:root[data-theme="dark"]) :is(.publication,.catalog) :where(p,ul,ol,dl) { color: var(--text-body); }
 :is(.publication,.catalog) :where(ol,ul) { padding-left: 1.25rem; }
 :is(.publication,.catalog) li + li { margin-top: .45rem; }
 :is(.publication,.catalog) a:not(.tactile-btn,[role="tab"]) {
@@ -142,7 +143,10 @@ html:has(main > .publication > .directory[role="tablist"]) {
   z-index: 1;
   box-shadow: 0 0 0 .4rem var(--bg);
 }
-.directory[role="tablist"] [role="tab"]:focus-visible { outline-offset: -4px; }
+.directory[role="tablist"] [role="tab"]:focus-visible {
+  outline-color: var(--inset-focus, var(--accent-secondary-text));
+  outline-offset: -4px;
+}
 :is(.workbench,.directory) [role="tab"] {
   padding: .45rem .85rem;
   font: inherit;
@@ -150,7 +154,7 @@ html:has(main > .publication > .directory[role="tablist"]) {
   line-height: 1.25;
   min-height: 2.5rem;
   color: var(--text);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-edge, var(--rule-strong));
   border-radius: 6px;
   background: var(--surface);
   cursor: pointer;
@@ -160,6 +164,9 @@ html:has(main > .publication > .directory[role="tablist"]) {
   color: var(--accent-ink);
   background: var(--accent);
   border-color: var(--border-hard);
+}
+:root[data-theme="dark"] :is(.workbench,.directory) [role="tab"][aria-selected="true"] {
+  border-color: var(--accent);
 }
 .cards, [data-ui="Card.split"] {
   display: grid;
@@ -290,6 +297,7 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   line-height: 1.42;
   font-variant-numeric: tabular-nums;
 }
+:root[data-theme="dark"] .result-list > a > span:last-child { color: var(--text-body); }
 .result-list > a:last-child { border-radius: 0 0 9px 9px; }
 .result-list > a:is(:hover,:focus-visible) { background: var(--accent-tint); outline-offset: -4px; }
 .result-list > a:is(:hover,:focus-visible) strong { text-decoration: underline; text-underline-offset: .16em; }
@@ -387,7 +395,7 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   border-radius: 9px 9px 0 0;
   padding: 1.18rem 5%;
 }
-:is(.publication,.catalog) .walkthrough ol { padding: 0; list-style: none; }
+:is(.publication,.catalog) .walkthrough ol { padding: 0; list-style: none; color: inherit; }
 :is(.publication,.catalog) .walkthrough li {
   display: grid;
   grid-template-columns: 5rem minmax(0,1fr);
@@ -419,6 +427,7 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   border-radius: 0 0 9px 9px;
 }
 .walkthrough li:last-child span { color: var(--text); }
+:root[data-theme="dark"] .walkthrough li:last-child { color: var(--accent-text); }
 @container (max-width: 27rem) {
   :is(.publication,.catalog) .walkthrough li {
     padding-block: .7rem;

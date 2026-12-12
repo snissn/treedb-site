@@ -65,7 +65,7 @@ const colors = [...accents, paper].map(({ family, name, color, weight }) => ({
       <p>Hue is the angle on the OKLCH wheel. Chroma runs from neutral at the center to 0.22 at the outer guide, expanding to fit more saturated colors. Lightness runs from black (0%) to white (100%).</p>
       <p>Only the three accents define the triangle. We sort their hue gaps and each pattern’s targets, then average the absolute differences. An exact match is 0°. A close fit describes the geometry. Judge the visual result in the previews.</p>
       <p data-gaps></p>
-      <p>All three Sunrise palettes share Lime Leaf green and keep Base and Bright the same in both themes. Sunrise Mix moves blue halfway toward a 120° triad. Sunrise Triad spaces all three hues 120° apart.</p>
+      <p>The Sunrise palettes share the Lime Leaf hue. Sunrise Mix moves blue halfway toward a 120° triad and uses lighter, less saturated accents in dark mode. Sunrise Triad spaces all three hues 120° apart.</p>
       <p><strong>Harmonized Paper &amp; Ink</strong> keeps Canvas fixed. On light paper, Recessed blends the canvas tint with green, red and the complement of blue. Surface is white on near-white paper. On dark paper, Recessed and Surface share a faint green and blue tint, with Recessed slightly lighter. Text takes a trace of blue.</p>
       <p>The studio checks Text against Canvas, Recessed and Surface after rounding to hex. It adjusts the generated colors to keep all three ratios at or above 4.5∶1. The lowest ratio appears beside the mode selector.</p>
       <p>Weights estimate the relative area of the four colors. Adjust them from 0 to 100 to see weighted averages of lightness and chroma. The weights are normalized to any total and leave the hue match unchanged.</p>

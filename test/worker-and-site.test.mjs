@@ -89,6 +89,15 @@ test("shared foundations match the selected Studio preset in both themes", () =>
     }
     const [base, bright] = preset.green[index].split(" ");
     assert.equal(vars.get("--brand-green"), brandGreen(base, theme, bright));
+    if (theme === "dark") {
+      assert.ok(contrast(surface, canvas) >= 1.12, "cards stand out from the page");
+      assert.ok(contrast(recessed, surface) >= 1.1, "headers stand out from cards");
+      assert.ok(contrast(vars.get("--accent-tint"), canvas) >= 1.12, "highlighted benchmark column");
+      assert.ok(contrast(base, vars.get("--accent-ink")) >= 7, "primary action and selected tab labels");
+      for (const bg of [surface, recessed, vars.get("--accent-soft")]) {
+        assert.ok(contrast(vars.get("--accent-secondary-text"), bg) >= 6, `dark links on ${bg}`);
+      }
+    }
     for (const token of ["--accent-secondary-soft", "--accent-secondary-tint"]) {
       assert.ok(contrast(vars.get("--accent-secondary-text"), vars.get(token)) >= 4.5, `${theme} blue text on ${token}`);
     }
@@ -284,7 +293,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     const page = fs.readFileSync(path.join(DIST, route, "index.html"), "utf-8");
     assert.equal(page.match(/id="studio-tree"/g)?.length, 1, route);
     assert.ok(page.includes('<use href="#studio-tree"'), route);
-    assert.ok(page.includes('data-light="#fafffa" data-dark="#141613"'), route);
+    assert.ok(page.includes('data-light="#fafffa" data-dark="#0f1419"'), route);
   }
   assert.ok(indexHtml.includes('<span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>'), "missing two-tone TreeDB wordmark on /");
   assert.ok(indexHtml.includes('class="theme-toggle"') && indexHtml.includes("data-theme-toggle"), "missing single-icon theme toggle button on /");
@@ -792,8 +801,10 @@ test("shared themes keep frame and layout geometry stable", () => {
     assert.match(frame, /border: var\(--frame-width\) solid var\(--border-hard\);/);
     assert.match(frame, /box-shadow: var\(--frame-shadow\);/);
   }
-  assert.ok(dark.includes("--border-hard: color-mix(in srgb, var(--text) 56%, var(--bg-secondary));"));
-  assert.ok(dark.includes("--shadow-hard: color-mix(in srgb, var(--border-hard) 50%, var(--bg-secondary));"));
+  assert.ok(dark.includes("--border-hard: color-mix(in srgb, var(--text) 20%, var(--surface));"));
+  assert.ok(dark.includes("--control-edge: color-mix(in srgb, var(--text) 42%, var(--surface));"));
+  assert.ok(dark.includes("--shadow-hard: color-mix(in srgb, var(--bg) 50%, var(--shadow-ink));"));
+  assert.ok(dark.includes("--grid-rule: var(--rule-strong);"));
   const frame = studio.split("}").find(rule => rule.includes("box-shadow: var(--frame-shadow);") && rule.includes(".palette-sheet"));
   assert.ok(frame.includes("border: var(--frame-width) solid var(--border-hard);"));
   for (const selector of [
@@ -985,11 +996,11 @@ test("harmonized paper keeps Canvas and uses the active accents for low-chroma f
   const defaults = ["#fafffa", "#47d52a", "#3f9af6", "#ce5e4b"];
   const result = harmonizePaper(...defaults);
   assert.deepEqual(result, ["#fafffa", "#f4ebce", "#ffffff", "#091018"]);
-  const dark = harmonizePaper("#141613", ...defaults.slice(1));
-  assert.deepEqual(dark, ["#141613", "#1f2322", "#181c1a", "#e5f0fb"]);
+  const dark = harmonizePaper("#0f1419", "#7dd36f", "#82bcfc", "#ee8774");
+  assert.deepEqual(dark, ["#0f1419", "#242e35", "#182128", "#e8eff7"]);
   const [, recessed, surface] = dark.map(oklch);
   assert.ok(Math.abs(recessed.chroma - surface.chroma) < 0.003);
-  assert.ok(Math.abs(recessed.lightness - surface.lightness - 0.03) < 0.003);
+  assert.ok(Math.abs(recessed.lightness - surface.lightness - 0.05) < 0.003);
   assert.deepEqual(harmonizePaper("#f1fff0", ...defaults.slice(1)), ["#f1fff0", "#efe9ca", "#fafffc", "#091018"]);
   for (const i of [1, 2, 3]) {
     const edited = [...defaults];
@@ -1024,8 +1035,8 @@ test("harmonized text clears 4.5 on all three rounded backgrounds, including cus
   }
 });
 
-test("Sunrise shares Base and Bright across themes while Soft and Tint adapt", () => {
-  for (const name of ["Sunrise Mix", "Sunrise", "Sunrise Triad"]) {
+test("Sunrise and Sunrise Triad share Base and Bright across themes while Soft and Tint adapt", () => {
+  for (const name of ["Sunrise", "Sunrise Triad"]) {
     for (const key of ["green", "blue", "red"]) {
       const [, , light, dark] = collections[name][key];
       const [base, bright, soft, tint] = light.split(" ");
@@ -1034,6 +1045,19 @@ test("Sunrise shares Base and Bright across themes while Soft and Tint adapt", (
       assert.notEqual(stops[2], soft);
       assert.notEqual(stops[3], tint);
     }
+  }
+});
+
+test("Sunrise Mix softens dark accents without shifting the light palette's hues", () => {
+  const mix = collections["Sunrise Mix"];
+  for (const key of ["green", "blue", "red"]) {
+    const [, , light, dark] = mix[key];
+    const daytime = oklch(light.split(" ")[0]);
+    const [base, bright] = dark.split(" ");
+    const night = oklch(base);
+    assert.ok(Math.abs(daytime.hue - night.hue) < 0.5, key);
+    assert.ok(night.lightness > daytime.lightness && night.chroma < daytime.chroma, key);
+    assert.equal(bright, accentScale(base, "dark")[1]);
   }
 });
 
@@ -1049,10 +1073,11 @@ test("Sunrise keeps the exact light palette and refines hue spacing around the s
   assert.deepEqual(mix.red[2].split(" "), accentScale("#ce5e4b", "light"));
   assert.deepEqual(collections["Sunrise Triad"].paper, sunrise.paper);
   assert.equal(mix.paper[2].split(" ")[0], "#fafffa");
-  assert.equal(mix.paper[3].split(" ")[0], sunrise.paper[3].split(" ")[0]);
+  assert.equal(mix.paper[3].split(" ")[0], "#0f1419");
+  assert.equal(mix.green[2], sunrise.green[2]);
+  assert.deepEqual(collections["Sunrise Triad"].green, sunrise.green);
   for (const index of [2, 3]) {
     const errors = [sunrise, mix, collections["Sunrise Triad"]].map((set) => {
-      assert.equal(set.green[index], sunrise.green[index]);
       const hues = ["green", "blue", "red"].map((key) => oklch(set[key][index].split(" ")[0]).hue);
       const { best } = measureHarmony(hues);
       assert.equal(best.name, "Triadic");

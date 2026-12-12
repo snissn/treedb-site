@@ -300,7 +300,7 @@
   color: var(--text);
   padding: .4rem;
   min-height: 2.5rem;
-  border: 1px solid var(--border-hard);
+  border: 1px solid var(--control-edge, var(--border-hard));
   border-radius: 6px;
 }
 .rate-comparison [data-readings] { padding: 1rem 1.25rem .55rem; }
