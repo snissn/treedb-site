@@ -31,8 +31,8 @@ const ghHref =
     ? "https://github.com/snissn/treedb-repo-mcp"
     : "https://github.com/snissn/gomap";
 const paletteRoute = canonicalPath === "/pallette";
-const lightCanvas = paletteRoute ? studioDefault.paper[2].split(" ")[0] : "#f7f7ea";
-const darkCanvas = paletteRoute ? studioDefault.paper[3].split(" ")[0] : "#111310";
+const lightCanvas = studioDefault.paper[2].split(" ")[0];
+const darkCanvas = studioDefault.paper[3].split(" ")[0];
 ---
 <!doctype html>
 <html lang="en">
@@ -41,7 +41,7 @@ const darkCanvas = paletteRoute ? studioDefault.paper[3].split(" ")[0] : "#11131
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title}</title>
   <meta name="description" content={description}>
-  <meta name="theme-color" content={lightCanvas}>
+  <meta name="theme-color" content={lightCanvas} data-light={lightCanvas} data-dark={darkCanvas}>
   <link rel="canonical" href={canonicalUrl}>
   {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} title="Markdown version">}
   <meta property="og:type" content="website">
@@ -93,7 +93,7 @@ const darkCanvas = paletteRoute ? studioDefault.paper[3].split(" ")[0] : "#11131
   <header class="site-header">
     <div class="header-inner">
       <a class="brand-mark" href="/" aria-label="TreeDB home">
-        {paletteRoute ? <svg class="brand-logo" width="32" height="32" aria-hidden="true" set:html={tree} /> : ["light", "dark"].map(theme => <img class={`brand-logo brand-logo--${theme}`} src={`/treedb-logo-${theme}.svg`} width="32" height="32" alt="" aria-hidden="true" />)}
+        <svg class="brand-logo" width="32" height="32" aria-hidden="true" set:html={tree} />
         <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
       </a>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
@@ -117,7 +117,7 @@ const darkCanvas = paletteRoute ? studioDefault.paper[3].split(" ")[0] : "#11131
   <footer class="site-footer">
     <div class="footer-brand">
       <a class="brand-mark brand-mark--sm" href="/" aria-label="TreeDB home">
-        {paletteRoute ? <svg class="brand-logo" width="22" height="22" aria-hidden="true"><use href="#studio-tree"/></svg> : ["light", "dark"].map(theme => <img class={`brand-logo brand-logo--${theme}`} src={`/treedb-logo-${theme}.svg`} width="22" height="22" alt="" aria-hidden="true" />)}
+        <svg class="brand-logo" width="22" height="22" aria-hidden="true"><use href="#studio-tree"/></svg>
         <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
       </a>
       <span>· MIT Licensed · Compressed B+Tree Storage &amp; Local Agent Indexing</span>

@@ -4,8 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import {
-  blues, greens, reds, papers, oklch, collections, defaultCollection, luminance,
+  blues, greens, reds, papers, oklch, collections, contrast, defaultCollection, luminance,
   accentScale, brandGreen, harmonizePaper, parseHex, weightedMix,
 } from "../public/palette-colors.js";
 import { labelPair, measureHarmony } from "../public/palette.js";
@@ -63,6 +64,98 @@ function makeMockEnv() {
   };
 }
 
+function foundationDeclarations(css, selector) {
+  const start = css.indexOf(`\n${selector} {`);
+  assert.ok(start >= 0, `missing ${selector} block`);
+  const block = css.slice(start, css.indexOf("}", start));
+  return new Map([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]));
+}
+
+test("shared foundations match the selected Studio preset in both themes", () => {
+  const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
+  const preset = collections[defaultCollection];
+  for (const [theme, selector, index] of [["light", ":root", 2], ["dark", ':root[data-theme="dark"]', 3]]) {
+    const vars = foundationDeclarations(css, selector);
+    const [canvas, recessed, surface, ink] = preset.paper[index].split(" ");
+    assert.deepEqual(["--bg", "--bg-secondary", "--surface", "--text"].map(name => vars.get(name)),
+      [canvas, recessed, surface, ink]);
+    for (const [family, name] of [["green", "--accent"], ["blue", "--accent-secondary"], ["red", "--accent-red"]]) {
+      const swatches = preset[family][index].split(" ");
+      assert.deepEqual(["", "-bright", "-soft", "-tint"].map(suffix => vars.get(name + suffix)), swatches);
+      assert.equal(vars.get(name + "-ink"), labelPair(swatches[0]).text);
+      assert.equal(vars.get(name + "-hover-ink"), labelPair(swatches[1]).text);
+      assert.ok(contrast(swatches[0], vars.get(name + "-ink")) >= 4.5, `${theme} ${family} label`);
+      assert.ok(contrast(swatches[1], vars.get(name + "-hover-ink")) >= 4.5, `${theme} ${family} hover label`);
+    }
+    const [base, bright] = preset.green[index].split(" ");
+    assert.equal(vars.get("--brand-green"), brandGreen(base, theme, bright));
+    for (const token of ["--accent-secondary-soft", "--accent-secondary-tint"]) {
+      assert.ok(contrast(vars.get("--accent-secondary-text"), vars.get(token)) >= 4.5, `${theme} blue text on ${token}`);
+    }
+    for (const background of [canvas, recessed, surface]) {
+      assert.ok(contrast(ink, background) >= 4.5, `${theme} paper ink on ${background}`);
+      for (const name of ["--accent-text", "--accent-secondary-text"]) {
+        assert.ok(contrast(vars.get(name), background) >= 4.5, `${theme} ${name} on ${background}`);
+      }
+    }
+  }
+});
+
+test("theme control uses the shared shell colors and icons across saved and system preferences", () => {
+  const script = fs.readFileSync(path.join(DIST, "app.js"), "utf-8");
+  const [light, dark] = [2, 3].map(index => collections[defaultCollection].paper[index].split(" ")[0]);
+  const root = { dataset: {}, style: {} };
+  const favicon = { dataset: { light: "/light.svg", dark: "/dark.svg" } };
+  const meta = { dataset: { light, dark }, setAttribute(name, value) { this[name] = value; } };
+  const toggle = {
+    setAttribute(name, value) { this[name] = value; },
+    addEventListener(name, callback) { this[name] = callback; },
+  };
+  const mq = { matches: false, addEventListener(name, callback) { this[name] = callback; } };
+  const saved = new Map([["treedb-theme", "dark"]]);
+  const window = {
+    matchMedia: () => mq,
+    localStorage: {
+      getItem: key => saved.get(key),
+      setItem: (key, value) => saved.set(key, value),
+      removeItem: key => saved.delete(key),
+    },
+    addEventListener(name, callback) { this[name] = callback; },
+    location: { hash: "" },
+  };
+  const document = {
+    documentElement: root,
+    querySelectorAll: selector => selector === "[data-theme-toggle]" ? [toggle] : [],
+    querySelector: selector => selector.startsWith("link") ? favicon : selector.startsWith("meta") ? meta : null,
+    getElementById: () => null,
+  };
+  const check = (theme) => {
+    assert.equal(root.dataset.theme, theme);
+    assert.equal(root.style.colorScheme, theme);
+    assert.equal(favicon.href, favicon.dataset[theme]);
+    assert.equal(meta.content, meta.dataset[theme]);
+    assert.equal(toggle["aria-label"], `Switch to ${theme === "dark" ? "light" : "dark"} mode`);
+    assert.equal(toggle.title, toggle["aria-label"]);
+  };
+
+  runInNewContext(script, { document, window });
+  check("dark");
+  toggle.click();
+  check("light");
+  assert.equal(saved.has("treedb-theme"), false);
+  mq.matches = true;
+  mq.change();
+  check("dark");
+  toggle.click();
+  check("light");
+  assert.equal(saved.get("treedb-theme"), "light");
+  mq.change();
+  check("light");
+  saved.delete("treedb-theme");
+  window.storage({ key: "treedb-theme" });
+  check("dark");
+});
+
 test("static build outputs, color tokens, zero-motion rules, and content guardrails pass", () => {
   assert.ok(fs.existsSync(path.join(ROOT, "BRAND_GUIDE.md")), "missing BRAND_GUIDE.md");
   assert.ok(!fs.existsSync(path.join(DIST, "images")), "unexpected background images directory");
@@ -116,26 +209,6 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
-  for (const token of [
-    "#f7f7ea",
-    "#e8e8c2",
-    "#0b0b0b",
-    "#171718",
-    "#2d9e2c",
-    "#35b434",
-    "#0b75b8",
-    "#c8eaff",
-    "#c32f2c",
-    "#fcebe8",
-    "#111310",
-    "#171a15",
-    "#f3f3e6",
-    "#3cb4ff",
-    "#f36358",
-    "#261918",
-  ]) {
-    assert.ok(css.toLowerCase().includes(token), `missing required color token ${token}`);
-  }
   assert.ok(css.includes("tr.ch-row--warm") && css.includes("--row-warm"), "warm benchmark row must use --row-warm");
   assert.ok(css.includes("tr.ch-row--cold") && css.includes("--row-cold"), "cold benchmark row must use --row-cold");
   assert.ok(!css.includes("overscroll-behavior-x: contain"), "tables must not trap horizontal trackpad scroll");
@@ -206,7 +279,12 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
-  assert.ok(indexHtml.includes('/treedb-logo-light.svg') && indexHtml.includes('/treedb-logo-dark.svg'), "missing canonical nested-cone logo images on /");
+  for (const route of ["", "agents/", "benchmarks/", "docs/", "palette/"]) {
+    const page = fs.readFileSync(path.join(DIST, route, "index.html"), "utf-8");
+    assert.equal(page.match(/id="studio-tree"/g)?.length, 1, route);
+    assert.ok(page.includes('<use href="#studio-tree"'), route);
+    assert.ok(page.includes('data-light="#fafffa" data-dark="#141613"'), route);
+  }
   assert.ok(indexHtml.includes('<span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>'), "missing two-tone TreeDB wordmark on /");
   assert.ok(indexHtml.includes('class="theme-toggle"') && indexHtml.includes("data-theme-toggle"), "missing single-icon theme toggle button on /");
   assert.ok(indexHtml.includes('treedb-theme') && indexHtml.includes('prefers-color-scheme: dark'), "missing zero-FOUC theme bootstrap script on /");
@@ -711,7 +789,7 @@ test("both palette routes expose the same swatches and complete light and dark p
   assert.equal([...html.matchAll(/data-lock="/g)].length, 4);
   assert.ok(html.includes('data-paper-mode="manual" aria-pressed="false"'));
   assert.ok(html.includes('data-paper-mode="harmonized" aria-pressed="true"'));
-  assert.ok(html.includes('<meta name="theme-color" content="#fafffa">'));
+  assert.match(html, /<meta name="theme-color" content="#fafffa"[^>]*>/);
   assert.ok(html.includes("data-paper-contrast"));
   assert.deepEqual([...html.matchAll(/data-collection="([^"]+)"/g)].map(([, name]) => name), Object.keys(collections));
   assert.ok(html.includes('id="compare"') && html.includes("data-pin"));
@@ -735,9 +813,7 @@ test("both palette routes expose the same swatches and complete light and dark p
   const favicon = fs.readFileSync(path.join(DIST, "favicon.svg"), "utf-8");
   const [lightIcon, darkIcon] = favicon.split("@media (prefers-color-scheme: dark)");
   for (const [theme, selector] of [["light", ":root"], ["dark", ':root[data-theme="dark"]']]) {
-    const block = (key) => css.split(key + " {")[1].split("}")[0];
-    const rules = block(selector) + block(selector + ":has(.palette-page)");
-    const colors = new Map([...rules.matchAll(/(--[\w-]+):\s*(#[\da-f]{6});/gi)].map(([, k, v]) => [k, v]));
+    const colors = foundationDeclarations(css, selector);
     for (const token of tokens) assert.ok(colors.has(token), `missing ${theme} color for ${token}`);
     assert.equal(colors.get("--brand-green"), brandGreen(colors.get("--accent"), theme, colors.get("--accent-bright")));
     const icon = theme === "light" ? lightIcon : darkIcon;
@@ -800,11 +876,11 @@ test("coordinated studio palettes keep the Pacific anchors in both themes", () =
 
 test("studio actions, logo and benchmark columns follow the selected swatches", () => {
   const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
-  const studio = css.slice(css.indexOf(":root:has(.palette-page)"));
-  const rule = (selector) => {
-    const start = studio.indexOf(selector);
+  const studio = css.slice(css.indexOf("/* Color palette and live specimens"));
+  const rule = (selector, source = studio) => {
+    const start = source.indexOf(selector);
     assert.ok(start >= 0, `missing ${selector}`);
-    return studio.slice(start, studio.indexOf("}", start));
+    return source.slice(start, source.indexOf("}", start));
   };
   for (const [name, token] of [["primary", "--accent"], ["blue", "--accent-secondary"], ["red", "--accent-red"]]) {
     const button = ".palette-page .tactile-btn--" + name;
@@ -814,11 +890,11 @@ test("studio actions, logo and benchmark columns follow the selected swatches", 
   const html = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf-8");
   assert.equal(html.match(/id="studio-tree"/g)?.length, 1);
   assert.ok(html.includes('<use href="#studio-tree"'));
-  assert.ok(rule("#studio-tree [data-node]").includes("fill: var(--brand-green)"));
-  assert.ok(rule("#studio-tree g[mask] > path[stroke]").includes("stroke: var(--text)"));
-  assert.ok(rule("#studio-tree g[mask] > path:not([stroke])").includes("fill: var(--text)"));
-  assert.ok(rule(".brand-wordmark-db").includes("color: var(--brand-green)"));
-  assert.ok(!rule(".brand-wordmark-db").includes("underline"));
+  assert.ok(rule("#studio-tree [data-node]", css).includes("fill: var(--brand-green)"));
+  assert.ok(rule("#studio-tree g[mask] > path[stroke]", css).includes("stroke: var(--text)"));
+  assert.ok(rule("#studio-tree g[mask] > path:not([stroke])", css).includes("fill: var(--text)"));
+  assert.ok(rule(".brand-wordmark-db", css).includes("color: var(--brand-green)"));
+  assert.ok(!rule(".brand-wordmark-db", css).includes("underline"));
   assert.ok(rule(".palette-mini thead th:last-child").includes("var(--accent)"));
   assert.ok(rule(".palette-mini tbody td:last-child").includes("var(--accent-tint)"));
   assert.ok(rule(".palette-mini tbody tr + tr th::before").includes("var(--accent-secondary)"));
@@ -831,9 +907,14 @@ test("studio actions, logo and benchmark columns follow the selected swatches", 
   assert.ok(metrics.includes("--metric-hover: var(--accent-soft)"));
 });
 
-test("studio themes only override colors, never frame or layout geometry", () => {
+test("shared themes keep frame and layout geometry stable", () => {
   const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
-  const studio = css.slice(css.indexOf(":root:has(.palette-page)"));
+  const studio = css.slice(css.indexOf("/* Color palette and live specimens"));
+  const darkTheme = foundationDeclarations(css, ':root[data-theme="dark"]');
+  for (const [name, value] of darkTheme) {
+    assert.doesNotMatch(value, /\d(?:px|rem|em)\b/, name);
+  }
+  assert.doesNotMatch(css, /:root[^{}]*:has\(\.palette-page\)/, "theme defaults must apply on every route");
   for (const [, selector, declarations] of studio.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
     if (!selector.includes("[data-theme")) continue;
     for (const declaration of declarations.split(";").map(s => s.trim()).filter(Boolean)) {
@@ -842,17 +923,22 @@ test("studio themes only override colors, never frame or layout geometry", () =>
     }
   }
 
-  const shared = studio.split(":root:has(.palette-page), .palette-mini {")[1].split("}")[0];
-  const dark = studio.split(':root[data-theme="dark"] .palette-mini {')[1].split("}")[0];
+  const shared = css.split(":root, .palette-mini {")[1].split("}")[0];
+  const dark = css.split(':root[data-theme="dark"] .palette-mini {')[1].split("}")[0];
   assert.ok(shared.includes("--shadow-hard: var(--border-hard);"));
-  assert.ok(shared.includes("--frame-width: 2px;"));
+  assert.equal(foundationDeclarations(css, ":root").get("--frame-width"), "2px");
   assert.ok(shared.includes("--frame-shadow: 3px 3px 0 var(--shadow-hard);"));
+  for (const selector of [".agents-card", ".tactile-card", ".tactile-btn", ".tactile-panel", ".docs-toc", "[data-suite] .table-wrap"]) {
+    const frame = css.split(`\n${selector} {`)[1].split("}")[0];
+    assert.match(frame, /border: var\(--frame-width\) solid var\(--border-hard\);/);
+    assert.match(frame, /box-shadow: var\(--frame-shadow\);/);
+  }
   assert.ok(dark.includes("--border-hard: color-mix(in srgb, var(--text) 56%, var(--bg-secondary));"));
   assert.ok(dark.includes("--shadow-hard: color-mix(in srgb, var(--border-hard) 50%, var(--bg-secondary));"));
   const frame = studio.split("}").find(rule => rule.includes("box-shadow: var(--frame-shadow);") && rule.includes(".palette-sheet"));
   assert.ok(frame.includes("border: var(--frame-width) solid var(--border-hard);"));
   for (const selector of [
-    ".palette-sheet", ".table-wrap", ".label-ratios", ".tactile-panel", ".palette-mini",
+    ".palette-sheet", ".table-wrap", ".label-ratios", ".palette-mini",
     ".semantic-callout", ".mini-footer span", ".tactile-btn", ".compare-label select",
     ".palette-collections button", ".palette-presets button", ".brand-swatch",
   ]) {
@@ -920,7 +1006,7 @@ test("studio layouts share a ClickHouse baseline and pair each TreeDB time with 
 test("notice icons and button hovers share Bright while notices use Base and badges use Soft", () => {
   const html = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf-8");
   const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
-  const aliases = css.split(":root:has(.palette-page), .palette-mini {")[1].split("}")[0];
+  const aliases = css.split(":root, .palette-mini {")[1].split("}")[0];
   assert.ok(html.includes('<th scope="col">Bright</th>'));
   for (const [name, token] of [["green", "--accent"], ["blue", "--accent-secondary"], ["red", "--accent-red"]]) {
     assert.ok(html.includes(`data-token="${token}-bright"`));

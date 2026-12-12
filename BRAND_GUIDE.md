@@ -1,55 +1,41 @@
-# TreeDB Brand & Design Guide (`treedb.dev`)
+# TreeDB Brand & Design Guide
 
-Canonical visual system for **TreeDB** (`/`, `/engine`, `/object-storage`, `/analytics`, `/benchmarks`, `/docs`) and **TreeDB for Agents** (`/agents`), plus machine-readable `.md` alternates, `/llms.txt`, and `/llms-full.txt`.
+Sunrise Mix is the visual foundation for every page on treedb.dev. Open [Palette Studio](https://treedb.dev/palette) to inspect the light and dark palettes, compare presets, and see them applied to live examples. The site colors in [public/styles.css](public/styles.css) are checked against the default collection in [public/palette-colors.js](public/palette-colors.js).
 
-## 1. Color Palette
+## Palette
 
-### Light Mode (Default when `prefers-color-scheme: light`)
-
-| Role | Token | Hex | Usage |
+| Role | Token | Light | Dark |
 | --- | --- | --- | --- |
-| **Page Background** | `--bg` | `#f7f7ea` | Primary warm ivory page canvas |
-| **Secondary Background** | `--bg-secondary` | `#e8e8c2` | Recessed cards, hero summary & proof strips, KPI bands, table headers, inline `<code>` pills |
-| **Elevated Surface** | `--surface` | `#ffffff` | Tactile cards, codeboxes, secondary buttons, TOC & benchmark sheets |
-| **Primary Text** | `--text` | `#0b0b0b` | Headings (`h1`–`h4`), brand wordmark (`Tree`), primary numbers, strong emphasis (`18.2:1` on `--bg`) |
-| **Body Text** | `--text-body` | `#171718` | Running prose, table cells, descriptions (`16.6:1` on `--bg`) |
-| **Primary Accent** | `--accent` | `#2d9e2c` | Primary CTA buttons (paired with `#ffffff` text), brand mark disks, `DB` wordmark accent, active nav & tab underlines (hover `#35b434`, soft `#d6f1d4`, tint `#eef8ed`) |
-| **Secondary Accent (Blue)** | `--accent-secondary` | `#0b75b8` | Sky-cerulean (OKLCH `245°`, aligned with `#00aaff` / `#c8eaff`): eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings (`4.57:1` on `--bg`, `4.94:1` on `--surface`; hover `#008ee0`, soft `#c8eaff`, tint `#edf7fd`) |
-| **Warm / Semantic Red** | `--accent-red` | `#c32f2c` | Warm crimson (OKLCH `27°`, balanced triad with Green `143°` & Blue `245°`): benchmark `Warm` cache rows (tint `#fcebe8`, label `4.83:1` AA), high-attention alerts & caveats (`5.17:1` on `--bg`; hover `#d94139`, soft `#ffdcd6`) |
+| Canvas | `--bg` | `#fafffa` | `#141613` |
+| Recessed | `--bg-secondary` | `#f4ebce` | `#1f2322` |
+| Surface | `--surface` | `#ffffff` | `#181c1a` |
+| Text | `--text` | `#091018` | `#e5f0fb` |
+| Brand Green | `--brand-green` | `#31951d` | `#b0ffa3` |
+| Lime Leaf | `--accent` | `#47d52a` | `#47d52a` |
+| Reef Blue | `--accent-secondary` | `#3f9af6` | `#3f9af6` |
+| Blood Orange | `--accent-red` | `#ce5e4b` | `#ce5e4b` |
 
-### Dark Mode (`:root[data-theme="dark"]`, System-default or User-selected)
+Use Canvas for the page, Recessed for bands and table headers, and Surface for raised cards and workbenches. Headings use Text. Body and muted text use blends of Text and Canvas.
 
-| Role | Token | Hex | Usage |
-| --- | --- | --- | --- |
-| **Page Background** | `--bg` | `#111310` | Warm dark-obsidian canvas |
-| **Secondary Background** | `--bg-secondary` | `#1b1e19` | Statement bands, table headers, theme switcher track, secondary panels |
-| **Elevated Surface** | `--surface` | `#171a15` | Tactile cards, codeboxes, secondary buttons, TOC & benchmark sheets |
-| **Primary Text** | `--text` | `#f3f3e6` | Warm ivory headings, wordmark (`Tree`), primary metrics |
-| **Body Text** | `--text-body` | `#e2e2d4` | Running prose, table cells, descriptions |
-| **Primary Accent** | `--accent` | `#35b434` | Primary CTAs (paired with `#081208` ink), brand mark disks, `DB` wordmark accent (hover `#43c942`, soft `#1a2b19`, tint `#172216`) |
-| **Secondary Accent (Blue)** | `--accent-secondary` | `#3cb4ff` | Sky-cerulean eyebrows/kickers, `.link-action` links, CLI `$` prompt, focus rings (`8.15:1` on `--bg`; hover `#6ec9ff`, soft `#152b3a`, tint `#142029`) |
-| **Warm / Semantic Red** | `--accent-red` | `#f36358` | Warm crimson benchmark `Warm` cache rows (tint `#261918`, label `5.46:1`), alerts & caveats (`5.99:1` on `--bg`; hover `#f78177`, soft `#321c1a`) |
+Accent fills carry a matching `-ink` token. Buttons pair the base fill with its ink at rest and use `-bright` with `-hover-ink` on hover. Use `-soft` for badges and emphasis, and `-tint` for light-touch highlights such as benchmark cache rows. Use `--accent-text` or `--accent-secondary-text` for colored text on paper. In light mode those text colors are `#287321` and `#29639d`. They clear 4.5:1 against Canvas, Recessed and Surface in both modes.
 
-- **Theme Persistence & Zero-FOUC:** Default preference is `system` (tracks `prefers-color-scheme: dark`), overrideable via the header `System | Light | Dark` control (`localStorage` key `treedb-theme`), applied synchronously in `<head>` before stylesheet paint.
+## Theme and identity
 
-## 2. Logo & Typography
+The header shows a moon in light mode and a sun in dark mode. The toggle follows the system by default and saves an override in `treedb-theme` when the selected theme differs from the system. Returning to the system theme clears the override. The page applies the effective theme in the head before the shared stylesheet paints. The browser theme color and favicon follow the effective theme.
 
-- **Canonical Logo Mark & Wordmark:** Nested-cone B+Tree disk-crown mark (`public/treedb-logo-light.svg` with `#2d9e2c` disks / `#1d6b1c` branches for Light mode; `public/treedb-logo-dark.svg` with `#35b434` disks / `#4b8f4a` branches for Dark mode; adaptive `public/favicon.svg` via `prefers-color-scheme`) paired with bold **`TreeDB`** (`Tree` in `--text`, `DB` in `--accent`) set in self-hosted **`Source Sans Pro`** (`700`, normal width — never condensed or squeezed on `"ee"`).
-- **Display & Body:** Self-hosted `Source Sans Pro` (`400`, `400 italic`, `600`, `700` `.otf` in `public/fonts/`) with comfortable line-height (`1.1` headings, `1.56–1.65` prose).
-- **Code & Tabular Metrics:** Unified self-hosted `Source Sans Pro` with `font-variant-numeric: tabular-nums` across headings, prose, tables, and code.
+The B+Tree mark uses Brand Green for the disks and Text for the branches. The wordmark uses Text for “Tree” and Brand Green for “DB.” Light Brand Green keeps 70% of Lime Leaf’s HSL lightness. Dark Brand Green sits eight OKLCH lightness points above Bright, capped at white.
 
-## 3. Layout, Surfaces & Motion
+Self-hosted Source Sans Pro comes in regular, italic, semibold and bold. Use the same family for headings, prose, controls and code. Use tabular numbers in tables, measurements and code.
 
-- **Max Width & Rhythm:** `1220px` flush alignment rail (`width: min(var(--max-w), calc(100% - 2 * var(--gutter)))` with zero extra horizontal padding on desktop so header, hero, statement band, floating sheets, sections, and footer align flush), natural content-driven hero height (no forced `100svh` voids or background photography).
-- **Top Announcement Bar (`.preview-banner`):** Full-bleed Dark Forest Hybrid strip (`#18201d` light / `#1a2420` dark) above `.site-header` aligned to the `1220px` rail, pairing a solid brand-green `PRE-ALPHA` capsule pill (`#258735` with `#ffffff` text, WCAG AA `>= 4.5:1`), off-white release caveat text (`#eef2ee`), and an underlined brand-green `GitHub →` link (`#57c756`). Scrolls away naturally as `.site-header` sticks to `top: 0`.
-- **Hero Composition:** Full-width centered bold H1 on warm ivory (`#f7f7ea`) above a compact full-bleed `#e8e8c2` statement band with bold `--accent` (`#2d9e2c`) text and bold black underlined `benchmarks` link, followed by the tactile 2-column Agents spotlight card (`.agents-spotlight` / `.agents-card` with `2px solid #0b0b0b` border, `6px 6px 0 #0b0b0b` hard offset shadow, recessed ivory stat tray `.agents-stat-tray`, and right-hand one-paste install panel) and a separate grounded `#f7f7ea` 3-column engine overview (`#under-the-hood`).
-- **Reusable Surface Component Classes (`public/styles.css`):**
-  - `.tactile-card` (plus `.tactile-card--split`, `.tactile-card--flush`, `.tactile-card--ivory`), `.stat-tray` (`.stat-tray--plain`, `.stat-tray--3`, `.stat-tray--4`), `.tactile-btn` (`.tactile-btn--primary` `#ffffff` on `#2d9e2c`, `.tactile-btn--secondary` `#0b0b0b` on `#ffffff`, `.tactile-btn--sm`), `.tactile-panel` + `.tactile-tabs` + `.tactile-codebox`, `.tactile-table`, and `.docs-shell` — unified tactile kit shared across `/`, `/agents`, `/engine`, `/analytics`, `/benchmarks`, and `/docs`.
-  - `.surface-card.surface-card--green`, `.surface-card.surface-card--subtle`, `.surface-card--ivory-rule` — retained legacy/optional surface utilities.
-- **Code Surfaces:** Warm ivory `#f7f7ea` (or crisp `#ffffff` inside `.home-install-box`) with `#0b0b0b` black code text, `#e8e8c2` tab/header bar, `#0b0b0b` border, and `#35b434` active tab underline.
-- **Zero-Motion Baseline:** No CSS `@keyframes`, transitions, hover transforms, smooth scrolling, or scroll-reveal observers.
+## Layout and surfaces
 
-## 4. Content Guardrails
+- The outer page rail is `--page-rail`, capped at 1220px with responsive gutters. Use `--space-1`, `--space-2`, `--space-3`, `--space-4` and `--space-6` for recurring gaps of 0.25, 0.5, 0.75, 1 and 1.5rem.
+- Raised elements use a 2px `--frame-width` border and a hard 3px by 3px `--frame-shadow`. Dark mode softens the border and shadow colors while keeping their dimensions. Use `--rule` and `--rule-strong` for dividers within or between surfaces.
+- Use `.tactile-card` for raised content, `.stat-tray` for related figures, `.tactile-btn` for actions, and `.tactile-panel` with `.tactile-tabs` and `.tactile-codebox` for tabbed commands. The existing `.surface-card--green`, `.surface-card--subtle` and `.surface-card--ivory-rule` utilities cover accent frames, quiet surfaces and grounded sections.
+- The Pre-Alpha announcement sits above the sticky header. Its badge pairs Lime Leaf with its ink, and its GitHub link uses a Lime Leaf underline.
+- Theme, tab and filter changes are immediate. Keep the zero-motion baseline across the site and Studio.
 
-- **Locked `/` Copy:** Preserve the approved H1 (`TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.`), full-bleed statement band (`TreeDB has insane performance. Check out our benchmarks.`), and coding-agent spotlight headline (`TreeDB-powered Code Search and Memory for your agents`) verbatim.
-- **Comparators:** ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ, and `git grep + read_file` (never PebbleDB), always paired with explicit durability/topology scope and honest caveats.
+## Content guardrails
+
+- Preserve the approved home H1 “TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.” Preserve “TreeDB has insane performance. Check out our benchmarks.” and “TreeDB-powered Code Search and Memory for your agents.”
+- Preserve benchmark comparison scope and caveats in HTML, Markdown and the corresponding LLM documents. Comparators include ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ and `git grep + read_file`.
