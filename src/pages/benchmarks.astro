@@ -1,5 +1,5 @@
 ---
-import { agentResults } from "../data/agents.mjs";
+import { agentResults, evaluationSource } from "../data/agents.mjs";
 import { clickhouseQueries, speedups } from "../data/queries.mjs";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
@@ -36,129 +36,20 @@ const metadata = {
     <Hero slot="hero" title={"Benchmarks"}>
       <p>Choose a suite below or <a href="/clickbench">view all 43 ClickBench queries</a>.</p>
       <Navigation kind="suites" label="Benchmark suites" links={[
-        ["token-diet", "Coding Agents", "agent-results"],
-        ["codegraph", "5-Way & 4 GiB", "agent-suites"],
-        ["xerj", "vs. XERJ", "xerj"],
+        ["engine", "Core Engine", "core-engine"],
         ["clickhouse", "vs. ClickHouse", "json-analytics"],
         ["postgres", "vs. PostgreSQL 17", "postgres-fdw four-way-sql"],
-        ["engine", "Core Engine", "core-engine"],
-        ["compat", "ES & memory APIs", "compat-adapters"],
-        ["observability", "LLM Observability", "llm-observability"],
         ["searchbench", "1B S3 Search", "searchbench-1b-s3"],
+        ["compat", "ES & memory APIs", "compat-adapters"],
+        ["token-diet", "Coding Agents", "agent-results"],
+        ["codegraph", "Indexing at 4 GiB", "agent-suites"],
+        ["xerj", "vs. XERJ", "xerj"],
+        ["observability", "LLM Observability", "llm-observability"],
         ["all", "All Suites"],
       ]} />
     </Hero>
-    <Section id="agent-results" suite="token-diet">
-      <Kicker>Suite 01 · End-to-End Agent Benchmarks</Kicker>
-      <h2>Coding and SRE agent benchmarks</h2>
-      <p>LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting) comparing standard grep/read (Vanilla) against TreeDB.</p>
-      <Metrics label="Agent results" items={[
-        ["16 vs. 2", "New solves vs. regressions across 51 tasks"],
-        [agentResults.swe.tokens, "Tokens per SWE-bench solve"],
-      ]} />
-      <DataTable table={tables[0]} />
-      <Grid columns="two">
-        <Card id="token-efficiency">
-          <Kicker>Token Efficiency · Total Tokens / Solved Tasks</Kicker>
-          <h3>Tokens per solve fell on SWE-bench and Token-Diet v2</h3>
-          <p><strong>SWE-bench Verified (N=20):</strong> <strong>78,184</strong> vs. 107,524 tokens per solved issue (<strong>{agentResults.swe.tokens}</strong>). On issues both solved, token spend was nearly identical (53.9k vs. 53.3k).</p>
-          <p><strong>Token-Diet v2 (N=8):</strong> <strong>71,331</strong> vs. 84,280 tokens per solve (<strong>{agentResults.tokenDiet.tokens}</strong>); on the 6 tasks both solved, fewer turns (8.3 vs. 10.2) and lower wall-clock latency (18.7 s vs. 22.4 s).</p>
-        </Card>
-        <Card>
-          <Kicker>Root-Cause Reliability · ORCA-Bench (N=23)</Kicker>
-          <h3>87.0% accuracy with zero path hallucinations</h3>
-          <p>On the 10 incidents where grep returned empty matches and failed, TreeDB located the cross-service symbols and call graphs and solved all 10 (<strong>100% on Hard</strong>, <strong>0</strong> path hallucinations vs. 4 on Vanilla).</p>
-        </Card>
-      </Grid>
-      <Kicker>Compact <code>--code-only</code> Surface (6 Tools · 5,974 B vs. 20,234 B Full)</Kicker>
-      <h3>3-Model × 4-Suite Head-to-Head (<code>N=20</code>: CodeScaleBench, SWE-bench Pro Hard, SWE-PolyBench, LocBench v1)</h3>
-      <p>Paired Vanilla vs. <code>treedb-repo-mcp --code-only</code> runs across three frontier models (<code>N=20</code> tasks / <code>40</code> paired trials per model). <strong>Mean Score</strong> is the unweighted 20-task average of <code>file_f1</code> (15 localization tasks) and <code>CodeScaleBench</code> <code>composite_score</code> (5 tasks), with <code>pass = score ≥ 0.50</code>.</p>
-      <DataTable table={tables[1]} />
-      <p>*<code>gemini-4-neon (LOW)</code>: 18/20 tasks on the final build and 2/20 carried over from an earlier build. Raw JSON scorecards &amp; harnesses: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals/fast5" target="_blank" rel="noopener">benchmarks/agent-evals/fast5</a>, <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
-      <Card id="okf-benchmarks">
-        <Kicker>Native Open Knowledge Format (OKF v0.3) · <code>snissn/treedb-repo-mcp</code> <code>main@745a9bcc</code> (<code>#397</code>)</Kicker>
-        <h3>4-Bundle OKF v0.3 Retrieval, Validation &amp; Lineage Scorecard</h3>
-        <p>Evaluated via <code>benchmarks/doc-retrieval/run_bench.py --okf --okf-upstream-dir</code> across 4 upstream OKF bundles (<code>acme_retail</code>, <code>ga4</code>, <code>stackoverflow</code>, <code>crypto_bitcoin</code> — 78 <code>.md</code> files, 53 concepts, 21 competency queries) with zero new top-level MCP tools.</p>
-        <DataTable table={tables[2]} />
-        <p><strong>Scope &amp; release note:</strong> Landed on <code>snissn/treedb-repo-mcp</code> <code>main@745a9bcc</code> (PRs <code>#405</code>, <code>#410</code>, <code>#409</code>, <code>#411</code>; upcoming in the next tagged release after <code>v0.18.0</code>). Sprint 1 implements Direction A (read-only OKF v0.3 consumer, validator, inline <code>okf:*</code> qualifiers, and <code>doc_graph(mode="okf")</code>); bidirectional <code>memory_*</code> ↔ OKF export/import is deferred.</p>
-      </Card>
-    </Section>
-    <Section id="agent-suites" suite="codegraph">
-      <Kicker>Suite 02 · 5-Way Code-Graph &amp; 2-Tier Memory-Cap Survival</Kicker>
-      <h2>5-Way Code-Graph &amp; 4 GiB Survival</h2>
-      <p>treedb-repo-mcp (Pure TreeDB) vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, and codebase-memory-mcp v0.12.1</p>
-      <p>Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 100% pure TreeDB native storage with zero in-RAM sidecar indexes): 15-iteration head-to-head on <code>treedb-repo-mcp</code> (187 files) and <code>snissn/gomap</code> (13,346 files), plus strict no-swap cgroup v2 <code>4 GiB</code> Laptop and <code>24 GiB</code> Workstation survival runs on <code>kubernetes/kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
-      <p>TreeDB was the only tool to finish both repositories under the 4 GiB cap.</p>
-      <DataTable table={tables[3]} />
-      <DataTable table={tables[4]} />
-      <p><strong>Caveats:</strong> *CodeDB's Zig cold indexer (<code>0.20–105.5 s</code>) and in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. <code>codebase-memory-mcp v0.12.1</code> supports 66 languages and fast <code>4 GiB</code> Kubernetes indexing (<code>39.36 s</code>), before OOM-killing in <code>9.71 s</code> on <code>4 GiB</code> Linux and requiring <code>23.3 GiB</code> cgroup peak / <code>13.26 GiB</code> disk on <code>24 GiB</code> Linux. Full scorecards: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
-    </Section>
-    <Section id="xerj" suite="xerj">
-      <Kicker>Suite 03 · Bare-Metal NVMe Comparison</Kicker>
-      <h2>Head-to-Head vs. XERJ</h2>
-      <p>treedb-repo-mcp (WAL-Durable) vs. xerj v1.0.0-rc.105</p>
-      <p>Both engines tested on identical bare-metal NVMe hardware; hybrid runs share the exact same local GPU <code>BAAI/bge-m3</code> server.</p>
-      <DataTable table={tables[5]} />
-      <p><strong>Honest caveats &amp; XERJ strengths:</strong> XERJ ingests small lexical-only BEIR JSONL corpora faster (1.1–2.8 s vs. 2.3–23.0 s), produces smaller lexical-only BEIR/CSV/JSONL indexes, and leads warm cached single-index BM25 QPS at 183 MiB. Full scorecards: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-xerj" target="_blank" rel="noopener">benchmarks/vs-xerj</a>.</p>
-    </Section>
-    <Section id="json-analytics" suite="clickhouse">
-      <Section id="json-analytics-1000m">
-        <Kicker>Suite 04 · 1 billion Bluesky events</Kicker>
-        <h2>TreeDB vs. ClickHouse 26.12</h2>
-        <p>On the same EC2 instance, TreeDB loaded the dataset <strong>7.03× faster</strong> and ran <strong>5 of 5</strong> queries faster in both warm and cold runs. Results matched by SHA-256 in both TreeDB modes.</p>
-        <DataTable table={tables[6]} />
-        <p id="bench-production-note"><strong>TreeDB JSONBench</strong> scans columns without precomputed aggregates, as the benchmark requires. <strong>TreeDB Auto</strong> is the default and uses aggregate metadata where possible. Speedup is ClickHouse time divided by TreeDB time.</p>
-        <BenchmarkTable mode="production" />
-        <h3>Test conditions</h3>
-        <p>Both engines loaded 1,000 <code>.json.gz</code> files (125 GiB compressed) on AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3). We compared TreeDB Lossless Column Store (durable, MinLZ, <code>snissn/gomap@a62c87de</code>) with ClickHouse <code>server</code> <code>26.12.1.1997</code> (ZSTD).</p>
-        <p><code>auto_aggregate_metadata</code> consolidates per-part summaries into a snapshot-consistent record (1,834 B for 1 billion rows). Two <code>GROUP BY</code> queries (q1 and q3) can use that record without a materialized view. JSONBench uses <code>no_aggregate_metadata</code> to disable this optimization.</p>
-        <p>Auto reached up to <strong>{speedups.warmAuto.max}×</strong> warm and <strong>{speedups.coldAuto.max}×</strong> cold. After optional ZSTD compaction, the largest cold speedup was <strong>{speedups.compactedColdAuto.max}×</strong>.</p>
-        <p><strong>Optional ZSTD Storage Compaction (94.80 GiB, 1.96× smaller):</strong> Running offline ZSTD compaction (<code>ColumnStoreCompact</code> merging 5,192 parts → 518 × 2M-row ZSTD parts + <code>ValueLogRewriteOnline(ZSTD)</code> + GC) completes in <strong>34m 15s</strong> (<code>2,054.6 s</code>) and trims WAL-excluded disk from <strong>97.94 GiB</strong> → <strong>94.80 GiB</strong> (<code>101.8 B/row</code>). Fewer merged parts cut true OS-cold (<code>drop_caches=3</code>) latency even further: {clickhouseQueries.map(({ id, cold: { compacted: { auto, scan } } }, i) => (
-          <Fragment>
-            {i === 0 ? "" : i === clickhouseQueries.length - 1 ? ", and " : ", "}
-            <code>{id.toLowerCase()}</code> <strong>{auto ? auto.ms + " ms" : "—"}</strong>{!i && " auto"} / <strong>{scan ? scan.ms + " ms" : "—"}</strong>{!i && " pure"}
-            (<strong>{auto?.ratio ? auto.ratio + "×" : "—"} / {scan?.ratio ? scan.ratio + "×" : "—"}</strong>)
-          </Fragment>
-        ))}; warm auto/pure stays at {clickhouseQueries.map(({ id, warm: { compacted: { auto, scan } } }, i) => (
-          <Fragment>{i ? ", " : ""}<code>{id.toLowerCase()}</code> <code>{auto?.ms ?? "—"} / {scan?.ms ?? "—"} ms</code></Fragment>
-        ))} (5/5 exact SHA-256 parity).</p>
-        <p><strong>Methodology:</strong> Both systems ran on the same AWS EC2 <code>m6i.8xlarge</code> host (32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS) against the 1,000-file Bluesky corpus (<code>125 GiB</code> compressed; TreeDB <code>999,999,245</code> rows vs. ClickHouse <code>999,999,258</code> rows). Load Time uses parallel multi-file <code>COPY FROM '&lt;glob&gt;'</code> / <code>Collection.IngestFiles</code> (<code>1,029,638 rows/s</code> with full durable Command WAL at <code>snissn/gomap@a62c87de</code>, <code>1.36 s</code> clean reopen, <code>10.6 s</code> consolidated rollup publish; single-stream durable load is <code>1h 40m 36s</code> / <code>165,679 rows/s</code> vs. ClickHouse <code>1h 53m 49s</code> / <code>146,435 rows/s</code>). Cold runs flush Linux page cache (<code>drop_caches=3</code>) before each query. Durable Disk Footprint is WAL-excluded (MinLZ lossless JSON + ZSTD-blocked typed columns). Harness &amp; scripts: <a href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
-        <p><strong>100M ClickBench <code>hits</code> SQL Milestone (43 / 43 PASS):</strong> On the same AWS EC2 <code>m6i.8xlarge</code> class hardware (<code>snissn/gomap@4d037d86b</code>, PRs <code>#7075</code>/<code>#7077</code>/<code>#7114</code>, pure Go <code>CGO_ENABLED=0</code>), TreeDB's embedded hybrid columnar SQL engine passes all <strong>43 / 43</strong> official ClickBench queries on <code>99,997,497</code> 105-column rows in <strong>370.27 s</strong> best-of-3 sum (<strong>386.03 s</strong> median, <strong>3.672 s</strong> geomean, <strong>14/43 &lt; 2 s</strong>, <strong>27/43 &lt; 5 s</strong>, <strong>13.57 s</strong> clean reopen, <strong>51.98 GiB</strong> post-load / <strong>63.95 GiB</strong> post-compaction WAL-excluded disk). <a href="/clickbench">View full 100M ClickBench 43/43 scorecard &amp; caveats →</a></p>
-      </Section>
-    </Section>
-    <Section id="postgres-fdw" suite="postgres">
-      <Kicker>Suite 05 · PostgreSQL 17 Foreign Data Wrapper (2.0 GiB Heavy Corpus)</Kicker>
-      <h2>TreeDB Pooled FDW vs. PostgreSQL 17.5 Heap</h2>
-      <p>500,000 × 4 KiB Incompressible Payloads (2.0 GiB Raw, 50 Buckets × 10,000 Rows) · Shared Native-Wire Owner over <code>AF_UNIX</code> · <code>fsync=on</code> / <code>ProfileCommandWALDurable</code></p>
-      <p>Measured on bare-metal Linux NVMe (Intel i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.5, Go 1.26.3, <code>snissn/gomap@14f005079</code> &amp; <code>e4d2770f9</code>). Kernel <code>strace -f</code> verified apples-to-apples commit durability: <code>1.05 fdatasync/commit</code> for TreeDB (<code>CommitSync()</code> in <code>XACT_EVENT_PRE_COMMIT</code>, <code>0</code> syncs on reads) vs. <code>1.00 fdatasync/commit</code> for PostgreSQL 17.5 Heap (<code>fsync=on</code>, <code>synchronous_commit=on</code>, <code>full_page_writes=on</code>).</p>
-      <DataTable table={tables[7]} />
-      <DataTable table={tables[8]} />
-      <p><strong>Honest caveats &amp; scope:</strong> <code>examples/postgres_fdw</code> (<code>treedb_ipc</code> PostgreSQL 17 extension + shared Go owner daemon) is an experimental prototype for the benchmark <code>(id bigint, bucket bigint, payload bytea)</code> table with full ACID RYW, pinned snapshots, optimistic conflict checks, and crash recovery. <code>GetForeignUpperPaths</code> aggregate pushdown handles <code>GROUP BY bucket</code> and ungrouped <code>COUNT</code>/<code>SUM</code>/<code>MIN</code>/<code>MAX</code> over <code>id</code>/<code>bucket</code> (including 128-bit exact <code>numeric</code> sums and automatic 2 MiB cursor pagination tested up to 250k distinct buckets) and fails closed to standard PostgreSQL execution for joins, <code>HAVING</code>, <code>DISTINCT</code>, <code>FILTER</code>, <code>GROUPING SETS</code>, or payload expressions. Memory: TreeDB runs one shared owner process across all PG backends (<code>578–839 MiB</code> RSS, of which <code>~512 MiB</code> is mmap'd sealed value-log page cache and <code>~90–120 MiB</code> is Go heap) vs. PostgreSQL's <code>128–256 MiB</code> <code>shared_buffers</code> plus <code>18–151 MiB</code>/backend. At 1c point bursts (<code>66.0</code> vs. <code>62.3 ms</code> settled PG) and 4c settled 500-row updates (<code>50.2</code> vs. <code>47.3 ms</code>), Unix-socket IPC puts TreeDB at parity with native PG Heap. Code &amp; harness: <a href="https://github.com/snissn/gomap/tree/main/examples/postgres_fdw" target="_blank" rel="noopener">snissn/gomap/examples/postgres_fdw</a> (<a href="https://github.com/snissn/gomap/pull/6117" target="_blank" rel="noopener">PR #6117</a> &amp; <a href="https://github.com/snissn/gomap/pull/6152" target="_blank" rel="noopener">PR #6152</a>).</p>
-      <Group id="postgres-table-engines">
-        <Kicker>Suite 05B · First-Class Table Engines (<code>row</code>, <code>column</code>, <code>hybrid</code>, <code>vector</code>)</Kicker>
-        <h3>Multi-Engine HTAP Analytics, Filtered Vector ANN &amp; Typed Row Store vs. PostgreSQL 17</h3>
-        <p>Bare-Metal Linux NVMe (Intel i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.12, Go 1.26.3, <code>snissn/gomap@a8a57f19e</code>) · 100% SHA-256 Parity (Matrices 1 &amp; 2) · <code>recall@10 = 1.0000</code> (Matrix 3)</p>
-      </Group>
-      <DataTable table={tables[9]} />
-      <DataTable table={tables[10]} />
-      <DataTable table={tables[11]} />
-      <DataTable table={tables[12]} />
-      <DataTable table={tables[13]} />
-      <h4 id="phase11-execution-tiers">Phase 11 · 4-Tier Execution Layer Comparison (In-Process Go vs. <code>nativewire</code> TCP vs. <code>postgres_fdw</code> vs. <code>pgvector 0.8.7</code>)</h4>
-      <p>Same single-SHA build (<code>964f9973ccf3</code>) on idle <code>host111</code> · identical synthetic clustered Cosine dataset &amp; <code>M=16, efConstruction=64, efSearch=64</code> · shows exact transport/SQL overhead from bare in-process Go (<code>VectorIndexSearcher</code>) → <code>nativewire</code> binary TCP (<code>127.0.0.1</code>) → PostgreSQL 17.12 FDW → <code>pgvector 0.8.7</code>. (Note: <code>nativewire</code> normalized quantized route currently runs <code>scalar_u8+rerank</code> and <code>exact</code>; <code>sq4+rerank</code> runs via In-Process Go and <code>postgres_fdw</code>.)</p>
-      <DataTable table={tables[14]} />
-      <h4 id="postgres-phase-history">Table engine results by phase</h4>
-      <DataTable table={tables[15]} />
-    </Section>
-    <Section id="four-way-sql" suite="postgres">
-      <Kicker>Suite 05C · Native Pure-Go SQL Engine &amp; <code>pgwire</code></Kicker>
-      <h3>4-Way SQL Engine: PostgreSQL 17 Heap vs. PG 17 + TreeDB FDW vs. TreeDB <code>pgwire</code> vs. Native Go <code>database/sql</code></h3>
-      <p>Bare-Metal Linux NVMe (<code>host185</code>, i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.12 + <code>pgvector 0.8.2</code>, Go 1.26.3, <code>snissn/gomap#6813</code> / PRs #6814 &amp; #6817 @ <code>eba396b63</code>) · 64,000 × 128 B rows, median of 3 reps, TCP loopback (arms 1–3) · 100% fsync-per-commit parity (<code>ProfileCommandWALDurable</code>)</p>
-      <DataTable table={tables[16]} />
-      <p><strong>Wave 5 Native SQL Engine &amp; <code>pgwire</code> (<a href="https://github.com/snissn/gomap/issues/6813" target="_blank" rel="noopener">snissn/gomap#6813</a> / PRs #6814 &amp; #6817 @ <code>eba396b63</code>):</strong> Caching state-validated collection handles on <code>Connector</code> (Wave 5A) eliminated per-query <code>hnsw_search_pack_v1</code> reloads, cutting 50k × 128d SQL cosine ANN latency <strong>79×</strong> (<code>15.8 ms</code> → <strong><code>0.2 ms</code> p50 / <code>0.2 ms</code> p95</strong> — <strong>6.50× faster p50 / 9.00× faster p95 than PostgreSQL 17.12 + <code>pgvector 0.8.2</code></strong>, with <strong>1.15× faster HNSW build</strong>). Sharing cached <code>pkSelectFastShape</code> + <code>RowSchemaFastProjection</code> + <code>rowTemplateCache</code> + 24 KiB batched <code>pgwire</code> DataRow framing (Wave 5B) lifted Native Go <code>database/sql</code> to <strong>14/15 timed wins over PostgreSQL 17.12 Heap</strong> — including <strong>283k / 344k QPS</strong> <code>1c point/hot</code> (<strong>10.4× / 11.2× PG</strong>), <strong>548k / 719k QPS</strong> <code>4c point/hot</code> (<strong>6.2× / 8.1× PG</strong>), <strong>299k QPS</strong> <code>4c range8</code> (<strong>4.67× PG</strong>), and <strong>52.4k QPS</strong> <code>4c range128</code> (<strong>1.63× PG</strong>, +196% vs. Wave 4). Standalone pure-Go <code>cmd/treedb-pgwire</code> over TCP now <strong>beats PostgreSQL 17.12 Heap</strong> on <code>1c point</code> (<strong>29.6k vs. 27.3k QPS</strong>, <code>26.0 µs</code> p50) and <code>1c/4c durable update</code>, reaches <strong>92% of PG Heap</strong> on <code>4c point/hot</code> (<strong>81.6k QPS</strong>), and beats PG + FDW across every primary-key workload (<code>1.22×–1.63×</code>). Honest caveats: PG 17.12 Heap still leads <code>1c range128</code> (<code>11.3k</code> vs. <code>8.0k</code> Native Go / <code>8.1k</code> <code>pgwire</code>) and TCP <code>pgwire</code> secondary-index lookups; synthetic uniform 128d unit vectors yield <code>0.36</code> recall@10 at default <code>M=16, ef_search=64</code> (clustered 128d vectors hit <code>1.000</code> recall@10, and <code>SET hnsw.ef_search = N</code> is supported from SQL). Raw JSONL &amp; reproduction: <a href="https://github.com/snissn/gomap/blob/main/examples/postgres_fdw/REPORT.md" target="_blank" rel="noopener">examples/postgres_fdw/REPORT.md</a>.</p>
-    </Section>
     <Section id="core-engine" suite="engine">
-      <Kicker>Suite 06 · Core Storage Engine</Kicker>
+      <Kicker>Core Storage Engine</Kicker>
       <h2>TreeDB vs. MongoDB 9, SQLite, Milvus, Qdrant &amp; pgvector</h2>
       <p>Engine benchmarks across wire gateways, indexed document collections, and networked + in-process HNSW vector search.</p>
       <DataTable table={tables[17]} />
@@ -194,42 +85,153 @@ const metadata = {
         <p><strong>Honest caveats:</strong> <code>CompactStorage</code> is <code>8.3×–15.7×</code> faster than our prior run, but still slower than SQLite <code>VACUUM</code> (<code>462.8 ms</code> vs. <code>41.8 ms</code> on <code>di/nestjs</code>, <code>1.65 s</code> vs. <code>394.8 ms</code> on <code>gin</code>, and <code>3.55 s</code> vs. <code>1.86 s</code> on <code>nestjs</code>). Tiny DBs like <code>di/nestjs</code> (<code>&lt;0.7 MB</code> live) now keep <code>index.db</code> at <code>1.00 MB</code> (<code>gomap#6416</code>), with the remaining <code>~3.4 MB</code> in a single preallocated CommandWAL segment (shrinking the embedded WAL segment floor is in progress); on macOS (<code>darwin</code>), <code>leaf-generation-pack</code> skips packing until direct-in-destination creation lands (<code>snissn/gomap#6749</code>).</p>
       </Card>
     </Section>
+    <Section id="json-analytics" suite="clickhouse">
+      <Section id="json-analytics-1000m">
+        <Kicker>1 billion Bluesky events</Kicker>
+        <h2>TreeDB vs. ClickHouse 26.12</h2>
+        <p>On the same EC2 instance, TreeDB loaded the dataset <strong>7.03× faster</strong> and ran <strong>5 of 5</strong> queries faster in both warm and cold runs. Results matched by SHA-256 in both TreeDB modes.</p>
+        <DataTable table={tables[6]} />
+        <p id="bench-production-note"><strong>TreeDB JSONBench</strong> scans columns without precomputed aggregates, as the benchmark requires. <strong>TreeDB Auto</strong> is the default and uses aggregate metadata where possible. Speedup is ClickHouse time divided by TreeDB time.</p>
+        <BenchmarkTable mode="production" />
+        <h3>Test conditions</h3>
+        <p>Both engines loaded 1,000 <code>.json.gz</code> files (125 GiB compressed) on AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3). We compared TreeDB Lossless Column Store (durable, MinLZ, <code>snissn/gomap@a62c87de</code>) with ClickHouse <code>server</code> <code>26.12.1.1997</code> (ZSTD).</p>
+        <p><code>auto_aggregate_metadata</code> consolidates per-part summaries into a snapshot-consistent record (1,834 B for 1 billion rows). Two <code>GROUP BY</code> queries (q1 and q3) can use that record without a materialized view. JSONBench uses <code>no_aggregate_metadata</code> to disable this optimization.</p>
+        <p>Auto reached up to <strong>{speedups.warmAuto.max}×</strong> warm and <strong>{speedups.coldAuto.max}×</strong> cold. After optional ZSTD compaction, the largest cold speedup was <strong>{speedups.compactedColdAuto.max}×</strong>.</p>
+        <p><strong>Optional ZSTD Storage Compaction (94.80 GiB, 1.96× smaller):</strong> Running offline ZSTD compaction (<code>ColumnStoreCompact</code> merging 5,192 parts → 518 × 2M-row ZSTD parts + <code>ValueLogRewriteOnline(ZSTD)</code> + GC) completes in <strong>34m 15s</strong> (<code>2,054.6 s</code>) and trims WAL-excluded disk from <strong>97.94 GiB</strong> → <strong>94.80 GiB</strong> (<code>101.8 B/row</code>). Fewer merged parts cut true OS-cold (<code>drop_caches=3</code>) latency even further: {clickhouseQueries.map(({ id, cold: { compacted: { auto, scan } } }, i) => (
+          <Fragment>
+            {i === 0 ? "" : i === clickhouseQueries.length - 1 ? ", and " : ", "}
+            <code>{id.toLowerCase()}</code> <strong>{auto ? auto.ms + " ms" : "—"}</strong>{!i && " auto"} / <strong>{scan ? scan.ms + " ms" : "—"}</strong>{!i && " pure"}
+            (<strong>{auto?.ratio ? auto.ratio + "×" : "—"} / {scan?.ratio ? scan.ratio + "×" : "—"}</strong>)
+          </Fragment>
+        ))}; warm auto/pure stays at {clickhouseQueries.map(({ id, warm: { compacted: { auto, scan } } }, i) => (
+          <Fragment>{i ? ", " : ""}<code>{id.toLowerCase()}</code> <code>{auto?.ms ?? "—"} / {scan?.ms ?? "—"} ms</code></Fragment>
+        ))} (5/5 exact SHA-256 parity).</p>
+        <p><strong>Methodology:</strong> Both systems ran on the same AWS EC2 <code>m6i.8xlarge</code> host (32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS) against the 1,000-file Bluesky corpus (<code>125 GiB</code> compressed; TreeDB <code>999,999,245</code> rows vs. ClickHouse <code>999,999,258</code> rows). Load Time uses parallel multi-file <code>COPY FROM '&lt;glob&gt;'</code> / <code>Collection.IngestFiles</code> (<code>1,029,638 rows/s</code> with full durable Command WAL at <code>snissn/gomap@a62c87de</code>, <code>1.36 s</code> clean reopen, <code>10.6 s</code> consolidated rollup publish; single-stream durable load is <code>1h 40m 36s</code> / <code>165,679 rows/s</code> vs. ClickHouse <code>1h 53m 49s</code> / <code>146,435 rows/s</code>). Cold runs flush Linux page cache (<code>drop_caches=3</code>) before each query. Durable Disk Footprint is WAL-excluded (MinLZ lossless JSON + ZSTD-blocked typed columns). Harness &amp; scripts: <a href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
+        <p><strong>100M ClickBench <code>hits</code> SQL Milestone (43 / 43 PASS):</strong> On the same AWS EC2 <code>m6i.8xlarge</code> class hardware (<code>snissn/gomap@4d037d86b</code>, PRs <code>#7075</code>/<code>#7077</code>/<code>#7114</code>, pure Go <code>CGO_ENABLED=0</code>), TreeDB's embedded hybrid columnar SQL engine passes all <strong>43 / 43</strong> official ClickBench queries on <code>99,997,497</code> 105-column rows in <strong>370.27 s</strong> best-of-3 sum (<strong>386.03 s</strong> median, <strong>3.672 s</strong> geomean, <strong>14/43 &lt; 2 s</strong>, <strong>27/43 &lt; 5 s</strong>, <strong>13.57 s</strong> clean reopen, <strong>51.98 GiB</strong> post-load / <strong>63.95 GiB</strong> post-compaction WAL-excluded disk). <a href="/clickbench">View full 100M ClickBench 43/43 scorecard &amp; caveats →</a></p>
+      </Section>
+    </Section>
+    <Section id="postgres-fdw" suite="postgres">
+      <Kicker>PostgreSQL 17 Foreign Data Wrapper (2.0 GiB Heavy Corpus)</Kicker>
+      <h2>TreeDB Pooled FDW vs. PostgreSQL 17.5 Heap</h2>
+      <p>500,000 × 4 KiB Incompressible Payloads (2.0 GiB Raw, 50 Buckets × 10,000 Rows) · Shared Native-Wire Owner over <code>AF_UNIX</code> · <code>fsync=on</code> / <code>ProfileCommandWALDurable</code></p>
+      <p>Measured on bare-metal Linux NVMe (Intel i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.5, Go 1.26.3, <code>snissn/gomap@14f005079</code> &amp; <code>e4d2770f9</code>). Kernel <code>strace -f</code> verified apples-to-apples commit durability: <code>1.05 fdatasync/commit</code> for TreeDB (<code>CommitSync()</code> in <code>XACT_EVENT_PRE_COMMIT</code>, <code>0</code> syncs on reads) vs. <code>1.00 fdatasync/commit</code> for PostgreSQL 17.5 Heap (<code>fsync=on</code>, <code>synchronous_commit=on</code>, <code>full_page_writes=on</code>).</p>
+      <DataTable table={tables[7]} />
+      <DataTable table={tables[8]} />
+      <p><strong>Honest caveats &amp; scope:</strong> <code>examples/postgres_fdw</code> (<code>treedb_ipc</code> PostgreSQL 17 extension + shared Go owner daemon) is an experimental prototype for the benchmark <code>(id bigint, bucket bigint, payload bytea)</code> table with full ACID RYW, pinned snapshots, optimistic conflict checks, and crash recovery. <code>GetForeignUpperPaths</code> aggregate pushdown handles <code>GROUP BY bucket</code> and ungrouped <code>COUNT</code>/<code>SUM</code>/<code>MIN</code>/<code>MAX</code> over <code>id</code>/<code>bucket</code> (including 128-bit exact <code>numeric</code> sums and automatic 2 MiB cursor pagination tested up to 250k distinct buckets) and fails closed to standard PostgreSQL execution for joins, <code>HAVING</code>, <code>DISTINCT</code>, <code>FILTER</code>, <code>GROUPING SETS</code>, or payload expressions. Memory: TreeDB runs one shared owner process across all PG backends (<code>578–839 MiB</code> RSS, of which <code>~512 MiB</code> is mmap'd sealed value-log page cache and <code>~90–120 MiB</code> is Go heap) vs. PostgreSQL's <code>128–256 MiB</code> <code>shared_buffers</code> plus <code>18–151 MiB</code>/backend. At 1c point bursts (<code>66.0</code> vs. <code>62.3 ms</code> settled PG) and 4c settled 500-row updates (<code>50.2</code> vs. <code>47.3 ms</code>), Unix-socket IPC puts TreeDB at parity with native PG Heap. Code &amp; harness: <a href="https://github.com/snissn/gomap/tree/main/examples/postgres_fdw" target="_blank" rel="noopener">snissn/gomap/examples/postgres_fdw</a> (<a href="https://github.com/snissn/gomap/pull/6117" target="_blank" rel="noopener">PR #6117</a> &amp; <a href="https://github.com/snissn/gomap/pull/6152" target="_blank" rel="noopener">PR #6152</a>).</p>
+      <Group id="postgres-table-engines">
+        <Kicker>First-Class Table Engines (<code>row</code>, <code>column</code>, <code>hybrid</code>, <code>vector</code>)</Kicker>
+        <h3>Multi-Engine HTAP Analytics, Filtered Vector ANN &amp; Typed Row Store vs. PostgreSQL 17</h3>
+        <p>Bare-Metal Linux NVMe (Intel i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.12, Go 1.26.3, <code>snissn/gomap@a8a57f19e</code>) · 100% SHA-256 Parity (Matrices 1 &amp; 2) · <code>recall@10 = 1.0000</code> (Matrix 3)</p>
+      </Group>
+      <DataTable table={tables[9]} />
+      <DataTable table={tables[10]} />
+      <DataTable table={tables[11]} />
+      <DataTable table={tables[12]} />
+      <DataTable table={tables[13]} />
+      <h4 id="phase11-execution-tiers">Phase 11 · 4-Tier Execution Layer Comparison (In-Process Go vs. <code>nativewire</code> TCP vs. <code>postgres_fdw</code> vs. <code>pgvector 0.8.7</code>)</h4>
+      <p>Same single-SHA build (<code>964f9973ccf3</code>) on idle <code>host111</code> · identical synthetic clustered Cosine dataset &amp; <code>M=16, efConstruction=64, efSearch=64</code> · shows exact transport/SQL overhead from bare in-process Go (<code>VectorIndexSearcher</code>) → <code>nativewire</code> binary TCP (<code>127.0.0.1</code>) → PostgreSQL 17.12 FDW → <code>pgvector 0.8.7</code>. (Note: <code>nativewire</code> normalized quantized route currently runs <code>scalar_u8+rerank</code> and <code>exact</code>; <code>sq4+rerank</code> runs via In-Process Go and <code>postgres_fdw</code>.)</p>
+      <DataTable table={tables[14]} />
+      <h4 id="postgres-phase-history">Table engine results by phase</h4>
+      <DataTable table={tables[15]} />
+    </Section>
+    <Section id="four-way-sql" suite="postgres">
+      <Kicker>Native Pure-Go SQL Engine &amp; <code>pgwire</code></Kicker>
+      <h3>4-Way SQL Engine: PostgreSQL 17 Heap vs. PG 17 + TreeDB FDW vs. TreeDB <code>pgwire</code> vs. Native Go <code>database/sql</code></h3>
+      <p>Bare-Metal Linux NVMe (<code>host185</code>, i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.12 + <code>pgvector 0.8.2</code>, Go 1.26.3, <code>snissn/gomap#6813</code> / PRs #6814 &amp; #6817 @ <code>eba396b63</code>) · 64,000 × 128 B rows, median of 3 reps, TCP loopback (arms 1–3) · 100% fsync-per-commit parity (<code>ProfileCommandWALDurable</code>)</p>
+      <DataTable table={tables[16]} />
+      <p><strong>Wave 5 Native SQL Engine &amp; <code>pgwire</code> (<a href="https://github.com/snissn/gomap/issues/6813" target="_blank" rel="noopener">snissn/gomap#6813</a> / PRs #6814 &amp; #6817 @ <code>eba396b63</code>):</strong> Caching state-validated collection handles on <code>Connector</code> (Wave 5A) eliminated per-query <code>hnsw_search_pack_v1</code> reloads, cutting 50k × 128d SQL cosine ANN latency <strong>79×</strong> (<code>15.8 ms</code> → <strong><code>0.2 ms</code> p50 / <code>0.2 ms</code> p95</strong> — <strong>6.50× faster p50 / 9.00× faster p95 than PostgreSQL 17.12 + <code>pgvector 0.8.2</code></strong>, with <strong>1.15× faster HNSW build</strong>). Sharing cached <code>pkSelectFastShape</code> + <code>RowSchemaFastProjection</code> + <code>rowTemplateCache</code> + 24 KiB batched <code>pgwire</code> DataRow framing (Wave 5B) lifted Native Go <code>database/sql</code> to <strong>14/15 timed wins over PostgreSQL 17.12 Heap</strong> — including <strong>283k / 344k QPS</strong> <code>1c point/hot</code> (<strong>10.4× / 11.2× PG</strong>), <strong>548k / 719k QPS</strong> <code>4c point/hot</code> (<strong>6.2× / 8.1× PG</strong>), <strong>299k QPS</strong> <code>4c range8</code> (<strong>4.67× PG</strong>), and <strong>52.4k QPS</strong> <code>4c range128</code> (<strong>1.63× PG</strong>, +196% vs. Wave 4). Standalone pure-Go <code>cmd/treedb-pgwire</code> over TCP now <strong>beats PostgreSQL 17.12 Heap</strong> on <code>1c point</code> (<strong>29.6k vs. 27.3k QPS</strong>, <code>26.0 µs</code> p50) and <code>1c/4c durable update</code>, reaches <strong>92% of PG Heap</strong> on <code>4c point/hot</code> (<strong>81.6k QPS</strong>), and beats PG + FDW across every primary-key workload (<code>1.22×–1.63×</code>). Honest caveats: PG 17.12 Heap still leads <code>1c range128</code> (<code>11.3k</code> vs. <code>8.0k</code> Native Go / <code>8.1k</code> <code>pgwire</code>) and TCP <code>pgwire</code> secondary-index lookups; synthetic uniform 128d unit vectors yield <code>0.36</code> recall@10 at default <code>M=16, ef_search=64</code> (clustered 128d vectors hit <code>1.000</code> recall@10, and <code>SET hnsw.ef_search = N</code> is supported from SQL). Raw JSONL &amp; reproduction: <a href="https://github.com/snissn/gomap/blob/main/examples/postgres_fdw/REPORT.md" target="_blank" rel="noopener">examples/postgres_fdw/REPORT.md</a>.</p>
+    </Section>
+    <Section id="searchbench-1b-s3" suite="searchbench">
+      <Kicker>1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard (<code>SearchBench</code> / <code>hippo-20261105</code>)</Kicker>
+      <h2>1-Billion-Log Cold Search on Live AWS S3 Standard</h2>
+      <p>5-way cold search head-to-head on AWS EC2 <code>m8gd.4xlarge</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>us-east-1</code>) over <code>otel_logs_1b</code> (<code>1,000,000,000</code> logs, <code>41.0 GB</code> Parquet / <code>285 GB</code> uncompressed, 64 immutable splits) with server stop + OS <code>drop_caches</code> + restart before every query and <code>DisableDataCache=true</code>.</p>
+      <SearchBench />
+    </Section>
     <Section id="compat-adapters" suite="compat">
-      <Kicker>07 · Drop-In Compatibility Adapters (ES-Compat, server-memory &amp; mem0)</Kicker>
+      <Kicker>Drop-In Compatibility Adapters (ES-Compat, server-memory &amp; mem0)</Kicker>
       <h2>OpenSearch 2.19.0, <code>@modelcontextprotocol/server-memory</code> &amp; <code>mem0</code> head-to-head.</h2>
       <p>Reproducible single-binary bake-offs on idle <code>host111</code> (<code>v0.16.0</code>: <code>snissn/treedb-repo-mcp</code> <code>52431f57</code> + <code>snissn/gomap@4baa97d4</code>; Wave 11 baselines on <code>6a62d934</code> + <code>caefd342</code>) comparing TreeDB's opt-in <code>--enable-es-compat</code> HTTP subset against single-node OpenSearch 2.19.0 across <strong>10k, 100k, and 1,000,000 docs</strong> (100% hit parity at every scale), <code>memory-serve --compat=server-memory</code> against the official JSON-file reference server from <strong>1k to 1,000,000 entities + relations</strong> (100% TreeDB-native with zero sidecar indexes, WAL crash-durable <code>ProfileCommandWALDurable</code> writes, native <code>TextAnalyzerTrigram</code> + <code>text_v2</code> AND block-skip indexing, and optional <code>--auto-compact-interval</code>), and <strong>"TreeDB Inside" <code>mem0</code> Unified Vector + Graph</strong> (<code>--enable-mem0-api</code>, lazy-HNSW + <code>scalar_u8</code> <code>quantized_rerank</code> + <code>DeclaredScalarFilter</code>) against a 2-store SQLite+JSON baseline across <strong>1k, 10k, and 50k</strong> memories.</p>
-      <h3>7a. ES-Compatible HTTP (<code>--enable-es-compat</code>) vs. Single-Node OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity, <code>track_total_hits: true</code>, identical <code>PUT /&lt;index&gt;</code> mappings)</h3>
+      <h3>ES-Compatible HTTP (<code>--enable-es-compat</code>) vs. Single-Node OpenSearch 2.19.0 (10k / 100k / 1,000,000 docs, 100% hit parity, <code>track_total_hits: true</code>, identical <code>PUT /&lt;index&gt;</code> mappings)</h3>
       <DataTable table={tables[22]} />
       <p><strong>Honest trade-off:</strong> Measured on exclusive <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X, Go <code>1.26</code>, <code>snissn/treedb-repo-mcp@f0f5a32</code> + <code>snissn/gomap@8926faf7</code>, including <code>snissn/gomap#6445</code> L2-resident 512 KiB dense-ID bitset dedup — <strong>2.94× faster</strong> <code>BenchmarkWave10SeenIDSet400k</code>: <code>6.733 ms → 2.294 ms/op</code>, <code>0 allocs/op</code> — cutting 1M <code>array_range</code> from <code>20.35 / 47.59 ms</code> to <strong>11.23 / 12.00 ms</strong>) across 10k (<code>--iters 200 --es-heap 2g</code>), 100k (<code>--iters 200 --es-heap 2g</code>), and 1,000,000 docs (<code>--iters 100 --es-heap 4g</code>) with <code>track_total_hits: true</code> and identical <code>PUT /&lt;index&gt;</code> numeric/keyword mappings against ephemeral <code>opensearchproject/opensearch:2.19.0</code> Docker (100% hit parity at all three scales). TreeDB delivers <strong>4.25×–10.7× lower RAM</strong> (<code>1,123.3</code> vs. <code>4,855.8 MiB</code> at 1M, <strong>3.65 GiB saved</strong>), <strong>5.8×–8.0× faster</strong> <code>bigint_range</code> (<code>0.13–0.17 ms</code> p50), and sweeps all 3 queries at 10k (plus <code>match_filter</code>, <code>bigint_range</code> &amp; <code>array_range</code> p95 at 100k), while OpenSearch leads <code>/_bulk</code> throughput, 1M <code>array_range</code> (<code>2.36</code> vs. <code>11.23 ms</code> on 395k hits), 1M <code>match_filter</code> (<code>5.84</code> vs. <code>13.57 ms</code>), and on-disk footprint (<code>84.31</code> vs. <code>279.29 / 279.73 MiB</code> at 1M).</p>
-      <h3>7b. Drop-In <code>memory-serve --compat=server-memory</code> vs. <code>@modelcontextprotocol/server-memory</code> v2.2.2 (1k → 1,000,000 Entities + Relations, <code>--compact-mode auto</code>)</h3>
+      <h3>Drop-In <code>memory-serve --compat=server-memory</code> vs. <code>@modelcontextprotocol/server-memory</code> v2.2.2 (1k → 1,000,000 Entities + Relations, <code>--compact-mode auto</code>)</h3>
       <DataTable table={tables[23]} />
       <p><strong>Honest trade-off:</strong> Measured on idle <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X, Go <code>1.26.3</code>, Node <code>v22.22.1</code>, <code>@modelcontextprotocol/server-memory</code> <code>v2.2.2</code>, <code>snissn/treedb-repo-mcp@6a62d934</code> + <code>snissn/gomap@caefd342</code>, <code>--compact-mode auto</code>: <code>maintain</code> for ≤250k, <code>storage</code> for 1M; 1M run uses <code>--batch-size 1000 --skip-official</code>). TreeDB runs 100% natively on persistent B+Tree + secondary edge (<code>src_entity</code>) + native <code>TextAnalyzerTrigram</code> + <code>text_v2</code> AND posting-block candidate pruning indexes with WAL crash-durable <code>ProfileCommandWALDurable</code> writes and zero Go-heap sidecar indexes — delivering <strong>1,361× faster</strong> <code>open_nodes</code>, <strong>78.8× faster</strong> <code>search_nodes</code>, <strong>46.6× faster</strong> durable <code>add_observations</code>, and <strong>9.6× faster</strong> bulk populate at 100k, while compacting to <strong>19.43 MiB</strong> in <code>8.96 s</code> (<strong>11.4× smaller</strong> than uncompacted &amp; <strong>1.56× smaller than the official server's unindexed <code>30.34 MiB</code> JSONL file</strong>). At <strong>1,000,000 entities + 1,000,000 relations</strong>, TreeDB sustains O(1) <code>open_nodes</code> (<strong>0.12 / 0.22 ms</strong>), cuts 1M <code>add_observations</code> p95 tail by <strong>3.5×</strong> (<code>81.44 ms</code> vs. Wave 10's <code>284.97 ms</code>), maintains <strong>PASS (50/50, 50/50)</strong> correctness, uses lower RSS (<strong>532.0 MiB</strong>) than the official server uses at 100k (<code>607.9 MiB</code>; times out &gt;240s at 250k), and compacts to <strong>238.62 MiB</strong> in <code>24.34 s</code> (<strong>5.4× smaller</strong> than uncompacted; periodic background compaction available via <code>memory-serve --auto-compact-interval</code>). Trade-offs: uncompacted on-disk footprint during bulk ingest reaches <code>221.83 MiB</code> (100k) / <code>1,278.03 MiB</code> (1M) before compaction, 1k–25k compacted stores remain larger than flat JSON (<code>4.80–8.33</code> vs. <code>0.30–7.58 MiB</code>), and 1k bulk/<code>add_observations</code> is slightly slower than official (<code>0.16</code> vs. <code>0.14 s</code>; <code>8.24 / 12.97</code> vs. <code>2.74 / 3.91 ms</code>). Harness: <code>examples/server-memory-bench/run_server_memory_bench.sh</code>.</p>
-      <h3>7c. "TreeDB Inside" <code>mem0</code> Unified Vector + Graph (<code>--enable-mem0-api</code>) vs. 2-Store Baseline (1k / 10k / 50k, 100% Hit Parity)</h3>
+      <h3>"TreeDB Inside" <code>mem0</code> Unified Vector + Graph (<code>--enable-mem0-api</code>) vs. 2-Store Baseline (1k / 10k / 50k, 100% Hit Parity)</h3>
       <DataTable table={tables[24]} />
       <p><strong>Honest caveat:</strong> Measured on exclusive <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X) via <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener"><code>adapters/mem0/bench_mem0.py</code></a> (<code>--with-qdrant --scales 1000,10000,50000 --ops 50</code>, <code>snissn/treedb-repo-mcp@f0f5a32</code> + <code>snissn/gomap@8926faf7</code>) with 100% hit parity across all three scales. Post-<code>W12-2</code> lazy-HNSW + <code>scalar_u8</code> <code>quantized_rerank</code> + <code>DeclaredScalarFilter</code> cut 50k TreeDB Unified ingest <strong>16.4×</strong> vs. Wave 11 (<code>127.545 → 7.778 s</code>), 50k vector search <strong>5.2×</strong> (<code>20.61 → 3.96 ms</code>), and 50k peak RSS <strong>5.2×</strong> (<code>2,179.3 → 416.9 MiB</code>, <strong>1.42× lower</strong> than Qdrant Docker's <code>593.6 MiB</code>). TreeDB beats Qdrant+JSON Graph <strong>2.6×–5.6×</strong> on scoped graph traversal (<code>0.50</code> vs. <code>2.80 ms</code> at 10k; <code>4.12</code> vs. <code>18.59 ms</code> at 50k) and uses <strong>6.47×–249.5× less disk</strong> after offline <code>db compact</code> (<code>2.60 / 21.12 / 106.11 MiB</code> vs. Qdrant's <code>648.63 / 649.71 / 686.63 MiB</code> incl. WAL). Trade-off: Qdrant Docker leads on raw vector ingest (<code>2.372</code> vs. <code>7.778 s</code> at 50k) and pure vector search latency (<code>0.12–0.16 ms</code> vs. <code>0.28–3.96 ms</code>), and the in-process Python SQLite+JSON baseline skips HTTP/HNSW/WAL overhead.</p>
     </Section>
+    <Section id="agent-results" suite="token-diet">
+      <Kicker>Agent evaluation · Pilot</Kicker>
+      <h2>Finding files, diagnosing incidents and tracing code</h2>
+      <p>We compared grep and file reads with TreeDB tools on the same tasks. The Gemini runs used <code>gemini-3-flash-preview</code>. The table identifies the configuration for each comparison. <a href={evaluationSource}>Evaluation scripts and results →</a></p>
+      <DataTable table={tables[0]} />
+      <Grid columns="two">
+        <Card id="token-efficiency">
+          <Kicker>SWE-bench Verified · 20 issues</Kicker>
+          <h3>More file matches, higher average token use</h3>
+          <p>The grader checked whether the response named a path or filename from the reference patch. This measures file identification. No patch was graded.</p>
+          <p>With a two-stage handoff scoped to the issue, the agent found a match in 15 cases, up from 10. Using the TreeDB tools alone yielded 10 matches.</p>
+          <Metrics items={[
+            [agentResults.swe.meanTokens, "Mean tokens per attempt"],
+            [agentResults.swe.perHit, "Total tokens divided by file hits"],
+          ]} />
+          <p>More attempts found a match, reducing the token cost per hit ({agentResults.swe.tokens}). A single attempt still used more tokens on average.</p>
+        </Card>
+        <Card>
+          <Kicker>ORCA-Bench · 23 incidents</Kicker>
+          <h3>Finding the cause of an incident</h3>
+          <p>The agent identified the active fault in 12 cases with grep and file reads, 15 with TreeDB tools alone, and 20 with the TreeDB search skill. Those 20 included all eight cases rated hard.</p>
+          <p>This pilot used sanitized incident data. It measured diagnosis, without testing whether the agent could restore a service.</p>
+        </Card>
+      </Grid>
+      <Kicker>Compact <code>--code-only</code> Surface (6 Tools · 5,974 B vs. 20,234 B Full)</Kicker>
+      <h3>3-Model × 4-Suite Head-to-Head (<code>N=20</code>: CodeScaleBench, SWE-bench Pro Hard, SWE-PolyBench, LocBench v1)</h3>
+      <p>Paired Vanilla vs. <code>treedb-repo-mcp --code-only</code> runs across three frontier models (<code>N=20</code> tasks / <code>40</code> paired trials per model). <strong>Mean Score</strong> is the unweighted 20-task average of <code>file_f1</code> (15 localization tasks) and <code>CodeScaleBench</code> <code>composite_score</code> (5 tasks), with <code>pass = score ≥ 0.50</code>.</p>
+      <DataTable table={tables[1]} />
+      <p>*<code>gemini-4-neon (LOW)</code>: 18/20 tasks on the final build and 2/20 carried over from an earlier build. Raw JSON scorecards &amp; harnesses: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals/fast5" target="_blank" rel="noopener">benchmarks/agent-evals/fast5</a>, <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
+      <Card id="okf-benchmarks">
+        <Kicker>Native Open Knowledge Format (OKF v0.3) · <code>snissn/treedb-repo-mcp</code> <code>main@745a9bcc</code> (<code>#397</code>)</Kicker>
+        <h3>4-Bundle OKF v0.3 Retrieval, Validation &amp; Lineage Scorecard</h3>
+        <p>Evaluated via <code>benchmarks/doc-retrieval/run_bench.py --okf --okf-upstream-dir</code> across 4 upstream OKF bundles (<code>acme_retail</code>, <code>ga4</code>, <code>stackoverflow</code>, <code>crypto_bitcoin</code> — 78 <code>.md</code> files, 53 concepts, 21 competency queries) with zero new top-level MCP tools.</p>
+        <DataTable table={tables[2]} />
+        <p><strong>Scope &amp; release note:</strong> Landed on <code>snissn/treedb-repo-mcp</code> <code>main@745a9bcc</code> (PRs <code>#405</code>, <code>#410</code>, <code>#409</code>, <code>#411</code>; upcoming in the next tagged release after <code>v0.18.0</code>). Sprint 1 implements Direction A (read-only OKF v0.3 consumer, validator, inline <code>okf:*</code> qualifiers, and <code>doc_graph(mode="okf")</code>); bidirectional <code>memory_*</code> ↔ OKF export/import is deferred.</p>
+      </Card>
+    </Section>
+    <Section id="agent-suites" suite="codegraph">
+      <Kicker>5-Way Code-Graph &amp; 2-Tier Memory-Cap Survival</Kicker>
+      <h2>5-Way Code-Graph &amp; 4 GiB Survival</h2>
+      <p>treedb-repo-mcp (Pure TreeDB) vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, and codebase-memory-mcp v0.12.1</p>
+      <p>Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 100% pure TreeDB native storage with zero in-RAM sidecar indexes): 15-iteration head-to-head on <code>treedb-repo-mcp</code> (187 files) and <code>snissn/gomap</code> (13,346 files), plus strict no-swap cgroup v2 <code>4 GiB</code> Laptop and <code>24 GiB</code> Workstation survival runs on <code>kubernetes/kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
+      <p>TreeDB was the only tool to finish both repositories under the 4 GiB cap.</p>
+      <DataTable table={tables[3]} />
+      <DataTable table={tables[4]} />
+      <p><strong>Caveats:</strong> *CodeDB's Zig cold indexer (<code>0.20–105.5 s</code>) and in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. <code>codebase-memory-mcp v0.12.1</code> supports 66 languages and fast <code>4 GiB</code> Kubernetes indexing (<code>39.36 s</code>), before OOM-killing in <code>9.71 s</code> on <code>4 GiB</code> Linux and requiring <code>23.3 GiB</code> cgroup peak / <code>13.26 GiB</code> disk on <code>24 GiB</code> Linux. Full scorecards: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
+    </Section>
+    <Section id="xerj" suite="xerj">
+      <Kicker>Bare-Metal NVMe Comparison</Kicker>
+      <h2>Head-to-Head vs. XERJ</h2>
+      <p>treedb-repo-mcp (WAL-Durable) vs. xerj v1.0.0-rc.105</p>
+      <p>Both engines tested on identical bare-metal NVMe hardware; hybrid runs share the exact same local GPU <code>BAAI/bge-m3</code> server.</p>
+      <DataTable table={tables[5]} />
+      <p><strong>Honest caveats &amp; XERJ strengths:</strong> XERJ ingests small lexical-only BEIR JSONL corpora faster (1.1–2.8 s vs. 2.3–23.0 s), produces smaller lexical-only BEIR/CSV/JSONL indexes, and leads warm cached single-index BM25 QPS at 183 MiB. Full scorecards: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-xerj" target="_blank" rel="noopener">benchmarks/vs-xerj</a>.</p>
+    </Section>
     <Section id="llm-observability" suite="observability">
-      <Kicker>08 · LLM Traces &amp; Agent Observability (4-Axis Scorecard)</Kicker>
+      <Kicker>LLM Traces &amp; Agent Observability (4-Axis Scorecard)</Kicker>
       <h2>Columnar rollups, BM25 prompt/error search &amp; OTLP ingest in 1 binary.</h2>
       <p>Verified 4-axis measurements (speed, memory, WAL-excluded disk, allocations) from <code>BenchmarkTracesWedge</code> in <code>snissn/treedb-repo-mcp</code> (epic <code>#275</code>–<code>#280</code>, built on <code>gomap@9077b2e5fb13</code>) on Apple M3 (<code>darwin/arm64</code>, 8 cores): <strong>50,000 synthetic spans</strong> × ~2.5 KiB payloads (~125 MiB raw JSON) spanning 30 days, warm median of 3 runs.</p>
-      <h3>8a. Columnar Rollups (<code>ComputeRollups</code>: <code>row_scan</code> vs. <code>typed_column_part</code>, 18 non-nullable sidecar columns)</h3>
+      <h3>Columnar Rollups (<code>ComputeRollups</code>: <code>row_scan</code> vs. <code>typed_column_part</code>, 18 non-nullable sidecar columns)</h3>
       <DataTable table={tables[25]} />
-      <h3>8b. BM25 Full-Text Prompt &amp; Error Search (<code>text_v2</code> <code>spans_text</code>, 50,000 spans, 25 matches)</h3>
+      <h3>BM25 Full-Text Prompt &amp; Error Search (<code>text_v2</code> <code>spans_text</code>, 50,000 spans, 25 matches)</h3>
       <DataTable table={tables[26]} />
-      <h3>8c. Ingest Throughput, WAL-Excluded Disk &amp; Memory (50,000 spans, ~125 MiB raw JSON)</h3>
+      <h3>Ingest Throughput, WAL-Excluded Disk &amp; Memory (50,000 spans, ~125 MiB raw JSON)</h3>
       <DataTable table={tables[27]} />
-      <h3>8d. Live Same-Host Head-to-Head vs. ClickHouse 24.8 (100,000 30d LLM Spans, Intel i5-11400F NVMe)</h3>
+      <h3>Live Same-Host Head-to-Head vs. ClickHouse 24.8 (100,000 30d LLM Spans, Intel i5-11400F NVMe)</h3>
       <DataTable table={tables[28]} />
       <h3>8e. 3-Tier Encryption at Rest &amp; Engine-Level RLS Overhead + Adversarial Validation</h3>
       <DataTable table={tables[29]} />
       <p><strong>Component microbenchmarks &amp; ingest pipeline:</strong> Opt-in OTLP/HTTP receiver (<code>--otlp-http</code>, zero-dep wire protobuf + pooled <code>snissn/compress/gzip</code>) sustains <strong>516k–562k spans/sec</strong> (<code>p50=15.4 µs</code>, <code>19.4 allocs/span</code>, <code>0%</code> disk amplification); filtered trace listing (<code>ListTraces_Filtered</code>) runs in <strong>5.29 ms/op</strong> on 10k spans via native descending <code>start_ns_desc</code> index; incremental <code>trace-tail</code> reads a <code>217 B</code> delta in <strong>1.29 ms</strong> on a <code>4.18 MiB</code> <code>transcript.jsonl</code> (<code>162 B/session</code> cursor); <code>search_traces</code> + <code>get_trace</code> add <code>+1,127 B</code> to <code>tools/list</code> (within the <code>&lt;25 KB</code> wire budget).</p>
       <p><strong>Honest caveats &amp; follow-up optimizations (<code>#362</code>):</strong> In the 100k same-host H2H on <code>host185</code>, ClickHouse <code>24.8-alpine</code> leads 7d/30d full-scan OLAP rollups (<code>6.09 / 6.81 ms</code> vs. TreeDB uncompacted <code>16.72 / 31.89 ms</code>; <code>#362</code> <code>CompactColumnParts(16k)</code> cuts 100k <code>30d</code> to <strong>15.21 ms</strong> and <code>7d</code> to <strong>10.11 ms</strong> on <code>host171</code>, and selectivity-aware routing runs <code>0.1%</code> 30d rollups in <strong>0.691 ms</strong>) and async MergeTree bulk ingest (<code>57.2k</code> vs. <code>16.4k spans/s</code> durable); ClickHouse RSS (<code>299 MiB</code>) reflects the ClickHouse container alone and excludes Postgres/Redis/Worker in a full 5-service stack. Bounded <code>8 MiB</code> BM25 auto-flush (<code>#362</code>) reduces 100k BM25 bulk-ingest Peak RSS <strong>8.24×</strong> (<code>3,933.75 MiB → 477.2 MiB</code>, <code>5,072 spans/s</code>). On tiny rollup windows (<code>1h</code>/<code>24h</code>), the adaptive router selects <code>start_ns_desc</code> B+Tree scan (<code>0.47 ms</code> / <code>12.10 ms</code>) automatically.</p>
-    </Section>
-    <Section id="searchbench-1b-s3" suite="searchbench">
-      <Kicker>09 · 1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard (<code>SearchBench</code> / <code>hippo-20261105</code>)</Kicker>
-      <h2>1-Billion-Log Cold Search on Live AWS S3 Standard</h2>
-      <p>5-way cold search head-to-head on AWS EC2 <code>m8gd.4xlarge</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>us-east-1</code>) over <code>otel_logs_1b</code> (<code>1,000,000,000</code> logs, <code>41.0 GB</code> Parquet / <code>285 GB</code> uncompressed, 64 immutable splits) with server stop + OS <code>drop_caches</code> + restart before every query and <code>DisableDataCache=true</code>.</p>
-      <SearchBench />
     </Section>
   </Page>
 </Site>

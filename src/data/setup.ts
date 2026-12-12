@@ -1,5 +1,5 @@
-export const installer = "curl -fsSL https://treedb.dev/install.sh | sh";
-export const prompt = "Follow https://treedb.dev/llms.txt to install treedb-repo-mcp, wire its search and scoped-memory skills (treedb-repo-mcp setup), and index this workspace.";
+export const installer = "curl -fsSL https://treedb.ai/install.sh | sh";
+export const prompt = "Follow https://treedb.ai/llms.txt to install treedb-repo-mcp, wire its search and scoped-memory skills (treedb-repo-mcp setup), and index this workspace.";
 
 export const clients = [
   ["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["pi", "Pi"], ["agy", "Antigravity"],

@@ -1,116 +1,92 @@
 ---
-import { highlights } from "../data/agents.mjs";
 import Action from "../components/Action.astro";
-import Band from "../components/Band.astro";
+import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
 import Grid from "../components/Grid.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
-import Metrics from "../components/Metrics.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Workbench from "../patterns/Workbench.astro";
-import { prompt } from "../data/setup";
-import { quickstart } from "../content/index-examples";
+import { goQuickstart } from "../data/go.mjs";
 
+const description = "Embed TreeDB in a Go application to store key-value pairs, keep complete JSON documents and query compressed columns in the same process.";
 const metadata = {
-  "title": "TreeDB — Compressed Copy-on-Write B+Tree Engine & Local Agent Search",
-  "description": "TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency — powering local coding-agent search and memory, Mongo wire compatibility, vectors, and real-time JSON analytics.",
-  "canonicalPath": "/",
-  "markdownPath": "/index.md",
-  "currentNav": "home",
-  "jsonLd": {
+  title: "TreeDB — An embedded database for Go",
+  description,
+  canonicalPath: "/",
+  markdownPath: "/index.md",
+  currentNav: "home",
+  jsonLd: {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "TreeDB",
-    "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Linux, macOS",
-    "license": "https://opensource.org/licenses/MIT",
-    "url": "https://treedb.dev/",
-    "description": "TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency, plus a local MCP server for coding agents."
-  }
+    name: "TreeDB",
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Linux, macOS",
+    license: "https://opensource.org/licenses/MIT",
+    url: "https://treedb.dev/",
+    description,
+  },
 };
 ---
 <Site {...metadata}>
   <Page template="landing">
-    <Hero slot="hero" variant="headline" title="TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency.">
-      <Group layout="row">
-        <Action tone="primary" href="#quickstart">Set up an agent</Action>
-        <Action href="/docs#engine-quickstart">Use TreeDB in Go</Action>
-        <Band>TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.</Band>
-      </Group>
-    </Hero>
-    <Section id="mcp-agents">
-      <Card variant="split">
-        <Group>
-          <Kicker>Local indexing</Kicker>
-          <h2>TreeDB-powered Code Search and Memory for your agents</h2>
-          <p>Index a repository on your machine. Your agent can find a definition, follow its callers and check whether a saved note still matches the code.</p>
-          <p>On 20 SWE-bench Verified issues, we compared TreeDB with grep and file reads.</p>
-          <Metrics label="SWE-bench Verified vs. grep and file reads" items={highlights} />
+    <Card slot="hero" variant="split">
+      <Hero variant="headline" kicker="TreeDB · Storage engine" title="An embedded database for Go.">
+        <p>Store keys and JSON documents in a compressed B+Tree. Run analytics on the same data, right inside your application.</p>
+        <Group layout="row">
+          <Action tone="primary" href="#quickstart">Get started in Go</Action>
+          <Action href="/benchmarks">Benchmarks</Action>
         </Group>
-        <Workbench id="quickstart" variant="quickstart" title="Quickstart" label="1-command quickstart" tabs={quickstart}>
-          <Fragment slot="qs-mcp"><p>Install the MCP server and run setup on macOS or Linux. Then <a href="/docs#install">index your repository</a>. Pi uses a <a href="/agents#agents-pi">separate extension</a>.</p></Fragment>
-          <Fragment slot="qs-memory"><p>Drop-in replacement for all 9 <code>@modelcontextprotocol/server-memory</code> tools with WAL crash durability and 1,361× faster <code>open_nodes</code>.</p></Fragment>
-          <Fragment slot="qs-mem0"><p>Unified vector + graph memory in 1 binary (lazy-HNSW + <code>scalar_u8</code> + <code>5.6×</code> faster 10k scoped graph traversal).</p></Fragment>
-          <Fragment slot="qs-es"><p>Elasticsearch-compatible <code>/_bulk</code> &amp; <code>/_search</code> HTTP subset with 4.8×–9.3× lower RAM than OpenSearch 2.19.0.</p></Fragment>
-          <Group layout="row">
-            <Action copy={{ text: prompt }}>Copy agent prompt</Action>
-            <a href="/agents#setup">Setup by agent →</a>
-            <a href="/use-cases#runnable-kits">Examples →</a>
-          </Group>
-        </Workbench>
-      </Card>
+      </Hero>
+      <Workbench id="quickstart" variant="quickstart" title="Open a database" label="Go quickstart" tabs={goQuickstart}>
+        <Fragment slot="go-install"><p>Run in an empty directory with Go 1.26. Next, save the example in the second tab as <code>main.go</code>.</p></Fragment>
+        <Fragment slot="go-open"><p>Save this example as <code>main.go</code>. It enables the durable write-ahead log.</p></Fragment>
+        <Fragment slot="go-run"><p>Look for <code>Opened ./data</code> in your terminal. The database stays on disk when the program exits.</p></Fragment>
+        <Group layout="row"><a href="/docs#engine-quickstart">Go guide →</a><a href="/engine">How the engine works →</a></Group>
+      </Workbench>
+    </Card>
+    <Section id="query-example">
+      <Kicker>JSON analytics · TreeDB vs. ClickHouse</Kicker>
+      <h2>Count a billion Bluesky events by collection</h2>
+      <p id="bench-production-note">TreeDB’s default mode uses aggregate metadata to answer this query. The JSONBench rules require a column scan. We ran both on the same EC2 instance as ClickHouse 26.12 and verified that all three results matched.</p>
+      <BenchmarkTable mode="example" />
+      <Group layout="row">
+        <a href="/benchmarks#clickhouse">All five queries and test conditions →</a>
+        <a href="/analytics">How aggregate metadata works →</a>
+      </Group>
     </Section>
     <Section id="under-the-hood">
-      <Kicker>Under the hood</Kicker>
-      <h2>Build with TreeDB</h2>
+      <Kicker>Working with TreeDB</Kicker>
+      <h2>Choose a storage layout</h2>
       <Grid columns="three">
         <Card>
-          <h3>Storage Engine</h3>
-          <p>Embedded Go library, MongoDB-compatible gateway, native TCP wire server, and multi-node Raft.</p>
-          <a href="/engine">Explore the engine →</a>
+          <h3>Key-value storage</h3>
+          <p>Read individual keys and scan sorted ranges. Choose when writes reach disk with a durability profile.</p>
+          <a href="/engine">Explore the B+Tree →</a>
         </Card>
         <Card>
-          <h3>Real-Time JSON Analytics</h3>
-          <p>Keep full lossless JSON documents alongside compressed analytical columns in one process.</p>
-          <a href="/analytics">Compare storage layouts →</a>
+          <h3>Documents and columns</h3>
+          <p>Keep the original JSON and store frequently queried fields in columns for filtering and grouping.</p>
+          <a href="/analytics">Compare layouts →</a>
         </Card>
         <Card>
-          <h3>Benchmarks &amp; Caveats</h3>
-          <p>Compare query latency, memory and disk use by workload. Each suite includes its test conditions and tradeoffs.</p>
-          <a href="/benchmarks">Browse benchmarks →</a>
+          <h3>Object storage</h3>
+          <p>Keep the index close to the application and fetch blocks from S3 or R2 as queries need them.</p>
+          <a href="/object-storage">Try remote reads →</a>
         </Card>
       </Grid>
-      <Group layout="row">
-        <p><strong>One engine, seven workloads:</strong> Column Store HTAP, MongoDB-compatible documents, embedded KV, code &amp; docs MCP, scoped agent memory, enterprise RAG, and LLM observability.</p>
-        <Action href="/use-cases" small>Explore Use Cases →</Action>
-      </Group>
     </Section>
     <Section id="live-wasm-demos">
       <Kicker>Live WebAssembly demo</Kicker>
       <h2>Search a math library in your browser</h2>
-      <Card variant="recessed">
-        <Group>
-          <Group>
-            <Kicker>Google DeepMind Formal Papers &amp; PaperLib</Kicker>
-            <h3>Interactive Lean 4 Mathematical Atlas powered by TreeDB WASM</h3>
-            <p>Browse 30 areas of mathematics and watch the storage map fill in as you search. TreeDB runs in your browser and downloads only the blocks each query needs.</p>
-          </Group>
-          <Group layout="row">
-            <Action href="https://formal-papers.treedb.dev" tone="primary">Explore Formal Papers →</Action>
-            <Action href="https://github.com/snissn/formal-papers" small>GitHub ↗</Action>
-          </Group>
-        </Group>
-        <Metrics items={[
-          ["85,809", "Lean 4 files indexed"],
-          ["566,231", "Declarations & 4,591 megatheorems"],
-          ["0.11 MiB", "Cold boot meta pack (4 MiB index.db)"],
-          ["128 KiB", "Lazy HTTP 206 OPFS blocks"],
-        ]} />
-      </Card>
+      <p>Explore Lean 4 declarations in Formal Papers. Watch the storage map fill in as TreeDB downloads the blocks each search needs.</p>
+      <Group layout="row">
+        <Action href="https://formal-papers.treedb.dev" tone="primary">Explore Formal Papers ↗</Action>
+        <a href="/use-cases">More use cases →</a>
+      </Group>
     </Section>
   </Page>
 </Site>

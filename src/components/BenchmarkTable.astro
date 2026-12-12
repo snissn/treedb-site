@@ -3,12 +3,12 @@ import { sample } from "../design/catalog";
 import { cacheModes, clickhouseQueries, studioQueries } from "../data/queries.mjs";
 
 interface Props {
-  mode: "studio" | "production";
+  mode: "studio" | "production" | "example";
 }
 
 const { mode } = Astro.props;
 const studio = mode === "studio";
-const queries = studio ? studioQueries : clickhouseQueries;
+const queries = studio ? studioQueries : mode === "example" ? clickhouseQueries.slice(0, 1) : clickhouseQueries;
 const prefix = studio ? "bench" : "bench-production";
 const sqlId = (id: string) => `${prefix}-${id.toLowerCase()}-sql`;
 const disclosures = queries.filter(({ shortSql }) => shortSql).map(({ id }) => sqlId(id)).join(" ");
@@ -34,7 +34,7 @@ function gain(ratio: string) {
   data-ui={sample("BenchmarkTable", "stacked")}
   aria-describedby={studio ? "bench-key bench-note" : "bench-production-note"}
 >
-  {!studio && (
+  {!studio && disclosures && (
     <caption class="benchmark-sql-controls">
       <button
         class="ch-sql-toggle-all"
@@ -57,13 +57,13 @@ function gain(ratio: string) {
       <th scope="col">
         <span class="ch-query-th-inner">
           <span>Query</span>
-          <button
+          {disclosures && <button
             class="ch-sql-toggle-all"
             type="button"
             data-sql-toggle-all
             aria-expanded="false"
             aria-controls={disclosures}
-          >Expand SQL</button>
+          >Expand SQL</button>}
         </span>
       </th>
       <th scope="col" class="ch-cache-col">Cache</th>
@@ -74,7 +74,7 @@ function gain(ratio: string) {
     </tr>
   </thead>
   {queries.map((query) => {
-    const heading = `${prefix}-${query.id.toLowerCase()}`;
+    const heading = mode === "example" ? "bench-example" : `${prefix}-${query.id.toLowerCase()}`;
     const disclosure = sqlId(query.id);
     return (
       <tbody class="ch-query-group">
@@ -88,12 +88,12 @@ function gain(ratio: string) {
                   scope="rowgroup"
                   class="ch-query-cell"
                   rowspan="2"
-                  aria-labelledby={`${heading}-tag ${heading}-title`}
+                  aria-labelledby={mode === "example" ? `${heading}-title` : `${heading}-tag ${heading}-title`}
                   data-sql-expandable={query.shortSql ? "" : undefined}
                   data-sql-expanded={query.shortSql ? "false" : undefined}
                 >
                   <div class="ch-query-head" id={heading}>
-                    <span class="ch-query-tag" id={`${heading}-tag`}>{query.id}</span>
+                    {mode !== "example" && <span class="ch-query-tag" id={`${heading}-tag`}>{query.id}</span>}
                     <span class="ch-query-title" id={`${heading}-title`}>{query.title}</span>
                     {query.shortSql && (
                       <button

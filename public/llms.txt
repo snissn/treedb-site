@@ -1,4 +1,4 @@
-# TreeDB & TreeDB for Agents (treedb.dev)
+# TreeDB (treedb.dev) and TreeDB for Agents (treedb.ai)
 
 > Compressed copy-on-write B+Tree engine (Memtable + Command WAL + Dictionary-ZSTD outer leaves + compressed secondary, lexical text, and HNSW vector indexes + multi-node Raft + Mongo gateway) and commit-exact Model Context Protocol (MCP) server (`v0.16.0`, built on `snissn/gomap@4baa97d4`) for multi-repository code search, local PDF & rich-document corpora, AST call & citation graphs, GitHub history, and scoped code-linked agent memory.
 
@@ -8,7 +8,7 @@
 
 ```sh
 # 1. Install the static binary (SHA-256 verified)
-curl -fsSL https://treedb.dev/install.sh | sh
+curl -fsSL https://treedb.ai/install.sh | sh
 
 # 2. Wire MCP config + install bundled skills (treedb-repo-mcp-search & treedb-agent-memory)
 #    + write client directives (CLAUDE.md / AGENTS.md / GEMINI.md / .cursor/rules/treedb.mdc)
@@ -329,7 +329,7 @@ Persistent, namespace-scoped memory stored in TreeDB with automatic git drift de
 ## Links
 
 - Website: https://treedb.dev
-- TreeDB for Agents: https://treedb.dev/agents (Markdown: https://treedb.dev/agents.md)
+- TreeDB for Agents: https://treedb.ai/ (Markdown: https://treedb.ai/agents.md)
 - Use Cases Showcase: https://treedb.dev/use-cases (Markdown: https://treedb.dev/use-cases.md)
 - Zero-Server Object-Storage Mode: https://treedb.dev/object-storage
 - Benchmarks Hub: https://treedb.dev/benchmarks

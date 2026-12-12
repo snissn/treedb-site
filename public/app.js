@@ -336,6 +336,8 @@
         return;
       }
     }
+    const disclosure = document.getElementById(hash)?.closest("details[data-ui]");
+    if (disclosure) disclosure.open = true;
     for (const activate of workbenchActivators) {
       if (activate(hash)) return;
     }

@@ -51,24 +51,21 @@ import Workbench from "../patterns/Workbench.astro";
   </div>
   <div class="specimen" id="landing-example">
     <Page template="landing">
-      <Hero slot="hero" variant="headline" preview title="TreeDB for coding agents">
-        <Group layout="row">
-          <Action tone="primary" href="/agents#setup">Set up an agent</Action>
-          <Action href="/docs#engine-quickstart">Use TreeDB in Go</Action>
-          <Band>Read the <a href="/benchmarks">benchmarks</a>.</Band>
-        </Group>
-      </Hero>
-      <Section>
-        <Card variant="split">
-          <Group>
-            <Kicker>Local indexing</Kicker>
-            <h3>Start with your repository</h3>
-            <p>Run these commands in the project you want to index.</p>
+      <Card slot="hero" variant="split">
+        <Hero variant="headline" preview kicker="TreeDB for Agents" title="Search code locally">
+          <p>Index a repository and trace a change across callers.</p>
+          <Group layout="row">
+            <Action tone="primary" href="https://treedb.ai/#setup">Set up an agent</Action>
+            <Action href="/docs#engine-quickstart">Use TreeDB in Go</Action>
           </Group>
-          <Workbench variant="quickstart" title="Quickstart" label="Installation steps" prefix="example-"
-            tabs={[{ id: "install", label: "Install", code: installer }, { id: "sync", label: "Index", code: 'treedb-repo-mcp repo add "$(pwd)"\ntreedb-repo-mcp sync' }]} />
-        </Card>
-      </Section>
+        </Hero>
+        <Workbench variant="quickstart" title="Quickstart" label="Installation steps" prefix="example-"
+          tabs={[{ id: "install", label: "Install", code: installer }, { id: "sync", label: "Index", code: 'treedb-repo-mcp repo add "$(pwd)"\ntreedb-repo-mcp sync' }]} />
+      </Card>
+      <Group>
+        <Kicker>Results and methods</Kicker>
+        <Band>Read the <a href="/benchmarks">benchmarks</a>.</Band>
+      </Group>
     </Page>
   </div>
   <div class="specimen" id="product-example">
