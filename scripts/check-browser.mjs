@@ -111,6 +111,8 @@ async function checkQuickstart(page) {
   const tabs = workbench.getByRole("tab");
   const start = page.getByRole("link", { name: "Get started in Go", exact: true });
   assert.ok(await start.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  const demo = page.locator('main a[href*="formal-papers.treedb.dev/?q="]').first();
+  assert.ok(await demo.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
   await start.click();
   assert.ok(await workbench.evaluate(el => el.getBoundingClientRect().top >= 0));
   await tabs.first().press("ArrowRight");
@@ -124,6 +126,7 @@ async function checkQuickstart(page) {
   for (const tab of await tabs.all()) {
     await tab.press("Enter");
     assert.equal(await copy.textContent(), "Copy command");
+    assert.ok((await copy.getAttribute("aria-label")).includes(await tab.textContent()));
     const block = workbench.getByRole("tabpanel").locator("pre");
     assert.ok(await block.evaluate(el => el.scrollWidth <= el.clientWidth), "Clipped install command");
     const command = await block.getAttribute("data-copy-source");
@@ -132,6 +135,17 @@ async function checkQuickstart(page) {
     await copy.press("Enter");
     assert.equal(await copy.textContent(), "Copied");
     assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
+  }
+
+  await open(page, "/docs/");
+  for (const href of ["#install", "#engine-quickstart"]) {
+    const link = page.locator(`.intro a[href="${href}"]`);
+    assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom < 500));
+    await link.click();
+    assert.ok(await page.locator(href).evaluate(el => {
+      const top = el.getBoundingClientRect().top;
+      return top >= document.querySelector(".site-header").getBoundingClientRect().bottom && top < innerHeight;
+    }));
   }
 
   await open(page, "/agents/#agents-pi");
@@ -165,6 +179,31 @@ async function checkQuickstart(page) {
   }
   await page.goto(origin + "/agents/#multi-agent-coordination");
   assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
+}
+
+async function checkCopies(page) {
+  for (const path of ["/docs/", "/use-cases/"]) {
+    await open(page, path);
+    await page.evaluate(() => {
+      document.querySelectorAll("details").forEach(panel => panel.open = true);
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async text => { window.copiedCommand = text; } },
+      });
+    });
+    const names = new Set();
+    for (const button of await page.locator("main [data-copy-text], main [data-copy-active]").all()) {
+      const name = await button.getAttribute("aria-label");
+      assert.ok(name?.startsWith("Copy ") && !names.has(name), name + " on " + path);
+      names.add(name);
+      const expected = await button.evaluate(el => el.closest(".workbench,.code-sample")
+        .querySelector(".tab-panel.is-active pre, :scope > pre").textContent);
+      await button.press("Enter");
+      assert.equal(await button.textContent(), "Copied");
+      assert.equal(await button.getAttribute("aria-label"), null);
+      assert.equal(await page.evaluate(() => window.copiedCommand), expected.trim());
+    }
+    assert.ok(names.size, path);
+  }
 }
 
 async function checkBenchmarkTabs(page, theme) {
@@ -366,6 +405,7 @@ try {
         await checkQuickstart(page);
         await checkBenchmarkTabs(page, theme);
         if (width === 390 && theme === "light") {
+          await checkCopies(page);
           await page.setViewportSize({ width: 844, height: 390 });
           await checkNavigation(page, true);
           await page.setViewportSize({ width: 320, height: 640 });

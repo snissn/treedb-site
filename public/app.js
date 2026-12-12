@@ -153,6 +153,10 @@
         const active = btn.getAttribute("aria-controls") === targetId;
         btn.setAttribute("aria-selected", active ? "true" : "false");
         btn.setAttribute("tabindex", active ? "0" : "-1");
+        if (active && copyBtn) {
+          const label = btn.closest('[role="tablist"]').getAttribute("aria-label");
+          copyBtn.setAttribute("aria-label", `${copyBtn.textContent.trim()} · ${label} · ${btn.textContent.trim()}`);
+        }
       });
       panels.forEach((panel) => {
         const active = panel.id === targetId;
@@ -246,10 +250,12 @@
   async function copyText(text, btn) {
     copyFeedback.get(btn)?.();
     const label = btn.textContent;
+    const name = btn.getAttribute("aria-label");
     let timer;
     const reset = () => {
       window.clearTimeout(timer);
       btn.textContent = label;
+      if (name) btn.setAttribute("aria-label", name);
       btn.classList.remove("is-copied");
       copyFeedback.delete(btn);
     };
@@ -257,6 +263,7 @@
     const copied = await writeClipboard(text);
     if (copyFeedback.get(btn) !== reset) return;
     btn.textContent = copied ? "Copied" : "Copy failed";
+    if (name) btn.removeAttribute("aria-label");
     btn.classList.toggle("is-copied", copied);
     timer = window.setTimeout(reset, 1500);
   }

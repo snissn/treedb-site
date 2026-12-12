@@ -1,6 +1,6 @@
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
-import { goInstall, goOpen } from "../src/data/go.mjs";
+import { goOpen, goQuickstart, goResult } from "../src/data/go.mjs";
 import { agentResults, evaluationSource } from "../src/data/agents.mjs";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
@@ -61,26 +61,31 @@ function buildMarkdownPages() {
 - **Token-Diet v2 (8 multi-hop tasks, Gemini)**. ${agentResults.tokenDiet.before} vs. ${agentResults.tokenDiet.after} with the search skill.
 - **Token-Diet v2 (3 valid pairs, Claude Code CLI)**. ${agentResults.claude.before} vs. ${agentResults.claude.after} with the search skill.`;
 
+  const goGuide = `In an empty directory with Go 1.26, create a module and add TreeDB.
+
+\`\`\`sh
+${goQuickstart[0].code}
+\`\`\`
+
+Save this as \`main.go\` and run \`go run .\` to open \`./data\`. The program writes the key \`city:hnl\` and reads it back.
+
+\`\`\`go
+${goOpen}
+\`\`\`
+
+Expected output: \`${goResult}\`.`;
+
   const indexMd = `# TreeDB — An embedded database for Go
 
 TreeDB stores keys and JSON documents in a compressed B+Tree. Query columns in the same process as your application.
 
 > TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve. [Share feedback on GitHub](https://github.com/snissn/gomap).
 
-## Open a database
+[Try a live search in your browser](https://formal-papers.treedb.dev/?q=quantum+group)
 
-In an empty directory with Go 1.26, create a module and add TreeDB.
+## Write and read a key
 
-\`\`\`sh
-go mod init example.com/demo
-${goInstall}
-\`\`\`
-
-Save this as \`main.go\` and run \`go run .\` to open a durable database in \`./data\`.
-
-\`\`\`go
-${goOpen}
-\`\`\`
+${goGuide}
 
 [Compare all five queries on one billion Bluesky events](https://treedb.dev/benchmarks#clickhouse), including column scans and default aggregate metadata.
 
@@ -242,6 +247,10 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 - **Canonical core:** One copy-on-write B+Tree provides direct ordered lookups and lock-free snapshots without multi-level SSTable compaction merges or in-place page latches.
 - **Compressed outer leaves & indexes:** Dictionary-ZSTD K=32 outer leaves, secondary indexes, Block-Max WAND BM25F text indexes, and SQ8/HNSW cosine vector graphs live compactly in a persistent value log with online reachability GC.
 - **Three collection storage layouts:** Row Store (\`json\`, slotted \`template-v1\`, optional packed row micro-blocks), Hybrid Row + Column Sidecars (\`2.2-13.7 us\` \`_id\` point reads + sub-50 ms 10M analytics), and Lossless Column Store (\`1.05 GiB\` 10M WAL-excluded disk).
+
+## Write and read a key
+
+${goGuide}
 
 ## Deployment Modes
 
@@ -636,6 +645,9 @@ pi install npm:@snissn/pi-treedb
 \`\`\`
 
 ## 7. Go Engine Quickstart
+
+${goGuide}
+
 Import \`github.com/snissn/gomap/TreeDB\` (standalone \`treedb.dev\` tracked in \`snissn/gomap#5972\`). Profiles: \`ProfileCommandWALDurable\`, \`ProfileCommandWALRelaxed\`, \`ProfileNoWALFast\`.
 
 ## 8. Open Knowledge Format (OKF v0.3) Knowledge Bundles (Landed on \`main\`)

@@ -34,7 +34,7 @@ const metadata = {
     <Hero slot="hero" kicker="Storage Engine · Pure Go · MIT Licensed" title={"Fast writes, fast ordered reads, and a tiny footprint."}>
       <p>TreeDB pairs an LSM write buffer with one dictionary-ZSTD compressed copy-on-write B+Tree — embedded in Go, behind a MongoDB-compatible wire server, or clustered with Raft.</p>
       <Group layout="row">
-        <Action href="/docs#engine-quickstart" tone="primary">Go Quickstart →</Action>
+        <Action href="/#quickstart" tone="primary">Get started in Go</Action>
         <Action href="/benchmarks#core-engine">Core Engine Benchmarks</Action>
       </Group>
     </Hero>
@@ -50,7 +50,11 @@ const metadata = {
           ]} />
           <p>One million JSON documents, two indexes and durable writes. <a href="/benchmarks#collection-inserts">Compare storage formats</a>.</p>
         </Group>
-        <Workbench title="Run TreeDB" label="TreeDB engine deployment modes" tabs={examples} />
+        <Workbench title="Deployment options" label="TreeDB engine deployment modes" tabs={examples}>
+          <Fragment slot="eng-go"><p>Add TreeDB to a Go 1.26 module. <a href="/#quickstart">Run the complete example →</a></p></Fragment>
+          <Fragment slot="eng-mongo"><p>Build from the root of <a href="https://github.com/snissn/gomap">snissn/gomap</a>. The gateway listens on port 27130.</p></Fragment>
+          <Fragment slot="eng-native"><p>Build from the root of <a href="https://github.com/snissn/gomap">snissn/gomap</a>.</p></Fragment>
+        </Workbench>
       </Card>
     </Section>
     <Section>

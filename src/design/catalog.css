@@ -73,6 +73,7 @@ main > .publication {
 @container (max-width: 26rem) {
   .workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] { flex-basis: 27%; }
 }
+.intro p { text-wrap: pretty; }
 .intro > h1 + p { margin-block-start: .75rem; }
 .intro .statement {
   background: none;
@@ -303,4 +304,78 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
     --fade-tabs: 1rem;
     padding-right: var(--fade-tabs);
   }
+}
+
+/* A small, legible example with the outcome in the last row. */
+.walkthrough {
+  margin: 0;
+  align-self: center;
+  container-type: inline-size;
+  border: var(--frame-width) solid var(--border-hard);
+  border-radius: 11px;
+  box-shadow: var(--frame-shadow);
+  background: var(--surface);
+  color: var(--on-surface);
+}
+.walkthrough figcaption {
+  font-size: clamp(1.18rem, 4cqi, 1.48rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+  border-radius: 9px 9px 0 0;
+  padding: 1.18rem 5%;
+}
+:is(.publication,.catalog) .walkthrough ol { padding: 0; list-style: none; }
+:is(.publication,.catalog) .walkthrough li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0,1fr);
+  gap: .15rem .7rem;
+  align-items: baseline;
+  border-top: 1px solid var(--rule-strong);
+  margin: 0;
+  padding: 1.22rem 5%;
+  line-height: 1.4;
+}
+.walkthrough li span {
+  color: var(--text-muted);
+  font-size: .8rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+:is(.publication,.catalog) .walkthrough li code {
+  padding: 0;
+  background: none;
+  font-size: clamp(1.02rem, 3.4cqi, 1.2rem);
+  font-weight: 600;
+  color: inherit;
+  letter-spacing: 0;
+}
+.walkthrough li p { margin-top: .35rem; }
+.walkthrough li:last-child {
+  background: var(--accent-soft);
+  border-radius: 0 0 9px 9px;
+}
+.walkthrough li:last-child span { color: var(--text); }
+@container (max-width: 27rem) {
+  :is(.publication,.catalog) .walkthrough li {
+    padding-block: .7rem;
+    grid-template-columns: 4rem minmax(0,1fr);
+    gap: .15rem .4rem;
+  }
+  .walkthrough li span { font-size: .73rem; }
+  .walkthrough figcaption { padding-block: .92rem; }
+}
+@container (max-width: 20rem) {
+  :is(.publication,.catalog) .walkthrough li {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+@media (scripting: none) {
+  .workbench [role="tablist"], [data-ui="Action.copy"] { display: none; }
+  .workbench > .tab-panel[hidden] { display: block; }
+  .workbench > .tab-panel { margin-top: 1rem; }
 }

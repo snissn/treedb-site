@@ -12,6 +12,7 @@ interface Props {
 }
 const { id, prefix = "", variant = "setup", title, label, tabs } = Astro.props;
 const quick = variant === "quickstart";
+const action = quick ? "Copy command" : "Copy";
 if (!tabs.length || tabs.some(t => !t.label || !t.id || !t.code) || new Set(tabs.map(t => t.id)).size !== tabs.length) {
   throw new Error(`Invalid workbench tabs for ${title}`);
 }
@@ -22,7 +23,7 @@ const targets = tabs.map(t => ({
 <div class="workbench" data-ui={sample("Workbench", variant)} id={id} data-workbench data-no-hash={quick ? "" : undefined}>
   <div class="code-heading">
     <strong>{title}</strong>
-    <Action small copy="active">{quick ? "Copy command" : "Copy"}</Action>
+    <Action small copy="active" copyLabel={`${action} · ${label} · ${tabs[0].label}`}>{action}</Action>
   </div>
   <div role="tablist" aria-label={label}>
     {targets.map(({ label, target, trigger }, index) => (
@@ -33,6 +34,7 @@ const targets = tabs.map(t => ({
   {targets.map(({ id, target, trigger, code }, index) => (
     <div class:list={["tab-panel", index === 0 && "is-active"]} id={target}
       role="tabpanel" aria-labelledby={trigger} hidden={index !== 0}>
+      <noscript><strong>{tabs[index].label}</strong></noscript>
       <pre tabindex="0" data-copy-source={quick ? code : undefined}><code>{code}</code></pre>
       <slot name={id} />
     </div>
