@@ -32,41 +32,47 @@ export const highlights = /** @type {const} */ ([
   [agentResults.swe.meanTokens, "Mean tokens per attempt", "https://treedb.dev/benchmarks#token-efficiency"],
 ]);
 
-// These permalinks follow one changed method, its caller and the filesystem
-// assertion in snissn/gomap#7287. Keep the three locations on the same tree.
-const source = "https://github.com/snissn/gomap/blob/5e53002e2524be63d3ab52de3ec3e25683503140/TreeDB/db/";
+export const intro = {
+  benefit: "Your coding agent can trace a change to its callers and tests. Save the findings with links to the code for your next session.",
+  platform: "Local CLI and MCP server for macOS and Linux",
+  clients: "Claude Code, Codex, Cursor, Pi and Antigravity",
+};
+
+// The public pack moves. Pin the example to the revision that returned this test.
+const source = "https://github.com/snissn/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/internal/ingest/";
 export const example = {
-  title: "Can vacuum safely return early?",
+  title: "Find the test that protects local edits",
+  answer: "TreeDB skips a Git pull when a tracked file has local edits. Follow the check through its caller to the test.",
   steps: [
     {
-      label: "Change",
-      code: "vacuum_online.go:650",
-      href: source + "vacuum_online.go#L650-L657",
-      detail: "pristineVacuumIndex lets vacuum skip rebuilding a brand-new index.",
+      label: "Check",
+      code: "git_pull.go:336",
+      href: source + "git_pull.go#L336-L349",
+      detail: "TreeDB checks Git for uncommitted changes.",
     },
     {
       label: "Caller",
-      code: "compact_storage.go:1582",
-      href: source + "compact_storage.go#L1580-L1586",
-      detail: "Compaction checks WorkCompleted. A successful return alone would let it assume the index was replaced.",
+      code: "git_pull.go:61",
+      href: source + "git_pull.go#L60-L77",
+      detail: "FetchRepoForFastForward stops before downloading changes.",
     },
     {
       label: "Test",
-      code: "vacuum_online_pristine_test.go:52",
-      href: source + "vacuum_online_pristine_test.go#L44-L54",
-      detail: "TestVacuumIndexOnlinePristine checks that the original index stays in place.",
+      code: "git_pull_test.go:128",
+      href: source + "git_pull_test.go#L128-L153",
+      detail: "The test edits a README, tries a pull and verifies both the file and the commit are unchanged.",
     },
   ],
 };
 
-// This query follows the latest published pack. The source link records a
-// checked example, independently of the PR revision used in the walkthrough.
+const symbol = "TestPullRepoFastForward_SkipsDirtyWorktree";
 export const trial = {
   query: String.raw`treedb-repo-mcp query \
-  --pack snissn/gomap \
+  --pack snissn/treedb-repo-mcp \
   --remote-range --top-k 1 \
-  --target symbol VacuumIndexOnline`,
-  symbol: "DB.VacuumIndexOnline",
-  path: "TreeDB/db/vacuum_online.go",
-  href: "https://github.com/snissn/gomap/blob/65c4c391ef682be42552521537ae9a5b7df3686c/TreeDB/db/vacuum_online.go#L434-L436",
+  --target symbol \
+${symbol}`,
+  symbol,
+  path: "internal/ingest/git_pull_test.go",
+  href: example.steps[2].href,
 };

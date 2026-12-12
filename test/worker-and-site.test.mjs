@@ -1278,7 +1278,13 @@ test("the Cyber Neon homepage keeps agent links, setup instructions and evaluati
     assert.deepEqual(values(home, pattern), previous, String(pattern));
   }
   assert.match(home, /<h1>Local code search<br\s*\/?>\s*<span>and memory\.<\/span><\/h1>/);
-  assert.match(home, /class="trace".*id="public-search".*id="setup".*id="how-it-works"/s);
+  assert.match(home, /class="trace".*id="trace-title".*id="setup".*id="how-it-works".*id="public-search"/s);
+  for (const page of [home, legacy]) {
+    assert.match(page, /TreeDB for Agents · Pre-alpha.*<h1>.*Local CLI and MCP server for macOS and Linux/s);
+    assert.match(page, /<h1>.*href="#setup"[^>]*>.*?Install TreeDB.*?href="#trace-title"[^>]*>See an example.*?id="trace-title"/s);
+    assert.ok(page.includes('href="https://github.com/snissn/treedb-repo-mcp/releases/latest"'));
+    assert.doesNotMatch(page, /VacuumIndexOnline|pull\/7287|vacuum_online/);
+  }
   assert.match(home, /rel="alternate" type="text\/markdown" href="\/agents\.md"/);
   assert.match(home, /googletagmanager\.com\/gtm\.js\?id=GTM-K5V8HL2L/);
   assert.doesNotMatch(home, /name="go-import"|name="robots" content="noindex"/);

@@ -259,7 +259,7 @@ export async function checkAgentPalette(browser, url) {
     await el("#reference-mode").selectOption("light");
     await checkReference(2);
     await dialog.locator('[data-tab="search"]').click();
-    await dialog.locator('input[type="search"]').first().fill("compact_storage");
+    await dialog.locator('input[type="search"]').first().fill("git_pull_test");
     assert.equal(await dialog.locator("li:visible").count(), 2);
     await key("Tab"); // Escape in a native search input clears the filter first.
     await key("Escape");

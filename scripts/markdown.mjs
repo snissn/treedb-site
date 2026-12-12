@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { benchmarkReport, jsonTimings } from "./benchmark-report.mjs";
 import { layoutMarkdown } from "./markdown-table.mjs";
-import { agentGuide, agentInstall, codeTrial, databaseGuide, databaseIntro, localDemo } from "./reader-guides.mjs";
+import { agentExample, agentGuide, agentInstall, codeTrial, databaseGuide, databaseIntro, localDemo } from "./reader-guides.mjs";
 import {
   comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
   matrixSource, measurements, queryColumns, queryResults,
@@ -19,13 +19,13 @@ import { examples as engineExamples, engineLinks } from "../src/content/engine-e
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goApi, goVersion } from "../src/data/go-package.ts";
 import { goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, scanProgram, scanOutput } from "../src/data/go.mjs";
-import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
+import { agentResults, evaluationSource } from "../src/data/agents.mjs";
 import { cases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
 import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetOutput, exampleSource, sourceRequirements } from "../src/content/docs-examples.ts";
 import { servers, prompts } from "../src/content/agent-examples.ts";
-import { autoSetup, piExtension } from "../src/data/setup.ts";
+import { piExtension } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 import { jsonStudy } from "../src/data/jsonbench.mjs";
@@ -126,15 +126,17 @@ ${code}
 
 > Local code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static MIT-licensed Go binary.
 
-## ${example.title}
-
-${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). ${step.detail}`).join("\n")}
-
-${codeTrial}
+${agentExample}
 
 ## Install
 
 ${agentInstall}
+
+## Trace a change
+
+> ${prompts[0].code}
+
+${codeTrial}
 
 ${serverGuide}
 
@@ -403,7 +405,7 @@ ${[...snapshotCopies, ...snapshotReads].map(step => `- **${step.label}** · ${st
 
 To repeat the demo, run only \`${snapshotRun}\`. Each run removes its temporary files on exit. Delete the extracted project to remove the checkout.
 
-## Where should the data live?
+## Keep writes local and share read-only snapshots
 
 Keep a database [on local disk](https://treedb.dev/engine) for frequent writes. Share a published snapshot for read-only access. A hybrid database keeps new writes local while reading older data from remote segments.
 
@@ -423,7 +425,7 @@ ${mirrorExample}
 
 Call the function again after publishing an update. Check the error before using \`ObjectsCopied\` and \`ObjectsSkipped\`. With verification on, TreeDB reads existing objects of the expected size and checks their SHA-256 hashes before skipping them. The counts exclude manifest writes.
 
-## What does a reader download?
+## Fetch only the blocks a query needs
 
 ${transferIntro}
 
@@ -661,13 +663,9 @@ ${localDemo} The database stays in this browser profile until you clear it or th
 
 ## Index a Git repository
 
-Run from a Git repository on macOS or Linux. The [installer](https://treedb.ai/install.sh) checks the release checksum and writes to \`~/.local/bin\`. Setup configures detected clients. You can [choose one client](https://treedb.ai/#setup) or preview changes with \`treedb-repo-mcp setup --dry-run\`.
+${agentInstall}
 
-\`\`\`sh
-${autoSetup}
-\`\`\`
-
-Look for green health and zero commit lag on your project. Restart your agent and ask it to find a function you know. For project instructions, run \`treedb-repo-mcp setup --emit-templates "$(pwd)"\` and review the files.
+With the CLI installed, preview changes with \`treedb-repo-mcp setup --dry-run\`. To generate project instructions, run \`treedb-repo-mcp setup --emit-templates "$(pwd)"\` and review the files.
 
 ## Add another repository
 

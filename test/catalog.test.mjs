@@ -10,6 +10,23 @@ function checkExamples(page) {
   assert.deepEqual(examples, new Set(expected));
 }
 
+test("informative headings lead with tasks and answers in both sites and reader guides", () => {
+  // Any necessary question needs a specific path, exact wording and a rationale here.
+  const questions = [];
+  for (const file of readdirSync("dist", { recursive: true })) {
+    if (!/\.(?:html|md)$|(?:^|-)llms(?:-full)?\.txt$/.test(file)) continue;
+    const page = readFileSync("dist/" + file, "utf8");
+    const headings = file.endsWith(".html")
+      ? [...page.matchAll(/<(h[1-6]|summary|figcaption|caption|title)\b[^>]*>(.*?)<\/\1>/gs)].map(m => m[2].replace(/<[^>]*>/g, ""))
+      : page.replace(/^```.*?^```\s*$/gms, "").match(/^#{1,6} .+$/gm) ?? [];
+    for (const heading of headings) {
+      const text = heading.replace(/\s+/g, " ").trim();
+      if (/[?？]/.test(text)) questions.push(file + " — " + text);
+    }
+  }
+  assert.deepEqual(questions, []);
+});
+
 test("Studio renders all public catalog variants and unique fragment destinations", () => {
   checkExamples(html);
   assert.throws(() => checkExamples(html.replaceAll('data-ui="Page.documentation"', "")), assert.AssertionError);
@@ -371,22 +388,34 @@ test("ClickBench labels, SQL links and timings match the source rows", async () 
 });
 
 test("visitors can query a public code pack before registering a repository", async () => {
-  const { trial } = await import("../src/data/agents.mjs");
-  const { cliInstall, setupScope, clients } = await import("../src/data/setup.ts");
-  assert.match(trial.query, /--pack snissn\/gomap /);
-  assert.match(trial.query, /--remote-range --top-k 1 /);
-  assert.match(trial.query, /--target symbol VacuumIndexOnline$/);
+  const { trial, example } = await import("../src/data/agents.mjs");
+  const { cliInstall, setupScope, clients, autoSetup } = await import("../src/data/setup.ts");
+  assert.equal(trial.query.replace(/\\\n\s*/g, ""),
+    "treedb-repo-mcp query --pack snissn/treedb-repo-mcp --remote-range --top-k 1 --target symbol TestPullRepoFastForward_SkipsDirtyWorktree");
+  const source = "https://github.com/snissn/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/internal/ingest/";
+  assert.deepEqual(example.steps.map(step => step.href), [
+    source + "git_pull.go#L336-L349", source + "git_pull.go#L60-L77", source + "git_pull_test.go#L128-L153",
+  ]);
+  assert.equal(trial.href, example.steps[2].href);
+  assert.equal(trial.path, "internal/ingest/git_pull_test.go");
+  assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null; then\n\s+curl .*?\| sh\nfi$/s);
+  assert.ok(autoSetup.startsWith(cliInstall));
   assert.doesNotMatch(cliInstall + trial.query, /\b(setup|sync|repo add|git clone)\b/);
   for (const file of ["agents/index.html", "agents.md", "agents-llms.txt", "llms-full.txt"]) {
-    const content = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"');
-    for (const value of [cliInstall, trial.query, trial.symbol, trial.path, trial.href]) {
+    const content = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"').replaceAll("&gt;", ">");
+    for (const value of [cliInstall, trial.query, trial.symbol, trial.path, ...example.steps.map(step => step.href)]) {
       assert.ok(content.includes(value), file + " missing " + value);
     }
   }
   const site = readFileSync("dist/agents/index.html", "utf8");
   assert.ok(site.indexOf('href="#public-search"') >= 0);
-  assert.ok(site.indexOf('id="public-search"') < site.indexOf('id="setup"'));
+  assert.match(site, /id="trace-title".*id="setup".*id="how-it-works".*id="public-search"/s);
   const setup = site.split('id="setup"')[1].split("</section>")[0];
-  assert.ok(setup.includes(setupScope) && setup.indexOf(setupScope) < setup.indexOf("data-copy-active"));
-  for (const client of clients) assert.ok(client.prompt.includes(setupScope));
+  assert.ok(setup.includes(setupScope) && setup.indexOf(setupScope) < setup.indexOf("data-copy-target"));
+  for (const client of clients) {
+    assert.ok(setup.includes('id="agents-tab-' + client.id + '"'));
+    assert.ok(setup.indexOf('id="agents-tab-' + client.id + '"') < setup.indexOf("data-copy-target"));
+    assert.ok(client.code.startsWith(cliInstall));
+    assert.ok(client.prompt.includes(setupScope) && client.prompt.includes(client.code));
+  }
 });

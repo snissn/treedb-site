@@ -79,7 +79,7 @@ const metadata = {
           <p>A secondary index maps <code>ada@example.com</code> to Ada’s customer ID, <code>u1</code>. A unique index also rejects a second account with the same email.</p>
           <Group layout="row">
             <Action href={indexZip} tone="primary">Download email lookup (.zip)</Action>
-            <a href="/benchmarks#core-engine">How do indexes affect inserts? →</a>
+            <a href="/benchmarks#core-engine">Compare insert speeds with more indexes →</a>
           </Group>
           <p>Unzip and run <code>go run .</code> in <code>treedb-index</code>. The program removes its temporary database on exit.</p>
           <GoReference example="index" />
@@ -94,7 +94,7 @@ const metadata = {
     </Section>
     <Section>
       <Kicker>Inside the B+Tree</Kicker>
-      <h2>What happens when you update a key?</h2>
+      <h2>Update a key without interrupting a scan</h2>
       <Grid columns="three">
         <Card>
           <h3>1. Record the change</h3>
@@ -115,7 +115,7 @@ const metadata = {
     </Section>
     <Section id="browser">
       <Kicker>Experimental · WebAssembly</Kicker>
-      <h2>Where does the key go when you close the tab?</h2>
+      <h2>Read a saved key after a reload</h2>
       <Card variant="split">
         <Group>
           <p>Try writing a test value for <code>city:hnl</code>. TreeDB closes the database, reopens it and checks the value it reads. Reload the page and choose <strong>Read saved</strong> to check it again.</p>
@@ -138,7 +138,7 @@ const metadata = {
       <Card variant="split">
         <Group>
           <Kicker>Deployment</Kicker>
-          <h2>Library or local server?</h2>
+          <h2>Embed TreeDB in Go or run a local server</h2>
           <p>Embed TreeDB for direct calls from Go. To try a driver, run the MongoDB gateway or the native TCP server from the root of <a href={engineLinks.source}>this source checkout</a>. Both examples listen on localhost.</p>
           <p>The gateway supports a subset of MongoDB. <a href={engineLinks.gateway}>Check your commands and write concerns ↗</a></p>
         </Group>

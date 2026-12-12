@@ -45,10 +45,10 @@ export const databaseCases = [
 export const agentCases = [
   {
     id: "code-docs-mcp", title: "Trace a code change",
-    summary: "Find the caller and test for a change to vacuum.",
+    summary: "Find the test that protects local edits during a Git pull.",
     primary: ["https://treedb.ai/#trace-title", "Follow the change"],
-    detail: "Check why compaction needs to know whether vacuum actually rebuilt the index. For your own repository, ask the agent to cite a commit and line numbers so you can verify each step.",
-    links: [["https://treedb.ai/#setup", "Connect your agent"], ["https://treedb.ai/#public-search", "Find the method with the CLI"]],
+    detail: "See where TreeDB checks for uncommitted changes, which function stops the pull and how a test verifies the file stays intact. Ask your agent for links to the same three steps in your own code.",
+    links: [["https://treedb.ai/#setup", "Connect your agent"], ["https://treedb.ai/#public-search", "Find the test with the CLI"]],
   },
   {
     id: "agent-memory", title: "Resume an agent session",

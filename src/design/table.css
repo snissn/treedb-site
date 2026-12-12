@@ -385,7 +385,8 @@
 /* Keep a measurement and all of its results together. The switch depends
    on the available space inside a card or disclosure.
    The real header stays in the accessibility tree when labels repeat. */
-.table-wrap:is([data-ui="DataTable.ingest"], [data-ui="DataTable.comparison"]) {
+.table-wrap:is([data-ui="DataTable.ingest"], [data-ui="DataTable.comparison"]),
+#multi-agent-coordination .catalog-table-wrap--dashboard {
   container: results / inline-size;
   max-height: none;
 }
@@ -430,6 +431,11 @@
     text-align: center;
     white-space: normal;
     padding-inline: .2rem;
+  }
+  .catalog-table-wrap--dashboard tr { grid-template-columns: minmax(0, 1fr); }
+  .catalog-table-wrap--dashboard .catalog-table td[data-heading] {
+    text-align: left;
+    padding: .55rem .78rem;
   }
   .catalog-table td::before {
     content: attr(data-heading);

@@ -144,7 +144,7 @@ const metadata = {
     </Section>
     <Section id="three-tiers">
       <Kicker>Deployment options</Kicker>
-      <h2>Where should the data live?</h2>
+      <h2>Keep writes local and share read-only snapshots</h2>
       <p>Keep the database <a href="/engine">on local disk</a> for frequent writes. Use a <strong>published snapshot</strong> to share a read-only index. A <strong>hybrid database</strong> can read historical data remotely while new writes stay local.</p>
       <Disclosure id="lakehouse-roadmap" title="Combine remote history with local writes">
         <p>The Go package <code>TreeDB/objstore</code> reads HTTP byte ranges and signs requests with AWS SigV4. It supports S3, R2 and Latitude.sh. A shared daemon can serve multiple readers.</p>
@@ -185,7 +185,7 @@ const metadata = {
     </Section>
     <Section id="live-measurement">
       <Kicker>Transfer sizes · snissn/gomap</Kicker>
-      <h2>What does a reader download?</h2>
+      <h2>Fetch only the blocks a query needs</h2>
       <p>{transferIntro}</p>
       <Metrics label="Repository index sizes" items={transferSizes} />
       <Disclosure id="landscape" title={transferGuide.title}>

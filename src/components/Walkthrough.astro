@@ -1,6 +1,7 @@
 ---
 import { sample } from "../design/catalog";
 interface Props {
+  id?: string;
   title: string;
   steps: readonly {
     label: string;
@@ -9,10 +10,11 @@ interface Props {
     detail?: string;
   }[];
 }
-const { title, steps } = Astro.props;
+const { id, title, steps } = Astro.props;
 ---
 <figure class="walkthrough" data-ui={sample("Walkthrough", "example")}>
-  <figcaption>{title}</figcaption>
+  <figcaption id={id}>{title}</figcaption>
+  <slot />
   <ol>
     {steps.map(({ label, code, href, detail }) => (
       <li>
