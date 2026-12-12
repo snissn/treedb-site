@@ -18,12 +18,12 @@ import { CLICKBENCH_HOT_COLUMNS, best as bestTimes, first, grouped, groupedPct, 
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goApi, goVersion } from "../src/data/go-package.ts";
-import { goOpen, goQuickstart, goResult, keyZip, rangeZip, scanProgram, scanOutput } from "../src/data/go.mjs";
+import { goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
 import { cases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
-import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetOutput, parquetSource } from "../src/content/docs-examples.ts";
+import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetOutput, exampleSource, sourceRequirements } from "../src/content/docs-examples.ts";
 import { servers, prompts } from "../src/content/agent-examples.ts";
 import { autoSetup, piExtension } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
@@ -585,33 +585,81 @@ ${layoutMarkdown(["Query", "1M best", "1M median", "100k best", "100k median"], 
 [Compare storage layouts](https://treedb.dev/analytics) · [Try TreeDB in Go](https://treedb.dev/docs)
 `;
 
+  const moreGo = `## More Go examples
+
+These projects use the same ${goVersion} release as the key example. Unzip a project and run \`go run .\` in its folder with Go 1.26.
+
+- [Scan a range of city keys](https://treedb.dev/engine#range-scan) ([treedb-range.zip](https://treedb.dev${rangeZip})). From \`city:hnl\` up to but excluding \`city:ogg\`, the iterator returns Honolulu and Lihue. All three cities stay in \`./data\`.
+- [Find a customer by email](https://treedb.dev/engine#index-example) ([treedb-index.zip](https://treedb.dev${indexZip})). Read Ada’s profile and see a unique index reject a duplicate email.
+- [Query JSON](https://treedb.dev/analytics#json-example) ([treedb-events.zip](https://treedb.dev${eventsZip})). Read “Aloha” by ID and count two posts and one like. The program removes its temporary database on exit.`;
+
+  const sourceGuide = `Snapshot reads and Parquet imports use APIs added after ${goVersion}. Run the included script once per project to fetch [TreeDB at ${snapshotRevision.slice(0, 7)}](${exampleSource}).`;
+
   const docsMd = `# TreeDB documentation
 
-## 1. Write a key and read it back
+## Write a key and read it back
 
 ${goGuide}
 
 Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed\` can lose recent writes in a crash. Reserve \`ProfileNoWALFast\` for data you can rebuild. [Compare the profiles](https://treedb.dev/benchmarks#core-engine).
 
-### Scan a range or query JSON
+${moreGo}
 
-Use Go 1.26. Unzip either project and run \`go run .\` in the extracted directory.
+## Go examples from source
 
-- [Scan a range of city keys](https://treedb.dev/engine#range-scan) ([treedb-range.zip](https://treedb.dev${rangeZip})). From \`city:hnl\` up to but excluding \`city:ogg\`, the iterator returns Honolulu and Lihue. All three cities stay in \`./data\`.
-- [Find a customer by email](https://treedb.dev/engine#index-example) ([treedb-index.zip](https://treedb.dev${indexZip})). Read Ada’s profile and see a unique index reject a duplicate email.
-- [Query JSON](https://treedb.dev/analytics#json-example) ([treedb-events.zip](https://treedb.dev${eventsZip})). Read “Aloha” by ID and count two posts and one like. The program removes its temporary database on exit.
+${sourceGuide}
 
-### Try a snapshot on localhost
+### Read a snapshot over HTTP
 
-[Read a snapshot over HTTP in Go](https://treedb.dev/object-storage#go-snapshot) ([treedb-snapshot.zip](https://treedb.dev${snapshotZip})). Compare cold and cached reads without cloud credentials. Use the included checkout script because v0.6.1 predates \`TreeDB/objstore\`.
+[Download the snapshot project](https://treedb.dev${snapshotZip}) to serve a copy of a database on localhost. Read \`${goKey}\` twice to see the disk cache at work. No cloud account needed. [See the Go code](https://treedb.dev/object-storage#go-snapshot).
 
-### Run TreeDB in the browser
+${sourceRequirements} Unzip the project and review \`checkout.sh\` and \`main.go\` in \`treedb-snapshot\`. Run these commands there.
+
+\`\`\`sh
+${snapshotSetup}
+\`\`\`
+
+Both reads return ${goResult}. These counts cover data blocks only.
+
+${snapshotReads.map(step => `- **${step.label}** · ${step.code}. ${step.detail}`).join("\n")}
+
+To repeat the example, run only \`${snapshotRun}\`.
+
+### Import Parquet files
+
+[Download the Parquet project](https://treedb.dev${parquetZip}) to generate three log records and load them into two tables and a Go collection. The second table leaves out the message body. The program removes the temporary files on exit.
+
+${sourceRequirements} Unzip the project and review \`checkout.sh\` and \`main.go\` in \`treedb-parquet\`. Run these commands there.
+
+\`\`\`sh
+${snapshotSetup}
+\`\`\`
+
+Expected output
+
+\`\`\`text
+${parquetOutput}
+\`\`\`
+
+Repeat with \`${snapshotRun}\`. To use your own files, first configure SQL file access. It's off by default. Limit the connector to a trusted input directory using the SQL setup below. Relative paths resolve from the database process's working directory.
+${parquetExamples.map(({label, detail, language, code}) => `
+#### ${label}
+
+${detail}
+
+\`\`\`${language}
+${code}
+\`\`\``).join("\n")}
+
+Separate tests measured ${searchBenchEvidence.medianIngest} on row storage, ${searchBenchEvidence.splitBuild} with the ColumnSplit (T3CS) builder and ${searchBenchEvidence.codecSpeed} with the codec alone. [Workloads and sizes](https://treedb.dev/object-storage#parquet-column-split).
+
+## Run TreeDB in the browser
 
 ${localDemo} The database stays in this browser profile until you clear it or the browser removes it.
 
 [Search for “quantum group” in Frontier Math Atlas](${atlasSearch}). The read-only app fetches blocks from [object storage](https://treedb.dev/object-storage#browser-demo) and caches them in your browser. [Compile the Atlas reader from Go to WebAssembly](https://treedb.dev/object-storage#wasm-build).
 
-## 2. Index a Git repository
+## Index a Git repository
 
 Run from a Git repository on macOS or Linux. The [installer](https://treedb.ai/install.sh) checks the release checksum and writes to \`~/.local/bin\`. Setup configures detected clients. You can [choose one client](https://treedb.ai/#setup) or preview changes with \`treedb-repo-mcp setup --dry-run\`.
 
@@ -621,7 +669,7 @@ ${autoSetup}
 
 Look for green health and zero commit lag on your project. Restart your agent and ask it to find a function you know. For project instructions, run \`treedb-repo-mcp setup --emit-templates "$(pwd)"\` and review the files.
 
-## 3. Add another repository
+## Add another repository
 
 Run in the second checkout. This skips GitHub indexing for this project. Sync updates all registered repositories.
 
@@ -629,7 +677,7 @@ Run in the second checkout. This skips GitHub indexing for this project. Sync up
 ${addRepo}
 \`\`\`
 
-## 4. Open a local dashboard
+## Open a local dashboard
 
 Pick one command. Check any existing daemon's HTTP settings before starting another instance. Press Ctrl+C to stop.
 ${dashboards.map(d => `
@@ -641,19 +689,19 @@ ${d.code}
 
 Open \`${d.url}\`.`).join("\n")}
 
-## 5. Search a specific commit
+## Search a specific commit
 
 Use \`ref="HEAD"\` with \`search_code\`, \`find_symbol\` or \`code_graph\` for committed files. Pin a full SHA to repeat the search.
 
 > ${prompts[0].code}
 
-## 6. Hand work to another session
+## Hand work to another session
 
 Use \`memory_retain\` for lasting decisions and \`memory_handoff\` for work in progress. Use \`memory_pack\` to recall notes and check linked files for changes.
 
 > ${prompts[2].code}
 
-## 7. Connect the Pi extension
+## Connect the Pi extension
 
 After indexing, install the extension, restart Pi and run \`/treedb-stats\`. [Full Pi setup](https://treedb.ai/#agents-pi).
 
@@ -661,7 +709,7 @@ After indexing, install the extension, restart Pi and run \`/treedb-stats\`. [Fu
 ${piExtension}
 \`\`\`
 
-## 8. Open Knowledge Format (OKF v0.3) and Markdown folders
+## Open Knowledge Format (OKF v0.3) and Markdown folders
 
 Replace the folder path and keep the index outside it. In a terminal run
 
@@ -676,34 +724,6 @@ ${serveFolder}
 \`\`\`
 
 CLI v0.18.1 supports plain Markdown search and \`doc_graph(mode="summary")\`. The [source build](${okfSource}) adds \`doc_graph(mode="okf")\` and filters like \`okf:type=Metric okf:fresh revenue\`. Include deprecated concepts with \`okf:status=any\`. Also available are \`okf:tag=\`, \`okf:trust=\` and \`okf:bundle=.\` for the root. [Four-bundle evaluation](https://treedb.dev/benchmarks#okf-benchmarks) with a 4,500 B tool schema.
-
-## 9. Import Parquet files
-
-[Download the Parquet project](https://treedb.dev${parquetZip}) to generate three log records and load them into two tables and a Go collection. The second table leaves out the message body. The program removes the temporary files on exit.
-
-Use Go 1.26, Git and a POSIX shell. Run these commands in \`treedb-parquet\`. The script fetches [TreeDB source at ${snapshotRevision.slice(0, 7)}](${parquetSource}) because v0.6.1 predates these APIs.
-
-\`\`\`sh
-${snapshotSetup}
-\`\`\`
-
-Expected output
-
-\`\`\`text
-${parquetOutput}
-\`\`\`
-
-Repeat with \`${snapshotRun}\`. To use your own files, first configure SQL file access. It's off by default. Limit the connector to a trusted input directory using the SQL setup below. Relative paths resolve from the database process's working directory.
-${parquetExamples.map(({label, detail, language, code}) => `
-### ${label}
-
-${detail}
-
-\`\`\`${language}
-${code}
-\`\`\``).join("\n")}
-
-Separate tests measured ${searchBenchEvidence.medianIngest} on row storage, ${searchBenchEvidence.splitBuild} with the ColumnSplit (T3CS) builder and ${searchBenchEvidence.codecSpeed} with the codec alone. [Workloads and sizes](https://treedb.dev/object-storage#parquet-column-split).
 
 ${serverGuide}
 `;
@@ -776,7 +796,7 @@ ${harmonyLine("Dark", 3)}
     ["clickbench.md", clickbenchMd],
     ["docs.md", docsMd],
     ["pallette.md", palletteMd],
-    ["llms.txt", databaseGuide(goGuide)],
+    ["llms.txt", databaseGuide({ goGuide, moreGo, sourceGuide })],
     ["agents-llms.txt", agentGuide],
     ["llms-full.txt", llmsFull],
   ];

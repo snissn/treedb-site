@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { unzipSync } from "fflate";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
-import { examples as parquetExamples, parquetOutput } from "../src/content/docs-examples.ts";
+import { examples as parquetExamples, parquetOutput, sourceRequirements } from "../src/content/docs-examples.ts";
 import { mirrorExample, parquetExample } from "../src/content/object-storage-examples.ts";
 import { parquetZip, snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { goApi, goExamples, goVersion } from "../src/data/go-package.ts";
@@ -77,10 +77,26 @@ test("the email index guide shows the customer and the rejected duplicate", () =
 
 test("the docs lead with the database tasks and starter projects", () => {
   const html = readFileSync("dist/docs/index.html", "utf8");
-  const intro = html.split('id="install"')[0];
-  const md = readFileSync("dist/docs.md", "utf8").split("## 2. Index a Git repository")[0];
+  const before = (text, marker) => {
+    const index = text.indexOf(marker);
+    assert.ok(index > 0, marker);
+    return text.slice(0, index);
+  };
+  const intro = before(html, 'id="install"');
+  const md = before(readFileSync("dist/docs.md", "utf8"), "## Index a Git repository");
+  const guide = readFileSync("dist/llms.txt", "utf8");
+  for (const page of [intro, md, guide]) {
+    const release = before(page, "Go examples from source");
+    const source = page.slice(release.length);
+    for (const text of [goVersion, keyZip, rangeZip, indexZip, eventsZip]) assert.ok(release.includes(text), text);
+    for (const text of [snapshotRevision, snapshotZip, parquetZip]) assert.ok(source.includes(text), text);
+  }
+  for (const [url, folder] of [[snapshotZip, "treedb-snapshot"], [parquetZip, "treedb-parquet"]]) {
+    const section = md.split("### ").find(part => part.includes(url));
+    for (const text of [sourceRequirements, folder, snapshotSetup, snapshotRun]) assert.ok(section?.includes(text), url + " " + text);
+  }
   for (const url of [
-    keyZip, rangeZip, indexZip, eventsZip, "/engine#range-scan", "/engine#index-example", "/analytics#json-example",
+    keyZip, rangeZip, indexZip, eventsZip, snapshotZip, parquetZip, "/engine#range-scan", "/engine#index-example", "/analytics#json-example",
     "/#browser-demo", "/engine#browser", "/object-storage#browser-demo", "/object-storage#wasm-build", "/object-storage#go-snapshot",
   ]) {
     assert.ok(intro.includes(`href="${url}"`), url);

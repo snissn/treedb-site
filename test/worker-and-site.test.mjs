@@ -1669,7 +1669,7 @@ test("OKF v0.3 consumer docs and 4-bundle scorecard stay in sync across HTML, Ma
     ["https://treedb.dev/benchmarks", [/id="okf-benchmarks"/, /class="data-table\b/, /745a9bcc/, /0\.9524/, /0\.9762/, /0\.6667/, /0\.39 ms \/ 0\.46 ms/, /314\.89 ms/, /4,500 B/, /Direction A/]],
     ["https://treedb.dev/benchmarks.md", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /314\.89 ms/, /4,500 B/, /Direction A/]],
     ["https://treedb.dev/docs", [/id="okf-bundles"/, /href="#okf-bundles"/, /okf:fresh/, /okf:status=any/, /doc_graph\(mode="okf"\)/, /doc-okf-cmd/]],
-    ["https://treedb.dev/docs.md", [/8\. Open Knowledge Format \(OKF v0\.3\)/, /okf:type=/, /okf:status=any/, /treedb-repo-mcp sync --dir \/path\/to\/okf-bundle/, /doc_graph\(mode="okf"\)/, /4,500 B/]],
+    ["https://treedb.dev/docs.md", [/## Open Knowledge Format \(OKF v0\.3\)/, /okf:type=/, /okf:status=any/, /treedb-repo-mcp sync --dir \/path\/to\/okf-bundle/, /doc_graph\(mode="okf"\)/, /4,500 B/]],
     ["https://treedb.dev/llms.txt", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /TreeDB search p50 `0\.83 ms`/, /`summary`\/`citations`\/`cited_by`\/`path`\/`okf`/]],
     ["https://treedb.dev/llms-full.txt", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /okf:status=any/, /doc_graph\(mode="okf"\)/]],
   ];
@@ -1726,7 +1726,7 @@ test("Parquet imports, file access, and ColumnSplit examples stay in sync across
     [
       "https://treedb.dev/docs.md",
       [
-        /## 9\. Import Parquet files/,
+        /^### Import Parquet files$/m,
         /IngestFilesFormatParquet/,
         /COPY logs FROM 'data\/\*\.parquet' WITH \(FORMAT parquet\);/,
         /WithAllowCopyFromFile\(true\)/,
@@ -1801,7 +1801,7 @@ test("Parquet imports, file access, and ColumnSplit examples stay in sync across
     [
       "https://treedb.dev/llms.txt",
       [
-        /## Import Parquet files/,
+        /^### Import Parquet files$/m,
         /WithAllowCopyFromFile\(true\)/,
         /WithCopyFromRoots/,
         /treedb-parquet\.zip/,
