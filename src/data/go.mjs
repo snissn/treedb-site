@@ -5,8 +5,26 @@ export const rangeZip = "/examples/treedb-range.zip";
 // Pin the module before saving main.go. Tidy then resolves its imports.
 export const goInstall = `go get \\
   ${goModule}@${goVersion}`;
+export const goAdd = `go get ${goPackage}@${goVersion}`;
+export const runKeyZip = "cd treedb-key\ngo run .";
 export const goKey = "city:hnl";
 export const goResult = "Honolulu";
+export const keyReadme = `# Save a city and read it back with TreeDB
+
+Open a terminal in this folder, next to main.go. With Go 1.26 installed, run
+
+\`\`\`sh
+go run .
+\`\`\`
+
+Go downloads dependencies on the first run. The program prints ${goResult}.
+TreeDB saves the city under ${goKey} in ./data and reads it back.
+Running the program again reopens the database and writes the same value.
+
+Use this example in its own folder. To add TreeDB to your app, follow
+https://treedb.dev/docs#add-to-project
+`;
+
 const program = (body) => `package main
 
 import (

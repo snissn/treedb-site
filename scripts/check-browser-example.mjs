@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { goKey, goResult } from "../src/data/go.mjs";
+import { goAdd, goKey, goResult } from "../src/data/go.mjs";
 
 export async function checkBrowserExample(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -106,9 +106,23 @@ export async function checkBrowserExample(browser, origin) {
     assert.equal(await input.inputValue(), goResult);
     await demo.locator('[data-live] a[href="/#quickstart"]').press("Enter");
     assert.equal(new URL(page.url()).hash, "#quickstart");
-    assert.ok(await page.locator("#quickstart h2").evaluate(el =>
+    assert.ok(await page.locator("#quickstart h2").first().evaluate(el =>
       el.getBoundingClientRect().top >= document.querySelector(".site-header").getBoundingClientRect().bottom
     ));
+
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async () => { throw Error("Blocked"); } },
+      });
+      document.execCommand = () => false;
+    });
+    const copy = page.locator("#add-to-project [data-copy-text]");
+    await copy.press("Enter");
+    assert.equal(await copy.innerText(), "Copy failed");
+    assert.ok(await copy.evaluate(el => document.activeElement === el));
+    const command = page.locator("#add-to-project pre");
+    await command.selectText();
+    assert.equal(await page.evaluate(() => getSelection().toString()), goAdd);
   } finally {
     await page.close();
   }

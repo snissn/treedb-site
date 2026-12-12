@@ -1,15 +1,15 @@
 ---
-import GoReference from "../content/GoReference.astro";
+import GoDownload from "../content/GoDownload.astro";
 import Action from "../components/Action.astro";
 import Grid from "../components/Grid.astro";
 import { goVersion } from "../data/go-package";
-import { goKey, goResult, keyZip, rangeZip } from "../data/go.mjs";
+import { goKey, goResult, rangeZip } from "../data/go.mjs";
 import { eventsZip, indexZip } from "../data/collections.mjs";
 import { parquetZip, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../data/snapshot.mjs";
 import { searchBenchEvidence } from "../data/searchbench.mjs";
 import { atlasSearch } from "../data/atlas.mjs";
 import Group from "../components/Group.astro";
-import GoQuickstart from "../content/GoQuickstart.astro";
+import GoFirstRun from "../content/GoFirstRun.astro";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import Hero from "../patterns/Hero.astro";
@@ -42,34 +42,22 @@ const metadata = {
 <Site {...metadata}>
   <Page template="documentation">
     <Hero slot="hero" title="TreeDB documentation">
-      <p>Run a Go example, try TreeDB in your browser or connect a coding agent.</p>
-      <Group layout="row">
-        <Action href="#engine-quickstart" tone="primary">Go quickstart</Action>
-        <Action href="/analytics#json-example">Try JSON in Go</Action>
-        <a href="#install">Agent setup ↓</a>
-      </Group>
+      <p>Run an embedded database in your Go app, try TreeDB in your browser or connect a coding agent.</p>
+      <GoDownload instructions="#engine-quickstart" agentSetup />
     </Hero>
     <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
       ["#engine-quickstart", "Write a key"],
       ["/engine#range-scan", "Scan a range"],
       ["/engine#index-example", "Index an email"],
       ["/analytics#json-example", "Query JSON"],
-      ["/#browser-demo", "Browser Wasm"],
+      ["/#browser-demo", "Try in your browser"],
       ["/object-storage#browser-demo", "Object storage"],
       ["/object-storage#go-snapshot", "Go snapshot"],
       ["#parquet-ingest", "Parquet import"],
       ["#install", "Agent guides"],
     ]} />
     <Group id="engine-quickstart">
-      <Kicker>Go 1.26 · Quickstart</Kicker>
-      <h2>Write a key and read it back</h2>
-      <p>Unzip the example and run <code>go run .</code> in <code>treedb-key</code>. It stores <code>{goKey}</code> in <code>./data</code> and prints <code>{goResult}</code>.</p>
-      <Group layout="row">
-        <Action href={keyZip} tone="primary">Download key example (.zip)</Action>
-        <a href="/engine#range-scan">Next, scan a range →</a>
-      </Group>
-      <GoReference example="key" />
-      <GoQuickstart id="doc-go-cmd" />
+      <GoFirstRun workbench="doc-go-cmd" />
       <Disclosure title="Start with durable writes">
         <p>Start with <code>ProfileCommandWALDurable</code>. It keeps a write-ahead log for recovery. <code>ProfileCommandWALRelaxed</code> can lose recent writes in a crash. Use <code>ProfileNoWALFast</code> only for data you can rebuild.</p>
         <a href="/benchmarks#core-engine">Compare the three profiles →</a>

@@ -1,0 +1,18 @@
+---
+import Action from "../components/Action.astro";
+import Group from "../components/Group.astro";
+import { goResult, keyZip } from "../data/go.mjs";
+interface Props { instructions: string; agentSetup?: boolean }
+const { instructions, agentSetup } = Astro.props;
+---
+<Group id="go-download">
+  <Group layout="row">
+    <Action href={keyZip} tone="primary">Download Go example (.zip)</Action>
+    <a href="#add-to-project">Add to your app ↓</a>
+    {agentSetup && <a href="#install">Agent setup ↓</a>}
+  </Group>
+  <Group layout="row">
+    <p>Go 1.26 · Prints <code>{goResult}</code></p>
+    <a href={instructions}>Run guide ↓</a>
+  </Group>
+</Group>

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { once } from "node:events";
 import { loadRows, queryColumns, queryResults } from "../src/content/analytics-tables.ts";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
-import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
+import { goAdd, goQuickstart, keyZip, rangeZip, runKeyZip, scanSteps } from "../src/data/go.mjs";
 import { examples as parquetExamples } from "../src/content/docs-examples.ts";
 import { mirrorExample, parquetExample } from "../src/content/object-storage-examples.ts";
 import { parquetZip, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
@@ -84,12 +84,16 @@ async function checkNavigation(page, mobile) {
   assert.equal(await primary.getByRole("link", { name: "Benchmarks", exact: true }).getAttribute("aria-current"), "page");
 }
 
-async function checkGoSteps(page, workbench, steps) {
+async function captureCopies(page) {
   // Exercise the real handler without replacing a local user's clipboard.
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
     configurable: true, // Several examples can share one page.
     value: { writeText: async text => { window.copiedCommand = text; } },
   }));
+}
+
+async function checkGoSteps(page, workbench, steps) {
+  await captureCopies(page);
   const initialURL = page.url();
   const tabs = workbench.getByRole("tab");
   const copy = workbench.locator("[data-copy-active]");
@@ -129,10 +133,11 @@ async function checkProject(page, section, zip) {
 }
 
 async function checkJSON(page) {
-  for (const route of ["/", "/docs/", "/analytics/"]) {
+  for (const [route, section] of [["/", "#query-example"], ["/docs/", ".reference nav"], ["/analytics/", ".intro"]]) {
     await open(page, route);
-    const link = page.locator('.intro a[href$="#json-example"]');
-    assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom < 500), route);
+    const link = page.locator(`${section} a[href$="#json-example"]`);
+    assert.ok(await link.isVisible(), route);
+    if (route === "/analytics/") assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom < 500));
     await link.press("Enter");
     await page.waitForURL(/\/analytics\/?#json-example$/);
     await page.evaluate(() => document.fonts.ready);
@@ -169,23 +174,85 @@ async function checkJSON(page) {
   await page.setViewportSize(viewport);
 }
 
-async function checkQuickstart(page) {
-  await open(page, "/");
-  const workbench = page.locator('[data-ui="Workbench.quickstart"]');
+// Test the inline download as a direct visit to the instructions without scripts.
+// Each visit downloads the project once, just like the primary keyboard path.
+async function checkStaticGo(browser) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    for (const [path, id] of [["/", "#quickstart"], ["/docs/", "#engine-quickstart"]]) {
+      await open(page, path + id);
+      assert.ok(await page.locator(`#go-download a[href="${keyZip}"]`).isVisible());
+      const section = page.locator(id);
+      await checkProject(page, section, keyZip);
+      assert.equal(await section.locator("pre").first().innerText(), runKeyZip);
+      assert.equal(await page.locator("#add-to-project pre").innerText(), goAdd);
+      await section.locator("details > summary").first().press("Enter");
+      for (const step of goQuickstart) {
+        const source = page.locator("#" + step.id + " pre");
+        assert.ok(await source.isVisible());
+        assert.equal(await source.textContent(), step.code);
+      }
+    }
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkGoEntry(page, route, guide) {
+  await open(page, route);
+  await captureCopies(page);
+  const intro = page.locator("#go-download");
+  const zip = intro.locator(`a[href="${keyZip}"]`);
+  const bounds = await zip.boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.height >= 44 && bounds.y + bounds.height <= page.viewportSize().height);
+  assert.ok(await intro.locator("p").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  const tabTo = async selector => {
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(selector + ":focus").count(), 1, route + " focus " + selector);
+  };
+  await tabTo(".skip-link");
+  await page.keyboard.press("Enter");
+  await tabTo(`#go-download a[href="${keyZip}"]`);
+  await checkProject(page, intro, keyZip);
+  await tabTo('#go-download a[href="#add-to-project"]');
+  await page.keyboard.press("Enter");
+  assert.equal(new URL(page.url()).hash, "#add-to-project");
+  await tabTo("#add-to-project [data-copy-text]");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => window.copiedCommand), goAdd);
+  const command = page.locator("#add-to-project pre code");
+  assert.equal(await command.textContent(), goAdd);
+  assert.ok(await command.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.setStart(el.firstChild, el.textContent.indexOf("github.com/"));
+    return range.getClientRects().length === 1;
+  }), "Keep the package and version together");
+
+  await intro.locator(`a[href="${guide}"]`).press("Enter");
+  const section = page.locator(guide);
+  assert.equal(new URL(page.url()).hash, guide);
+  assert.ok(await section.locator(`a[href="${keyZip}"]`).isVisible());
+  const commands = section.locator("[data-copy-text]").first();
+  await commands.press("Enter");
+  assert.equal(await page.evaluate(() => window.copiedCommand), runKeyZip);
+  const workbench = section.locator('[data-ui="Workbench.quickstart"]');
   const tabs = workbench.getByRole("tab");
-  const start = page.getByRole("link", { name: "Get started in Go", exact: true });
-  assert.ok(await start.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
-  const demo = page.locator('main a[href="https://math.treedb.dev/?q=quantum+group"]').first();
-  assert.ok(await demo.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
-  await start.click();
-  assert.ok(await workbench.evaluate(el => el.getBoundingClientRect().top >= 0));
+  await section.locator("details").filter({ has: page.locator("[data-workbench]") }).locator("summary").press("Enter");
   await tabs.first().press("ArrowRight");
   assert.equal(await tabs.nth(1).getAttribute("aria-selected"), "true");
-  assert.equal(new URL(page.url()).hash, "#quickstart");
-  await checkProject(page, page.locator("#quickstart"), keyZip);
+  assert.equal(new URL(page.url()).hash, guide);
   await checkGoSteps(page, workbench, goQuickstart);
+}
+
+async function checkQuickstart(page) {
+  await checkGoEntry(page, "/", "#quickstart");
+  const demo = page.locator('#live-wasm-demos a[href="https://math.treedb.dev/?q=quantum+group"]');
+  assert.ok(await demo.isVisible());
+  assert.equal(await demo.getAttribute("target"), "_blank");
 
   await open(page, "/engine/");
+  assert.equal(await page.locator("#eng-go pre").textContent(), goAdd);
   await page.locator('a[href="#range-scan"]').click();
   const scan = page.locator("#range-scan");
   await checkProject(page, scan, rangeZip);
@@ -198,6 +265,7 @@ async function checkQuickstart(page) {
   await checkProject(page, index, indexZip);
   await checkGoSteps(page, index.locator("[data-workbench]"), indexSteps);
 
+  await checkGoEntry(page, "/docs/", "#engine-quickstart");
   await open(page, "/docs/");
   const contents = page.getByRole("navigation", { name: "Documentation sections" });
   for (const href of [
@@ -207,11 +275,7 @@ async function checkQuickstart(page) {
     const task = contents.locator(`a[href="${href}"]`);
     assert.ok(await task.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), href);
   }
-  if (page.viewportSize().width >= 390) {
-    assert.ok(await page.locator(`main a[href="${keyZip}"]`).evaluate(el =>
-      el.getBoundingClientRect().bottom <= Math.min(innerHeight, 800)));
-  }
-  for (const zip of [keyZip, rangeZip, indexZip, eventsZip]) await checkProject(page, page.locator("main"), zip);
+  for (const zip of [rangeZip, indexZip, eventsZip]) await checkProject(page, page.locator("main"), zip);
   for (const href of ["#install", "#engine-quickstart"]) {
     const link = page.locator(`.intro a[href="${href}"]`);
     assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom < 500));
@@ -222,8 +286,12 @@ async function checkQuickstart(page) {
     }));
   }
 
-  await checkGoSteps(page, page.locator("#doc-go-cmd"), goQuickstart);
   await checkJSON(page);
+
+  for (const [path, id] of [["/", "go-example"], ["/docs/", "doc-go-cmd"]]) {
+    await open(page, path + "#" + id);
+    assert.ok(await page.locator("#" + id + " #go-install pre").isVisible(), "Open tutorial at #" + id);
+  }
 
   for (const [id, pattern] of [
     ["dash-memory", /memory-serve --http 127\.0\.0\.1:7338/],
@@ -795,6 +863,7 @@ try {
   await checkColdLink(browser);
   await checkBrowserRuntime(browser, origin);
   await checkBrowserExample(browser, origin);
+  await checkStaticGo(browser);
   await checkRangeExample(browser, origin);
   await checkAgentPalette(browser, origin + "/agent-palette/");
   await checkAgentHome(browser, origin + "/agent-home/");

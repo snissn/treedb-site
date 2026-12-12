@@ -1,6 +1,6 @@
 ---
 import { atlasDataSize, atlasReads, atlasSearch } from "../data/atlas.mjs";
-import GoReference from "../content/GoReference.astro";
+import GoDownload from "../content/GoDownload.astro";
 import Action from "../components/Action.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
@@ -12,8 +12,7 @@ import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import BrowserExample from "../components/BrowserExample.astro";
-import GoQuickstart from "../content/GoQuickstart.astro";
-import { goKey, goResult, keyZip } from "../data/go.mjs";
+import GoFirstRun from "../content/GoFirstRun.astro";
 import { jsonStudy } from "../data/jsonbench.mjs";
 
 const description = "Try TreeDB in your browser or a Go app. Write a key, read a JSON document by ID and count events using compressed columns. No separate database server required.";
@@ -39,35 +38,19 @@ const metadata = {
   <Page template="landing">
     <Card slot="hero" variant="split">
       <Hero variant="headline" kicker="TreeDB · MIT license" title="An embedded database for Go.">
-        <p>Look up one JSON event by key or <a href="#query-example">count millions by type</a>.</p>
-        <Group layout="row">
-          <Action tone="primary" href="#quickstart">Get started in Go</Action>
-          <Action href="/analytics#json-example">Try JSON in Go</Action>
-          <a href={atlasSearch}>Search math papers&nbsp;↗</a>
-        </Group>
+        <p>Store keys on disk and query JSON without a separate server.</p>
+        <GoDownload instructions="#quickstart" />
       </Hero>
       <BrowserExample />
     </Card>
     <Section id="quickstart">
-      <Card variant="split">
-        <Group>
-          <Kicker>Go 1.26 · Quickstart</Kicker>
-          <h2>Write and read a key in Go</h2>
-          <p>Unzip the project and run <code>go run .</code> in <code>treedb-key</code>. The program saves <code>{goResult}</code> under <code>{goKey}</code> in <code>./data</code>, then reads it back and prints it.</p>
-          <Group layout="row">
-            <Action href={keyZip} tone="primary">Download key example (.zip)</Action>
-            <a href="/docs#engine-quickstart">Go guide →</a>
-          </Group>
-          <GoReference example="key" />
-          <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk. <a href="/engine#range-scan">Scan a range of city keys →</a></p>
-        </Group>
-        <GoQuickstart id="go-example" />
-      </Card>
+      <GoFirstRun workbench="go-example" />
+      <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk. <a href="/docs#engine-quickstart">Go guide →</a></p>
     </Section>
     <Section id="query-example">
       <Kicker>JSON analytics · TreeDB vs. ClickHouse</Kicker>
       <h2>Count Bluesky events by collection</h2>
-      <p>The <a href="/analytics#json-example">Go example</a> counts two posts and one like. This query groups nearly a billion Bluesky events by the same field.</p>
+      <p><a href="/analytics#json-example">Count JSON events in Go</a> with two posts and one like. This query groups nearly a billion Bluesky events by the same field.</p>
       <p id="bench-production-note">{jsonStudy.example}</p>
       <BenchmarkTable mode="example" />
       <Group layout="row">

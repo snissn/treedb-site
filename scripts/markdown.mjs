@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { benchmarkReport, jsonTimings } from "./benchmark-report.mjs";
 import { layoutMarkdown } from "./markdown-table.mjs";
-import { agentExample, agentGuide, agentInstall, codeTrial, databaseGuide, databaseIntro, localDemo } from "./reader-guides.mjs";
+import { agentExample, agentGuide, agentInstall, codeTrial, databaseGuide, databaseIntro, databaseDemos, localDemo } from "./reader-guides.mjs";
 import {
   comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
   matrixSource, measurements, queryColumns, queryResults,
@@ -17,8 +17,8 @@ import { baselines, distribution } from "../src/content/clickbench-tables.ts";
 import { CLICKBENCH_HOT_COLUMNS, best as bestTimes, first, grouped, groupedPct, queries } from "../src/data/clickbench.mjs";
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
-import { goApi, goVersion } from "../src/data/go-package.ts";
-import { goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, scanProgram, scanOutput } from "../src/data/go.mjs";
+import { goApi, goPackage, goVersion } from "../src/data/go-package.ts";
+import { goAdd, goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, runKeyZip, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource } from "../src/data/agents.mjs";
 import { cases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
@@ -55,11 +55,27 @@ function buildMarkdownPages() {
   const goLinks = (example) => [
     `Go API · ${goVersion}`, ...goApi(example).map(({ name, href }) => `[${name}](${href})`),
   ].join(" · ");
-  const goGuide = `[Download the key example](https://treedb.dev${keyZip}) for Go 1.26. Unzip it and run \`go run .\` in \`treedb-key\`. It prints \`Honolulu\` and leaves the database in \`./data\`.
+  const goGuide = `[Download the Go example (.zip)](https://treedb.dev${keyZip}) for Go 1.26. It prints \`${goResult}\`. Unzip it and run these commands from the folder that contains \`treedb-key\`.
+
+\`\`\`sh
+${runKeyZip}
+\`\`\`
+
+Go downloads dependencies on the first run. The example saves \`${goResult}\` under \`${goKey}\` in \`./data\` and reads it back.
+
+### Add TreeDB to an existing app
+
+Run this in the folder with your \`go.mod\`. Import \`${goPackage}\` in your Go code.
+
+\`\`\`sh
+${goAdd}
+\`\`\`
 
 ${goLinks("key")}
 
-To build from scratch, create a module in an empty directory and add TreeDB.
+### Build the example from scratch
+
+Start in a new, empty folder. The downloaded project already includes these files.
 
 \`\`\`sh
 ${goQuickstart[0].code}
@@ -82,6 +98,10 @@ Expected output: \`${goResult}\`.`;
 ## Write and read a key
 
 ${goGuide}
+
+## Try TreeDB in your browser
+
+${databaseDemos}
 
 ## Count JSON events by type
 
