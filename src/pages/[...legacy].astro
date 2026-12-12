@@ -1,5 +1,6 @@
 ---
 import { legacyPages } from "../../scripts/build.mjs";
+import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Site from "../layouts/Site.astro";
 
 export function getStaticPaths() {
@@ -9,5 +10,11 @@ export function getStaticPaths() {
   return legacyPages(native);
 }
 const { bodyHtml, ...metadata } = Astro.props;
+const [before, mode, after] = bodyHtml.split(/<!--benchmark:(production|studio)-->/);
+if (mode && mode !== "studio" && mode !== "production") throw new Error("Unknown benchmark slot");
 ---
-<Site {...metadata}><Fragment set:html={bodyHtml} /></Site>
+<Site {...metadata}>
+  <Fragment set:html={before} />
+  {mode && <BenchmarkTable mode={mode} />}
+  {after && <Fragment set:html={after} />}
+</Site>

@@ -10,6 +10,7 @@ import {
   accentScale, brandGreen, harmonizePaper, parseHex, weightedMix,
 } from "../public/palette-colors.js";
 import { labelPair, measureHarmony } from "../public/palette.js";
+import { clickhouseQueries, studioQueries } from "../src/data/queries.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
@@ -548,13 +549,12 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const posQ1 = clickhouseSuiteHtml.indexOf("Event Volume Breakdown");
   assert.ok(posLoad > 0 && posLoad < posDisk && posDisk < posQ1, "Table 1 (Load Time + Disk Footprint) must appear before Table 2 (q1-q5)");
   assert.ok(!clickhouseSuiteHtml.includes("ch-row--load-single"), "Single-stream load row should be omitted in favor of parallel COPY FROM");
-  assert.ok(!clickhouseSuiteHtml.includes("ch-auto-col"), "TreeDB Auto-Aggregate column should not have a separate column background color");
   for (const sqlSnippet of [
     "data.commit.collection",
     "FROM</span> bluesky",
     "DISTINCT</span> data.did",
     "toHour(fromUnixTimestamp64Micro(data.time_us))",
-    "date_diff('milliseconds'",
+    "date_diff(&#39;milliseconds&#39;",
   ]) {
     assert.ok(clickhouseSuiteHtml.includes(sqlSnippet), `missing SQL snippet ${sqlSnippet} in ClickHouse table`);
   }
@@ -571,26 +571,6 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "a62c87de",
     "no_aggregate_metadata",
     "auto_aggregate_metadata",
-    "0.079 ms",
-    "44.0 ms",
-    "28.3 ms",
-    "82.8 ms",
-    "571.3 ms",
-    "574.2 ms",
-    "659.2 ms",
-    "604.4 ms",
-    "0.130 ms",
-    "513.1 ms",
-    "25.9 ms",
-    "555.6 ms",
-    "4.48 ms",
-    "4.68 ms",
-    "145.9 ms",
-    "45.7 ms",
-    "333.7 ms",
-    "324.0 ms",
-    "443.2 ms",
-    "384.6 ms",
     "3.34 ms",
     "2.74 ms",
     "9.99 ms",
@@ -898,8 +878,8 @@ test("studio actions, logo and benchmark columns follow the selected swatches", 
   assert.ok(rule(".palette-mini thead th:last-child").includes("var(--accent)"));
   assert.ok(rule(".palette-mini tbody td:last-child").includes("var(--accent-tint)"));
   assert.ok(rule(".palette-mini tbody tr + tr th::before").includes("var(--accent-secondary)"));
-  assert.ok(rule(".palette-page .ch-mode-label::before").includes("var(--accent-secondary)"));
-  assert.ok(rule(".palette-page .ch-row--warm .ch-mode-label::before").includes("var(--accent-red)"));
+  assert.ok(rule(".benchmark-query-table .ch-mode-label::before").includes("var(--accent-secondary)"));
+  assert.ok(rule(".benchmark-query-table .ch-row--warm .ch-mode-label::before").includes("var(--accent-red)"));
   assert.ok(rule("th.bench-scan").includes("background: var(--accent-soft)"));
   assert.ok(rule("th.bench-auto").includes("background: var(--accent)"));
   const metrics = rule("td.bench-auto");
@@ -967,39 +947,81 @@ test("studio selections share square dividers and follow the outer corners in bo
   assert.match(selected, /z-index: 1;/);
 });
 
-test("studio layouts share a ClickHouse baseline and pair each TreeDB time with its own speedup", () => {
+function comparisonTable(section) {
+  const table = section.match(/<table[^>]+class="[^"]*\bbenchmark-query-table\b[^"]*"[^>]*>([\s\S]*?)<\/table>/);
+  assert.ok(table, "missing shared benchmark table");
+  const headings = [...table[1].matchAll(/<th scope="col"[^>]*>([\s\S]*?)<\/th>/g)]
+    .map(m => m[1].replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim());
+  assert.deepEqual(headings.slice(2), ["ClickHouse Baseline", "TreeDB JSONBench Column scan", "TreeDB Auto Default · Aggregate metadata"]);
+  assert.match(section, /<div[^>]+class="[^"]*\bbenchmark-table-wrap\b[^"]*"[^>]+role="region"[^>]+tabindex="0"/);
+  return table[1];
+}
+
+function tableReadings(table) {
+  return [...table.matchAll(/<tbody class="ch-query-group">([\s\S]*?)<\/tbody>/g)].map(([, group]) => {
+    const id = group.match(/class="ch-query-tag"[^>]*>(Q\d+)<\/span>/)[1];
+    const rows = [...group.matchAll(/<tr class="ch-row--(\w+)">([\s\S]*?)<\/tr>/g)];
+    return [id, ...rows.map(([, cache, row]) => {
+      const cells = [...row.matchAll(/<td class="num([^"]*)">([\s\S]*?)<\/td>/g)];
+      assert.deepEqual(cells.map(m => m[1].trim()), ["", "bench-scan", "bench-auto"]);
+      return [cache, ...cells.map(([, , cell]) => {
+        const ms = cell.match(/class="bench-time">([\d.,]+)<span class="ch-unit"> ms<\/span>/)[1];
+        const speed = cell.match(/class="bench-speed">([\d.,]+)×/);
+        if (!speed) return ms;
+        const bar = Number(cell.match(/--gain:([\d.]+)%/)[1]);
+        assert.ok(Math.abs(bar - 25 * Math.log10(Number(speed[1].replaceAll(",", "")))) < 0.01);
+        return [ms, speed[1]];
+      })];
+    })];
+  });
+}
+
+function expectedReadings(queries) {
+  return queries.map((query) => [
+    query.id,
+    ...["warm", "cold"].map(cache => {
+      const { clickhouse, postLoad: { scan, auto } } = query[cache];
+      return [cache, clickhouse, [scan.ms, scan.ratio], [auto.ms, auto.ratio]];
+    }),
+  ]);
+}
+
+function sqlDisclosures(table, queries) {
+  const all = table.match(/<button[^>]+data-sql-toggle-all[^>]+aria-controls="([^"]+)"/);
+  const disclosures = queries.filter(query => query.shortSql);
+  assert.equal(all?.[1].split(" ").length, disclosures.length);
+  all[1].split(" ").forEach((id) => {
+    assert.match(table, new RegExp(`<pre[^>]+id="${id}"[^>]+hidden`));
+    assert.match(table, new RegExp(`<button[^>]+aria-controls="${id}"[^>]+aria-label="Expand full SQL`));
+  });
+}
+
+test("Studio and production pair each query mode with the same cache, time and ratio", () => {
   const html = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf-8");
   const section = html.split('id="table-specimens"')[1].split("</section>")[0];
   assert.ok(section.startsWith(' aria-labelledby="table-heading" data-layout="stacked"'));
   assert.deepEqual([...section.matchAll(/data-bench-layout="(\w+)" aria-pressed="(\w+)"/g)].map(m => m.slice(1)),
     [["stacked", "true"], ["paired", "false"], ["bars", "false"]]);
-  const headings = [...section.matchAll(/<th scope="col"[^>]*>([\s\S]*?)<\/th>/g)].map(m => m[1].replace(/<[^>]*>/g, "").trim());
-  assert.deepEqual(headings.slice(2), ["ClickHouse Baseline", "TreeDB JSONBench Column scan", "TreeDB Auto Default · Aggregate metadata"]);
-  const rows = [...section.matchAll(/<tr class="ch-row--(\w+)">([\s\S]*?)<\/tr>/g)];
-  const readings = rows.map(([, cache, row]) => {
-    const cells = [...row.matchAll(/<td class="num([^"]*)">([\s\S]*?)<\/td>/g)];
-    assert.deepEqual(cells.map(m => m[1].trim()), ["", "bench-scan", "bench-auto"]);
-    return [cache, ...cells.map(([, , cell]) => {
-      const ms = cell.match(/class="bench-time">([\d.,]+)/)[1];
-      const speed = cell.match(/class="bench-speed">([\d.,]+)×/);
-      if (!speed) return ms;
-      const bar = Number(cell.match(/--gain:([\d.]+)%/)[1]);
-      assert.ok(Math.abs(bar - 25 * Math.log10(Number(speed[1].replaceAll(",", "")))) < 0.01);
-      return [ms, speed[1]];
-    })];
-  });
-  assert.deepEqual(readings, [
-    ["warm", "173", ["44.0", "3.93"], ["0.079", "2,190"]],
-    ["cold", "225", ["82.8", "2.72"], ["28.3", "7.94"]],
-    ["warm", "1,033", ["513.1", "2.01"], ["0.130", "7,946"]],
-    ["cold", "6,992", ["555.6", "12.6"], ["25.9", "270"]],
-  ]);
+  const sample = comparisonTable(section);
+  assert.deepEqual(tableReadings(sample), expectedReadings(studioQueries));
+  sqlDisclosures(sample, studioQueries);
+
+  const benchmarks = fs.readFileSync(path.join(DIST, "benchmarks/index.html"), "utf-8");
+  const fullSection = benchmarks.split('id="json-analytics-1000m"')[1].split("</section>")[0];
+  assert.doesNotMatch(fullSection, /data-bench-layout/);
+  const production = comparisonTable(fullSection);
+  assert.deepEqual(tableReadings(production), expectedReadings(clickhouseQueries));
+  sqlDisclosures(production, clickhouseQueries);
+
   const previews = html.split('id="compare"')[1].split("</section>")[0];
   const tables = [...previews.matchAll(/<table data-layout="stacked"[^>]*>([\s\S]*?)<\/table>/g)];
   assert.equal(tables.length, 2);
   for (const [, table] of tables) {
+    const times = [...table.matchAll(/class="bench-time">([\d.,]+)<span class="ch-unit"> ms<\/span>/g)].map(m => m[1]);
     const speeds = [...table.matchAll(/class="bench-speed">([\d.,]+)×/g)].map(m => m[1]);
-    assert.deepEqual(speeds, ["2,190", "7.94"]);
+    const q1 = clickhouseQueries[0];
+    assert.deepEqual(times, [q1.warm.clickhouse, q1.warm.postLoad.auto.ms, q1.cold.clickhouse, q1.cold.postLoad.auto.ms]);
+    assert.deepEqual(speeds, [q1.warm.postLoad.auto.ratio, q1.cold.postLoad.auto.ratio]);
   }
 });
 

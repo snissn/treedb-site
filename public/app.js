@@ -303,7 +303,7 @@
   document.querySelectorAll(".ch-bench-table").forEach((table) => {
     const groups = Array.from(table.querySelectorAll("[data-sql-expandable]"));
     if (groups.length === 0) return;
-    const toggleAllBtn = table.querySelector("[data-sql-toggle-all]");
+    const toggleAllButtons = table.querySelectorAll("[data-sql-toggle-all]");
 
     const setGroupExpanded = (cell, expanded) => {
       const compact = cell.querySelector(".ch-sql--compact");
@@ -319,30 +319,38 @@
     };
 
     const syncToggleAll = () => {
-      if (!toggleAllBtn) return;
       const allExpanded = groups.every((g) => g.dataset.sqlExpanded === "true");
-      toggleAllBtn.setAttribute("aria-expanded", allExpanded ? "true" : "false");
-      toggleAllBtn.textContent = allExpanded ? "Collapse SQL" : "Expand SQL";
+      toggleAllButtons.forEach((button) => {
+        button.setAttribute("aria-expanded", String(allExpanded));
+        button.textContent = allExpanded ? "Collapse SQL" : "Expand SQL";
+      });
     };
 
     groups.forEach((cell) => {
+      let expandedFrom;
+      const collapse = cell.querySelector(".ch-sql-collapse");
       cell.querySelectorAll("[data-sql-toggle]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const next = cell.dataset.sqlExpanded !== "true";
+          const hadFocus = document.activeElement === btn;
+          if (next) expandedFrom = btn;
           setGroupExpanded(cell, next);
           syncToggleAll();
+          if (hadFocus) {
+            const nextControl = next ? collapse : expandedFrom ?? cell.querySelector(".ch-sql-ellipsis");
+            nextControl?.focus({ preventScroll: true });
+          }
         });
       });
     });
 
-    if (toggleAllBtn) {
-      toggleAllBtn.addEventListener("click", () => {
-        const allExpanded = groups.every((g) => g.dataset.sqlExpanded === "true");
-        const next = !allExpanded;
+    toggleAllButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const next = groups.some((group) => group.dataset.sqlExpanded !== "true");
         groups.forEach((cell) => setGroupExpanded(cell, next));
         syncToggleAll();
       });
-    }
+    });
   });
 
   syncFromHash();

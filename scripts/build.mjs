@@ -1,6 +1,46 @@
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, wheelStops, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
+import { cacheModes, clickhouseQueries } from "../src/data/queries.mjs";
+
+function queryMarkdown(query) {
+  const reading = ({ clickhouse, postLoad: { auto, scan } }, baselineLabel) => {
+    const time = (ms) => ms ? `\`${ms} ms\`` : "Unavailable";
+    const ratio = (result) => result?.ratio ? `**\`${result.ratio}x\`**` : "Not comparable";
+    return `**${time(auto?.ms)}** auto / **${time(scan?.ms)}** pure vs. ${time(clickhouse)}` +
+      `${baselineLabel} (${ratio(auto)} auto · ${ratio(scan)} pure)`;
+  };
+  const sql = query.sql.replace(/\s*\n\s*/g, " ").replace(/;$/, "");
+  return `    - **${query.title}** (\`${sql}\`): Warm ${reading(query.warm, " ClickHouse")}; Cold ${reading(query.cold, "")}.`;
+}
+
+function compactedMarkdown(query, cache) {
+  const { auto, scan } = query[cache].compacted;
+  const timings = `\`${auto?.ms ?? "—"} | ${scan?.ms ?? "—"} ms\``;
+  const ratios = `\`${auto?.ratio ?? "—"}${auto?.ratio ? "x" : ""} | ${scan?.ratio ?? "—"}${scan?.ratio ? "x" : ""}\``;
+  const emphasis = cache === "cold" && ["Q1", "Q3", "Q4"].includes(query.id) ? "**" : "";
+  return `${query.compactionLabel} ${emphasis}${timings}${emphasis} (${ratios})`;
+}
+
+function compactedColdNotes() {
+  const time = (reading) => `<strong>${reading ? `${reading.ms} ms` : "—"}</strong>`;
+  const ratio = (reading) => reading?.ratio ? `${reading.ratio}×` : "—";
+  const notes = clickhouseQueries.map(({ id, cold: { compacted: { auto, scan } } }, index) => {
+    const autoLabel = index === 0 ? " auto" : "";
+    const scanLabel = index === 0 ? " pure" : "";
+    return `<code>${id.toLowerCase()}</code> ${time(auto)}${autoLabel} / ${time(scan)}${scanLabel} ` +
+      `(<strong>${ratio(auto)} / ${ratio(scan)}</strong>)`;
+  });
+  return `${notes.slice(0, -1).join(", ")}, and ${notes.at(-1)}`;
+}
+
+function compactedWarmNotes() {
+  return clickhouseQueries.map(({ id, warm: { compacted: { auto, scan } } }) =>
+    `<code>${id.toLowerCase()}</code> <code>${auto?.ms ?? "—"} / ${scan?.ms ?? "—"} ms</code>`,
+  ).join(", ");
+}
+
+
 // The first option in each group is the preview default.
 const lighterFirst = ([original, lighter, ...rest]) => [lighter, original, ...rest];
 const studioDefault = collections[defaultCollection];
@@ -2836,200 +2876,11 @@ function buildBenchmarksPage() {
           </tbody>
         </table>
       </div>
-      <div class="table-wrap" style="margin-top:1.35rem;">
-        <table class="data-table ch-bench-table table--no-sticky-col">
-          <colgroup>
-            <col class="ch-col-query" />
-            <col class="ch-col-cache" />
-            <col class="ch-col-ch" />
-            <col class="ch-col-tdb-auto" />
-            <col class="ch-col-tdb-pure" />
-            <col class="ch-col-ratio-auto" />
-            <col class="ch-col-ratio-pure" />
-          </colgroup>
-          <thead>
-            <tr class="ch-thead-group">
-              <th rowspan="2"><span class="ch-query-th-inner"><span>Query</span><button class="ch-sql-toggle-all" type="button" data-sql-toggle-all aria-expanded="false">Expand SQL</button></span></th>
-              <th class="ch-cache-col" rowspan="2">Cache</th>
-              <th class="num" rowspan="2">ClickHouse</th>
-              <th class="ch-group-th" colspan="2">TreeDB</th>
-              <th class="ch-group-th" colspan="2">Ratio</th>
-            </tr>
-            <tr class="ch-thead-sub">
-              <th class="num ch-sub-th ch-sub-th--first">Auto</th>
-              <th class="num ch-sub-th">JSONBench*</th>
-              <th class="num ch-sub-th ch-sub-th--first">Auto</th>
-              <th class="num ch-sub-th">JSONBench*</th>
-            </tr>
-          </thead>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2">
-                <div class="ch-query-head">
-                  <span class="ch-query-tag">Q1</span>
-                  <span class="ch-query-title">Event Volume Breakdown</span>
-                </div>
-                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, COUNT(*) <span class="ch-sql-kw">AS</span> count
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
-              <td class="num"><strong>173 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>0.079 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>44.0 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>2,190×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>3.93×</strong></td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
-              <td class="num"><strong>225 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>28.3 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>82.8 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>7.94×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>2.72×</strong></td>
-            </tr>
-          </tbody>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
-                <div class="ch-query-head">
-                  <span class="ch-query-tag">Q2</span>
-                  <span class="ch-query-title">Filtered Unique-Author Reach</span>
-                  <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
-                </div>
-                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, COUNT(*), <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
-<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
-<span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
-                <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, COUNT(*) <span class="ch-sql-kw">AS</span> count,
-       COUNT(<span class="ch-sql-kw">DISTINCT</span> data.did) <span class="ch-sql-kw">AS</span> users
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-<span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
-              <td class="num"><strong>2,985 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>571.3 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>574.2 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>5.23×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>5.20×</strong></td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
-              <td class="num"><strong>3,316 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>659.2 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>604.4 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>5.03×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>5.49×</strong></td>
-            </tr>
-          </tbody>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
-                <div class="ch-query-head">
-                  <span class="ch-query-tag">Q3</span>
-                  <span class="ch-query-title">Hourly Feed Engagement Histogram</span>
-                  <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
-                </div>
-                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event, <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>, COUNT(*)
-<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
-<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
-                <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
-       toHour(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> hour_of_day,
-       COUNT(*) <span class="ch-sql-kw">AS</span> count
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-  <span class="ch-sql-kw">AND</span> data.commit.collection <span class="ch-sql-kw">IN</span> ('app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like')
-<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
-              <td class="num"><strong>1,033 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>0.130 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>513.1 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>7,946×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>2.01×</strong></td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
-              <td class="num"><strong>6,992 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>25.9 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>555.6 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>270×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>12.6×</strong></td>
-            </tr>
-          </tbody>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
-                <div class="ch-query-head">
-                  <span class="ch-query-tag">Q4</span>
-                  <span class="ch-query-title">Earliest Post per Author (Top 3)</span>
-                  <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
-                </div>
-                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id, MIN(<button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>) <span class="ch-sql-kw">AS</span> first_post_ts
-<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
-<span class="ch-sql-kw">GROUP BY</span> user_id <span class="ch-sql-kw">ORDER BY</span> first_post_ts <span class="ch-sql-kw">ASC</span> <span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
-                <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id,
-       MIN(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> first_post_ts
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-  <span class="ch-sql-kw">AND</span> data.commit.collection = 'app.bsky.feed.post'
-<span class="ch-sql-kw">GROUP BY</span> user_id <span class="ch-sql-kw">ORDER BY</span> first_post_ts <span class="ch-sql-kw">ASC</span> <span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
-              <td class="num"><strong>383 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>4.48 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>4.68 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>85.4×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>81.9×</strong></td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
-              <td class="num"><strong>1,067 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>145.9 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>45.7 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>7.31×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>23.3×</strong></td>
-            </tr>
-          </tbody>
-          <tbody class="ch-query-group">
-            <tr class="ch-row--warm">
-              <td class="ch-query-cell" rowspan="2" data-sql-expandable data-sql-expanded="false">
-                <div class="ch-query-head">
-                  <span class="ch-query-tag">Q5</span>
-                  <span class="ch-query-title">Longest Author Activity Span (Top 3)</span>
-                  <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
-                </div>
-                <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id, date_diff(<button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>) <span class="ch-sql-kw">AS</span> activity_span
-<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" title="Expand full SQL">…</button>
-<span class="ch-sql-kw">GROUP BY</span> user_id <span class="ch-sql-kw">ORDER BY</span> activity_span <span class="ch-sql-kw">DESC</span> <span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
-                <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.did <span class="ch-sql-kw">AS</span> user_id,
-       date_diff('milliseconds', MIN(fromUnixTimestamp64Micro(data.time_us)),
-                 MAX(fromUnixTimestamp64Micro(data.time_us))) <span class="ch-sql-kw">AS</span> activity_span
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-  <span class="ch-sql-kw">AND</span> data.commit.collection = 'app.bsky.feed.post'
-<span class="ch-sql-kw">GROUP BY</span> user_id <span class="ch-sql-kw">ORDER BY</span> activity_span <span class="ch-sql-kw">DESC</span> <span class="ch-sql-kw">LIMIT</span> 3;</code></pre>
-              </td>
-              <td class="ch-cache-col"><span class="ch-mode-label">Warm</span></td>
-              <td class="num"><strong>562 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>333.7 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>324.0 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>1.68×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>1.73×</strong></td>
-            </tr>
-            <tr class="ch-row--cold">
-              <td class="ch-cache-col"><span class="ch-mode-label">Cold</span></td>
-              <td class="num"><strong>795 ms</strong></td>
-              <td class="num ch-sub-cell--first"><strong>443.2 ms</strong></td>
-              <td class="num ch-sub-cell--pure"><strong>384.6 ms</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--first"><strong>1.79×</strong></td>
-              <td class="num ch-outcome-col ch-sub-cell--pure"><strong>2.07×</strong></td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="table-wrap benchmark-table-wrap benchmark-table-wrap--production" data-layout="stacked" role="region" aria-label="Warm and cold queries on the Bluesky dataset" tabindex="0">
+        <!--benchmark:production-->
       </div>
-      <p class="note-line"><strong>* Auto vs. JSONBench Compliant:</strong> Under <strong>TreeDB</strong> and <strong>Ratio</strong>, <strong>Auto</strong> (<code>auto_aggregate_metadata</code>) sits beside <strong>JSONBench*</strong> pure column scan (<code>no_aggregate_metadata</code>) with matching <code>ClickHouse / TreeDB</code> ratios. Out of the box, TreeDB automatically maintains compact per-part rollup summaries and consolidates them into a single generation-level metadata record (<code>1,834 B</code> on 1B rows, zero materialized views to configure, 100% snapshot-consistent) that accelerates supported <code>GROUP BY</code> queries (<code>q1</code>, <code>q3</code>) down to sub-millisecond warm and tens-of-ms cold with 5/5 bit-exact SHA-256 parity. Because official JSONBench rules disallow pre-aggregated rollups, <strong>JSONBench*</strong> disables them for a strict pure column scan — still beating ClickHouse on all <strong>5 of 5</strong> queries warm and cold.</p>
-      <p class="note-line"><strong>Optional ZSTD Storage Compaction (94.80 GiB, 1.96× smaller):</strong> Running offline ZSTD compaction (<code>ColumnStoreCompact</code> merging 5,192 parts → 518 × 2M-row ZSTD parts + <code>ValueLogRewriteOnline(ZSTD)</code> + GC) completes in <strong>34m 15s</strong> (<code>2,054.6 s</code>) and trims WAL-excluded disk from <strong>97.94 GiB</strong> → <strong>94.80 GiB</strong> (<code>101.8 B/row</code>). Fewer merged parts cut true OS-cold (<code>drop_caches=3</code>) latency even further: <code>q1</code> <strong>3.34 ms</strong> auto / <strong>53.4 ms</strong> pure (<strong>67.4× / 4.22×</strong>), <code>q2</code> <strong>771.6 ms / 758.1 ms</strong> (<strong>4.30× / 4.37×</strong>), <code>q3</code> <strong>2.74 ms / 538.4 ms</strong> (<strong>2,554× / 13.0×</strong>), <code>q4</code> <strong>9.99 ms / 16.3 ms</strong> (<strong>107× / 65.5×</strong>), and <code>q5</code> <strong>362.7 ms / 384.8 ms</strong> (<strong>2.19× / 2.07×</strong>); warm auto/pure stays at <code>q1</code> <code>0.085 / 43.1 ms</code>, <code>q2</code> <code>743.6 / 740.7 ms</code>, <code>q3</code> <code>0.129 / 520.8 ms</code>, <code>q4</code> <code>4.71 / 4.98 ms</code>, <code>q5</code> <code>346.8 / 346.5 ms</code> (5/5 exact SHA-256 parity).</p>
+      <p class="note-line" id="bench-production-note"><strong>* Auto vs. JSONBench Compliant:</strong> Under <strong>TreeDB</strong> and <strong>Ratio</strong>, <strong>Auto</strong> (<code>auto_aggregate_metadata</code>) sits beside <strong>JSONBench*</strong> pure column scan (<code>no_aggregate_metadata</code>) with matching <code>ClickHouse / TreeDB</code> ratios. Out of the box, TreeDB automatically maintains compact per-part rollup summaries and consolidates them into a single generation-level metadata record (<code>1,834 B</code> on 1B rows, zero materialized views to configure, 100% snapshot-consistent) that accelerates supported <code>GROUP BY</code> queries (<code>q1</code>, <code>q3</code>) down to sub-millisecond warm and tens-of-ms cold with 5/5 bit-exact SHA-256 parity. Because official JSONBench rules disallow pre-aggregated rollups, <strong>JSONBench*</strong> disables them for a strict pure column scan — still beating ClickHouse on all <strong>5 of 5</strong> queries warm and cold.</p>
+      <p class="note-line"><strong>Optional ZSTD Storage Compaction (94.80 GiB, 1.96× smaller):</strong> Running offline ZSTD compaction (<code>ColumnStoreCompact</code> merging 5,192 parts → 518 × 2M-row ZSTD parts + <code>ValueLogRewriteOnline(ZSTD)</code> + GC) completes in <strong>34m 15s</strong> (<code>2,054.6 s</code>) and trims WAL-excluded disk from <strong>97.94 GiB</strong> → <strong>94.80 GiB</strong> (<code>101.8 B/row</code>). Fewer merged parts cut true OS-cold (<code>drop_caches=3</code>) latency even further: ${compactedColdNotes()}; warm auto/pure stays at ${compactedWarmNotes()} (5/5 exact SHA-256 parity).</p>
       <p class="note-line"><strong>Methodology:</strong> Both systems ran on the same AWS EC2 <code>m6i.8xlarge</code> host (32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS) against the 1,000-file Bluesky corpus (<code>125 GiB</code> compressed; TreeDB <code>999,999,245</code> rows vs. ClickHouse <code>999,999,258</code> rows). Load Time uses parallel multi-file <code>COPY FROM '&lt;glob&gt;'</code> / <code>Collection.IngestFiles</code> (<code>1,029,638 rows/s</code> with full durable Command WAL at <code>snissn/gomap@a62c87de</code>, <code>1.36 s</code> clean reopen, <code>10.6 s</code> consolidated rollup publish; single-stream durable load is <code>1h 40m 36s</code> / <code>165,679 rows/s</code> vs. ClickHouse <code>1h 53m 49s</code> / <code>146,435 rows/s</code>). Cold runs flush Linux page cache (<code>drop_caches=3</code>) before each query. Durable Disk Footprint is WAL-excluded (MinLZ lossless JSON + ZSTD-blocked typed columns). Harness &amp; scripts: <a class="link-action" href="https://github.com/snissn/JSONBench/tree/main/treedb" target="_blank" rel="noopener">snissn/JSONBench/treedb</a>.</p>
       <p class="note-line"><strong>100M ClickBench <code>hits</code> SQL Milestone (43 / 43 PASS):</strong> On the same AWS EC2 <code>m6i.8xlarge</code> class hardware (<code>snissn/gomap@4d037d86b</code>, PRs <code>#7075</code>/<code>#7077</code>/<code>#7114</code>, pure Go <code>CGO_ENABLED=0</code>), TreeDB's embedded hybrid columnar SQL engine passes all <strong>43 / 43</strong> official ClickBench queries on <code>99,997,497</code> 105-column rows in <strong>370.27 s</strong> best-of-3 sum (<strong>386.03 s</strong> median, <strong>3.672 s</strong> geomean, <strong>14/43 &lt; 2 s</strong>, <strong>27/43 &lt; 5 s</strong>, <strong>13.57 s</strong> clean reopen, <strong>51.98 GiB</strong> post-load / <strong>63.95 GiB</strong> post-compaction WAL-excluded disk). <a class="link-action" href="/clickbench">View full 100M ClickBench 43/43 scorecard &amp; caveats →</a></p>
     </section>
@@ -5525,27 +5376,17 @@ function buildPalettePage() {
     colorRow(family, ["", "-bright", "-soft", "-tint"].map((suffix) => family[2] + suffix), scales),
   ).join("");
 
-  const q1 = [
-    ["Warm", "173", ["44.0", "3.93"], ["0.079", "2,190"]],
-    ["Cold", "225", ["82.8", "2.72"], ["28.3", "7.94"]],
-  ];
-  const time = (ms) => `<span class="bench-time">${ms}<span class="ch-unit"> ms</span></span>`;
-  function reading([ms, speedup]) {
-    // Each quarter of the bar is one decade, from 1× through 10,000×.
-    const width = 25 * Math.log10(Number(speedup.replaceAll(",", "")));
-    return `<span class="bench-result" style="--gain:${width.toFixed(2)}%">
-      ${time(ms)}
-      <strong class="bench-speed">${speedup}×</strong>
-    </span>`;
-  }
-  function metrics(cache, clickhouse, scan, auto) {
-    const mobileLabel = (label) => cache === "Warm" ? `<span class="bench-mobile" aria-hidden="true">${label}</span>` : "";
-    return `
-      <th scope="row" class="ch-cache-col"><span class="ch-mode-label">${cache}</span></th>
-      <td class="num">${mobileLabel("ClickHouse")}${time(clickhouse)}</td>
-      <td class="num bench-scan">${mobileLabel("TreeDB<br>JSONBench")}${reading(scan)}</td>
-      <td class="num bench-auto">${mobileLabel("TreeDB Auto<br>Default")}${reading(auto)}</td>`;
-  }
+  const q1 = clickhouseQueries[0];
+  const time = (ms) => ms
+    ? `<span class="bench-time">${ms}<span class="ch-unit"> ms</span></span>`
+    : '<span class="bench-time" aria-label="Unavailable">—</span>';
+  const reading = (result) => {
+    if (!result) return time(null);
+    const ratio = result.ratio
+      ? `<strong class="bench-speed">${result.ratio}×</strong>`
+      : '<span class="bench-speed" aria-label="Not comparable">—</span>';
+    return `<span class="bench-result">${time(result.ms)}${ratio}</span>`;
+  };
 
   const themes = Object.keys(collections);
   function collectionButton(name) {
@@ -5580,8 +5421,8 @@ function buildPalettePage() {
       <code><b>SELECT</b> COUNT(*) <b>FROM</b> bluesky</code>
       <table data-layout="stacked" aria-label="Q1 run times and speedup vs. ClickHouse">
         <thead><tr><th>Cache</th><th>ClickHouse</th><th>TreeDB Auto</th></tr></thead>
-        <tbody>${q1.map(([cache, baseline, , auto]) =>
-          `<tr><th scope="row">${cache}</th><td>${time(baseline)}</td><td>${reading(auto)}</td></tr>`
+        <tbody>${cacheModes.map(({ key, label }) =>
+          `<tr><th scope="row">${label}</th><td>${time(q1[key].clickhouse)}</td><td>${reading(q1[key].postLoad.auto)}</td></tr>`
         ).join("")}</tbody>
       </table>
       <div class="mini-footer"><span>Warm runs may reuse cached data.</span><a class="tactile-btn tactile-btn--primary" href="#table-specimens">View results ↓</a></div>
@@ -5768,70 +5609,8 @@ function buildPalettePage() {
           </div>
           <p id="bench-key">Query time and speedup vs. ClickHouse<span class="bench-scale">Log scale from 1× to 10,000×</span></p>
         </div>
-        <div class="table-wrap" role="region" aria-label="Warm and cold queries on the Bluesky dataset">
-          <table class="data-table ch-bench-table table--no-sticky-col" aria-describedby="bench-key bench-note">
-            <colgroup>
-              <col class="ch-col-query" />
-              <col class="ch-col-cache" />
-              <col class="ch-col-ch" />
-              <col class="ch-col-tdb-pure" />
-              <col class="ch-col-tdb-auto" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col"><span class="ch-query-th-inner"><span>Query</span><button class="ch-sql-toggle-all" type="button" data-sql-toggle-all aria-expanded="false">Expand SQL</button></span></th>
-                <th scope="col" class="ch-cache-col">Cache</th>
-                <th scope="col" class="num">ClickHouse <small>Baseline</small></th>
-                <th scope="col" class="bench-scan">TreeDB JSONBench <small>Column scan</small></th>
-                <th scope="col" class="bench-auto">TreeDB Auto <small>Default · Aggregate metadata</small></th>
-              </tr>
-            </thead>
-            <tbody class="ch-query-group">
-              <tr class="ch-row--warm">
-                <th scope="rowgroup" class="ch-query-cell" rowspan="2" aria-labelledby="bench-q1">
-                  <div class="ch-query-head" id="bench-q1">
-                    <span class="ch-query-tag">Q1</span>
-                    <span class="ch-query-title">Event Volume Breakdown</span>
-                  </div>
-                  <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
-       COUNT(*) <span class="ch-sql-kw">AS</span> count
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">GROUP BY</span> event <span class="ch-sql-kw">ORDER BY</span> count <span class="ch-sql-kw">DESC</span>;</code></pre>
-                </th>
-                ${metrics(...q1[0])}
-              </tr>
-              <tr class="ch-row--cold">
-                ${metrics(...q1[1])}
-              </tr>
-            </tbody>
-            <tbody class="ch-query-group">
-              <tr class="ch-row--warm">
-                <th scope="rowgroup" class="ch-query-cell" rowspan="2" aria-labelledby="bench-q3" data-sql-expandable data-sql-expanded="false">
-                  <div class="ch-query-head" id="bench-q3">
-                    <span class="ch-query-tag">Q3</span>
-                    <span class="ch-query-title">Hourly Feed Engagement Histogram</span>
-                    <button class="ch-sql-collapse" type="button" data-sql-toggle aria-expanded="false" hidden>Collapse</button>
-                  </div>
-                  <pre class="ch-sql ch-sql--compact"><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
-       <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" aria-label="Expand full SQL for Q3" title="Expand full SQL">…</button>, COUNT(*)
-<span class="ch-sql-kw">FROM</span> bluesky <span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> <button class="ch-sql-ellipsis" type="button" data-sql-toggle aria-expanded="false" aria-label="Expand full SQL for Q3" title="Expand full SQL">…</button>
-<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day
-<span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
-                  <pre class="ch-sql ch-sql--full" hidden><code><span class="ch-sql-kw">SELECT</span> data.commit.collection <span class="ch-sql-kw">AS</span> event,
-       toHour(fromUnixTimestamp64Micro(data.time_us)) <span class="ch-sql-kw">AS</span> hour_of_day,
-       COUNT(*) <span class="ch-sql-kw">AS</span> count
-<span class="ch-sql-kw">FROM</span> bluesky
-<span class="ch-sql-kw">WHERE</span> data.kind = 'commit' <span class="ch-sql-kw">AND</span> data.commit.operation = 'create'
-  <span class="ch-sql-kw">AND</span> data.commit.collection <span class="ch-sql-kw">IN</span> ('app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like')
-<span class="ch-sql-kw">GROUP BY</span> event, hour_of_day <span class="ch-sql-kw">ORDER BY</span> hour_of_day, event;</code></pre>
-                </th>
-                ${metrics("Warm", "1,033", ["513.1", "2.01"], ["0.130", "7,946"])}
-              </tr>
-              <tr class="ch-row--cold">
-                ${metrics("Cold", "6,992", ["555.6", "12.6"], ["25.9", "270"])}
-              </tr>
-            </tbody>
-          </table>
+        <div class="table-wrap benchmark-table-wrap" role="region" aria-label="Warm and cold queries on the Bluesky dataset" tabindex="0">
+          <!--benchmark:studio-->
         </div>
         <div class="bench-footer">
           <p class="note-line" id="bench-note">JSONBench mode scans columns under benchmark rules. For Q1 and Q3, Auto reads precomputed counts from aggregate metadata.</p>
@@ -6314,14 +6093,10 @@ Hardware: bare-metal Linux NVMe (i5-11400F, 12 threads), 100% pure TreeDB native
 - **Unified 1,000M Comparison — Pure Column Scan (\`no_aggregate_metadata\`) & Default Automatic Aggregate Metadata (\`auto_aggregate_metadata\`) vs. Same-Box Official ClickHouse \`server\` \`26.12.1.1997\` (AWS EC2 \`m6i.8xlarge\`, 32 vCPU, 128 GiB RAM, 600 GiB gp3 EBS; Bluesky 1,000M Event Stream, \`1,000 x .json.gz\`, \`125 GiB\` compressed):**
   - **Bulk Ingest, Storage Footprint (WAL-Excluded) & ZSTD Compaction (\`snissn/gomap@a62c87de\`, \`snissn/JSONBench@6da0c18e\`):** Parallel multi-file durable \`Collection.IngestFiles\` / SQL \`COPY FROM '<glob>'\` loads all \`999,999,245\` Bluesky rows (MinLZ, \`durable\`, \`column-shredded\` + \`semantic-stream-v1\`) in **\`16m 11s\`** (\`971.21 s\`, \`1,029,638 rows/s\`, **\`7.03x\` faster** than ClickHouse \`1h 53m 49s\` / \`146,435 rows/s\`; \`1.36 s\` clean reopen, \`10.6 s\` TCMR rollup consolidation; single-stream durable baseline \`1h 40m 36s\` / \`165,679 rows/s\`) and stores **\`97.94 GiB\`** (\`105,158,560,160 B\`, \`105.2 B/row\`; \`value_vlog 88.38 GiB\` + \`column_assets 9.51 GiB\` + \`leaf_vlog 27.4 MiB\` + \`index.db 20.0 MiB\`; \`wal 4.0 MiB\` excluded) vs. ClickHouse \`server\` \`26.12.1.1997\` (\`ZSTD(1)\`, \`999,999,258\` rows) at **\`185.79 GiB\`** — **\`1.90x\` smaller**. Optional offline ZSTD storage compaction (\`ColumnStoreCompact\` 5,192 -> 518 x 2M-row ZSTD parts + \`ValueLogRewriteOnline(ZSTD)\` + GC) runs in **\`34m 15s\`** (\`2,054.57 s\`) and trims WAL-excluded disk further to **\`94.80 GiB\`** (\`101,791,287,042 B\`, \`101.8 B/row\`, **\`1.96x\` smaller**).
   - **1,000M Query Latencies — MinLZ Post-Load (\`97.94 GiB\`, Warm best-of-3 / True OS-Cold \`drop_caches=3\` per query — Auto-Agg \`auto_aggregate_metadata\` | Pure Scan \`no_aggregate_metadata\` vs. ClickHouse \`server\` 26.12, 5/5 exact SHA-256 parity):**
-    - **Event Volume Breakdown** (\`SELECT data.commit.collection AS event, COUNT(*) AS count FROM bluesky GROUP BY event ORDER BY count DESC\`): Warm **\`0.079 ms\`** auto / **\`44.0 ms\`** pure vs. \`173 ms\` ClickHouse (**\`2,190x\`** auto · **\`3.93x\`** pure); Cold **\`28.3 ms\`** auto / **\`82.8 ms\`** pure vs. \`225 ms\` (**\`7.94x\`** auto · **\`2.72x\`** pure).
-    - **Filtered Unique-Author Reach** (\`SELECT data.commit.collection AS event, COUNT(*) AS count, COUNT(DISTINCT data.did) AS users FROM bluesky WHERE data.kind = 'commit' AND data.commit.operation = 'create' GROUP BY event ORDER BY count DESC\`): Warm **\`571.3 ms\`** auto / **\`574.2 ms\`** pure vs. \`2,985 ms\` ClickHouse (**\`5.23x\`** auto · **\`5.20x\`** pure); Cold **\`659.2 ms\`** auto / **\`604.4 ms\`** pure vs. \`3,316 ms\` (**\`5.03x\`** auto · **\`5.49x\`** pure).
-    - **Hourly Feed Engagement Histogram** (\`SELECT data.commit.collection AS event, toHour(fromUnixTimestamp64Micro(data.time_us)) AS hour_of_day, COUNT(*) AS count FROM bluesky WHERE data.kind = 'commit' AND data.commit.operation = 'create' AND data.commit.collection IN ('app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like') GROUP BY event, hour_of_day ORDER BY hour_of_day, event\`): Warm **\`0.130 ms\`** auto / **\`513.1 ms\`** pure vs. \`1,033 ms\` ClickHouse (**\`7,946x\`** auto · **\`2.01x\`** pure); Cold **\`25.9 ms\`** auto / **\`555.6 ms\`** pure vs. \`6,992 ms\` (**\`270x\`** auto · **\`12.6x\`** pure).
-    - **Earliest Post per Author (Top 3)** (\`SELECT data.did AS user_id, MIN(fromUnixTimestamp64Micro(data.time_us)) AS first_post_ts FROM bluesky WHERE data.kind = 'commit' AND data.commit.operation = 'create' AND data.commit.collection = 'app.bsky.feed.post' GROUP BY user_id ORDER BY first_post_ts ASC LIMIT 3\`): Warm **\`4.48 ms\`** auto / **\`4.68 ms\`** pure vs. \`383 ms\` ClickHouse (**\`85.4x\`** auto · **\`81.9x\`** pure); Cold **\`145.9 ms\`** auto / **\`45.7 ms\`** pure vs. \`1,067 ms\` (**\`7.31x\`** auto · **\`23.3x\`** pure).
-    - **Longest Author Activity Span (Top 3)** (\`SELECT data.did AS user_id, date_diff('milliseconds', MIN(fromUnixTimestamp64Micro(data.time_us)), MAX(fromUnixTimestamp64Micro(data.time_us))) AS activity_span FROM bluesky WHERE data.kind = 'commit' AND data.commit.operation = 'create' AND data.commit.collection = 'app.bsky.feed.post' GROUP BY user_id ORDER BY activity_span DESC LIMIT 3\`): Warm **\`333.7 ms\`** auto / **\`324.0 ms\`** pure vs. \`562 ms\` ClickHouse (**\`1.68x\`** auto · **\`1.73x\`** pure); Cold **\`443.2 ms\`** auto / **\`384.6 ms\`** pure vs. \`795 ms\` (**\`1.79x\`** auto · **\`2.07x\`** pure).
+${clickhouseQueries.map(queryMarkdown).join("\n")}
   - **Post-ZSTD Compaction (\`94.80 GiB\`, 518 x 2M-row parts, 5/5 exact SHA-256 parity):**
-    - Warm (Auto | Pure): Event Volume \`0.085 | 43.1 ms\` (\`2,035x | 4.01x\`), Unique-Author Reach \`743.6 | 740.7 ms\` (\`4.01x | 4.03x\`), Hourly Feed Histogram \`0.129 | 520.8 ms\` (\`8,008x | 1.98x\`), Earliest Post Top-3 \`4.71 | 4.98 ms\` (\`81.4x | 76.9x\`), Activity Span Top-3 \`346.8 | 346.5 ms\` (\`1.62x | 1.62x\`).
-    - True OS-Cold (\`drop_caches=3\`, Auto | Pure): Event Volume **\`3.34 | 53.4 ms\`** (\`67.4x | 4.22x\`), Unique-Author Reach \`771.6 | 758.1 ms\` (\`4.30x | 4.37x\`), Hourly Feed Histogram **\`2.74 | 538.4 ms\`** (\`2,554x | 13.0x\`), Earliest Post Top-3 **\`9.99 | 16.3 ms\`** (\`107x | 65.5x\`), Activity Span Top-3 \`362.7 | 384.8 ms\` (\`2.19x | 2.07x\`).
+    - Warm (Auto | Pure): ${clickhouseQueries.map(query => compactedMarkdown(query, "warm")).join(", ")}.
+    - True OS-Cold (\`drop_caches=3\`, Auto | Pure): ${clickhouseQueries.map(query => compactedMarkdown(query, "cold")).join(", ")}.
   - **Automatic Aggregate Metadata (\`auto_aggregate_metadata\`, enabled by default in TreeDB):** Automatically maintains compact per-part summary buckets and consolidates them into a single generation-level \`TCMR\` summary (\`1,834 B\` on 1B rows) for low-cardinality \`GROUP BY\` patterns with zero materialized views to define or refresh, staying 100% snapshot-consistent across inserts, updates, deletes, and compaction with identical bit-exact SHA-256 result hashes.
 
 - **ClickBench 100M (43/43 SQL) Hybrid Columnar Milestone (\`TreeDB/sql\` -> \`TreeDB/query\`, pure Go \`CGO_ENABLED=0\`, \`snissn/gomap@4d037d86b\`, PRs \`#7075\`/\`#7077\`/\`#7114\`):** **43/43 (100%)** official ClickBench queries pass (\`0\` errors, \`0\` timeouts, \`-tries 3\`) on the full **100M (\`99,997,497\` rows, 105 columns)** \`hits\` dataset on AWS EC2 \`m6i.8xlarge\` (32 vCPU Ice Lake, 128 GiB RAM, \`350 GiB gp3\`, \`-engine hybrid -hybrid-columns auto -profile durable -compression minlz\`, \`ORDER BY (CounterID, EventDate, UserID)\`): **\`370.27 s\`** best-of-3 sum (**\`386.03 s\`** med, **\`396.00 s\`** cold), **\`3.672 s\`** geomean (\`2.555 s\` median, \`19.724 s\` rank-38 p90 / \`20.345 s\` interpolated, \`14/43 < 2 s\`, \`27/43 < 5 s\`), **\`~45 min\`** durable 16-shard load (\`~37,000 rows/s\`), **\`13.57 s\`** clean \`Open()\` reopen (\`74.4x\` faster than pre-\`#7077\` \`1,008.76 s\`), and **\`51.98 GiB\`** post-load WAL-excl. disk (\`16 GiB\` 25 hot \`column_assets\` + \`35 GiB\` 105-col \`value_vlog\` + \`899 MiB\` \`leaf_vlog\` + \`49 MiB\` \`index.db\`, \`4.74x\` smaller than pre-\`#7075\` \`246 GiB\`; \`63.95 GiB\` WAL-excl. / \`63.96 GiB\` total post-compaction). Bare-metal \`host111\` (\`DocumentFormatTemplateV1\` row store) progression baselines: \`845.41 ms\` sum (\`19.38 ms\` med) at 100k rows and \`11.24 s\` sum (\`251.06 ms\` med) at 1M rows. Caveats: internal verified \`m6i.8xlarge\` (128 GiB RAM) HTAP milestone run (not an official \`c6a.4xlarge\` 32 GiB ClickBench leaderboard submission yet); high-cardinality \`Q32\` (\`67.41 s\` best, \`~91.7 GiB\` peak RSS) and \`Q18\` (\`48.89 s\` best) need disk-spilling hash aggregation + full-columnar mode for 32 GiB RAM parity. Full breakdown: https://treedb.dev/clickbench (\`/clickbench.md\`).

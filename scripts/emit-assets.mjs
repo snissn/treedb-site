@@ -13,3 +13,6 @@ for (const [theme, disk, index] of [["light", studioBrand, 2], ["dark", studioDa
 }
 
 for (const [name, content] of buildMarkdownPages()) emit(name, content);
+
+// Keep the Worker stylesheet URL stable as each component moves into src/design.
+fs.appendFileSync("dist/styles.css", "\n" + fs.readFileSync("src/design/benchmark.css", "utf8"));

@@ -1,0 +1,158 @@
+---
+import { cacheModes, clickhouseQueries, studioQueries } from "../data/queries.mjs";
+
+interface Props {
+  mode: "studio" | "production";
+}
+
+const { mode } = Astro.props;
+const studio = mode === "studio";
+const queries = studio ? studioQueries : clickhouseQueries;
+const prefix = studio ? "bench" : "bench-production";
+const sqlId = (id: string) => `${prefix}-${id.toLowerCase()}-sql`;
+const disclosures = queries.filter(({ shortSql }) => shortSql).map(({ id }) => sqlId(id)).join(" ");
+const methods = [
+  { key: "scan", label: "TreeDB JSONBench", subtitle: "Column scan" },
+  { key: "auto", label: "TreeDB Auto", subtitle: "Default · Aggregate metadata" },
+] as const;
+const sqlKeyword = /^(?:SELECT|AS|FROM|WHERE|AND|IN|GROUP BY|ORDER BY|DESC|ASC|LIMIT|DISTINCT)$/;
+const sqlTokens = (sql: string) =>
+  sql.split(/('(?:[^']|'')*'|\b(?:SELECT|AS|FROM|WHERE|AND|IN|GROUP BY|ORDER BY|DESC|ASC|LIMIT|DISTINCT)\b|…)/);
+
+// Each quarter of the bar is one decade, from 1× through 10,000×.
+function gain(ratio: string) {
+  const width = Math.max(0, Math.min(100, 25 * Math.log10(Number(ratio.replaceAll(",", "")))));
+  return `--gain:${width.toFixed(2)}%`;
+}
+---
+<table
+  class="data-table ch-bench-table table--no-sticky-col benchmark-query-table"
+  aria-describedby={studio ? "bench-key bench-note" : "bench-production-note"}
+>
+  {!studio && (
+    <caption class="benchmark-sql-controls">
+      <button
+        class="ch-sql-toggle-all"
+        type="button"
+        data-sql-toggle-all
+        aria-expanded="false"
+        aria-controls={disclosures}
+      >Expand SQL</button>
+    </caption>
+  )}
+  <colgroup>
+    <col class="ch-col-query" />
+    <col class="ch-col-cache" />
+    <col class="ch-col-ch" />
+    <col class="ch-col-tdb-pure" />
+    <col class="ch-col-tdb-auto" />
+  </colgroup>
+  <thead>
+    <tr>
+      <th scope="col">
+        <span class="ch-query-th-inner">
+          <span>Query</span>
+          <button
+            class="ch-sql-toggle-all"
+            type="button"
+            data-sql-toggle-all
+            aria-expanded="false"
+            aria-controls={disclosures}
+          >Expand SQL</button>
+        </span>
+      </th>
+      <th scope="col" class="ch-cache-col">Cache</th>
+      <th scope="col" class="num">ClickHouse <small>Baseline</small></th>
+      {methods.map(({ key, label, subtitle }) => (
+        <th scope="col" class={`bench-${key}`}>{label} <small>{subtitle}</small></th>
+      ))}
+    </tr>
+  </thead>
+  {queries.map((query) => {
+    const heading = `${prefix}-${query.id.toLowerCase()}`;
+    const disclosure = sqlId(query.id);
+    return (
+      <tbody class="ch-query-group">
+        {cacheModes.map(({ key, label }) => {
+          const { clickhouse, postLoad } = query[key];
+          const warm = key === "warm";
+          return (
+            <tr class={`ch-row--${key}`}>
+              {warm && (
+                <th
+                  scope="rowgroup"
+                  class="ch-query-cell"
+                  rowspan="2"
+                  aria-labelledby={`${heading}-tag ${heading}-title`}
+                  data-sql-expandable={query.shortSql ? "" : undefined}
+                  data-sql-expanded={query.shortSql ? "false" : undefined}
+                >
+                  <div class="ch-query-head" id={heading}>
+                    <span class="ch-query-tag" id={`${heading}-tag`}>{query.id}</span>
+                    <span class="ch-query-title" id={`${heading}-title`}>{query.title}</span>
+                    {query.shortSql && (
+                      <button
+                        class="ch-sql-collapse"
+                        type="button"
+                        data-sql-toggle
+                        aria-expanded="false"
+                        aria-controls={disclosure}
+                        aria-label={`Collapse SQL for ${query.id}`}
+                        hidden
+                      >Collapse</button>
+                    )}
+                  </div>
+                  <pre class="ch-sql ch-sql--compact"><code>{sqlTokens(query.shortSql ?? query.sql).map((token) =>
+                    token === "…" ? (
+                      <button
+                        class="ch-sql-ellipsis"
+                        type="button"
+                        data-sql-toggle
+                        aria-expanded="false"
+                        aria-controls={disclosure}
+                        aria-label={`Expand full SQL for ${query.id}`}
+                        title="Expand full SQL"
+                      >…</button>
+                    ) : sqlKeyword.test(token) ? <span class="ch-sql-kw">{token}</span> : token
+                  )}</code></pre>
+                  {query.shortSql && (
+                    <pre class="ch-sql ch-sql--full" id={disclosure} hidden><code>{sqlTokens(query.sql).map((token) =>
+                      sqlKeyword.test(token) ? <span class="ch-sql-kw">{token}</span> : token
+                    )}</code></pre>
+                  )}
+                </th>
+              )}
+              <th scope="row" class="ch-cache-col"><span class="ch-mode-label">{label}</span></th>
+              <td class="num">
+                {warm && <span class="bench-mobile" aria-hidden="true">ClickHouse</span>}
+                {clickhouse
+                  ? <span class="bench-time">{clickhouse}<span class="ch-unit"> ms</span></span>
+                  : <span class="bench-time"><span aria-hidden="true">—</span><span class="bench-cell-status">Unavailable</span></span>}
+              </td>
+              {methods.map(({ key }) => {
+                const reading = postLoad[key];
+                return (
+                  <td class={`num bench-${key}`}>
+                    {warm && (
+                      <span class="bench-mobile" aria-hidden="true">
+                        {key === "scan" ? <>TreeDB<br />JSONBench</> : <>TreeDB Auto<br />Default</>}
+                      </span>
+                    )}
+                    {reading ? (
+                      <span class="bench-result" style={reading.ratio ? gain(reading.ratio) : undefined}>
+                        <span class="bench-time">{reading.ms}<span class="ch-unit"> ms</span></span>
+                        {reading.ratio
+                          ? <strong class="bench-speed">{reading.ratio}×</strong>
+                          : <span class="bench-speed"><span aria-hidden="true">—</span><span class="bench-cell-status">Not comparable</span></span>}
+                      </span>
+                    ) : <span class="bench-time"><span aria-hidden="true">—</span><span class="bench-cell-status">Unavailable</span></span>}
+                  </td>
+                );
+              })}
+            </tr>
+          );
+        })}
+      </tbody>
+    );
+  })}
+</table>
