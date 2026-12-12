@@ -1,7 +1,12 @@
 const CANONICAL_ORIGIN = "https://treedb.dev";
 const AGENT_ORIGIN = "https://treedb.ai";
+const AGENT_ROUTES = new Map([
+  ["/", "/agents"],
+  ["/index.md", "/agents.md"],
+  ["/llms.txt", "/agents-llms.txt"],
+]);
 const AGENT_ASSETS = new Set([
-  "/agents.md", "/install.sh", "/llms.txt", "/llms-full.txt", "/styles.css", "/app.js",
+  "/agents.md", "/install.sh", "/llms-full.txt", "/styles.css", "/app.js",
   "/favicon.svg", "/favicon-dark.svg", "/favicon-light.svg", "/og-agents.png",
   "/treedb-logo-light.svg", "/treedb-logo-dark.svg",
 ]);
@@ -85,10 +90,7 @@ function withSecurityHeaders(response: Response, pathname: string, varyAccept = 
     headers.set("Vary", "Accept");
   }
 
-  if (pathname === "/install.sh") {
-    headers.set("Content-Type", "text/plain; charset=utf-8");
-    headers.set("Cache-Control", "public, max-age=300");
-  } else if (pathname === "/llms.txt" || pathname === "/llms-full.txt") {
+  if (["/install.sh", "/llms.txt", "/agents-llms.txt", "/llms-full.txt"].includes(pathname)) {
     headers.set("Content-Type", "text/plain; charset=utf-8");
     headers.set("Cache-Control", "public, max-age=300");
   } else if (pathname.endsWith(".md")) {
@@ -147,8 +149,9 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     if (path === "/install") {
       return redirectPermanent(`${AGENT_ORIGIN}/install.sh${url.search}`);
     }
-    if (url.pathname === "/" || url.pathname === "/index.md") {
-      url.pathname = url.pathname === "/" ? "/agents" : "/agents.md";
+    const asset = AGENT_ROUTES.get(url.pathname);
+    if (asset) {
+      url.pathname = asset;
       request = new Request(url.toString(), request);
     } else if (!AGENT_ASSETS.has(url.pathname) && !url.pathname.startsWith("/fonts/")) {
       return redirectPermanent(`${CANONICAL_ORIGIN}${url.pathname}${url.search}`);

@@ -1,0 +1,105 @@
+import { agentResults, evaluationSource } from "../src/data/agents.mjs";
+import { atlasSearch } from "../src/data/atlas.mjs";
+import { best, median } from "../src/data/clickbench.mjs";
+import { searchBenchEvidence } from "../src/data/searchbench.mjs";
+import { autoSetup, clients, piExtension, syncRegistry } from "../src/data/setup.ts";
+import { prompts } from "../src/content/agent-examples.ts";
+import { examples, okfSource } from "../src/content/docs-examples.ts";
+
+const { indexed, noIndex, removed, medianIngest } = searchBenchEvidence;
+const { swe } = agentResults;
+const preview = "TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve.";
+const browser = `[Search “quantum group” in Frontier Math Atlas](${atlasSearch}). A Web Worker runs TreeDB in your browser and fetches the index blocks it needs from object storage. [Follow the Go to WebAssembly build](https://treedb.dev/object-storage#wasm-build).`;
+
+export const databaseIntro = `# TreeDB — An embedded database for Go
+
+> TreeDB stores keys and JSON documents in a compressed B+Tree. Query columns in the same process as your application.
+
+${preview} [Share feedback on GitHub](https://github.com/snissn/gomap).
+
+${browser}`;
+
+export const clickbenchSummary = `[ClickBench on 99,997,497 events](https://treedb.dev/clickbench.md). TreeDB at \`4d037d86b\` completed all 43 queries on 128 GiB of RAM, four times the reference machine’s memory. Best runs totaled ${best.sum.toFixed(2)} s and medians totaled ${median.sum.toFixed(2)} s. Across the best times, the geometric mean was ${best.geometric.toFixed(3)} s, the 38th value was ${best.lower.toFixed(3)} s and the interpolated p90 was ${best.interpolated.toFixed(3)} s. Reopening took 13.57 s. Disk use excluding the write-ahead log went from 51.98 GiB to 63.95 GiB after compaction.`;
+
+export const agentInstall = `[Choose a client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or configure detected clients from the root of a Git repository on macOS or Linux.
+
+Check existing settings and the [installer](https://treedb.ai/install.sh) first. Setup can edit client configuration and agent instruction files. Sync updates every registered repository.
+
+\`\`\`sh
+${autoSetup}
+\`\`\`
+
+For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. Look for your repository with green health and zero commit lag. Restart your client and ask it to list indexed repositories with TreeDB.`;
+
+const integrations = `- [Pack registry](https://snissn.github.io/treedb-repo-mcp/v1/registry.json) for published indexes. The earlier \`v0.16.0\` release [used snissn/gomap@4baa97d4](https://github.com/snissn/treedb-repo-mcp/blob/v0.16.0/go.mod).
+- [Agent examples](https://treedb.dev/use-cases.md) cover \`examples/pr-review-demo/\` and \`examples/customer-rag-demo/\`. Generate client templates with \`treedb-repo-mcp setup --emit-templates <dir>\`.
+- [Memory integrations](https://treedb.ai/agents.md) include \`memory-serve --compat=server-memory\` with optional \`--auto-compact-interval\`. For Mem0 see \`--enable-mem0-api\`, \`adapters/mem0/\` and \`integrations/mem0-treedb/\`.
+- [OKF v0.3 source build at 745a9bcc](${okfSource}) supports \`doc_graph\` modes \`summary\`/\`citations\`/\`cited_by\`/\`path\`/\`okf\`. The \`okf\` mode is unavailable in v0.18.1. On a 21-query evaluation across four bundles, Recall@1 was 0.9524, MRR@10 was 0.9762 and TreeDB search p50 \`0.83 ms\`.`;
+
+export function databaseGuide(goGuide) {
+  return `${databaseIntro}
+
+## Write and read a key
+
+${goGuide}
+
+## Guides
+
+- [Go quickstart and local setup](https://treedb.dev/docs.md)
+- [Range scans, durability and recovery](https://treedb.dev/engine.md)
+- [Browser storage, WebAssembly and public indexes](https://treedb.dev/object-storage.md)
+- [Row, column and hybrid layouts](https://treedb.dev/analytics.md)
+- [Workload comparisons and test conditions](https://treedb.dev/benchmarks.md)
+- [Complete reference](https://treedb.dev/llms-full.txt)
+
+## Measurements
+
+${clickbenchSummary}
+
+[SearchBench on S3](https://treedb.dev/object-storage.md) used one billion log records and 57 queries (hippo-20261105). The indexed run had a ${indexed.cold} cold geometric mean, downloaded ${indexed.download} and stored ${indexed.storage}. The estimate of ${indexed.cost} covers ingest, one month of storage and 1,000 cold searches. Without an index, storage fell to ${noIndex.storage} and cold time rose to ${noIndex.cold}.
+
+## First-Class Parquet Ingest, Unified \`AutoCodec\` & Native \`ColumnSplit\` (\`T3CS\`)
+
+For an existing table, \`${examples[0].code}\` loads matching files. The [Go examples](https://treedb.dev/docs.md) use \`IngestFilesFormatParquet\` or \`objstore.BuildSplitSetFromParquet\`.
+
+The [Parquet work](https://treedb.dev/object-storage.md) spans b00d82c8d, e9ce1a5da, 336ec5a87 and cdebb31af967. Separate tests measured the codec (5.14M rows/s), row ingest (${medianIngest}) and split builder (864k rows/s). Reusing the native builder removed ${removed} from the SearchBench adapter.
+
+## TreeDB for Agents
+
+[Setup and first search](https://treedb.ai/llms.txt) for \`treedb-repo-mcp\`. Refresh registered repos with \`${syncRegistry}\`.
+
+${integrations}
+`;
+}
+
+export const agentGuide = `# TreeDB for Agents
+
+> The local TreeDB MCP server (\`treedb-repo-mcp\`) lets a coding agent find a changed function, follow callers and cite a test at the same Git commit.
+
+${preview} [Source and releases](https://github.com/snissn/treedb-repo-mcp).
+
+## Connect a repository
+
+${agentInstall}
+
+## Try a change review
+
+Example prompt for a repository with a recent code change
+
+> ${prompts[0].code}
+
+Check the cited lines against the same revision. For a specific commit, pass its SHA as \`ref\` to \`find_symbol\`, \`code_graph\` and \`get_file_context\`. Use \`ref="HEAD"\` for the current commit. Uncommitted edits are outside that snapshot.
+
+- [Worked example with a caller and test](https://treedb.ai/agents.md)
+- [Setup, repository configuration and document search](https://treedb.dev/docs.md)
+- [Agent pilot](${evaluationSource}). On ${swe.total} SWE-bench issues, the agent identified a file from the reference patch ${swe.resultHits} times with TreeDB and a scoped handoff versus ${swe.baselineHits} with grep and file reads. Mean tokens increased (${swe.meanTokens}). The pilot graded file identification only.
+- [Full reference and tool arguments](https://treedb.ai/llms-full.txt)
+
+## More integrations
+
+${integrations}
+
+## Embedded database
+
+[Start with the Go library](https://treedb.dev/llms.txt). ${browser}
+`;
