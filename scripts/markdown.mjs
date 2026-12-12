@@ -10,6 +10,7 @@ import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { baselines, distribution } from "../src/content/clickbench-tables.ts";
 import { CLICKBENCH_HOT_COLUMNS, best as bestTimes, first, grouped, groupedPct, queries } from "../src/data/clickbench.mjs";
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
+import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
 import { goOpen, goQuickstart, goResult, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
 import { cases } from "../src/data/use-cases.mjs";
@@ -62,16 +63,22 @@ function buildMarkdownPages() {
 - **Token-Diet v2 (8 multi-hop tasks, Gemini)**. ${agentResults.tokenDiet.before} vs. ${agentResults.tokenDiet.after} with the search skill.
 - **Token-Diet v2 (3 valid pairs, Claude Code CLI)**. ${agentResults.claude.before} vs. ${agentResults.claude.after} with the search skill.`;
 
+  const tryEvents = `[Try JSON in Go](https://treedb.dev/analytics#json-example) to read one event and count three. [Download the Go project](https://treedb.dev${eventsZip}).`;
+
   const goGuide = `In an empty directory with Go 1.26, create a module and add TreeDB.
 
 \`\`\`sh
 ${goQuickstart[0].code}
 \`\`\`
 
-Save this as \`main.go\` and run \`go run .\` to open \`./data\`. The program writes the key \`city:hnl\` and reads it back.
+Save this as \`main.go\`. The program opens \`./data\`, writes the key \`city:hnl\` and reads it back.
 
 \`\`\`go
 ${goOpen}
+\`\`\`
+
+\`\`\`sh
+${goQuickstart[2].code}
 \`\`\`
 
 Expected output: \`${goResult}\`.`;
@@ -81,6 +88,8 @@ Expected output: \`${goResult}\`.`;
 ## Write and read a key
 
 ${goGuide}
+
+${tryEvents}
 
 [Compare all five queries on one billion Bluesky events](https://treedb.dev/benchmarks#json-analytics), including column scans and default aggregate metadata.
 
@@ -388,6 +397,38 @@ ${searchBenchMarkdown("object-storage")}
 
   const analyticsMd = `# JSON analytics in TreeDB
 
+## Read and count three JSON events
+
+[Download the Go 1.26 project](https://treedb.dev${eventsZip}), unzip it and run \`go run .\` in \`treedb-events\`. It creates and removes a temporary database on each run. No dataset is required.
+
+This hybrid collection keeps the documents and prepares a column for \`data.commit.collection\` on write. The program reads event \`a\` by ID, groups the events by scanning the column, requests stored counts and checks the answers agree. Command WAL is required for column writes.
+
+To build it from scratch, run these commands in an empty directory.
+
+\`\`\`sh
+${eventsSteps[0].code}
+\`\`\`
+
+Save this as \`main.go\`.
+
+\`\`\`go
+${eventsSteps[1].code}
+\`\`\`
+
+\`\`\`sh
+${eventsSteps[2].code}
+\`\`\`
+
+Expected output
+
+\`\`\`text
+${eventsOutput}
+\`\`\`
+
+The second query reads summaries and scans zero event rows. Change \`"like"\` to \`"post"\` and run it again to see all three posts.
+
+## Storage layouts
+
 Choose a storage layout per collection in your Go application.
 
 ${layouts.map(({name, usage, detail}) => `- **${name}** — ${usage}. ${detail}`).join("\n")}
@@ -606,6 +647,8 @@ ${layoutMarkdown(["Query", "1M best", "1M median", "100k best", "100k median"], 
 ## 1. Write a key and read it back
 
 ${goGuide}
+
+${tryEvents}
 
 Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed\` can lose recent writes in a crash. Reserve \`ProfileNoWALFast\` for data you can rebuild. [Compare the profiles](https://treedb.dev/benchmarks#core-engine).
 

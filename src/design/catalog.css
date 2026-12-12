@@ -222,6 +222,10 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   overflow-wrap: anywhere;
 }
 .workbench pre { border: 1px solid var(--rule-strong); }
+/* Keep the tabs and copy control within reach for full Go programs. */
+@media screen and (scripting: enabled) {
+  .workbench pre[data-language] { max-block-size: min(50vh, 28rem); tab-size: 2; }
+}
 :is(.workbench,.code-sample) pre code { font-size: inherit; background: none; color: inherit; padding: 0; }
 .catalog { margin-top: 1rem; }
 .specimen { border-top: 1px solid var(--rule-strong); padding-top: 1rem; }

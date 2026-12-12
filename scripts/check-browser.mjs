@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
+import { goQuickstart, scanSteps } from "../src/data/go.mjs";
 import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
@@ -72,6 +74,63 @@ async function checkNavigation(page, mobile) {
   assert.equal(await primary.getByRole("link", { name: "Benchmarks", exact: true }).getAttribute("aria-current"), "page");
 }
 
+async function checkGoSteps(page, workbench, steps) {
+  // Exercise the real handler without replacing a local user's clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedCommand = text; } },
+  }));
+  const initialURL = page.url();
+  const tabs = workbench.getByRole("tab");
+  const copy = workbench.locator("[data-copy-active]");
+  assert.equal(await tabs.count(), steps.length);
+  for (const [index, { code, label, language }] of steps.entries()) {
+    await tabs.nth(index).press("Enter");
+    assert.equal(page.url(), initialURL);
+    assert.equal(await copy.textContent(), "Copy");
+    assert.ok((await copy.getAttribute("aria-label")).includes(label));
+    const block = workbench.getByRole("tabpanel").locator("pre").first();
+    assert.equal(await block.textContent(), code);
+    assert.ok(await block.evaluate(el => el.scrollWidth <= el.clientWidth), "Clipped example");
+    if (!language) {
+      const lines = await block.evaluate(el => {
+        const css = getComputedStyle(el);
+        const height = el.scrollHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+        return Math.round(height / parseFloat(css.lineHeight));
+      });
+      assert.equal(lines, code.split("\n").length, "Unexpected line break in shell commands");
+    }
+    await copy.press("Enter");
+    await copy.press("Enter");
+    assert.equal(await copy.textContent(), "Copied");
+    assert.equal(await page.evaluate(() => window.copiedCommand), code);
+  }
+}
+
+async function checkJSON(page) {
+  for (const route of ["/", "/docs/", "/analytics/"]) {
+    await open(page, route);
+    const link = page.locator('.intro a[href$="#json-example"]');
+    assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom < 500), route);
+    await link.press("Enter");
+    await page.waitForURL(/\/analytics\/?#json-example$/);
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.locator("#json-example h2").evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.top >= document.querySelector(".site-header").getBoundingClientRect().bottom && box.bottom <= innerHeight;
+    }), route);
+  }
+  const demo = page.locator("#json-example");
+  assert.equal(await demo.locator(".code-sample pre").textContent(), eventsOutput);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    demo.locator(`a[href="${eventsZip}"]`).click(),
+  ]);
+  assert.equal(download.suggestedFilename(), eventsZip.split("/").at(-1));
+  assert.equal(await download.failure(), null);
+  await download.delete();
+  await checkGoSteps(page, demo.locator("[data-workbench]"), eventsSteps);
+}
+
 async function checkQuickstart(page) {
   await open(page, "/");
   const workbench = page.locator('[data-ui="Workbench.quickstart"]');
@@ -85,34 +144,12 @@ async function checkQuickstart(page) {
   await tabs.first().press("ArrowRight");
   assert.equal(await tabs.nth(1).getAttribute("aria-selected"), "true");
   assert.equal(new URL(page.url()).hash, "#quickstart");
-  // Exercise the actual copy handler without replacing a local user's clipboard.
-  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
-    value: { writeText: async text => { window.copiedCommand = text; } },
-  }));
-  const copy = workbench.locator("[data-copy-active]");
-  for (const tab of await tabs.all()) {
-    await tab.press("Enter");
-    assert.equal(await copy.textContent(), "Copy command");
-    assert.ok((await copy.getAttribute("aria-label")).includes(await tab.textContent()));
-    const block = workbench.getByRole("tabpanel").locator("pre");
-    assert.ok(await block.evaluate(el => el.scrollWidth <= el.clientWidth), "Clipped install command");
-    const command = await block.getAttribute("data-copy-source");
-    assert.ok(command?.length);
-    await copy.press("Enter");
-    await copy.press("Enter");
-    assert.equal(await copy.textContent(), "Copied");
-    assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
-  }
+  await checkGoSteps(page, workbench, goQuickstart);
 
   await open(page, "/engine/");
   await page.locator('a[href="#range-scan"]').click();
   const scan = page.locator("#range-scan");
-  await scan.getByRole("tab", { name: "3. Run" }).click();
-  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
-    value: { writeText: async text => { window.copiedCommand = text; } },
-  }));
-  await scan.locator("[data-copy-active]").click();
-  assert.equal(await page.evaluate(() => window.copiedCommand), "go run .");
+  await checkGoSteps(page, scan.locator("[data-workbench]"), scanSteps);
   assert.equal(await scan.getByRole("tabpanel").locator(".code-sample pre").textContent(), "city:hnl Honolulu\ncity:lih Lihue");
 
   await open(page, "/docs/");
@@ -125,6 +162,9 @@ async function checkQuickstart(page) {
       return top >= document.querySelector(".site-header").getBoundingClientRect().bottom && top < innerHeight;
     }));
   }
+
+  await checkGoSteps(page, page.locator("#doc-go-cmd"), goQuickstart);
+  await checkJSON(page);
 
   for (const [id, pattern] of [
     ["dash-memory", /memory-serve --http 127\.0\.0\.1:7338/],

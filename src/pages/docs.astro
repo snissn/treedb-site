@@ -36,7 +36,8 @@ const metadata = {
       <p>Embed TreeDB in a Go program or connect a coding agent to a local repository.</p>
       <Group layout="row">
         <Action href="#engine-quickstart" tone="primary">Go quickstart</Action>
-        <Action href="#install">Agent setup</Action>
+        <Action href="/analytics#json-example">Try JSON in Go</Action>
+        <a href="#install">Agent setup ↓</a>
       </Group>
     </Hero>
     <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
@@ -50,17 +51,17 @@ const metadata = {
       ["#okf-bundles", "Markdown & OKF"],
       ["#parquet-ingest", "Parquet"],
     ]} />
-    <Card id="engine-quickstart">
+    <Group id="engine-quickstart">
       <Kicker>Go quickstart</Kicker>
       <h2>Read and write a key</h2>
       <p>Create a local database that stores <code>Honolulu</code> under <code>city:hnl</code>.</p>
       <GoQuickstart id="doc-go-cmd" />
-      <a href="/object-storage#wasm-build">Compile a read-only Go app to WebAssembly →</a>
+      <Group layout="row"><a href="/object-storage#wasm-build">Compile a read-only Go app to WebAssembly →</a></Group>
       <Disclosure title="Which write policy should I use?">
         <p>Start with <code>ProfileCommandWALDurable</code>. It keeps a write-ahead log for recovery. <code>ProfileCommandWALRelaxed</code> can lose recent writes in a crash. Use <code>ProfileNoWALFast</code> only for data you can rebuild.</p>
         <a href="/benchmarks#core-engine">Compare the three profiles →</a>
       </Disclosure>
-    </Card>
+    </Group>
     <Card id="install">
       <Kicker>Agent setup</Kicker>
       <h2>Index a Git repository</h2>
