@@ -8,7 +8,7 @@ import { searchBenchEvidence as s3 } from "./searchbench.mjs";
 export const database = [
   {
     href: "#core-engine", title: "Document inserts", tab: "Documents", key: "engine",
-    summary: `With two extra indexes and a final flush, TreeDB wrote ${engineHighlights.tree} docs/s and MongoDB wrote ${engineHighlights.mongo} docs/s in durable mode.`,
+    summary: `In one durable load with two extra indexes, TreeDB wrote ${engineHighlights.tree} docs/s and MongoDB wrote ${engineHighlights.mongo} docs/s, including the final flush.`,
   },
   {
     href: "#json-analytics", title: "JSON analytics", tab: "JSON", key: "clickhouse",

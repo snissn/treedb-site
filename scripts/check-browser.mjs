@@ -8,6 +8,7 @@ import { examples as parquetExamples } from "../src/content/docs-examples.ts";
 import { mirrorExample, parquetExample } from "../src/content/object-storage-examples.ts";
 import { parquetZip, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { cases, starters } from "../src/data/use-cases.mjs";
+import { policies, count, operationRates } from "../src/data/engine.mjs";
 import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
@@ -702,7 +703,7 @@ async function checkBenchmarkTabs(page, theme) {
   await page.locator('[data-suite-filter="engine"]').click();
   const chart = page.locator("[data-comparison]");
   const rates = chart.locator("table:visible");
-  for (const policy of ["Durable", "Relaxed", "Fast"]) {
+  for (const { label: policy, inserts } of policies) {
     await chart.getByLabel("Write policy").selectOption({ label: policy });
     for (const timing of ["Final flush", "Client reply"]) {
       await chart.getByLabel("Timing").selectOption({ label: timing });
@@ -711,13 +712,25 @@ async function checkBenchmarkTabs(page, theme) {
       assert.equal(await rates.locator("tbody tr").count(), 7);
       assert.ok(await rates.evaluate(table => [...table.querySelectorAll("td,th")].every(cell =>
         cell.scrollWidth <= cell.clientWidth && cell.getBoundingClientRect().right <= innerWidth)));
-      if (policy === "Durable") {
-        const row = await rates.locator("tbody tr").nth(2).locator("td").allTextContents();
-        assert.deepEqual(row, timing === "Final flush"
-          ? ["286,135", "280,287", "0.98×"] : ["356,864", "455,115", "1.28×"]);
-      }
+      const rendered = await rates.locator("tbody tr").evaluateAll(rows =>
+        rows.map(row => [...row.cells].map(cell => cell.textContent)));
+      const offset = timing === "Final flush" ? 3 : 1;
+      assert.deepEqual(rendered, inserts.map(row => {
+        const tree = row[offset], mongo = row[offset + 1];
+        return [String(row[0]), count(mongo), count(tree), (tree / mongo).toFixed(2) + "×"];
+      }), `${policy} · ${timing}`);
     }
   }
+
+  const operations = page.locator("#document-operations");
+  await operations.locator("summary").click();
+  await operations.locator("table").waitFor({ state: "visible" });
+  // Uppercasing the micro sign makes it look like the abbreviation for milliseconds.
+  assert.deepEqual((await operations.locator("thead th").allTextContents()).slice(-2),
+    ["MongoDB p95 (microseconds)", "TreeDB p95 (microseconds)"]);
+  assert.deepEqual(await operations.locator("tbody tr").evaluateAll(rows =>
+    rows.map(row => [...row.cells].map(cell => cell.textContent.trim()))), operationRates.rows);
+  await assertLayout(page, theme);
 
   for (const id of ["clickhouse", "json-analytics-1000m"]) {
     await open(page, "/");
