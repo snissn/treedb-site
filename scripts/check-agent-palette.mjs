@@ -18,7 +18,85 @@ async function checkWidths(page) {
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
+export async function checkPaletteDialogs(browser, url) {
+  const page = await browser.newPage();
+  const compare = page.locator("#compare");
+  const dialog = page.locator("#comparison");
+  const css = page.locator("#export");
+  const commands = dialog.locator('[data-compare="draft"] [data-view="terminal"] [data-copy-commands]');
+  const fallback = page.locator("#copy-fallback");
+  const text = fallback.locator("textarea");
+  // HTMLElement.click() models a WebKit pointer click without implicit button focus.
+  const activate = button => button.evaluate(node => node.click());
+  const focused = button => button.evaluate(node => document.activeElement === node);
+  const denyLast = () => page.evaluate(() => window.pendingCopies.pop()(new Error("Denied")));
+  const escape = () => page.keyboard.press("Escape");
+  page.setDefaultTimeout(5000);
+  try {
+    await page.addInitScript(() => {
+      window.pendingCopies = [];
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: () => new Promise((_, reject) => window.pendingCopies.push(reject)) },
+      });
+    });
+    await page.goto(url);
+    await page.locator("#hex-primary").focus();
+    await activate(compare);
+    await escape();
+    assert.ok(await focused(compare), "Escape should return focus to Compare");
+    await page.keyboard.press(browser.browserType().name() === "webkit" ? "Alt+Tab" : "Tab");
+    assert.ok(await focused(css));
+
+    await page.locator("#hex-primary").focus();
+    await activate(css);
+    await denyLast();
+    assert.equal(await text.inputValue(), cssText(presets.cyber));
+    assert.ok(await text.evaluate(node => node.selectionStart === 0 && node.selectionEnd === node.value.length));
+    await escape();
+    assert.ok(await focused(css), "Escape should return focus to Copy CSS");
+
+    await compare.click();
+    await activate(commands);
+    await denyLast();
+    assert.equal(await text.inputValue(), syncRegistry + "\ntreedb-repo-mcp repos status");
+    await fallback.locator("form button").click();
+    assert.ok(await focused(commands), "The nested copy button should regain focus inside Compare");
+
+    await activate(commands);
+    await dialog.locator("form button").click();
+    await denyLast();
+    assert.ok(await fallback.isHidden());
+    assert.ok(await focused(compare));
+
+    // A later comparison, even with the very same DOM button, is a new interaction.
+    await compare.click();
+    await commands.focus();
+    await activate(commands);
+    await escape();
+    await compare.click();
+    await commands.focus();
+    await denyLast();
+    assert.ok(await fallback.isHidden());
+    assert.ok(await focused(commands));
+    await escape();
+
+    // Reject out of order. The older copy must leave the current selection intact.
+    await activate(css);
+    await activate(page.locator('[data-role="primary"] button'));
+    await denyLast();
+    await denyLast();
+    assert.equal(await text.inputValue(), presets.cyber.primary.toUpperCase());
+    assert.ok(await focused(text));
+    assert.ok(await text.evaluate(node => node.selectionStart === 0 && node.selectionEnd === node.value.length));
+    await escape();
+    assert.ok(await focused(page.locator('[data-role="primary"] button')));
+  } finally {
+    await page.close();
+  }
+}
+
 export async function checkAgentPalette(browser, url) {
+  await checkPaletteDialogs(browser, url);
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -65,17 +143,17 @@ export async function checkAgentPalette(browser, url) {
     await el("#reset").click();
     await typography.press("Enter");
     const face = live.getByLabel("Typeface");
-    const headingFont = selector => el(selector + " .sample-title").evaluate(node => getComputedStyle(node).fontFamily);
+    const headingFont = selector => el(selector + " .sample-title").evaluate(node => getComputedStyle(node).fontFamily.replaceAll('"', ''));
     assert.match(await headingFont(".preview"), /Space Grotesk/);
     await face.selectOption("system");
     assert.match(await live.locator("[data-pairing]").textContent(), /System mono/);
     await checkWidths(page);
     assert.match(await headingFont(".preview"), /^system-ui/);
     await el("#compare").click();
-    assert.match(await headingFont('[data-example="reference"]'), /^"Source Sans Pro"/);
+    assert.match(await headingFont('[data-example="reference"]'), /^Source Sans Pro,/);
     assert.match(await headingFont('[data-example="draft"]'), /^system-ui/);
     await el('#comparison [data-typeface]').selectOption("geometric");
-    assert.match(await headingFont('[data-example="reference"]'), /^"Source Sans Pro"/);
+    assert.match(await headingFont('[data-example="reference"]'), /^Source Sans Pro,/);
     assert.match(await headingFont('[data-example="draft"]'), /Space Grotesk/);
     assert.equal(await face.inputValue(), "geometric");
     assert.match(await live.locator("[data-pairing]").textContent(), /IBM Plex Mono/);
