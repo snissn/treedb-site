@@ -1,0 +1,110 @@
+---
+import { highlights } from "../data/agents.mjs";
+import Action from "../components/Action.astro";
+import Band from "../components/Band.astro";
+import Card from "../components/Card.astro";
+import Grid from "../components/Grid.astro";
+import Group from "../components/Group.astro";
+import Hero from "../patterns/Hero.astro";
+import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
+import Page from "../layouts/Page.astro";
+import Section from "../patterns/Section.astro";
+import Site from "../layouts/Site.astro";
+import Workbench from "../patterns/Workbench.astro";
+import { prompt } from "../data/setup";
+import { quickstart } from "../content/index-examples";
+
+const metadata = {
+  "title": "TreeDB — Compressed Copy-on-Write B+Tree Engine & Local Agent Search",
+  "description": "TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency — powering local coding-agent search and memory, Mongo wire compatibility, vectors, and real-time JSON analytics.",
+  "canonicalPath": "/",
+  "markdownPath": "/index.md",
+  "currentNav": "home",
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TreeDB",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://treedb.dev/",
+    "description": "TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency, plus a local MCP server for coding agents."
+  }
+};
+---
+<Site {...metadata}>
+  <Page template="landing">
+    <Hero slot="hero" variant="headline" title={"TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency."} />
+    <Band>TreeDB has insane performance. Check out our <a href="/benchmarks">benchmarks</a>.</Band>
+    <Section id="mcp-agents">
+      <Card variant="split">
+        <Group>
+          <Kicker>TreeDB for Coding Agents · 100% Local · v0.16.0</Kicker>
+          <h2>TreeDB-powered Code Search and Memory for your agents</h2>
+          <p>Faster completion times and higher coding success rates for Claude Code, Codex, Cursor, Pi, and Antigravity. Code indexing runs locally on your development environment and uses fewer resources than competitors.</p>
+          <Metrics label="Measured improvements" items={highlights} />
+        </Group>
+        <Workbench variant="quickstart" title="Quickstart" label="1-command quickstart" tabs={quickstart}>
+          <Fragment slot="qs-mcp"><p>Installs the local binary and wires Claude Code, Codex, Cursor, Pi, and Antigravity. Or paste <a href="/llms.txt"><code>treedb.dev/llms.txt</code></a> into your agent.</p></Fragment>
+          <Fragment slot="qs-memory"><p>Drop-in replacement for all 9 <code>@modelcontextprotocol/server-memory</code> tools with WAL crash durability and 1,361× faster <code>open_nodes</code>.</p></Fragment>
+          <Fragment slot="qs-mem0"><p>Unified vector + graph memory in 1 binary (lazy-HNSW + <code>scalar_u8</code> + <code>5.6×</code> faster 10k scoped graph traversal).</p></Fragment>
+          <Fragment slot="qs-es"><p>Elasticsearch-compatible <code>/_bulk</code> &amp; <code>/_search</code> HTTP subset with 4.8×–9.3× lower RAM than OpenSearch 2.19.0.</p></Fragment>
+          <Group layout="row">
+            <Action copy={{ text: prompt }}>Copy agent prompt</Action>
+            <a href="/agents">Learn more →</a>
+            <a href="/use-cases#runnable-kits">Runnable kits →</a>
+          </Group>
+        </Workbench>
+      </Card>
+    </Section>
+    <Section id="under-the-hood">
+      <Kicker>Under the Hood</Kicker>
+      <h2>The engine powering it.</h2>
+      <Grid columns="three">
+        <Card>
+          <h3>Storage Engine</h3>
+          <p>Embedded Go library, MongoDB-compatible gateway, native TCP wire server, and multi-node Raft.</p>
+          <a href="/engine">Explore /engine →</a>
+        </Card>
+        <Card>
+          <h3>Real-Time JSON Analytics</h3>
+          <p>Keep full lossless JSON documents alongside compressed analytical columns in one process.</p>
+          <a href="/analytics">Explore /analytics →</a>
+        </Card>
+        <Card>
+          <h3>Benchmarks &amp; Caveats</h3>
+          <p>All 5-way coding agent, ORCA &amp; SWE-bench, 4 GiB survival, ClickHouse, PostgreSQL 17, MongoDB 9, SQLite, vector, OpenSearch, <code>server-memory</code>, and <code>mem0</code> results.</p>
+          <a href="/benchmarks">Explore /benchmarks →</a>
+        </Card>
+      </Grid>
+      <Group layout="row">
+        <p><strong>One engine, seven workloads:</strong> Column Store HTAP, MongoDB-compatible documents, embedded KV, code &amp; docs MCP, scoped agent memory, enterprise RAG, and LLM observability.</p>
+        <Action href="/use-cases" small>Explore Use Cases →</Action>
+      </Group>
+    </Section>
+    <Section id="live-wasm-demos">
+      <Kicker>Live in Browser WebAssembly</Kicker>
+      <h2>Try TreeDB WASM + OPFS with zero server.</h2>
+      <Card variant="recessed">
+        <Group>
+          <Group>
+            <Kicker>Google DeepMind Formal Papers &amp; PaperLib</Kicker>
+            <h3>Interactive Lean 4 Mathematical Atlas powered by TreeDB WASM</h3>
+            <p>Browse 30 mathematical areas, formalized papers, subtopics, and 566,231 Lean 4 declarations directly in your browser. TreeDB compiles to <code>js/wasm</code> on OPFS, boots from a <code>0.11 MiB</code> metadata pack, and lazy-fetches only the <code>128 KiB</code> value-log blocks your queries touch over HTTP <code>206 Range</code> — with a live BitTorrent-style OPFS piece-map inspector.</p>
+          </Group>
+          <Group layout="row">
+            <Action href="https://formal-papers.treedb.dev" tone="primary">Explore Formal Papers →</Action>
+            <Action href="https://github.com/snissn/formal-papers" small>GitHub ↗</Action>
+          </Group>
+        </Group>
+        <Metrics items={[
+          ["85,809", "Lean 4 files indexed"],
+          ["566,231", "Declarations & 4,591 megatheorems"],
+          ["0.11 MiB", "Cold boot meta pack (4 MiB index.db)"],
+          ["128 KiB", "Lazy HTTP 206 OPFS blocks"],
+        ]} />
+      </Card>
+    </Section>
+  </Page>
+</Site>
