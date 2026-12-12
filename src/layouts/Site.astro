@@ -1,0 +1,144 @@
+---
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { collections, defaultCollection } from "../../public/palette-colors.js";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  currentNav?: string;
+  markdownPath?: string;
+  jsonLd?: Record<string, unknown>;
+}
+const { title, description, canonicalPath, currentNav, markdownPath, jsonLd } = Astro.props;
+const studioDefault = collections[defaultCollection];
+const favicon = readFileSync("public/favicon.svg");
+const faviconVersion = createHash("sha256").update(favicon).digest("hex").slice(0, 12);
+const tree = readFileSync("public/treedb-logo-light.svg", "utf8").replace("<svg ", '<svg id="studio-tree" ');
+const nav = [
+  ["/agents", "Agents"], ["/use-cases", "Use Cases"], ["/engine", "Engine"],
+  ["/object-storage", "Object Storage"], ["/analytics", "Analytics"],
+  ["/benchmarks", "Benchmarks"], ["/docs", "Docs"],
+];
+const canonicalUrl = `https://treedb.dev${canonicalPath}`;
+const ogImage =
+  canonicalPath === "/agents"
+    ? "https://treedb.dev/og-agents.png"
+    : "https://treedb.dev/og-engine.png";
+const ghHref =
+  canonicalPath === "/agents"
+    ? "https://github.com/snissn/treedb-repo-mcp"
+    : "https://github.com/snissn/gomap";
+const paletteRoute = canonicalPath === "/pallette";
+const lightCanvas = paletteRoute ? studioDefault.paper[2].split(" ")[0] : "#f7f7ea";
+const darkCanvas = paletteRoute ? studioDefault.paper[3].split(" ")[0] : "#111310";
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title}</title>
+  <meta name="description" content={description}>
+  <meta name="theme-color" content={lightCanvas}>
+  <link rel="canonical" href={canonicalUrl}>
+  {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} title="Markdown version">}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content={description}>
+  <meta property="og:url" content={canonicalUrl}>
+  <meta property="og:image" content={ogImage}>
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content={title}>
+  <meta name="twitter:description" content={description}>
+  <meta name="twitter:image" content={ogImage}>
+  <meta name="go-import" content="treedb.dev git https://github.com/snissn/treedb">
+  <meta name="go-source" content={"treedb.dev https://github.com/snissn/treedb https://github.com/snissn/treedb/tree/main{/dir} https://github.com/snissn/treedb/blob/main{/dir}/{file}#L{line}"}>
+  <link rel="icon" href={`/favicon.svg?v=${faviconVersion}`} type="image/svg+xml"
+        data-light={`/favicon-light.svg?v=${faviconVersion}`} data-dark={`/favicon-dark.svg?v=${faviconVersion}`}>
+  <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
+  <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
+  <script is:inline define:vars={{ lightCanvas, darkCanvas }}>
+    (function(){
+      var k="treedb-theme",s=null;
+      try{var v=localStorage.getItem(k);if(v==="light"||v==="dark")s=v;}catch(e){}
+      var mq=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");
+      var t=s||(mq&&mq.matches?"dark":"light");
+      var r=document.documentElement;
+      r.dataset.theme=t;
+      r.style.colorScheme=t;
+      var m=document.querySelector('meta[name="theme-color"]');
+      if(m)m.setAttribute("content",t==="dark"?darkCanvas:lightCanvas);
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+  {paletteRoute && <link rel="modulepreload" href="/palette.js">}
+  {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
+  <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5V8HL2L"></script>
+  <script is:inline>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+</head>
+<body>
+  <div class="preview-banner" role="region" aria-label="Pre-Alpha Developer Preview status">
+    <div class="preview-banner-inner">
+      <p class="preview-banner-text"><span class="preview-banner-badge">Pre-Alpha</span>TreeDB is in Pre-Alpha Developer Preview&nbsp;— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on <a class="preview-banner-link" href="https://github.com/snissn/gomap" target="_blank" rel="noopener">GitHub&nbsp;<span aria-hidden="true">→</span></a></p>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-mark" href="/" aria-label="TreeDB home">
+        {paletteRoute ? <svg class="brand-logo" width="32" height="32" aria-hidden="true" set:html={tree} /> : ["light", "dark"].map(theme => <img class={`brand-logo brand-logo--${theme}`} src={`/treedb-logo-${theme}.svg`} width="32" height="32" alt="" aria-hidden="true" />)}
+        <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        {nav.map(([href, label]) => <a href={href} aria-current={currentNav === href.slice(1) ? "page" : undefined}>{label}</a>)}
+        <a class="nav-ext" href={ghHref} target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+      <div class="header-actions">
+        <button class="nav-menu-btn" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+          <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <slot />
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <a class="brand-mark brand-mark--sm" href="/" aria-label="TreeDB home">
+        {paletteRoute ? <svg class="brand-logo" width="22" height="22" aria-hidden="true"><use href="#studio-tree"/></svg> : ["light", "dark"].map(theme => <img class={`brand-logo brand-logo--${theme}`} src={`/treedb-logo-${theme}.svg`} width="22" height="22" alt="" aria-hidden="true" />)}
+        <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
+      </a>
+      <span>· MIT Licensed · Compressed B+Tree Storage &amp; Local Agent Indexing</span>
+    </div>
+    <div class="footer-links">
+      <a href="/agents">Agents</a>
+      <a href="/use-cases">Use Cases</a>
+      <a href="/engine">Engine</a>
+      <a href="/object-storage">Object Storage</a>
+      <a href="/analytics">Analytics</a>
+      <a href="/benchmarks">Benchmarks</a>
+      <a href="/clickbench">ClickBench</a>
+      <a href="/docs">Docs</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/llms-full.txt">llms-full.txt</a>
+      <a href="/install.sh">install.sh</a>
+      <a href="https://formal-papers.treedb.dev">Formal Papers</a>
+      <a href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">treedb-repo-mcp</a>
+      <a href="https://github.com/snissn/gomap" target="_blank" rel="noopener">gomap</a>
+    </div>
+  </footer>
+  <script is:inline src="/app.js" defer></script>
+</body>
+</html>

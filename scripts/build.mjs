@@ -1,8 +1,3 @@
-#!/usr/bin/env node
-import { createHash } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, wheelStops, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
@@ -17,44 +12,8 @@ const blues = [studioDefault.blue, ...blueScale];
 const reds = [studioDefault.red, ...lighterFirst(crimsonScale)];
 const papers = [studioDefault.paper, collections.Sunrise.paper, ...lighterFirst(ivoryScale)];
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PUBLIC_DIR = path.join(ROOT, "public");
-const DIST_DIR = path.join(ROOT, "dist");
-const favicon = fs.readFileSync(path.join(PUBLIC_DIR, "favicon.svg"), "utf8");
-const faviconVersion = createHash("sha256").update(favicon).digest("hex").slice(0, 12);
-
 const INSTALL_CMD = "curl -fsSL https://treedb.dev/install.sh | sh";
 const AGENT_PROMPT = "Follow https://treedb.dev/llms.txt to install treedb-repo-mcp, wire its search and scoped-memory skills (treedb-repo-mcp setup), and index this workspace.";
-
-function copyRecursive(src, dest) {
-  const stat = fs.statSync(src);
-  if (stat.isDirectory()) {
-    fs.mkdirSync(dest, { recursive: true });
-    for (const entry of fs.readdirSync(src)) {
-      if (entry === ".DS_Store") continue;
-      copyRecursive(path.join(src, entry), path.join(dest, entry));
-    }
-    return;
-  }
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.copyFileSync(src, dest);
-}
-
-function btreeIcon(size = 32) {
-  return (
-    `<img class="brand-logo brand-logo--light" src="/treedb-logo-light.svg" width="${size}" height="${size}" alt="" aria-hidden="true">` +
-    `<img class="brand-logo brand-logo--dark" src="/treedb-logo-dark.svg" width="${size}" height="${size}" alt="" aria-hidden="true">`
-  );
-}
-
-// Inline the canonical artwork once so both studio marks can follow live swatches.
-function studioIcon(size, includeArtwork = false) {
-  const artwork = includeArtwork
-    ? fs.readFileSync(path.join(PUBLIC_DIR, "treedb-logo-light.svg"), "utf8")
-        .replace("<svg ", '<svg id="studio-tree" ')
-    : '<use href="#studio-tree"/>';
-  return `<svg class="brand-logo" width="${size}" height="${size}" aria-hidden="true">${artwork}</svg>`;
-}
 
 function renderClientWorkbench(prefix = "home") {
   const id = (name) => `${prefix}-${name}`;
@@ -132,146 +91,6 @@ function enhanceTablesHtml(html) {
     return `<table class="${cls}">${updatedInner}</table>`;
   });
   return out;
-}
-
-function renderShell({ title, description, canonicalPath, markdownPath, currentNav, jsonLd, bodyHtml }) {
-  const enhancedBodyHtml = enhanceTablesHtml(bodyHtml);
-  const canonicalUrl = `https://treedb.dev${canonicalPath}`;
-  const ogImage =
-    canonicalPath === "/agents"
-      ? "https://treedb.dev/og-agents.png"
-      : "https://treedb.dev/og-engine.png";
-  const ghHref =
-    canonicalPath === "/agents"
-      ? "https://github.com/snissn/treedb-repo-mcp"
-      : "https://github.com/snissn/gomap";
-
-  const navLink = (href, label, key) =>
-    `<a href="${href}"${currentNav === key ? ' aria-current="page"' : ""}>${label}</a>`;
-
-  const mdLinkTag = markdownPath
-    ? `\n  <link rel="alternate" type="text/markdown" href="${markdownPath}" title="Markdown version">`
-    : "";
-
-  const ldTag = jsonLd
-    ? `\n  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`
-    : "";
-
-  const paletteRoute = canonicalPath === "/pallette";
-  const lightCanvas = paletteRoute ? studioDefault.paper[2].split(" ")[0] : "#f7f7ea";
-  const darkCanvas = paletteRoute ? studioDefault.paper[3].split(" ")[0] : "#111310";
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}</title>
-  <meta name="description" content="${description}">
-  <meta name="theme-color" content="${lightCanvas}">
-  <link rel="canonical" href="${canonicalUrl}">${mdLinkTag}
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${description}">
-  <meta property="og:url" content="${canonicalUrl}">
-  <meta property="og:image" content="${ogImage}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${title}">
-  <meta name="twitter:description" content="${description}">
-  <meta name="twitter:image" content="${ogImage}">
-  <meta name="go-import" content="treedb.dev git https://github.com/snissn/treedb">
-  <meta name="go-source" content="treedb.dev https://github.com/snissn/treedb https://github.com/snissn/treedb/tree/main{/dir} https://github.com/snissn/treedb/blob/main{/dir}/{file}#L{line}">
-  <link rel="icon" href="/favicon.svg?v=${faviconVersion}" type="image/svg+xml"
-        data-light="/favicon-light.svg?v=${faviconVersion}" data-dark="/favicon-dark.svg?v=${faviconVersion}">
-  <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
-  <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
-  <script>
-    (function(){
-      var k="treedb-theme",s=null;
-      try{var v=localStorage.getItem(k);if(v==="light"||v==="dark")s=v;}catch(e){}
-      var mq=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");
-      var t=s||(mq&&mq.matches?"dark":"light");
-      var r=document.documentElement;
-      r.dataset.theme=t;
-      r.style.colorScheme=t;
-      var m=document.querySelector('meta[name="theme-color"]');
-      if(m)m.setAttribute("content",t==="dark"?"${darkCanvas}":"${lightCanvas}");
-    })();
-  </script>
-  <link rel="stylesheet" href="/styles.css">${paletteRoute ? '\n  <link rel="modulepreload" href="/palette.js">' : ""}${ldTag}
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5V8HL2L"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>
-</head>
-<body>
-  <div class="preview-banner" role="region" aria-label="Pre-Alpha Developer Preview status">
-    <div class="preview-banner-inner">
-      <p class="preview-banner-text"><span class="preview-banner-badge">Pre-Alpha</span>TreeDB is in Pre-Alpha Developer Preview&nbsp;— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on <a class="preview-banner-link" href="https://github.com/snissn/gomap" target="_blank" rel="noopener">GitHub&nbsp;<span aria-hidden="true">→</span></a></p>
-    </div>
-  </div>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand-mark" href="/" aria-label="TreeDB home">
-        ${paletteRoute ? studioIcon(32, true) : btreeIcon(32)}
-        <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
-      </a>
-      <nav class="site-nav" id="site-nav" aria-label="Primary">
-        ${navLink("/agents", "Agents", "agents")}
-        ${navLink("/use-cases", "Use Cases", "use-cases")}
-        ${navLink("/engine", "Engine", "engine")}
-        ${navLink("/object-storage", "Object Storage", "object-storage")}
-        ${navLink("/analytics", "Analytics", "analytics")}
-        ${navLink("/benchmarks", "Benchmarks", "benchmarks")}
-        ${navLink("/docs", "Docs", "docs")}
-        <a class="nav-ext" href="${ghHref}" target="_blank" rel="noopener">GitHub ↗</a>
-      </nav>
-      <div class="header-actions">
-        <button class="nav-menu-btn" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
-          <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main>
-${enhancedBodyHtml}
-  </main>
-
-  <footer class="site-footer">
-    <div class="footer-brand">
-      <a class="brand-mark brand-mark--sm" href="/" aria-label="TreeDB home">
-        ${paletteRoute ? studioIcon(22) : btreeIcon(22)}
-        <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
-      </a>
-      <span>· MIT Licensed · Compressed B+Tree Storage &amp; Local Agent Indexing</span>
-    </div>
-    <div class="footer-links">
-      <a href="/agents">Agents</a>
-      <a href="/use-cases">Use Cases</a>
-      <a href="/engine">Engine</a>
-      <a href="/object-storage">Object Storage</a>
-      <a href="/analytics">Analytics</a>
-      <a href="/benchmarks">Benchmarks</a>
-      <a href="/clickbench">ClickBench</a>
-      <a href="/docs">Docs</a>
-      <a href="/llms.txt">llms.txt</a>
-      <a href="/llms-full.txt">llms-full.txt</a>
-      <a href="/install.sh">install.sh</a>
-      <a href="https://formal-papers.treedb.dev">Formal Papers</a>
-      <a href="https://github.com/snissn/treedb-repo-mcp" target="_blank" rel="noopener">treedb-repo-mcp</a>
-      <a href="https://github.com/snissn/gomap" target="_blank" rel="noopener">gomap</a>
-    </div>
-  </footer>
-  <script src="/app.js" defer></script>
-</body>
-</html>
-`;
 }
 
 function renderAgentBenchmarkStory({ onBand = false, includeDeterministicRow = false } = {}) {
@@ -464,7 +283,7 @@ function buildHomePage() {
     </section>
   `;
 
-  return renderShell({
+  return {
     title: "TreeDB — Compressed Copy-on-Write B+Tree Engine & Local Agent Search",
     description:
       "TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency — powering local coding-agent search and memory, Mongo wire compatibility, vectors, and real-time JSON analytics.",
@@ -482,8 +301,8 @@ function buildHomePage() {
       description:
         "TreeDB is a new B+Tree database engine built for speed, durability, and RAM/disk efficiency, plus a local MCP server for coding agents.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function buildAgentsPage() {
@@ -845,7 +664,7 @@ function buildAgentsPage() {
     </section>
   `;
 
-  return renderShell({
+  return {
     title: "TreeDB for Agents — Local Code Search, Call Graphs & Drift-Checked Memory",
     description:
       "Give Claude Code, Codex, Cursor, Pi, and Antigravity commit-exact local code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static binary.",
@@ -864,8 +683,8 @@ function buildAgentsPage() {
       description:
         "Local MCP server and CLI providing commit-exact code search, AST call-graph traversal, GitHub issue/PR search, and code-linked agent memory with automatic stale-code drift detection.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function buildUseCasesPage() {
@@ -1349,7 +1168,7 @@ treedb-repo-mcp sync</code></pre>
     </section>
   `;
 
-  return renderShell({
+  return {
     title: "TreeDB Use Cases — Seven Production Workloads on One Storage Engine",
     description:
       "Explore all 7 TreeDB workloads and runnable kits: 1B-row lossless JSON Column Store / HTAP, MongoDB-compatible Document DB, Embedded KV, Multi-Repo Code & Docs MCP, Scoped Agentic Memory, Enterprise RAG & PR Review Bot, and LLM Traces & Observability.",
@@ -1364,8 +1183,8 @@ treedb-repo-mcp sync</code></pre>
       description:
         "Seven production workloads powered by TreeDB: Column Store / HTAP Analytics, Document / MongoDB-Compatible Database, Embedded Key-Value Engine, Multi-Repo Code & Docs MCP, Scoped Agentic Memory & Multi-Agent Coordination, Ontology-Grounded Enterprise RAG & PR Review Bot, and LLM Traces & Agent Observability.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function buildEnginePage() {
@@ -1483,7 +1302,7 @@ val, _ := db.Get([]byte("user:42"))</code></pre>
     </div>
   `;
 
-  return renderShell({
+  return {
     title: "TreeDB Engine — Compressed COW B+Tree for Go, MongoDB Gateway & Raft",
     description:
       "How TreeDB pairs an LSM write front end with a dictionary-ZSTD compressed copy-on-write B+Tree for embedded Go, MongoDB wire compatibility, Raft clusters, text, and vectors.",
@@ -1498,8 +1317,8 @@ val, _ := db.Get([]byte("user:42"))</code></pre>
       description:
         "Architecture and deployment overview of the TreeDB compressed copy-on-write B+Tree storage engine.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function renderSearchBench1BScorecard() {
@@ -2409,7 +2228,7 @@ manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []
     </div>
   `;
 
-  return renderShell({
+  return {
     title: "Zero-Server Object-Storage Mode (Index-Local, Log-Remote) — TreeDB",
     description:
       "Run the exact same TreeDB database directly over S3, Cloudflare R2, Latitude.sh, or GitHub Releases via HTTP Range — 1.53 MiB bootstrap (122x smaller), 0.31 ms warm queries, $0 compute, and $0 TreeDB query fees.",
@@ -2424,8 +2243,8 @@ manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []
       description:
         "How TreeDB separates its B+Tree internal index from immutable value-log segments to serve queries directly over HTTP Range from S3, R2, Latitude.sh, or GitHub Releases with zero compute servers.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function buildAnalyticsPage() {
@@ -2555,7 +2374,7 @@ function buildAnalyticsPage() {
     </section>
   `;
 
-  return renderShell({
+  return {
     title: "Real-Time JSON Analytics — Row, Hybrid Sidecars & Column Store vs. ClickHouse 26.11",
     description:
       "Choose Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection in one embedded process — pairing microsecond _id point reads with 6/6 analytical wins over ClickHouse 26.11 on 10M Bluesky events.",
@@ -2570,8 +2389,8 @@ function buildAnalyticsPage() {
       description:
         "How TreeDB runs Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine for microsecond point reads and sub-50 ms 10M JSON aggregations.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function buildBenchmarksPage() {
@@ -4998,7 +4817,7 @@ function buildBenchmarksPage() {
     </section>
   `;
 
-  return renderShell({
+  return {
     title: "Benchmarks — TreeDB & TreeDB for Agents",
     description:
       "Bare-metal and cloud benchmarks for TreeDB and treedb-repo-mcp against CodeGraph, CodeDB, XERJ, ClickHouse 26.12, PostgreSQL 17.5, MongoDB 9, SQLite, Milvus, Qdrant, and pgvector.",
@@ -5013,8 +4832,8 @@ function buildBenchmarksPage() {
       description:
         "Reproducible bare-metal benchmark tables and caveats across coding agent workloads, JSON analytics, document stores, and vector search.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 const CLICKBENCH_HOT_COLUMNS = [
@@ -5375,7 +5194,7 @@ ${all43RowsHtml}
     </section>
   `;
 
-  return renderShell({
+  return {
     title: "ClickBench 100M (43/43 SQL) Hybrid Columnar Milestone — TreeDB",
     description:
       "TreeDB passes 43/43 (100%) official ClickBench SQL queries on the full 100M (99,997,497-row) hits dataset in pure Go (CGO_ENABLED=0) on AWS EC2 m6i.8xlarge in 370.27 s best-of-3 sum (3.672 s geomean, 51.98 GiB post-load WAL-excl. disk), alongside 100k and 1M bare-metal baselines.",
@@ -5390,8 +5209,8 @@ ${all43RowsHtml}
       description:
         "Verified 100M (99,997,497 rows) AWS EC2 m6i.8xlarge ClickBench 43/43 hybrid columnar SQL benchmark results for TreeDB's embedded pure-Go SQL engine, alongside bare-metal 100k and 1M row-store baselines.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function buildDocsPage() {
@@ -5620,7 +5439,7 @@ manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []
     </div>
   `;
 
-  return renderShell({
+  return {
     title: "Documentation — TreeDB & TreeDB for Agents",
     description:
       "Setup and operational documentation for treedb-repo-mcp, @snissn/pi-treedb, commit-pinned git overlays, code-linked agent memory, and the Go TreeDB storage engine.",
@@ -5634,8 +5453,8 @@ manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []
       url: "https://treedb.dev/docs",
       description: "Setup, CLI, MCP, and Go storage engine reference for TreeDB.",
     },
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function buildPalettePage() {
@@ -6071,7 +5890,7 @@ function buildPalettePage() {
     </div>
   `;
 
-  return renderShell({
+  return {
     title: "Palette Studio & Component Kit — TreeDB",
     description: "Edit TreeDB colors in light and dark mode, compare palettes, explore color harmony and preview live benchmark tables and components.",
     canonicalPath: "/pallette",
@@ -6083,33 +5902,8 @@ function buildPalettePage() {
       name: "TreeDB Palette Studio & Component Kit",
       url: "https://treedb.dev/pallette",
     },
-    bodyHtml,
-  });
-}
-
-function buildNotFoundPage() {
-  const bodyHtml = `
-    <section class="section">
-      <div class="eyebrow">HTTP 404</div>
-      <h1 class="section-title" style="margin-top:0.5rem;">Page not found.</h1>
-      <p class="section-sub" style="margin-top:0.75rem;">The requested path does not exist on <code>treedb.dev</code>.</p>
-      <div style="margin-top:1.75rem; display:flex; gap:1.25rem; flex-wrap:wrap;">
-        <a class="btn-primary" href="/agents">TreeDB for Agents →</a>
-        <a class="link-action" href="/">Home</a>
-        <a class="link-action" href="/engine">Engine</a>
-        <a class="link-action" href="/object-storage">Object Storage</a>
-        <a class="link-action" href="/docs">Docs</a>
-      </div>
-    </section>
-  `;
-
-  return renderShell({
-    title: "404 — TreeDB",
-    description: "Page not found on treedb.dev.",
-    canonicalPath: "/404",
-    currentNav: "",
-    bodyHtml,
-  });
+    bodyHtml: enhanceTablesHtml(bodyHtml),
+  };
 }
 
 function buildMarkdownPages() {
@@ -6878,50 +6672,27 @@ ${harmonyLine("Dark", 3)}
   ];
 }
 
-function main() {
-  fs.rmSync(DIST_DIR, { recursive: true, force: true });
-  fs.mkdirSync(DIST_DIR, { recursive: true });
-  copyRecursive(PUBLIC_DIR, DIST_DIR);
+export { buildMarkdownPages, studioDefault, studioBrand, studioDarkBrand };
 
-  // The standalone icon follows the OS. The theme switch can override it.
-  for (const [theme, disk, index] of [["light", studioBrand, 2], ["dark", studioDarkBrand, 3]]) {
-    const branch = studioDefault.paper[index].split(" ")[3];
-    const style = `<style>:root { --tdb-disk: ${disk}; --tdb-branch: ${branch}; }</style>`;
-    fs.writeFileSync(path.join(DIST_DIR, `favicon-${theme}.svg`), favicon.replace(/<style>[\s\S]*?<\/style>/, style));
+export function checkRoutes(routes, reserved) {
+  const owned = new Set(reserved);
+  for (const route of routes) {
+    if (owned.has(route)) throw new Error(`Duplicate static route /${route}`);
+    owned.add(route);
   }
-
-  const paletteHtml = buildPalettePage();
-  const htmlPages = [
-    ["index.html", buildHomePage()],
-    ["agents/index.html", buildAgentsPage()],
-    ["use-cases/index.html", buildUseCasesPage()],
-    ["engine/index.html", buildEnginePage()],
-    ["object-storage/index.html", buildObjectStoragePage()],
-    ["analytics/index.html", buildAnalyticsPage()],
-    ["benchmarks/index.html", buildBenchmarksPage()],
-    ["clickbench/index.html", buildClickBenchPage()],
-    ["docs/index.html", buildDocsPage()],
-    ["pallette/index.html", paletteHtml],
-    ["palette/index.html", paletteHtml],
-    ["404.html", buildNotFoundPage()],
-  ];
-
-  for (const [relPath, html] of htmlPages) {
-    const outPath = path.join(DIST_DIR, relPath);
-    fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, html, "utf-8");
-  }
-
-  const machineDocs = buildMarkdownPages();
-  for (const [relPath, content] of machineDocs) {
-    const outPath = path.join(DIST_DIR, relPath);
-    fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, content, "utf-8");
-  }
-
-  console.log(
-    `Built ${htmlPages.length} HTML pages + ${machineDocs.length} Markdown/LLM docs + static assets into ${DIST_DIR}`,
-  );
 }
 
-main();
+// Shrink this list as routes acquire their own Astro templates.
+export function legacyPages(reserved) {
+  const palette = buildPalettePage();
+  /** @type {Array<[string, ReturnType<typeof buildHomePage>]>} */
+  const pages = [
+    ["", buildHomePage()], ["agents", buildAgentsPage()], ["use-cases", buildUseCasesPage()],
+    ["engine", buildEnginePage()], ["object-storage", buildObjectStoragePage()],
+    ["analytics", buildAnalyticsPage()], ["benchmarks", buildBenchmarksPage()],
+    ["clickbench", buildClickBenchPage()], ["docs", buildDocsPage()],
+    ["pallette", palette], ["palette", palette],
+  ];
+  checkRoutes(pages.map(([name]) => name), reserved);
+  return pages.map(([route, page]) => ({ params: { legacy: route || undefined }, props: page }));
+}

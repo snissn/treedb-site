@@ -5546,3 +5546,12 @@ body:has(.palette-page) .preview-banner-link {
   .bench-mobile { font-size: 0.84rem; }
   .palette-page .tactile-tab { font-size: 0.74rem; }
 }
+
+.missing-page .section-title { margin-top: 0.5rem; }
+.missing-page .section-sub { margin-top: 0.75rem; }
+.missing-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
