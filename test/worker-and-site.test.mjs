@@ -542,7 +542,9 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const objectStorageHtml = fs.readFileSync(path.join(DIST, "object-storage/index.html"), "utf-8");
   for (const snippet of [
-    "Zero-Server Object-Storage Mode (Index-Local, Log-Remote)",
+    "Search a remote index in your browser.",
+    'id="wasm-build"',
+    "GOOS=js GOARCH=wasm",
     "1.53 MiB",
     "Measured TreeDB",
     "Published vendor claim",
@@ -1252,12 +1254,12 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(objRes.status, 200);
   assert.equal(objRes.headers.get("X-Frame-Options"), "DENY");
   assert.equal(objRes.headers.get("Vary"), "Accept");
-  assert.match(await objRes.text(), /Zero-Server Object-Storage Mode \(Index-Local, Log-Remote\)/);
+  assert.match(await objRes.text(), /Search a remote index in your browser\./);
 
   const objMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/object-storage.md"), env);
   assert.equal(objMdDirectRes.status, 200);
   assert.equal(objMdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
-  assert.match(await objMdDirectRes.text(), /^# Zero-Server Object-Storage Mode/);
+  assert.match(await objMdDirectRes.text(), /^# Object storage in the browser and Go/);
 
   const objMdNegRes = await worker.handleRequest(
     new Request("https://treedb.dev/object-storage", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
@@ -1266,7 +1268,7 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(objMdNegRes.status, 200);
   assert.equal(objMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.equal(objMdNegRes.headers.get("Vary"), "Accept");
-  assert.match(await objMdNegRes.text(), /^# Zero-Server Object-Storage Mode/);
+  assert.match(await objMdNegRes.text(), /^# Object storage in the browser and Go/);
 
   const llmsFullRes = await worker.handleRequest(new Request("https://treedb.dev/llms-full.txt"), env);
   assert.equal(llmsFullRes.status, 200);

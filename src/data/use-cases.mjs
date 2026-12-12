@@ -34,8 +34,8 @@ export const databaseCases = [
     summary: "Query public papers or HTTP standards over the network.",
     heading: "Search without downloading the whole index",
     detail: "Look up the If-Range header in a public index of internet standards. The first hit should point to RFC 9110, section 13.1.5. The client fetches blocks as needed, so cold queries depend on network latency.",
-    primary: ["/object-storage#quickstart", "Try a public index"],
-    more: ["/object-storage#live-aws-s3", "Compare cold and cached reads"],
+    primary: ["/object-storage#quickstart", "Try the CLI"],
+    more: ["/object-storage#browser-demo", "Search math in the browser"],
   },
 ];
 

@@ -1,4 +1,5 @@
 ---
+import { atlasSearch, atlasBuild, atlasReads, atlasRevision, atlasSources, atlasPipeline } from "../data/atlas.mjs";
 import Action from "../components/Action.astro";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
@@ -18,9 +19,9 @@ import Workbench from "../patterns/Workbench.astro";
 import { publicPacks, packInstall, templates, mirrorExample, parquetExample } from "../content/object-storage-examples";
 import { tables } from "../content/object-storage-tables";
 
-const description = "Search a published TreeDB index over HTTP. Try a public pack, see how much data a query reads and compare cold and cached lookups on S3.";
+const description = "Search a TreeDB index in your browser. See what WebAssembly reads from object storage, build the Go reader and compare cold and cached lookups on S3.";
 const metadata = {
-  title: "Query object storage from Go — TreeDB",
+  title: "Object storage in the browser and Go — TreeDB",
   description,
   canonicalPath: "/object-storage",
   markdownPath: "/object-storage.md",
@@ -28,7 +29,7 @@ const metadata = {
   jsonLd: {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    headline: "Zero-Server Object-Storage Mode (Index-Local, Log-Remote)",
+    headline: "Search object storage from a browser or Go",
     url: "https://treedb.dev/object-storage",
     description,
   },
@@ -36,25 +37,43 @@ const metadata = {
 ---
 <Site {...metadata}>
   <Page template="product">
-    <Card slot="hero" variant="split">
-      <Hero kicker="Object storage" title="Search a remote index from your laptop.">
-        <p>Publish a TreeDB snapshot to S3, R2 or GitHub Releases. Readers download a small index, then fetch the blocks each query needs over HTTP. Your bucket can serve the files without a database server.</p>
+    <Card slot="hero" variant="split" id="browser-demo">
+      <Hero kicker="Object storage · Live demo" title="Search a remote index in your browser.">
+        <p>Frontier Math Atlas uses TreeDB to search theorems and papers. Your browser runs the query in WebAssembly and fetches the blocks it needs from static files over HTTP.</p>
         <Group layout="row">
-          <Action href="#quickstart" tone="primary">Try a public index</Action>
-          <Action href="#live-measurement">See transfer sizes</Action>
+          <Action href={atlasSearch} tone="primary">Search “quantum group” ↗</Action>
+          <Action href="#wasm-build">See the Wasm build</Action>
         </Group>
+        <p>Choose <strong>Inspect</strong> in the Atlas to see which blocks are local. Reload the same search and compare <strong>Network Downloaded</strong>.</p>
         <Navigation kind="links" label="Object storage topics" links={[
+          ["#quickstart", "Try the CLI"], ["#live-measurement", "Transfer sizes"],
           ["#three-tiers", "Deployment options"], ["#live-aws-s3", "S3 latency"],
           ["#s3-h2h-benchmark", "Database comparisons"], ["#parquet-column-split", "Parquet"],
           ["#searchbench-1b-s3", "1B log search"],
         ]} />
       </Hero>
-      <Walkthrough title="Find a symbol in snissn/gomap" steps={[
-        { label: "Open", code: "1.53 MiB", detail: "A small metadata archive opens the 187 MiB pack." },
-        { label: "Find", code: "7 requests · 896 KiB", detail: "The first lookup fetches byte ranges from the remote files." },
-        { label: "Repeat", code: "0 requests · 0.31 ms", detail: "The same lookup reads cached blocks on this machine." },
-      ]} />
+      <Group>
+        <Walkthrough title="One search for “quantum group”" steps={atlasReads} />
+        <p>One Chrome session on <a href={atlasSources.checkout}>Atlas {atlasRevision.slice(0, 7)}</a>. Search and repeat count segment bytes only. The app and WebAssembly download separately.</p>
+      </Group>
     </Card>
+    <Section id="wasm-build">
+      <Kicker>From Go to WebAssembly</Kicker>
+      <h2>How the Atlas runs TreeDB in a tab</h2>
+      <Card variant="split">
+        <Walkthrough title="What runs where" steps={atlasPipeline} />
+        <Group>
+          <h3>Compile the reader</h3>
+          <p>Start at the root of a fresh <a href={atlasSources.checkout}>Frontier Math Atlas checkout</a> with Go 1.26. These commands put the module and its matching JavaScript runtime in <code>web/wasm/</code>.</p>
+          <CodeBlock title="Go 1.26 · shell" code={atlasBuild} copy />
+          <p>For deployment, serve <code>web/</code> as the site root with the index under <code>/release/</code> on a host that supports byte ranges. The <a href={atlasSources.build}>deployment workflow</a> assembles both.</p>
+        </Group>
+      </Card>
+      <Disclosure id="browser-reads" title="What travels over the network?">
+        <p>The Atlas serves static files from GitHub Pages through Cloudflare. The same layout works on S3 or R2. The <a href={atlasSources.manifest}>live manifest</a> lists the metadata archive, block size and remote segments.</p>
+        <p>In your browser’s Network panel, filter for <code>.log</code> on a fresh search. A <code>206 Partial Content</code> response can contain several adjacent blocks. If a host ignores the range, the browser may receive a whole segment. Opening a full pack instead downloads the archive.</p>
+      </Disclosure>
+    </Section>
     <Section id="quickstart">
       <Card variant="split">
         <Group>
@@ -105,7 +124,7 @@ const metadata = {
     <Section id="live-measurement">
       <Kicker>Transfer sizes · snissn/gomap</Kicker>
       <h2>What does a reader download?</h2>
-      <p>The 1.53 MiB archive opens the index. Five queries and their repeats fetched another 19.44 MiB from the remote data files. A broad scan can read much more.</p>
+      <p>In a separate test on the Go repository, five queries and their repeats fetched 19.44 MiB from the remote data files. A broad scan can read much more.</p>
       <Metrics label="Repository index sizes" items={[
         ["187 MiB", "Full compressed pack"],
         ["1.53 MiB", "Initial download"],
@@ -113,6 +132,11 @@ const metadata = {
         ["19.44 MiB", "Remote reads across five queries"],
       ]} />
       <Disclosure title="Requests and bytes by query" id="http-range">
+        <Walkthrough title="Find a symbol in snissn/gomap" steps={[
+          { label: "Open", code: "1.53 MiB", detail: "A small metadata archive opens the 187 MiB pack." },
+          { label: "Find", code: "7 requests · 896 KiB", detail: "The first lookup fetches byte ranges from the remote files." },
+          { label: "Repeat", code: "0 requests · 0.31 ms", detail: "The same lookup reads cached blocks on this machine." },
+        ]} />
         <p>Measured TreeDB on a 1.12 GB working tree with 7,677 files, 81,819 symbols and 743,127 call graph edges. The 209.5 MB database held 187.78 MiB of remote leaf and value logs. Opening it downloaded no log files.</p>
         <p>The table shows three query types and totals for the five-query run. The two cold symbol timings use different network delays. See the next report for actual S3 latency.</p>
         <DataTable table={tables[0]} />

@@ -5,11 +5,12 @@ type Props = { small?: boolean } & (
   | { copyLabel?: string; copy: { text: string } | { target: string } | "active"; tone?: "primary" | "secondary" }
 );
 const action = Astro.props;
+const opensTab = "href" in action && action.href.startsWith("https:");
 const tone = action.tone ?? "secondary";
 const classes = ["tactile-btn", `tactile-btn--${tone}`, action.small && "tactile-btn--sm"];
 ---
 {"href" in action ? (
-  <a class:list={classes} href={action.href} target={action.href.startsWith("https:") ? "_blank" : undefined} rel={action.href.startsWith("https:") ? "noopener" : undefined} data-ui={sample("Action", tone)}><slot /></a>
+  <a class:list={classes} href={action.href} target={opensTab ? "_blank" : undefined} rel={opensTab ? "noopener" : undefined} aria-description={opensTab ? "Opens in a new tab" : undefined} data-ui={sample("Action", tone)}><slot /></a>
 ) : (
   <button class:list={classes} type="button" aria-label={action.copyLabel} aria-live="polite" data-ui={sample("Action", "copy")}
     data-copy-active={action.copy === "active" ? "" : undefined}
