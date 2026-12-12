@@ -3,16 +3,20 @@ import Site from "../layouts/Site.astro";
 import Page from "../layouts/Page.astro";
 import Hero from "../patterns/Hero.astro";
 import Navigation from "../patterns/Navigation.astro";
+import Group from "../components/Group.astro";
 import Action from "../components/Action.astro";
 ---
 <Site title="404 — TreeDB" description="Page not found on treedb.dev." canonicalPath="/404">
   <Page template="product">
     <Hero slot="hero" kicker="HTTP 404" title="Page not found.">
-      <p>The requested path does not exist on <code>treedb.dev</code>.</p>
-      <Action tone="primary" href="https://treedb.ai/">TreeDB for Agents →</Action>
+      <p>This link may be out of date. Start with the embedded database or the code search tool for agents.</p>
+      <Group layout="row">
+        <Action tone="primary" href="/">TreeDB for Go</Action>
+        <Action href="https://treedb.ai/">TreeDB for Agents ↗</Action>
+      </Group>
     </Hero>
     <Navigation kind="links" label="Explore TreeDB" links={[
-      ["/", "Home"], ["/engine", "Engine"], ["/object-storage", "Object Storage"], ["/docs", "Docs"],
+      ["/docs", "Docs"], ["/benchmarks", "Benchmarks"], ["/object-storage#wasm-build", "Browser search demo"],
     ]} />
   </Page>
 </Site>

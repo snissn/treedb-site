@@ -21,6 +21,7 @@ Deployed as a single **Cloudflare Worker with Static Assets** (`wrangler.jsonc`)
 | `https://treedb.ai/index.md` and `/agents.md` | Agent guide, also served at the root for `Accept: text/markdown` |
 | `https://treedb.ai/install.sh`, `/llms.txt` and `/llms-full.txt` | Shared installer and machine references, served directly |
 | `https://treedb.ai/docs`, `/benchmarks` and other shared pages | Redirect to the same path on `treedb.dev` |
+| `/robots.txt` and `/sitemap.xml` on each apex domain | Advertise that host’s canonical pages only. Cloudflare manages crawler policy. |
 | `https://www.treedb.ai/*` | Redirect to the apex `treedb.ai`, preserving the path and query |
 | `https://treedb.cloud/*` | `301` redirect to `https://treedb.dev/` |
 | `https://www.treedb.dev/*` | `301` redirect to `https://treedb.dev/*` |

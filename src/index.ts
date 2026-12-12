@@ -9,9 +9,8 @@ const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/snissn/treedb";
 const SAFE_GO_SUBPATH_RE = /^\/[A-Za-z0-9._/-]*$/;
 
-const MARKDOWN_ALTERNATES: Record<string, string> = {
+const DATABASE_PAGES = {
   "/": "/index.md",
-  "/agents": "/agents.md",
   "/use-cases": "/use-cases.md",
   "/engine": "/engine.md",
   "/object-storage": "/object-storage.md",
@@ -20,7 +19,12 @@ const MARKDOWN_ALTERNATES: Record<string, string> = {
   "/clickbench": "/clickbench.md",
   "/docs": "/docs.md",
   "/pallette": "/pallette.md",
-  "/palette": "/pallette.md",
+};
+
+const MARKDOWN_ALTERNATES: Record<string, string> = {
+  ...DATABASE_PAGES,
+  "/agents": "/agents.md",
+  "/palette": DATABASE_PAGES["/pallette"],
 };
 
 function normalizeRoute(pathname: string): string {
@@ -99,6 +103,30 @@ function withSecurityHeaders(response: Response, pathname: string, varyAccept = 
   });
 }
 
+function discoveryResponse(request: Request, pathname: string, agentSite: boolean): Response {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+  }
+
+  const origin = agentSite ? AGENT_ORIGIN : CANONICAL_ORIGIN;
+  const paths = agentSite ? ["/"] : Object.keys(DATABASE_PAGES);
+  const robots = pathname === "/robots.txt";
+  // Only advertise the sitemap. Leave crawler permissions to the zone's managed policy.
+  const body = robots
+    ? `Sitemap: ${origin}/sitemap.xml\n`
+    : `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${paths.map(path => `  <url><loc>${origin}${path}</loc></url>`).join("\n")}
+</urlset>
+`;
+  return withSecurityHeaders(new Response(request.method === "HEAD" ? null : body, {
+    headers: {
+      "Content-Type": robots ? "text/plain; charset=utf-8" : "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+    },
+  }), pathname);
+}
+
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
@@ -108,7 +136,8 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   }
 
   const agentSite = host === "treedb.ai";
-  if (agentSite) {
+  const discovery = url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml";
+  if (agentSite && !discovery) {
     // Keep /agents on .dev as a 200 alias. Clients may still have the old
     // .ai -> .dev/agents permanent redirect cached.
     const path = normalizeRoute(url.pathname);
@@ -150,6 +179,10 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
         "X-Content-Type-Options": "nosniff",
       },
     });
+  }
+
+  if (discovery) {
+    return discoveryResponse(request, url.pathname, agentSite);
   }
 
   // Short CLI installer alias (/install -> /install.sh)

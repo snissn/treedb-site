@@ -1648,3 +1648,58 @@ test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay 
     }
   }
 });
+
+test("sitemaps list the canonical pages on each host and leave crawler policy alone", async () => {
+  const worker = await loadWorker();
+  const env = makeMockEnv();
+  const get = (url, init) => worker.handleRequest(new Request(url, init), env);
+  const pages = new Set();
+  for (const file of fs.readdirSync(DIST, { recursive: true }).filter(file => file.endsWith("index.html"))) {
+    const html = fs.readFileSync(path.join(DIST, file), "utf8");
+    const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+    assert.ok(canonical, file);
+    pages.add(canonical);
+  }
+
+  const listed = [];
+  for (const origin of ["https://treedb.dev", "https://treedb.ai"]) {
+    const sitemap = origin + "/sitemap.xml";
+    const robots = origin + "/robots.txt";
+    assert.equal(await (await get(robots)).text(), `Sitemap: ${sitemap}\n`);
+    const xml = await (await get(sitemap + "?src=share", { headers: { Accept: "text/markdown" } })).text();
+    assert.ok(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
+    assert.ok(xml.trimEnd().endsWith("</urlset>"));
+    const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+    assert.ok(urls.includes(origin + "/"));
+    for (const url of urls) {
+      assert.equal(new URL(url).origin, origin);
+      const res = await get(url);
+      assert.equal(res.status, 200, url);
+      assert.ok((await res.text()).includes(`rel="canonical" href="${url}"`));
+      listed.push(url);
+    }
+    for (const [url, type] of [[sitemap, "application/xml"], [robots, "text/plain"]]) {
+      const res = await get(url, { method: "HEAD" });
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("Content-Type"), type + "; charset=utf-8");
+      assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
+      assert.equal(res.body, null);
+      assert.equal((await get(url, { method: "POST" })).status, 405);
+      const alias = await get(url.replace("https://", "https://www.") + "?test=1");
+      assert.equal(alias.headers.get("Location"), url + "?test=1");
+    }
+  }
+  assert.deepEqual(listed.sort(), [...pages].sort());
+  assert.match(await (await get("https://treedb.dev/sitemap.xml?go-get=1")).text(), /name="go-import"/);
+});
+
+test("a missing page gives both products a way back and stays out of the index", async () => {
+  const worker = await loadWorker();
+  const response = await worker.handleRequest(new Request("https://treedb.dev/broken-link"), makeMockEnv());
+  assert.equal(response.status, 404);
+  const html = await response.text();
+  assert.match(html, /name="robots" content="noindex"/);
+  assert.doesNotMatch(html, /rel="canonical"|property="og:url"/);
+  assert.match(html, /href="\/"[^>]*>TreeDB for Go/);
+  assert.match(html, /href="https:\/\/treedb\.ai\/"[^>]*>TreeDB for Agents/);
+});
