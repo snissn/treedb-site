@@ -165,6 +165,22 @@ async function checkBenchmarkTabs(page, theme) {
   const panel = page.locator('[data-suite="clickhouse"]');
   const first = tabs.first();
   assert.equal(await first.getAttribute("aria-selected"), "true");
+  const index = page.locator("#benchmark-index");
+  const reportLinks = index.locator('a[href^="#"]');
+  assert.equal(await reportLinks.count(), 9);
+  for (const link of await reportLinks.all()) {
+    const href = await link.getAttribute("href");
+    await link.click();
+    const chapter = page.locator(href);
+    await chapter.waitFor({ state: "visible" });
+    assert.ok(await chapter.locator("h2 + p").first().evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth;
+    }), href + " must show a finding on arrival");
+    await page.goBack();
+    await index.waitFor({ state: "visible" });
+  }
+  await page.evaluate(() => scrollTo(0, 0));
   await first.press("ArrowRight");
   const next = tabs.nth(1);
   assert.equal(await next.getAttribute("aria-selected"), "true");

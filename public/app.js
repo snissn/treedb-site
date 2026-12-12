@@ -131,7 +131,7 @@
         else if (ev.key === "End") nextIdx = tabs.length - 1;
         if (nextIdx === -1) return;
         ev.preventDefault();
-        tabs[nextIdx].focus();
+        tabs[nextIdx].focus({ preventScroll: tabs[nextIdx].hasAttribute("data-suite-filter") });
         onSelect(tabs[nextIdx]);
       });
     });
@@ -297,61 +297,79 @@
       }
     });
     suiteSections.forEach((sec) => {
-      const match = target === "all" || sec.getAttribute("data-suite") === target;
+      const match = target === "all" ? sec.dataset.suite !== "overview" : sec.dataset.suite === target;
       sec.hidden = !match;
     });
+    const row = chip.parentElement;
+    // Scroll the strip alone. Native scrollIntoView would also move the page.
+    const start = chip.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    const fixed = filterChips[0].offsetWidth;
+    if (chip === filterChips[0]) row.scrollLeft = 0;
+    else if (start < fixed || start + chip.offsetWidth > row.clientWidth) {
+      row.scrollLeft += start - (row.clientWidth + fixed - chip.offsetWidth) / 2;
+    }
     if (updateHash) setHash(target === defaultSuite ? "" : target, push);
     return true;
   };
 
-  // Keep the selector in sight when there is also room for the result.
   const revealSuite = () => {
     const panel = suiteSections.find(section => !section.hidden);
-    const selector = filterChips[0].parentElement;
     if (!panel) return;
     const heading = panel.querySelector("h2") || panel;
-    if (heading.getBoundingClientRect().bottom > window.innerHeight || selector.getBoundingClientRect().top < 0) {
-      const fits = heading.getBoundingClientRect().bottom - selector.getBoundingClientRect().top < window.innerHeight - 140;
-      (fits ? selector : panel).scrollIntoView();
+    const selector = filterChips[0].parentElement;
+    if (heading.getBoundingClientRect().bottom > innerHeight ||
+        panel.getBoundingClientRect().top < selector.getBoundingClientRect().bottom) {
+      panel.scrollIntoView();
     }
   };
 
-  if (filterChips.length > 0 && suiteSections.length > 0) {
+  if (filterChips.length && suiteSections.length) {
+    const header = document.querySelector(".site-header");
+    if (header) {
+      const measure = () => document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+      measure();
+      new ResizeObserver(measure).observe(header);
+    }
     applySuiteFilter(defaultSuite, false);
-    filterChips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        applySuiteFilter(chip.getAttribute("data-suite-filter"), true, chip.getAttribute("aria-selected") !== "true");
+    filterChips.forEach(chip => {
+      chip.addEventListener("click", event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        applySuiteFilter(chip.dataset.suiteFilter, true, chip.getAttribute("aria-selected") !== "true");
         revealSuite();
       });
-    });
-    if (filterChips.some((c) => c.getAttribute("role") === "tab")) {
-      wireTablistKeyboard(filterChips, (chip) => {
-        applySuiteFilter(chip.getAttribute("data-suite-filter"), true);
+      chip.addEventListener("keydown", event => {
+        if (event.key === " ") {
+          event.preventDefault();
+          chip.click();
+        }
       });
-    }
+    });
+    wireTablistKeyboard(filterChips, chip => {
+      applySuiteFilter(chip.dataset.suiteFilter, true);
+      revealSuite();
+    });
   }
 
   const syncFromHash = () => {
     const hash = currentHash();
     if (!hash) {
-      if (filterChips.length > 0) applySuiteFilter(defaultSuite, false);
+      if (filterChips.length) applySuiteFilter(defaultSuite, false);
       return;
     }
-    if (filterChips.length > 0) {
-      if (applySuiteFilter(hash, false)) {
-        revealSuite();
-        return;
-      }
-      const targetEl = document.getElementById(hash);
-      const owningSuite = targetEl ? targetEl.closest("[data-suite]") : null;
-      if (owningSuite) {
-        applySuiteFilter(owningSuite.getAttribute("data-suite"), false);
-        targetEl.scrollIntoView();
-        return;
-      }
+    if (filterChips.length && applySuiteFilter(hash, false)) {
+      revealSuite();
+      return;
     }
-    const disclosure = document.getElementById(hash)?.closest("details[data-ui]");
+    const target = document.getElementById(hash);
+    const suite = target?.closest("[data-suite]");
+    if (suite) applySuiteFilter(suite.dataset.suite, false);
+    const disclosure = target?.closest("details[data-ui]");
     if (disclosure) disclosure.open = true;
+    if (suite || disclosure) {
+      target.scrollIntoView();
+      return;
+    }
     for (const activate of workbenchActivators) {
       if (activate(hash)) return;
     }
@@ -419,6 +437,11 @@
     });
   });
 
+  // A repeated fragment does not fire hashchange after its details were closed.
+  window.addEventListener("click", event => {
+    const link = event.target.closest("a[href]");
+    if (link && link.hash && link.href === location.href && !event.defaultPrevented) syncFromHash();
+  });
   syncFromHash();
   window.addEventListener("hashchange", syncFromHash);
 })();

@@ -1,0 +1,53 @@
+import { agentResults } from "./agents.mjs";
+import { engineHighlights } from "./engine.mjs";
+import { searchBenchEvidence as s3 } from "./searchbench.mjs";
+
+// The overview and the opening of each report share a scoped observation.
+// Keep the IDs stable for published links and the Markdown editions.
+export const database = [
+  {
+    href: "#core-engine", title: "Document inserts", tab: "Documents", key: "engine",
+    summary: `With two extra indexes and a final flush, TreeDB wrote ${engineHighlights.tree} docs/s and MongoDB wrote ${engineHighlights.mongo} docs/s in durable mode.`,
+  },
+  {
+    href: "#json-analytics", title: "JSON analytics", tab: "JSON", key: "clickhouse",
+    summary: "TreeDB loaded a billion Bluesky events in 16m 11s. ClickHouse took 1h 53m 49s on the same EC2 instance.",
+  },
+  {
+    href: "#postgres-fdw", title: "SQL bulk loads", tab: "SQL", key: "postgres",
+    summary: "TreeDB’s experimental adapter loaded 500,000 rows in 17.1 s with synced writes. PostgreSQL took 26.6 s.",
+  },
+  {
+    href: "#searchbench-1b-s3", title: "Log search on S3", tab: "S3 logs", key: "searchbench",
+    summary: `Across 57 cold searches with indexes, the geometric mean was ${s3.indexed.cold} for TreeDB and ${s3.datadog.cold} for Datadog BYOC.`,
+  },
+];
+export const clickbench = {
+  href: "/clickbench", title: "ClickBench",
+  summary: "TreeDB passed all 43 queries on nearly 100 million rows in an internal run with 128 GiB of RAM.",
+};
+export const agents = [
+  {
+    href: "#agent-results", title: "Finding files for an issue", tab: "Agent tasks", key: "token-diet",
+    summary: `The agent found a relevant file on ${agentResults.swe.resultHits}/${agentResults.swe.total} issues with a scoped TreeDB handoff and ${agentResults.swe.baselineHits}/${agentResults.swe.total} with grep and file reads. Mean token use rose.`,
+  },
+  {
+    href: "#agent-suites", title: "Indexing large repositories", tab: "Indexing", key: "codegraph",
+    summary: "With 4 GiB of RAM and no swap, TreeDB was the only one of five tools to index both Kubernetes and Linux.",
+  },
+  {
+    href: "#xerj", title: "Code search", tab: "Code search", key: "xerj",
+    summary: "Across 300 queries on 537 Rust files, median cold search took 2.7 ms with TreeDB and 167 ms with XERJ.",
+  },
+  {
+    href: "#compat-adapters", title: "Search and memory APIs", tab: "APIs", key: "compat",
+    summary: "On a 10,000-document bulk load, OpenSearch ingested 40,149 docs/s and TreeDB’s compatibility API ingested 32,561 docs/s.",
+  },
+  {
+    href: "#llm-observability", title: "LLM trace lookup", tab: "Traces", key: "observability",
+    summary: "Fetching one 50-span trace from 100,000 spans took a median 0.577 ms with TreeDB and 6.742 ms with ClickHouse.",
+  },
+];
+
+export const workloads = [...database, ...agents];
+export const findings = Object.fromEntries(workloads.map(item => [item.key, item.summary]));

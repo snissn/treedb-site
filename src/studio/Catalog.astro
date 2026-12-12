@@ -1,6 +1,7 @@
 ---
 import Group from "../components/Group.astro";
 import Kicker from "../components/Kicker.astro";
+import ResultList from "../components/ResultList.astro";
 import RateComparison from "../components/RateComparison.astro";
 import { mongoComparison } from "../data/engine.mjs";
 import DataTable from "../components/DataTable.astro";
@@ -101,6 +102,10 @@ import Workbench from "../patterns/Workbench.astro";
         ["sample-data", "Dataset", "studio-data"], ["sample-tables", "Tables", "studio-tables"],
       ]} />
       <Section id="studio-data" suite="sample-data">
+        <ResultList title="Benchmark reports" items={[
+          { href: "/benchmarks#core-engine", title: "Document inserts", summary: "Compare throughput before and after the final flush." },
+          { href: "/benchmarks#agent-results", title: "Agent tasks", summary: "Compare file matches and token usage on the same issues." },
+        ]} />
         <Metrics items={[["1,000M", "Bluesky events"], ["5", "Queries", "/benchmarks#clickhouse"], ["2", "Cache states"]]} />
       </Section>
       <Section id="studio-tables" suite="sample-tables">
