@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { loadRows, queryColumns, queryResults } from "../src/content/analytics-tables.ts";
 import { eventsOutput, eventsSteps, eventsZip } from "../src/data/events.mjs";
 import { goQuickstart, scanSteps } from "../src/data/go.mjs";
 import { trial } from "../src/data/agents.mjs";
@@ -130,6 +131,28 @@ async function checkJSON(page) {
   assert.equal(await download.failure(), null);
   await download.delete();
   await checkGoSteps(page, demo.locator("[data-workbench]"), eventsSteps);
+
+  await page.locator('.intro a[href="#query-times"]').press("Enter");
+  await page.locator("#query-times[open]").waitFor();
+  await page.locator("#load-times summary").press("Enter");
+  const rows = page.locator("#query-times tbody tr, #load-times tbody tr");
+  assert.deepEqual(await rows.evaluateAll(rows => rows.map(row => Array.from(row.cells, cell => cell.textContent.trim()))), [
+    ...queryResults.map(([name, ...values]) => [name, ...values.map(value => value + " ms")]),
+    ...loadRows,
+  ]);
+  assert.deepEqual(await page.locator("#query-times td").evaluateAll(cells => cells.map(cell => cell.dataset.heading)),
+    queryResults.flatMap(() => queryColumns.slice(1)));
+  const viewport = page.viewportSize();
+  for (const width of [viewport.width, 705, 785]) {
+    await page.setViewportSize({ ...viewport, width });
+    for (const id of ["layouts", "query-times", "load-times"]) {
+      assert.ok(await page.locator(`#${id} .table-wrap`).evaluate(el =>
+        el.clientWidth > 0 && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight &&
+        Array.from(el.querySelectorAll("tbody td")).every(td => td.scrollWidth <= td.clientWidth)
+      ), `${id} should fit at ${width}px`);
+    }
+  }
+  await page.setViewportSize(viewport);
 }
 
 async function checkQuickstart(page) {
@@ -455,6 +478,10 @@ async function checkBenchmarkTabs(page, theme) {
   await page.waitForFunction(() => !document.querySelector(".ch-ingest-table").closest(".table-wrap").hasAttribute("tabindex"));
   assert.ok(await load.evaluate(frame => frame.scrollWidth <= frame.clientWidth),
     "Load time and storage should keep both systems visible together");
+  assert.ok(await load.evaluate(frame => Array.from(frame.querySelectorAll("tbody tr")).every(row => {
+    const last = row.lastElementChild.getBoundingClientRect();
+    return Math.abs(last.right - frame.getBoundingClientRect().right) < 5;
+  })), "The final load ratio must use the last visible column, including grouped headers");
   const query = panel.locator("[data-sql-expandable]").first();
   const full = query.locator(".ch-sql--full");
   const expand = query.locator(".ch-sql-ellipsis").first();

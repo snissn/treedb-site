@@ -168,7 +168,7 @@
 }
 
 .catalog-table.ch-ingest-table {
-  --table-min-width: max(100%, 40rem);
+  --table-min-width: 100%;
 }
 
 .catalog-table.ch-ingest-table :is(th, td) {
@@ -382,42 +382,70 @@
   .catalog-table :is(th,td):not(:first-child) { min-width: 8rem; }
   .catalog-table thead th { font-size: .76rem; letter-spacing: .025em; }
 }
-/* Stack each load or storage metric above its three values. Keep column
-   headings in the accessibility tree while repeating them inside the row. */
-@media (max-width: 700px) {
-  .catalog-table.ch-ingest-table {
+/* Keep a measurement and all of its results together. The switch depends
+   on the available space inside a card or disclosure.
+   The real header stays in the accessibility tree when labels repeat. */
+.table-wrap:is([data-ui="DataTable.ingest"], [data-ui="DataTable.comparison"]) {
+  container: results / inline-size;
+  max-height: none;
+}
+[data-ui="DataTable.comparison"] td.num { white-space: nowrap; }
+@container results (max-width: 50rem) {
+  .catalog-table {
     display: block;
     --table-min-width: 100%;
   }
-  .ch-ingest-table thead {
+  .catalog-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .ch-ingest-table tbody { display: block; }
-  .ch-ingest-table tr { display: grid; grid-template-columns: 1.1fr 1fr 1fr; }
-  .catalog-table.ch-ingest-table.table--sticky-col tbody th[scope="row"] {
+  .catalog-table tbody { display: block; }
+  .catalog-table tr {
+    display: grid;
+    grid-template-columns: repeat(var(--result-columns), minmax(0, 1fr));
+  }
+  .catalog-table.table--sticky-col tbody th[scope="row"] {
     grid-column: 1 / -1;
-    width: 100%;
+    width: auto;
     max-width: none;
     position: static;
     border-inline-end: none;
     background: var(--bg-secondary);
+    hyphens: none;
+    font-weight: 700;
+    font-size: .92rem;
+    padding-block: .48rem;
   }
-  .catalog-table.ch-ingest-table tbody td[data-heading] {
+  .catalog-table tbody td[data-heading] {
     min-width: 0;
     text-align: center;
     white-space: normal;
     padding-inline: .2rem;
   }
-  .ch-ingest-table td::before {
+  .catalog-table td::before {
     content: attr(data-heading);
+    content: attr(data-heading) / "";
     display: block;
-    font-size: .8rem;
+    font-size: .85rem;
     color: var(--text-muted);
   }
+}
+@container results (max-width: 32rem) {
+  [data-ui="DataTable.comparison"] tr { grid-template-columns: 1fr; }
+  [data-ui="DataTable.comparison"] .catalog-table td[data-heading] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: .94rem;
+    padding: .24rem .78rem;
+    border: 0;
+  }
+  [data-ui="DataTable.comparison"] td::before { font-size: inherit; }
+  [data-ui="DataTable.comparison"] .catalog-table td[data-heading]:first-of-type { padding-top: .48rem; }
+  [data-ui="DataTable.comparison"] .catalog-table td[data-heading]:last-child { padding-bottom: .48rem; }
 }
 @media (max-height: 500px) {
   .catalog-table thead th { font-size: .76rem; padding-block: .4rem; }

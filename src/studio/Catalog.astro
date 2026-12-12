@@ -9,6 +9,7 @@ import ResultList from "../components/ResultList.astro";
 import RateComparison from "../components/RateComparison.astro";
 import { mongoComparison } from "../data/engine.mjs";
 import DataTable from "../components/DataTable.astro";
+import { queryTable } from "../content/analytics-tables";
 import Action from "../components/Action.astro";
 import Badge from "../components/Badge.astro";
 import Band from "../components/Band.astro";
@@ -120,6 +121,8 @@ import Workbench from "../patterns/Workbench.astro";
         <h3>ClickBench · 100M rows</h3>
         <QueryResults results={[queries[2], queries[32]]} prefix="sample-" base="/clickbench" />
         <p>Compare <a href="#table-specimens">query results</a>.</p>
+        <h3>Query times · 10M events</h3>
+        <DataTable table={queryTable} />
         {(["standard", "phase-history", "ingest", "dashboard", "numeric"] as const).map(variant => (
           <DataTable table={{ variant, caption: "Sample " + variant + " table",
             columns: ["Run", {content: "Time", align: "numeric"}],

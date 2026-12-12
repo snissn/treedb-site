@@ -45,13 +45,14 @@ export const layoutRows = [
 ];
 export const queryColumns = ["Query", "Row", "Hybrid Auto", "Hybrid scan", "Column", "ClickHouse"];
 export const measurements = {
-  workload: "We loaded 9,999,994 Bluesky events in each layout. Reads fetch one full document by ID. The slowest 1% of reads took at least the p99 time.",
+  workload: "We loaded 9,999,994 Bluesky events in each layout. Reads fetch one full document by ID. The Hybrid count uses Auto. The slowest 1% of reads took at least the p99 time.",
   conditions: "TreeDB used a durable command log on a Ryzen 7 9700X with NVMe storage. After compaction, the harness reopened the database before each query and ran it once. All six results matched by hash in each layout. Small timing differences can be noise.",
-  comparison: "Row used template-v1. Hybrid Auto could use aggregate metadata. Hybrid scan disabled it. ClickHouse 26.11.6.4 used a 988.3 MiB analytics table without the same lookup index. Its load took 24.21 s.",
+  modes: "Each query ran on 10 million Bluesky events. Hybrid Auto could use stored counts. Hybrid scan read the columns. Lower times are faster.",
+  comparison: "The row store used template-v1. ClickHouse 26.11.6.4 used a 988.3 MiB analytics table without TreeDB’s lookup index. Its load took 24.21 s.",
   timing: "TreeDB load and column preparation are separate stages. The times below exclude compaction.",
 };
 export const loadRows = layouts.map(({ short, load, prep }) => [short, load, prep]);
-export const loadColumns = ["Layout", "Load", "Column preparation"];
+export const loadColumns = ["Layout", "Load", "Column prep"];
 
 function numericColumns([name, ...columns]: string[]) {
   return [name, ...columns.map(content => ({ content, align: "numeric" as const }))];
@@ -72,12 +73,14 @@ export const layoutTable: TableData = {
 export const queryTable: TableData = {
   caption: "Six analytical queries in milliseconds",
   stickyFirst: true,
+  variant: "comparison",
   columns: numericColumns(queryColumns),
-  rows: queryResults,
+  rows: queryResults.map(([query, ...times]) => [query, ...times.map(time => time + " ms")]),
 };
 export const loadTable: TableData = {
   caption: "Load and column preparation time",
   stickyFirst: true,
+  variant: "numeric",
   columns: numericColumns(loadColumns),
   rows: loadRows,
 };
