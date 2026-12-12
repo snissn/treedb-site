@@ -51,3 +51,12 @@ test("published guides use the shared navigation, disclosures and query measurem
     total + (readFileSync("dist/" + route + "/index.html", "utf8").match(/<details\b/g)?.length ?? 0), 0);
   assert.equal(count, 10);
 });
+
+test("Object Storage and the benchmark hub show the same two SearchBench cohorts", () => {
+  const site = readFileSync("dist/object-storage/index.html", "utf8");
+  const hub = readFileSync("dist/benchmarks/index.html", "utf8");
+  assert.equal(site.match(/<table\b/g)?.length, 8);
+  const results = page => [...page.split('id="searchbench-1b-s3"')[1].matchAll(/<table\b[^]*?<\/table>/g)].map(m => m[0]);
+  assert.equal(results(site).length, 2);
+  assert.deepEqual(results(site), results(hub));
+});

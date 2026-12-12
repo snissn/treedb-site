@@ -1,6 +1,7 @@
 ---
 import { legacyPages } from "../../scripts/build.mjs";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
+import SearchBench from "../content/SearchBench.astro";
 import Site from "../layouts/Site.astro";
 
 export function getStaticPaths() {
@@ -10,10 +11,13 @@ export function getStaticPaths() {
   return legacyPages([...native, "pallette"]);
 }
 const { bodyHtml, ...metadata } = Astro.props;
-const [before, after] = bodyHtml.split("<!--benchmark:production-->");
+const [content, footer] = bodyHtml.split("<!--scorecard-->");
+const [before, after] = content.split("<!--benchmark:production-->");
 ---
 <Site {...metadata}>
   <Fragment set:html={before} />
   {after && <BenchmarkTable mode="production" />}
   {after && <Fragment set:html={after} />}
+  {footer && <SearchBench />}
+  {footer && <Fragment set:html={footer} />}
 </Site>
