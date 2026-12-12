@@ -1,9 +1,14 @@
 ---
 import { sample } from "../design/catalog";
-interface Props { items: readonly (readonly [value: string, label: string])[]; label?: string }
+interface Props { items: readonly (readonly [value: string, label: string, href?: string])[]; label?: string }
 const { items, label } = Astro.props;
 if (!items.length || items.some(([value, name]) => !value || !name)) throw new Error(`Incomplete metric in ${label ?? "strip"}`);
 ---
 <dl class="metric-strip" data-ui={sample("Metrics", "strip")} aria-label={label}>
-  {items.map(([value, name]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}
+  {items.map(([value, name, href]) => (
+    <div>
+      <dt>{href ? <a href={href}>{name} →</a> : name}</dt>
+      <dd>{value}</dd>
+    </div>
+  ))}
 </dl>

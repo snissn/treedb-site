@@ -9,6 +9,7 @@ import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
 import Metrics from "../components/Metrics.astro";
+import Navigation from "../patterns/Navigation.astro";
 import Page from "../layouts/Page.astro";
 import SearchBench from "../content/SearchBench.astro";
 import Section from "../patterns/Section.astro";
@@ -34,19 +35,25 @@ const metadata = {
 ---
 <Site {...metadata}>
   <Page template="product">
-    <Hero slot="hero" kicker="Index-Local, Log-Remote · Zero Compute Servers" title={"Zero-Server Object-Storage Mode (Index-Local, Log-Remote)"}>
-      <p>TreeDB natively separates its tiny B+Tree internal index (<code>index.db</code>) from immutable append-only <code>leaf_vlog/*.log</code> and <code>value_vlog/*.log</code> segments — so the exact same database runs embedded locally, directly over S3/R2/Latitude.sh/GitHub Releases via HTTP <code>Range</code>, or in a hot cluster.</p>
+    <Hero slot="hero" kicker="Object storage" title="Query a database directly from object storage">
+      <p>Keep the B+Tree index on your machine. TreeDB reads the blocks each query needs from S3, R2, Latitude.sh or GitHub Releases over HTTP, without a database server.</p>
       <Group layout="row">
-        <Action href="#quickstart" tone="primary">Quickstart Snippets →</Action>
-        <Action href="#live-measurement">Live <code>snissn/gomap</code> Measurement</Action>
+        <Action href="#quickstart" tone="primary">Try object storage</Action>
+        <Action href="#live-measurement">See a repository example</Action>
       </Group>
+      <Navigation kind="links" label="Object storage topics" links={[
+        ["#three-tiers", "Deployment modes"], ["#live-aws-s3", "S3 latency"],
+        ["#landscape", "Vendor claims"], ["#s3-h2h-benchmark", "S3 comparisons"],
+        ["#parquet-column-split", "Parquet"], ["#searchbench-1b-s3", "1B log search"],
+      ]} />
     </Hero>
     <Section>
       <Card variant="split">
         <Group>
           <Kicker>One Format · Three Tiers</Kicker>
-          <h2>Keep the routing tree local. Stream immutable logs on demand.</h2>
-          <p>Because TreeDB outer leaves and large values already live in immutable append-only value-log segments referenced by <code>index.db</code>, cold clients only download the tiny compressed metadata archive (<code>1.53 MiB</code> for <code>snissn/gomap</code>, with <strong>0 <code>.log</code> files</strong>) and fault in exact byte ranges on demand via HTTP <code>Range</code> — with <code>$0</code> compute servers and <code>$0</code> TreeDB query fees (standard storage-provider request/transfer pricing may apply; <code>$0</code> request and egress fees on Latitude.sh Storage or public GitHub Releases).</p>
+          <h2>Start with the index</h2>
+          <p>For <code>snissn/gomap</code>, a new client downloads a 1.53 MiB metadata archive and no log files. The local <code>index.db</code> points to immutable segments in <code>leaf_vlog/*.log</code> and <code>value_vlog/*.log</code>.</p>
+          <p>TreeDB requests byte ranges as needed using HTTP <code>Range</code>. Your storage provider may charge for requests and data transfer.</p>
           <Metrics label="Object-storage mode headline metrics" items={[
             ["1.53 MiB", "Initial download (122× smaller)"],
             ["0.31 ms", "Warm find_symbol (0 reqs)"],

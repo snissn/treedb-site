@@ -4,6 +4,7 @@ import type { TableData } from '../data/table';
 export const tables = [
   {
     caption: "End-to-End Coding & SRE Agent Benchmarks",
+    stickyFirst: true,
     columns: ["Suite", {"content": "Vanilla (Grep / Read)", "align": "numeric"}, {"content": "TreeDB", "align": "numeric"}, "Outcome"],
     rows: [
       [[["strong", "ORCA-Bench"], " (", ["code", "N=23"], " SRE incidents)"], agentResults.orca.before, [["strong", agentResults.orca.after]], [["strong", agentResults.orca.gain], " · ", ["strong", "8/8 (100%) on Hard"], " · ", ["strong", "0 hallucinations"], " (vs. 4 Vanilla)"]],
@@ -81,6 +82,7 @@ export const tables = [
   {
     caption: "1B Row Bluesky JSON Analytics vs. ClickHouse 26.12",
     variant: "ingest",
+    stickyFirst: true,
     columns: ["Load & Storage", {"content": "ClickHouse", "align": "numeric", "span": 2}, {"content": "TreeDB", "align": "center", "span": 2}, {"content": "Ratio", "align": "center", "span": 2}],
     groups: [
       {

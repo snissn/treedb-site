@@ -2,7 +2,7 @@
 
 Official website, reproducible benchmarks hub, documentation, POSIX binary installer, `llms.txt`, and Go vanity-import edge Worker for **TreeDB** and **TreeDB for Agents** (`treedb-repo-mcp` + `@snissn/pi-treedb`).
 
-See [`BRAND_GUIDE.md`](./BRAND_GUIDE.md) for the color palette (`#f7f7ea`, `#e8e8c2`, `#0b0b0b`, `#171718`, `#35b434`, `#3435b4`), typography, and layout rules.
+See the [palette studio](https://treedb.dev/palette) for Sunrise Mix, the shared components and page templates. [`BRAND_GUIDE.md`](./BRAND_GUIDE.md) covers typography and layout rules.
 
 ## Architecture
 

@@ -38,22 +38,29 @@ const metadata = {
 ---
 <Site {...metadata}>
   <Page template="product">
-    <Hero slot="hero" kicker="TreeDB for Agents · 100% Local" title={"Local code search, call graphs, and memory for your agents."}>
-      <p>Faster completion times and higher coding success rates for Claude Code, Codex, Cursor, Pi, and Antigravity — running locally on your machine with a fraction of the RAM.</p>
+    <Hero slot="hero" kicker="TreeDB for Agents" title={"Local code search, call graphs, and memory for your agents."}>
+      <p>Index a repository on macOS or Linux. Connect Claude Code, Codex, Cursor, Pi or Antigravity to the local index.</p>
+      <Group layout="row">
+        <Action tone="primary" href="#setup">Set up your agent</Action>
+        <Action href="#agent-benchmarks">See results</Action>
+      </Group>
     </Hero>
     <Section>
       <Card variant="split">
         <Group>
-          <Kicker>One Local Binary · Zero Cloud Uploads</Kicker>
-          <h2>Find the right files on the first try.</h2>
-          <p>Instead of blind grep loops that dump whole files into context, TreeDB gives your agent ranked passages, exact symbol definitions, call graphs, and git-checked memory.</p>
-          <Metrics label="Measured improvements" items={highlights} />
-          <Group layout="row">
-            <Action tone="primary" copy={{ text: prompt }}>Copy install prompt</Action>
-            <Action href="/benchmarks">See benchmarks →</Action>
-          </Group>
+          <Kicker>Repository search</Kicker>
+          <h2>Trace a change across your codebase</h2>
+          <p>Start with a symbol, find its callers and read the relevant lines. Your agent can save what it learned and check it against the next commit.</p>
+          <p>On 20 SWE-bench Verified issues, we compared TreeDB with grep and file reads.</p>
+          <Metrics label="SWE-bench Verified vs. grep and file reads" items={highlights} />
         </Group>
-        <Workbench title="CLI Setup by Agent" label="Coding agent setup" prefix="agents-" tabs={clients} />
+        <Workbench id="setup" title="Setup by agent" label="Coding agent setup" prefix="agents-" tabs={clients}>
+          <p>Run these commands from the repository you want to index.</p>
+          <Group layout="row">
+            <Action copy={{ text: prompt }}>Copy install prompt</Action>
+            <a href="/docs#install">Installation guide →</a>
+          </Group>
+        </Workbench>
       </Card>
     </Section>
     <Section id="agent-benchmarks">
@@ -81,24 +88,24 @@ const metadata = {
         </Card>
         <Card>
           <Kicker>03 · Reliability</Kicker>
-          <h3>8:1 wins with zero hallucinations</h3>
+          <h3>16 new solves and 2 regressions</h3>
           <p>Across 51 paired tasks, TreeDB converted 16 vanilla grep failures into verified solves with only 2 regressions, and eliminated path hallucinations on every ORCA incident.</p>
           <Metrics items={[
-            ["16 vs. 2", "Failures → solves"],
-            ["0", "Hallucinations"],
+            ["16 vs. 2", "New solves vs. regressions"],
+            ["0", "ORCA path hallucinations"],
           ]} />
         </Card>
       </Grid>
     </Section>
     <Section id="efficiency-vs-alternatives">
       <Kicker>vs. Alternative Code Indexers</Kicker>
-      <h2>Built for real laptops — lowest RAM and disk footprint.</h2>
+      <h2>Indexing large repositories in 4 GiB of RAM</h2>
       <p>Compared against CodeGraph, CodeDB, XERJ, and codebase-memory-mcp on bare-metal NVMe across Kubernetes (32k files) and the Linux kernel (97k files).</p>
       <Grid columns="two">
         <Card>
           <Kicker>Memory &amp; 4 GiB Survival</Kicker>
-          <h3>Only engine that survives 4 GiB laptops</h3>
-          <p>In-memory graph indexers burn 4–16 GiB RAM and OOM-kill on large monorepos. TreeDB keeps call graphs and indexes compressed on disk, holding ~92–179 MiB steady RAM and finishing both Kubernetes and Linux inside a strict 4 GiB no-swap cap.</p>
+          <h3>Both repositories indexed under the cap</h3>
+          <p>Of five tools, only TreeDB indexed both Kubernetes and Linux under a 4 GiB limit with swap disabled. <code>codebase-memory-mcp</code> finished Kubernetes faster, then ran out of memory on Linux. <a href="/benchmarks#agent-suites">Compare all five tools →</a></p>
           <Metrics items={[
             ["~92–179 MiB", "Steady RAM"],
             ["2 / 2", "4 GiB survival"],

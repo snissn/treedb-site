@@ -42,9 +42,11 @@ const metadata = {
     ]} />
     <Card id="install">
       <Kicker>01 · Quickstart</Kicker>
-      <h2>Install & Binary Verification</h2>
-      <p>Prebuilt static binaries (<code>v0.16.0</code>) are published for macOS and Linux (arm64 and amd64). The installer verifies SHA-256 checksums before placing the binary in <code>~/.local/bin</code>, <code>treedb-repo-mcp setup</code> wires MCP config and skills for Claude Code, Codex, Cursor, and Antigravity, and <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code> emits project-local <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code>, and <code>AGENTS.md</code> templates.</p>
-      <CodeBlock id="doc-install-cmd" title="Install & Index Current Repo" copy code={doc_install_cmd} />
+      <h2>Install and index a repository</h2>
+      <p>Run these commands in your project directory on macOS or Linux (arm64 or amd64). The installer downloads the latest release by default, verifies its SHA-256 checksum and installs it in <code>~/.local/bin</code>. Make sure that directory is on your <code>PATH</code>.</p>
+      <CodeBlock id="doc-install-cmd" title="Install, configure and sync" copy code={doc_install_cmd} />
+      <p><code>setup</code> configures MCP and skills for Claude Code, Codex, Cursor and Antigravity. For Pi, <a href="#pi-extension">install the extension</a>.</p>
+      <p>To generate project instructions for <code>.cursor/rules/treedb.mdc</code>, <code>CLAUDE.md</code> and <code>AGENTS.md</code>, run <code>treedb-repo-mcp setup --emit-templates &lt;dir&gt;</code>.</p>
     </Card>
     <Card id="multirepo">
       <Kicker>02 · Control Plane</Kicker>

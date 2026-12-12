@@ -77,6 +77,10 @@
   const siteNav = document.getElementById("site-nav");
   if (navToggle && siteNav) {
     const setNavOpen = (open) => {
+      if (open) {
+        siteNav.style.setProperty("--menu-top", `${siteNav.parentElement.getBoundingClientRect().bottom}px`);
+        siteNav.scrollTop = 0;
+      }
       siteNav.classList.toggle("is-open", open);
       navToggle.setAttribute("aria-expanded", open ? "true" : "false");
     };
@@ -86,6 +90,14 @@
     siteNav.querySelectorAll("a").forEach((link) => {
       link.addEventListener("click", () => setNavOpen(false));
     });
+    const dismissOutside = ({ target }) => {
+      if (siteNav.classList.contains("is-open") && !siteNav.contains(target) && !navToggle.contains(target)) {
+        setNavOpen(false);
+      }
+    };
+    document.addEventListener("focusin", dismissOutside);
+    document.addEventListener("pointerdown", dismissOutside);
+    window.matchMedia("(min-width: 1080px)").addEventListener("change", () => setNavOpen(false));
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape" && siteNav.classList.contains("is-open")) {
         setNavOpen(false);
@@ -102,10 +114,11 @@
     }
   };
 
-  const setHash = (id) => {
+  const setHash = (id, push = false) => {
     if (!window.history || typeof window.history.replaceState !== "function") return;
     const next = id ? `#${encodeURIComponent(id)}` : `${window.location.pathname}${window.location.search}`;
-    window.history.replaceState(null, "", next);
+    if (push) window.history.pushState(null, "", next);
+    else window.history.replaceState(null, "", next);
   };
 
   function wireTablistKeyboard(tabs, onSelect) {
@@ -125,6 +138,7 @@
   }
 
   // 1. Interactive Tabbed Workbenches (instant switching, zero motion, WAI-ARIA tablist + deep-linkable)
+  const copyFeedback = new WeakMap();
   const workbenchActivators = [];
   document.querySelectorAll("[data-workbench]").forEach((wb) => {
     const buttons = Array.from(wb.querySelectorAll("[role='tab']"));
@@ -134,6 +148,7 @@
 
     const activate = (targetId, updateHash) => {
       if (!targetId || !panelIds.has(targetId)) return false;
+      copyFeedback.get(copyBtn)?.();
       buttons.forEach((btn) => {
         const active = btn.getAttribute("aria-controls") === targetId;
         btn.setAttribute("aria-selected", active ? "true" : "false");
@@ -154,7 +169,15 @@
       activate(initialBtn.getAttribute("aria-controls"), false);
     }
 
-    workbenchActivators.push((id) => activate(id, false));
+    workbenchActivators.push((id) => {
+      if (!activate(id, false)) return false;
+      // The browser can scroll to the panel again after load. Include its
+      // heading and controls even when the tab list wraps onto several lines.
+      const panel = document.getElementById(id);
+      panel.style.scrollMarginTop = `${panel.getBoundingClientRect().top - wb.getBoundingClientRect().top}px`;
+      wb.scrollIntoView();
+      return true;
+    });
 
     buttons.forEach((btn) => {
       btn.addEventListener("click", () => activate(btn.getAttribute("aria-controls"), !wb.hasAttribute("data-no-hash")));
@@ -166,7 +189,7 @@
       copyBtn.addEventListener("click", async () => {
         const activePanel = wb.querySelector(".tab-panel.is-active [data-copy-source], .tab-panel.is-active pre");
         if (!activePanel) return;
-        const text = (activePanel.getAttribute("data-copy-source") || activePanel.innerText || "").trim();
+        const text = (activePanel.getAttribute("data-copy-source") || activePanel.textContent || "").trim();
         await copyText(text, copyBtn);
       });
     }
@@ -200,8 +223,9 @@
       ok = false;
     }
     if (!ok) {
+      const ta = document.createElement("textarea");
+      const focused = document.activeElement;
       try {
-        const ta = document.createElement("textarea");
         ta.value = text;
         ta.setAttribute("readonly", "");
         ta.style.position = "fixed";
@@ -209,24 +233,32 @@
         document.body.appendChild(ta);
         ta.select();
         ok = document.execCommand("copy");
-        document.body.removeChild(ta);
       } catch {
         ok = false;
+      } finally {
+        ta.remove();
+        focused?.focus({ preventScroll: true });
       }
     }
     return ok;
   }
 
   async function copyText(text, btn) {
-    if (await writeClipboard(text)) {
-      const prev = btn.textContent;
-      btn.textContent = "Copied";
-      btn.classList.add("is-copied");
-      window.setTimeout(() => {
-        btn.textContent = prev;
-        btn.classList.remove("is-copied");
-      }, 1500);
-    }
+    copyFeedback.get(btn)?.();
+    const label = btn.textContent;
+    let timer;
+    const reset = () => {
+      window.clearTimeout(timer);
+      btn.textContent = label;
+      btn.classList.remove("is-copied");
+      copyFeedback.delete(btn);
+    };
+    copyFeedback.set(btn, reset);
+    const copied = await writeClipboard(text);
+    if (copyFeedback.get(btn) !== reset) return;
+    btn.textContent = copied ? "Copied" : "Copy failed";
+    btn.classList.toggle("is-copied", copied);
+    timer = window.setTimeout(reset, 1500);
   }
 
   // 3. Benchmark Suite Tablist (/benchmarks) — WAI-ARIA tablist, deep-linkable via #<suite> or #<section-id>
@@ -237,7 +269,7 @@
       "data-suite-filter",
     ) || "all";
 
-  const applySuiteFilter = (target, updateHash) => {
+  const applySuiteFilter = (target, updateHash, push = false) => {
     if (!target) return false;
     const chip = filterChips.find((c) => c.getAttribute("data-suite-filter") === target);
     if (!chip) return false;
@@ -254,15 +286,28 @@
       const match = target === "all" || sec.getAttribute("data-suite") === target;
       sec.hidden = !match;
     });
-    if (updateHash) setHash(target === defaultSuite ? "" : target);
+    if (updateHash) setHash(target === defaultSuite ? "" : target, push);
     return true;
+  };
+
+  // Keep the selector in sight when there is also room for the result.
+  const revealSuite = () => {
+    const panel = suiteSections.find(section => !section.hidden);
+    const selector = filterChips[0].parentElement;
+    if (!panel) return;
+    const heading = panel.querySelector("h2") || panel;
+    if (heading.getBoundingClientRect().bottom > window.innerHeight || selector.getBoundingClientRect().top < 0) {
+      const fits = heading.getBoundingClientRect().bottom - selector.getBoundingClientRect().top < window.innerHeight - 140;
+      (fits ? selector : panel).scrollIntoView();
+    }
   };
 
   if (filterChips.length > 0 && suiteSections.length > 0) {
     applySuiteFilter(defaultSuite, false);
     filterChips.forEach((chip) => {
       chip.addEventListener("click", () => {
-        applySuiteFilter(chip.getAttribute("data-suite-filter"), true);
+        applySuiteFilter(chip.getAttribute("data-suite-filter"), true, chip.getAttribute("aria-selected") !== "true");
+        revealSuite();
       });
     });
     if (filterChips.some((c) => c.getAttribute("role") === "tab")) {
@@ -279,11 +324,15 @@
       return;
     }
     if (filterChips.length > 0) {
-      if (applySuiteFilter(hash, false)) return;
+      if (applySuiteFilter(hash, false)) {
+        revealSuite();
+        return;
+      }
       const targetEl = document.getElementById(hash);
       const owningSuite = targetEl ? targetEl.closest("[data-suite]") : null;
       if (owningSuite) {
         applySuiteFilter(owningSuite.getAttribute("data-suite"), false);
+        targetEl.scrollIntoView();
         return;
       }
     }

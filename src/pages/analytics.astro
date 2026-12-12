@@ -30,11 +30,11 @@ const metadata = {
 <Site {...metadata}>
   <Page template="product">
     <Hero slot="hero" kicker="Real-Time JSON Analytics · One Engine" title={"Point reads and JSON aggregations without a second database."}>
-      <p>Skip ETL pipelines into ClickHouse. Pick Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection inside one embedded TreeDB process.</p>
+      <p>Choose a layout for each collection. Store whole rows for point reads, add columns for frequent aggregations, or use the lossless column store to reduce disk space.</p>
       <Group layout="row">
-        <Action href="/benchmarks#json-analytics" tone="primary">View 1B EC2 Benchmarks →</Action>
-        <Action href="/clickbench">ClickBench 100M (43/43) →</Action>
-        <Action href="/engine">Explore /engine</Action>
+        <Action href="/benchmarks#json-analytics" tone="primary">JSONBench · 1B rows</Action>
+        <Action href="/clickbench">ClickBench · 100M rows</Action>
+        <a href="/engine">Explore the engine →</a>
       </Group>
     </Hero>
     <Section>

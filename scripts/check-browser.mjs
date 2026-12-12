@@ -70,16 +70,31 @@ async function assertLayout(page, theme) {
 
 async function checkNavigation(page, mobile) {
   await open(page, "/");
+  await page.keyboard.press("Tab");
+  assert.ok(await page.locator(".skip-link:focus").count(), "Skip link must be the first tab stop");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("main:focus");
   const primary = page.getByRole("navigation", { name: "Primary" });
   if (mobile) {
+    await open(page, "/");
     const menu = page.locator("[data-nav-toggle]");
     assert.ok(await primary.isHidden());
     await menu.press("Space");
     assert.equal(await menu.getAttribute("aria-expanded"), "true");
     assert.ok(await primary.isVisible());
-    await primary.getByRole("link").first().press("Escape");
+    for (const link of await primary.getByRole("link").all()) {
+      await page.keyboard.press("Tab");
+      assert.ok(await link.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return document.activeElement === el && rect.top >= 0 && rect.bottom <= innerHeight;
+      }), `Menu link out of reach: ${await link.textContent()}`);
+    }
+    await page.keyboard.press("Escape");
     assert.equal(await menu.getAttribute("aria-expanded"), "false");
     assert.equal(await menu.evaluate((element) => document.activeElement === element), true);
+    await menu.press("Enter");
+    await page.locator(".site-header .brand-mark").focus();
+    assert.ok(await primary.isHidden(), "Moving out of the drawer should dismiss it");
     await menu.press("Enter");
   }
   await Promise.all([
@@ -94,17 +109,38 @@ async function checkQuickstart(page) {
   await open(page, "/");
   const workbench = page.locator('[data-ui="Workbench.quickstart"]');
   const tabs = workbench.getByRole("tab");
+  const start = page.getByRole("link", { name: "Set up an agent", exact: true });
+  assert.ok(await start.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  await start.click();
+  assert.ok(await workbench.evaluate(el => el.getBoundingClientRect().top >= 0));
   await tabs.first().press("ArrowRight");
   assert.equal(await tabs.nth(1).getAttribute("aria-selected"), "true");
-  assert.equal(new URL(page.url()).hash, "");
-  const command = await workbench.getByRole("tabpanel").locator("pre").getAttribute("data-copy-source");
-  assert.ok(command?.length);
+  assert.equal(new URL(page.url()).hash, "#quickstart");
   // Exercise the actual copy handler without replacing a local user's clipboard.
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
     value: { writeText: async text => { window.copiedCommand = text; } },
   }));
-  await workbench.locator("[data-copy-active]").press("Enter");
-  assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
+  const copy = workbench.locator("[data-copy-active]");
+  for (const tab of await tabs.all()) {
+    await tab.press("Enter");
+    assert.equal(await copy.textContent(), "Copy command");
+    const block = workbench.getByRole("tabpanel").locator("pre");
+    assert.ok(await block.evaluate(el => el.scrollWidth <= el.clientWidth), "Clipped install command");
+    const command = await block.getAttribute("data-copy-source");
+    assert.ok(command?.length);
+    await copy.press("Enter");
+    await copy.press("Enter");
+    assert.equal(await copy.textContent(), "Copied");
+    assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
+  }
+
+  await open(page, "/agents/#agents-pi");
+  const setup = page.locator("#setup");
+  assert.equal(await setup.getByRole("tab", { name: "Pi", exact: true }).getAttribute("aria-selected"), "true");
+  assert.ok(await setup.locator("[data-copy-active]").evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return rect.top >= document.querySelector(".site-header").getBoundingClientRect().bottom && rect.bottom <= innerHeight;
+  }), "A direct setup link must keep the tab controls and Copy in view");
 }
 
 async function checkBenchmarkTabs(page, theme) {
@@ -126,6 +162,9 @@ async function checkBenchmarkTabs(page, theme) {
   assert.equal(await all.getAttribute("aria-selected"), "true");
   assert.ok(await panel.isVisible());
   await assertLayout(page, theme);
+  const narrowHeaders = await page.locator(".catalog-table thead th").evaluateAll(headers =>
+    headers.filter(th => th.offsetWidth > 0 && th.offsetWidth < 80).map(th => th.innerText));
+  assert.deepEqual(narrowHeaders, [], "Long results must not squeeze adjacent columns into vertical text");
 
   for (const tab of await tabs.all()) {
     const key = await tab.getAttribute("data-suite-filter");
@@ -145,6 +184,17 @@ async function checkBenchmarkTabs(page, theme) {
     assert.ok(await panel.isVisible());
     assert.ok(await page.locator('[data-suite="token-diet"]').isHidden());
     await assertLayout(page, theme);
+    assert.ok(await panel.locator("h2").first().evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight;
+    }), `Deep link #${id} should reveal the comparison`);
+    if (id === "clickhouse") {
+      await first.click();
+      assert.ok(await panel.isHidden());
+      await page.goBack();
+      await panel.waitFor({ state: "visible" });
+      assert.equal(new URL(page.url()).hash, "#clickhouse");
+    }
   }
   assert.ok(await page.locator("#json-analytics-1000m").isVisible());
   const query = panel.locator("[data-sql-expandable]").first();
@@ -241,6 +291,14 @@ try {
         await checkNavigation(page, width === 390);
         await checkQuickstart(page);
         await checkBenchmarkTabs(page, theme);
+        if (width === 390 && theme === "light") {
+          await page.setViewportSize({ width: 844, height: 390 });
+          await checkNavigation(page, true);
+          await page.setViewportSize({ width: 320, height: 640 });
+          await checkQuickstart(page);
+          await checkBenchmarkTabs(page, theme);
+          await page.setViewportSize({ width, height: 930 });
+        }
         await checkStudio(page, theme);
         assert.deepEqual(errors, [], `Browser errors at ${width}px in ${theme} mode`);
         console.log(`Browser checks passed at ${width}px in ${theme} mode`);

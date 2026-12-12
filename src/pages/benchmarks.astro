@@ -33,41 +33,34 @@ const metadata = {
 ---
 <Site {...metadata}>
   <Page template="benchmarks">
-    <Hero slot="hero" kicker="Bare-Metal Measurements" title={"Benchmarks"}>
-      <p>Reproducible bare-metal runs with explicit durability settings, dataset sizes, hardware specs, and honest caveats showing where other engines lead.</p>
-      <Group layout="row">
-        <Navigation kind="suites" label="Benchmark suites" links={[
-          ["token-diet", "Coding Agents", "agent-results"],
-          ["codegraph", "5-Way & 4 GiB", "agent-suites"],
-          ["xerj", "vs. XERJ", "xerj"],
-          ["clickhouse", "vs. ClickHouse", "json-analytics"],
-          ["postgres", "vs. PostgreSQL 17", "postgres-fdw four-way-sql"],
-          ["engine", "Core Engine", "core-engine"],
-          ["compat", "ES, server-memory & mem0", "compat-adapters"],
-          ["observability", "LLM Observability", "llm-observability"],
-          ["searchbench", "1B S3 Search", "searchbench-1b-s3"],
-          ["all", "All Suites"],
-        ]} />
-        <a href="/clickbench">ClickBench 100M · 43/43 SQL →</a>
-      </Group>
-    </Hero>
-    <Section>
-      <Metrics label="Benchmark headline highlights" items={[
-          ["8:1 (16 vs. 2)", "Failures → solves across 51 tasks"],
-          [agentResults.swe.tokens, "Fewer tokens per SWE-bench solve"],
-          ["2 / 2", "Finished Kubernetes & Linux in 4 GiB"],
-          ["5 / 5 wins", "1B JSON vs. ClickHouse 26.12"],
+    <Hero slot="hero" title={"Benchmarks"}>
+      <p>Choose a suite below or <a href="/clickbench">view all 43 ClickBench queries</a>.</p>
+      <Navigation kind="suites" label="Benchmark suites" links={[
+        ["token-diet", "Coding Agents", "agent-results"],
+        ["codegraph", "5-Way & 4 GiB", "agent-suites"],
+        ["xerj", "vs. XERJ", "xerj"],
+        ["clickhouse", "vs. ClickHouse", "json-analytics"],
+        ["postgres", "vs. PostgreSQL 17", "postgres-fdw four-way-sql"],
+        ["engine", "Core Engine", "core-engine"],
+        ["compat", "ES & memory APIs", "compat-adapters"],
+        ["observability", "LLM Observability", "llm-observability"],
+        ["searchbench", "1B S3 Search", "searchbench-1b-s3"],
+        ["all", "All Suites"],
       ]} />
-    </Section>
+    </Hero>
     <Section id="agent-results" suite="token-diet">
       <Kicker>Suite 01 · End-to-End Agent Benchmarks</Kicker>
-      <h2>End-to-End Coding &amp; SRE Agent Benchmarks</h2>
+      <h2>Coding and SRE agent benchmarks</h2>
       <p>LLM-in-the-loop evaluations (<code>gemini-3-flash-preview</code>, <code>temperature=0</code>, exact API token accounting) comparing standard grep/read (Vanilla) against TreeDB.</p>
+      <Metrics label="Agent results" items={[
+        ["16 vs. 2", "New solves vs. regressions across 51 tasks"],
+        [agentResults.swe.tokens, "Tokens per SWE-bench solve"],
+      ]} />
       <DataTable table={tables[0]} />
       <Grid columns="two">
-        <Card>
+        <Card id="token-efficiency">
           <Kicker>Token Efficiency · Total Tokens / Solved Tasks</Kicker>
-          <h3>{agentResults.swe.tokens} fewer tokens per solve on SWE-bench · {agentResults.tokenDiet.tokens} on Token-Diet v2</h3>
+          <h3>Tokens per solve fell on SWE-bench and Token-Diet v2</h3>
           <p><strong>SWE-bench Verified (N=20):</strong> <strong>78,184</strong> vs. 107,524 tokens per solved issue (<strong>{agentResults.swe.tokens}</strong>). On issues both solved, token spend was nearly identical (53.9k vs. 53.3k).</p>
           <p><strong>Token-Diet v2 (N=8):</strong> <strong>71,331</strong> vs. 84,280 tokens per solve (<strong>{agentResults.tokenDiet.tokens}</strong>); on the 6 tasks both solved, fewer turns (8.3 vs. 10.2) and lower wall-clock latency (18.7 s vs. 22.4 s).</p>
         </Card>
@@ -95,6 +88,7 @@ const metadata = {
       <h2>5-Way Code-Graph &amp; 4 GiB Survival</h2>
       <p>treedb-repo-mcp (Pure TreeDB) vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, and codebase-memory-mcp v0.12.1</p>
       <p>Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 100% pure TreeDB native storage with zero in-RAM sidecar indexes): 15-iteration head-to-head on <code>treedb-repo-mcp</code> (187 files) and <code>snissn/gomap</code> (13,346 files), plus strict no-swap cgroup v2 <code>4 GiB</code> Laptop and <code>24 GiB</code> Workstation survival runs on <code>kubernetes/kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
+      <p>TreeDB was the only tool to finish both repositories under the 4 GiB cap.</p>
       <DataTable table={tables[3]} />
       <DataTable table={tables[4]} />
       <p><strong>Caveats:</strong> *CodeDB's Zig cold indexer (<code>0.20–105.5 s</code>) and in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. <code>codebase-memory-mcp v0.12.1</code> supports 66 languages and fast <code>4 GiB</code> Kubernetes indexing (<code>39.36 s</code>), before OOM-killing in <code>9.71 s</code> on <code>4 GiB</code> Linux and requiring <code>23.3 GiB</code> cgroup peak / <code>13.26 GiB</code> disk on <code>24 GiB</code> Linux. Full scorecards: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
@@ -109,13 +103,16 @@ const metadata = {
     </Section>
     <Section id="json-analytics" suite="clickhouse">
       <Section id="json-analytics-1000m">
-        <Kicker>Suite 04 · 1,000M (1 Billion Row) JSON Analytics</Kicker>
-        <h2>1B Row Bluesky JSON Analytics vs. ClickHouse 26.12</h2>
-        <p>1,000 × <code>.json.gz</code> (125 GiB compressed) · AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3)</p>
-        <p>Same-host comparison of TreeDB Lossless Column Store (durable, MinLZ, <code>snissn/gomap@a62c87de</code>) versus official ClickHouse <code>server</code> <code>26.12.1.1997</code> (ZSTD). TreeDB loads <strong>7.03× faster</strong>, uses <strong>1.90× less disk</strong> (<strong>1.96×</strong> ZSTD compacted), and beats ClickHouse on all <strong>5 of 5</strong> JSONBench queries both warm and cold in both automatic rollup mode (up to <strong>{speedups.warmAuto.max}×</strong> warm / <strong>{speedups.coldAuto.max}×</strong> cold; up to <strong>{speedups.compactedColdAuto.max}×</strong> cold after ZSTD compaction) and strict no-rollup pure-scan mode with bit-exact SHA-256 parity.</p>
+        <Kicker>Suite 04 · 1 billion Bluesky events</Kicker>
+        <h2>TreeDB vs. ClickHouse 26.12</h2>
+        <p>On the same EC2 instance, TreeDB loaded the dataset <strong>7.03× faster</strong> and ran <strong>5 of 5</strong> queries faster in both warm and cold runs. Results matched by SHA-256 in both TreeDB modes.</p>
         <DataTable table={tables[6]} />
+        <p id="bench-production-note"><strong>TreeDB JSONBench</strong> scans columns without precomputed aggregates, as the benchmark requires. <strong>TreeDB Auto</strong> is the default and uses aggregate metadata where possible. Speedup is ClickHouse time divided by TreeDB time.</p>
         <BenchmarkTable mode="production" />
-        <p id="bench-production-note"><strong>TreeDB JSONBench</strong> runs a pure column scan (<code>no_aggregate_metadata</code>) under benchmark rules. <strong>TreeDB Auto</strong> (<code>auto_aggregate_metadata</code>) is the default. Each TreeDB time includes its <code>ClickHouse / TreeDB</code> speedup. Out of the box, TreeDB automatically maintains compact per-part rollup summaries and consolidates them into a single generation-level metadata record (<code>1,834 B</code> on 1B rows, zero materialized views to configure, 100% snapshot-consistent) that accelerates supported <code>GROUP BY</code> queries (<code>q1</code>, <code>q3</code>) down to sub-millisecond warm and tens-of-ms cold with 5/5 bit-exact SHA-256 parity. Because official JSONBench rules disallow pre-aggregated rollups, <strong>JSONBench*</strong> disables them for a strict pure column scan — still beating ClickHouse on all <strong>5 of 5</strong> queries warm and cold.</p>
+        <h3>Test conditions</h3>
+        <p>Both engines loaded 1,000 <code>.json.gz</code> files (125 GiB compressed) on AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3). We compared TreeDB Lossless Column Store (durable, MinLZ, <code>snissn/gomap@a62c87de</code>) with ClickHouse <code>server</code> <code>26.12.1.1997</code> (ZSTD).</p>
+        <p><code>auto_aggregate_metadata</code> consolidates per-part summaries into a snapshot-consistent record (1,834 B for 1 billion rows). Two <code>GROUP BY</code> queries (q1 and q3) can use that record without a materialized view. JSONBench uses <code>no_aggregate_metadata</code> to disable this optimization.</p>
+        <p>Auto reached up to <strong>{speedups.warmAuto.max}×</strong> warm and <strong>{speedups.coldAuto.max}×</strong> cold. After optional ZSTD compaction, the largest cold speedup was <strong>{speedups.compactedColdAuto.max}×</strong>.</p>
         <p><strong>Optional ZSTD Storage Compaction (94.80 GiB, 1.96× smaller):</strong> Running offline ZSTD compaction (<code>ColumnStoreCompact</code> merging 5,192 parts → 518 × 2M-row ZSTD parts + <code>ValueLogRewriteOnline(ZSTD)</code> + GC) completes in <strong>34m 15s</strong> (<code>2,054.6 s</code>) and trims WAL-excluded disk from <strong>97.94 GiB</strong> → <strong>94.80 GiB</strong> (<code>101.8 B/row</code>). Fewer merged parts cut true OS-cold (<code>drop_caches=3</code>) latency even further: {clickhouseQueries.map(({ id, cold: { compacted: { auto, scan } } }, i) => (
           <Fragment>
             {i === 0 ? "" : i === clickhouseQueries.length - 1 ? ", and " : ", "}
