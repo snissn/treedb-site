@@ -365,14 +365,14 @@
     const suite = target?.closest("[data-suite]");
     if (suite) applySuiteFilter(suite.dataset.suite, false);
     const disclosure = target?.closest("details[data-ui]");
-    if (disclosure) disclosure.open = true;
-    if (suite || disclosure) {
-      target.scrollIntoView();
-      return;
+    // Open every ancestor before measuring or activating a nested workbench.
+    for (let panel = disclosure; panel; panel = panel.parentElement?.closest("details[data-ui]")) {
+      panel.open = true;
     }
     for (const activate of workbenchActivators) {
       if (activate(hash)) return;
     }
+    if (suite || disclosure) target.scrollIntoView();
   };
 
   // 4. Load the interactive palette only on the two palette routes.

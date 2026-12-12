@@ -153,6 +153,16 @@ async function checkQuickstart(page) {
   }
   await page.getByRole("button", { name: "Copy install prompt" }).click();
   assert.match(await page.evaluate(() => window.copiedCommand), /treedb\.ai\/llms\.txt/);
+  for (const id of ["memory", "mem0", "es"]) {
+    await page.goto(origin + "/agents/#qs-" + id);
+    const target = page.locator("#qs-" + id);
+    await target.waitFor({ state: "visible" });
+    assert.equal(await page.locator("#qs-tab-" + id).getAttribute("aria-selected"), "true");
+    const command = await target.locator("pre").textContent();
+    const button = target.locator("..").locator("[data-copy-active]");
+    await button.click();
+    assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
+  }
   await page.goto(origin + "/agents/#multi-agent-coordination");
   assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
 }
