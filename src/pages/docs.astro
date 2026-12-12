@@ -3,7 +3,7 @@ import GoReference from "../content/GoReference.astro";
 import Action from "../components/Action.astro";
 import Grid from "../components/Grid.astro";
 import { keyZip, rangeZip } from "../data/go.mjs";
-import { eventsZip } from "../data/events.mjs";
+import { eventsZip, indexZip } from "../data/collections.mjs";
 import { atlasSearch } from "../data/atlas.mjs";
 import Group from "../components/Group.astro";
 import GoQuickstart from "../content/GoQuickstart.astro";
@@ -48,6 +48,7 @@ const metadata = {
     <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
       ["#engine-quickstart", "Write a key"],
       ["/engine#range-scan", "Scan a range"],
+      ["/engine#index-example", "Index an email"],
       ["/analytics#json-example", "Query JSON"],
       ["/#browser-demo", "Browser Wasm"],
       ["/object-storage#browser-demo", "Object storage"],
@@ -73,7 +74,7 @@ const metadata = {
     <Group>
       <h2>More Go examples</h2>
       <p>Each project includes its own data. Unzip it and run <code>go run .</code> in the named folder with Go 1.26.</p>
-      <Grid columns="two">
+      <Grid columns="three">
         <Card>
           <h3>Scan a range</h3>
           <p>In <code>treedb-range</code>, start at <code>city:hnl</code> and stop before <code>city:ogg</code>. You’ll see Honolulu and Lihue. All three cities stay in <code>./data</code>.</p>
@@ -83,8 +84,16 @@ const metadata = {
           </Group>
         </Card>
         <Card>
+          <h3>Look up an email</h3>
+          <p>In <code>treedb-index</code>, find Ada’s profile by email and see a unique index reject a duplicate. The database is temporary.</p>
+          <Group layout="row">
+            <Action href={indexZip}>Email lookup (.zip)</Action>
+            <a href="/engine#index-example">See the index in Go →</a>
+          </Group>
+        </Card>
+        <Card>
           <h3>Group JSON events</h3>
-          <p>In <code>treedb-events</code>, read “Aloha” by ID and count two posts and one like. The program removes its temporary database when it exits.</p>
+          <p>In <code>treedb-events</code>, read “Aloha” by ID and count two posts and one like. The database is temporary.</p>
           <Group layout="row">
             <Action href={eventsZip}>JSON events (.zip)</Action>
             <a href="/analytics#json-example">See both queries →</a>
