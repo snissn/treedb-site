@@ -1,7 +1,8 @@
 import { engineMarkdown, engineSummary } from "../src/data/engine.mjs";
 import { CLICKBENCH_HOT_COLUMNS, CLICKBENCH_ROWS } from "../src/data/clickbench.mjs";
 import { goOpen, goQuickstart, goResult } from "../src/data/go.mjs";
-import { agentResults, evaluationSource } from "../src/data/agents.mjs";
+import { agentResults, evaluationSource, example } from "../src/data/agents.mjs";
+import { autoSetup, piExtension } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
@@ -105,21 +106,19 @@ ${goGuide}
 
 > Local code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static MIT-licensed Go binary.
 
+## ${example.title}
+
+${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). ${step.detail}`).join("\n")}
+
 ## Install
 
-\`\`\`sh
-curl -fsSL https://treedb.ai/install.sh | sh
-treedb-repo-mcp setup          # wires MCP + bundled search & memory skills + client directives
-treedb-repo-mcp repo add "$(pwd)"
-treedb-repo-mcp sync
-\`\`\`
-
-Pi coding agent extension:
+[Choose a client](https://treedb.ai/#setup) or configure detected clients from the root of a Git repository on macOS or Linux.
 
 \`\`\`sh
-treedb-repo-mcp repo add "$(pwd)" && treedb-repo-mcp sync
-pi install npm:@snissn/pi-treedb
+${autoSetup}
 \`\`\`
+
+For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. Check \`treedb-repo-mcp repos status\` for your repository. Restart the agent and ask it to list indexed repositories.
 
 ## Four Core Capabilities (\`v0.16.0\`)
 

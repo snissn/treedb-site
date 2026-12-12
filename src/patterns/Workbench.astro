@@ -1,7 +1,7 @@
 ---
 import Action from "../components/Action.astro";
 import { sample, type Variant } from "../design/catalog";
-interface Tab { id: string; label: string; code: string; buttonId?: string }
+interface Tab { id: string; label: string; code: string; buttonId?: string; prompt?: string }
 interface Props {
   id?: string;
   prefix?: string;
@@ -31,11 +31,17 @@ const targets = tabs.map(t => ({
         aria-controls={target} id={trigger} tabindex={index === 0 ? 0 : -1}>{label}</button>
     ))}
   </div>
-  {targets.map(({ id, target, trigger, code }, index) => (
+  {targets.map(({ id, target, trigger, label, code, prompt }, index) => (
     <div class:list={["tab-panel", index === 0 && "is-active"]} id={target}
       role="tabpanel" aria-labelledby={trigger} hidden={index !== 0}>
-      <noscript><strong>{tabs[index].label}</strong></noscript>
+      <noscript><strong>{label}</strong></noscript>
       <pre tabindex="0" data-copy-source={quick ? code : undefined}><code>{code}</code></pre>
+      {prompt && (
+        <div class="prompt-option">
+          <Action copy={{ text: prompt }} tone="primary">Copy install prompt</Action>
+          <p>Paste into {label} to have it run setup.</p>
+        </div>
+      )}
       <slot name={id} />
     </div>
   ))}

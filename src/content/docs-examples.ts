@@ -1,10 +1,8 @@
-export const doc_install_cmd = "curl -fsSL https://treedb.ai/install.sh | sh\ntreedb-repo-mcp setup\ntreedb-repo-mcp repo add \"$(pwd)\"\ntreedb-repo-mcp sync";
+export { autoSetup as doc_install_cmd, piExtension as doc_pi_cmd } from "../data/setup";
 
 export const doc_multirepo_cmd = "treedb-repo-mcp repo add ~/dev/project-a\ntreedb-repo-mcp repo add ~/dev/project-b --no-github\ntreedb-repo-mcp repos status\ntreedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml\ntreedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337";
 
 export const doc_dash_cmd = "# Persist local web UI on http://127.0.0.1:7337/dashboard:\ntreedb-repo-mcp repo add \"$(pwd)\" --http 127.0.0.1:7337\n\n# Or run standalone memory + coordination server:\ntreedb-repo-mcp memory-serve --http 127.0.0.1:7338";
-
-export const doc_pi_cmd = "pi install npm:@snissn/pi-treedb";
 
 export const doc_okf_cmd = "# Index a local OKF v0.3 bundle folder (built from snissn/treedb-repo-mcp main):\ntreedb-repo-mcp sync --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf\ntreedb-repo-mcp mcp --dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf --profile=docs\n\n# Example MCP search queries (zero extra schema params):\n#   search(query=\"okf:type=Metric okf:fresh revenue\")\n#   search(query=\"okf:trust=attested okf:bundle=.\")\n#   doc_graph(mode=\"okf\", path=\".\")";
 
