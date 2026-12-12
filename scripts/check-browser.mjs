@@ -1,0 +1,258 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const dist = resolve(process.env.SITE_DIST ?? fileURLToPath(new URL("../dist/", import.meta.url)));
+const pages = [
+  "/", "/agents/", "/use-cases/", "/engine/", "/object-storage/", "/analytics/",
+  "/benchmarks/", "/clickbench/", "/docs/", "/palette/", "/pallette/", "/404.html",
+];
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+};
+
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    const route = extname(pathname) ? pathname : `${pathname.replace(/\/$/, "")}/index.html`;
+    const path = resolve(dist, "." + route);
+    if (!path.startsWith(dist + sep)) throw new Error("Path outside dist");
+    const content = await readFile(path);
+    response.writeHead(200, { "Content-Type": mime[extname(path)] ?? "application/octet-stream" }).end(content);
+  } catch {
+    response.writeHead(404).end("Not found");
+  }
+});
+
+async function launchBrowser() {
+  try {
+    return await chromium.launch();
+  } catch (error) {
+    if (process.env.CI || !String(error).includes("Executable doesn't exist")) throw error;
+    return chromium.launch({ channel: "chrome" });
+  }
+}
+
+let origin;
+async function open(page, path) {
+  const result = await page.goto(origin + path);
+  assert.equal(result?.status(), 200, `Could not load ${path} from ${dist}`);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function assertLayout(page, theme) {
+  const state = await page.evaluate(() => {
+    const root = document.documentElement;
+    return {
+      theme: root.dataset.theme,
+      canvas: getComputedStyle(root).getPropertyValue("--bg").trim(),
+      meta: document.querySelector('meta[name="theme-color"]')?.content,
+      width: root.clientWidth,
+      scrollWidth: Math.max(root.scrollWidth, document.body.scrollWidth),
+    };
+  });
+  const label = `${new URL(page.url()).pathname} ${state.width}px ${theme}`;
+  assert.equal(state.theme, theme, label);
+  assert.match(state.canvas, /^#[\da-f]{6}$/i, label);
+  assert.equal(state.meta, state.canvas, label);
+  assert.ok(state.scrollWidth <= state.width, `${label} overflows to ${state.scrollWidth}px`);
+}
+
+async function checkNavigation(page, mobile) {
+  await open(page, "/");
+  const primary = page.getByRole("navigation", { name: "Primary" });
+  if (mobile) {
+    const menu = page.locator("[data-nav-toggle]");
+    assert.ok(await primary.isHidden());
+    await menu.press("Space");
+    assert.equal(await menu.getAttribute("aria-expanded"), "true");
+    assert.ok(await primary.isVisible());
+    await primary.getByRole("link").first().press("Escape");
+    assert.equal(await menu.getAttribute("aria-expanded"), "false");
+    assert.equal(await menu.evaluate((element) => document.activeElement === element), true);
+    await menu.press("Enter");
+  }
+  await Promise.all([
+    page.waitForURL(/\/benchmarks\/?$/),
+    primary.getByRole("link", { name: "Benchmarks", exact: true }).press("Enter"),
+  ]);
+  if (mobile) await page.locator("[data-nav-toggle]").press("Enter");
+  assert.equal(await primary.getByRole("link", { name: "Benchmarks", exact: true }).getAttribute("aria-current"), "page");
+}
+
+async function checkQuickstart(page) {
+  await open(page, "/");
+  const workbench = page.locator('[data-ui="Workbench.quickstart"]');
+  const tabs = workbench.getByRole("tab");
+  await tabs.first().press("ArrowRight");
+  assert.equal(await tabs.nth(1).getAttribute("aria-selected"), "true");
+  assert.equal(new URL(page.url()).hash, "");
+  const command = await workbench.getByRole("tabpanel").locator("pre").getAttribute("data-copy-source");
+  assert.ok(command?.length);
+  // Exercise the actual copy handler without replacing a local user's clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedCommand = text; } },
+  }));
+  await workbench.locator("[data-copy-active]").press("Enter");
+  assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
+}
+
+async function checkBenchmarkTabs(page, theme) {
+  await open(page, "/benchmarks/");
+  const tabs = page.getByRole("tablist", { name: /benchmark/i }).getByRole("tab");
+  const all = page.locator('[data-suite-filter="all"]');
+  const clickHouse = page.locator('[data-suite-filter="clickhouse"]');
+  const panel = page.locator('[data-suite="clickhouse"]');
+  const first = tabs.first();
+  assert.equal(await first.getAttribute("aria-selected"), "true");
+  await first.press("ArrowRight");
+  const next = tabs.nth(1);
+  assert.equal(await next.getAttribute("aria-selected"), "true");
+  assert.equal(await next.evaluate((element) => document.activeElement === element), true);
+  assert.equal(await first.getAttribute("tabindex"), "-1");
+  await next.press("Home");
+  assert.equal(await first.getAttribute("tabindex"), "0");
+  await first.press("End");
+  assert.equal(await all.getAttribute("aria-selected"), "true");
+  assert.ok(await panel.isVisible());
+  await assertLayout(page, theme);
+
+  for (const tab of await tabs.all()) {
+    const key = await tab.getAttribute("data-suite-filter");
+    if (key === "all") continue;
+    await tab.press("Enter");
+    const visible = await page.locator("[data-suite]:visible").evaluateAll(
+      panels => panels.map(panel => panel.dataset.suite));
+    assert.deepEqual([...new Set(visible)], [key]);
+    await assertLayout(page, theme);
+  }
+
+  for (const id of ["clickhouse", "json-analytics-1000m"]) {
+    await open(page, "/");
+    await open(page, `/benchmarks/#${id}`);
+    assert.equal(new URL(page.url()).hash, "#" + id);
+    assert.equal(await clickHouse.getAttribute("aria-selected"), "true");
+    assert.ok(await panel.isVisible());
+    assert.ok(await page.locator('[data-suite="token-diet"]').isHidden());
+    await assertLayout(page, theme);
+  }
+  assert.ok(await page.locator("#json-analytics-1000m").isVisible());
+  const query = panel.locator("[data-sql-expandable]").first();
+  const full = query.locator(".ch-sql--full");
+  const expand = query.locator(".ch-sql-ellipsis").first();
+  await expand.press("Enter");
+  assert.ok(await full.isVisible());
+  await query.locator(".ch-sql-collapse").press("Space");
+  assert.ok(await full.isHidden());
+  assert.ok(await expand.evaluate(button => document.activeElement === button));
+  const toggle = panel.locator("[data-sql-toggle-all]:visible");
+  await toggle.press("Enter");
+  assert.equal(await panel.locator(".ch-sql--full:visible").count(), await panel.locator("[data-sql-expandable]").count());
+  await toggle.press("Enter");
+  assert.equal(await panel.locator(".ch-sql--full:visible").count(), 0);
+
+  await open(page, "/");
+  await open(page, "/benchmarks/#postgres-phase-history");
+  assert.ok(await page.locator("#postgres-phase-history").isVisible());
+  const history = page.locator(".table-wrap:has(.phase-history-table)");
+  assert.equal(await history.getAttribute("tabindex"), "0");
+  if (page.viewportSize().width < 500) {
+    assert.ok(await history.evaluate(el => el.scrollWidth > el.clientWidth));
+    await history.press("ArrowRight");
+    await page.waitForFunction(() => document.querySelector(".phase-history-table").closest(".table-wrap").scrollLeft > 0);
+  }
+}
+
+async function checkStudio(page, theme) {
+  await open(page, "/palette/");
+  await page.waitForFunction(() => document.querySelector("[data-active]")?.textContent);
+  const editor = page.locator("#tokens");
+  const field = editor.getByRole("textbox", { name: "Edit --accent hex" });
+  const undo = editor.locator("[data-undo]");
+  const initial = await field.inputValue();
+  const swatch = (locator) => locator.evaluate((element) => getComputedStyle(element).getPropertyValue("--accent").trim());
+  const previews = page.locator("#compare .palette-mini");
+  assert.equal(await previews.count(), 2);
+  assert.ok(await undo.isDisabled());
+  await page.locator("[data-pin]").click();
+  assert.equal(await page.locator("#reference").inputValue(), "pinned");
+  assert.equal(await swatch(previews.nth(1)), initial);
+  await field.fill("#123456");
+  await field.press("Enter");
+  assert.equal(await field.inputValue(), "#123456");
+  assert.equal(await swatch(previews.first()), "#123456");
+  assert.equal(await swatch(previews.nth(1)), initial);
+
+  await undo.click();
+  assert.equal(await field.inputValue(), initial);
+  assert.ok(await undo.isDisabled());
+  await editor.locator('[data-collection="Pacific"]').click();
+  assert.notEqual(await field.inputValue(), initial);
+  const lock = editor.locator('[data-lock="green"]');
+  await lock.click();
+  assert.ok(await field.isDisabled());
+  await editor.locator("[data-reset]").click();
+  assert.equal(await field.inputValue(), initial);
+  assert.ok(await field.isEnabled());
+  assert.equal(await lock.getAttribute("aria-pressed"), "false");
+  await assertLayout(page, theme);
+
+  const nextTheme = theme === "light" ? "dark" : "light";
+  await page.locator("[data-theme-toggle]").press("Enter");
+  await assertLayout(page, nextTheme);
+  await open(page, "/docs/");
+  await assertLayout(page, nextTheme);
+}
+
+await readFile(resolve(dist, "index.html"));
+server.listen(0, "127.0.0.1");
+let browser;
+try {
+  await once(server, "listening");
+  origin = `http://127.0.0.1:${server.address().port}`;
+  browser = await launchBrowser();
+  for (const width of [390, 1440]) {
+    for (const theme of ["light", "dark"]) {
+      const context = await browser.newContext({ viewport: { width, height: 930 }, colorScheme: theme });
+      try {
+        const page = await context.newPage();
+        page.setDefaultTimeout(8000);
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(error.message));
+        page.on("response", (response) => {
+          if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
+        });
+        await page.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        for (const path of pages) {
+          await open(page, path);
+          assert.equal(await page.locator("main h1").count(), 1, path);
+          await assertLayout(page, theme);
+        }
+        await checkNavigation(page, width === 390);
+        await checkQuickstart(page);
+        await checkBenchmarkTabs(page, theme);
+        await checkStudio(page, theme);
+        assert.deepEqual(errors, [], `Browser errors at ${width}px in ${theme} mode`);
+        console.log(`Browser checks passed at ${width}px in ${theme} mode`);
+      } finally {
+        await context.close();
+      }
+    }
+  }
+} finally {
+  try {
+    await browser?.close();
+  } finally {
+    await new Promise((done) => server.close(done));
+  }
+}

@@ -1,6 +1,6 @@
 ---
 import { agentResults } from "../data/agents.mjs";
-import { clickhouseQueries } from "../data/queries.mjs";
+import { clickhouseQueries, speedups } from "../data/queries.mjs";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
 import DataTable from "../components/DataTable.astro";
@@ -112,7 +112,7 @@ const metadata = {
         <Kicker>Suite 04 · 1,000M (1 Billion Row) JSON Analytics</Kicker>
         <h2>1B Row Bluesky JSON Analytics vs. ClickHouse 26.12</h2>
         <p>1,000 × <code>.json.gz</code> (125 GiB compressed) · AWS EC2 <code>m6i.8xlarge</code> (32 vCPU, 128 GiB RAM, 600 GiB gp3)</p>
-        <p>Same-host comparison of TreeDB Lossless Column Store (durable, MinLZ, <code>snissn/gomap@a62c87de</code>) versus official ClickHouse <code>server</code> <code>26.12.1.1997</code> (ZSTD). TreeDB loads <strong>7.03× faster</strong>, uses <strong>1.90× less disk</strong> (<strong>1.96×</strong> ZSTD compacted), and beats ClickHouse on all <strong>5 of 5</strong> JSONBench queries both warm and cold in both automatic rollup mode (up to <strong>7,946×</strong> warm / <strong>270×</strong> cold; up to <strong>2,554×</strong> cold after ZSTD compaction) and strict no-rollup pure-scan mode with bit-exact SHA-256 parity.</p>
+        <p>Same-host comparison of TreeDB Lossless Column Store (durable, MinLZ, <code>snissn/gomap@a62c87de</code>) versus official ClickHouse <code>server</code> <code>26.12.1.1997</code> (ZSTD). TreeDB loads <strong>7.03× faster</strong>, uses <strong>1.90× less disk</strong> (<strong>1.96×</strong> ZSTD compacted), and beats ClickHouse on all <strong>5 of 5</strong> JSONBench queries both warm and cold in both automatic rollup mode (up to <strong>{speedups.warmAuto.max}×</strong> warm / <strong>{speedups.coldAuto.max}×</strong> cold; up to <strong>{speedups.compactedColdAuto.max}×</strong> cold after ZSTD compaction) and strict no-rollup pure-scan mode with bit-exact SHA-256 parity.</p>
         <DataTable table={tables[6]} />
         <BenchmarkTable mode="production" />
         <p id="bench-production-note"><strong>TreeDB JSONBench</strong> runs a pure column scan (<code>no_aggregate_metadata</code>) under benchmark rules. <strong>TreeDB Auto</strong> (<code>auto_aggregate_metadata</code>) is the default. Each TreeDB time includes its <code>ClickHouse / TreeDB</code> speedup. Out of the box, TreeDB automatically maintains compact per-part rollup summaries and consolidates them into a single generation-level metadata record (<code>1,834 B</code> on 1B rows, zero materialized views to configure, 100% snapshot-consistent) that accelerates supported <code>GROUP BY</code> queries (<code>q1</code>, <code>q3</code>) down to sub-millisecond warm and tens-of-ms cold with 5/5 bit-exact SHA-256 parity. Because official JSONBench rules disallow pre-aggregated rollups, <strong>JSONBench*</strong> disables them for a strict pure column scan — still beating ClickHouse on all <strong>5 of 5</strong> queries warm and cold.</p>

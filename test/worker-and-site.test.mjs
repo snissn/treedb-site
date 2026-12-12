@@ -210,13 +210,13 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const css = fs.readFileSync(path.join(DIST, "styles.css"), "utf-8");
-  assert.ok(css.includes("tr.ch-row--warm") && css.includes("--row-warm"), "warm benchmark row must use --row-warm");
-  assert.ok(css.includes("tr.ch-row--cold") && css.includes("--row-cold"), "cold benchmark row must use --row-cold");
+  assert.match(css, /\.ch-row--warm \.ch-mode-label::before\s*\{[^}]*background: var\(--accent-red\)/);
+  assert.match(css, /\.ch-mode-label::before\s*\{[^}]*background: var\(--accent-secondary\)/);
   assert.ok(!css.includes("overscroll-behavior-x: contain"), "tables must not trap horizontal trackpad scroll");
   assert.ok(css.includes(':root[data-theme="dark"]'), "missing dark theme CSS block");
   assert.ok(css.includes(".theme-toggle"), "missing theme-toggle styles");
   assert.match(css, /scroll-padding-top\s*:/i, "missing scroll-padding-top for sticky header fragment jumps");
-  for (const cls of [".surface-card--green", ".surface-card--subtle", ".surface-card--ivory-rule"]) {
+  for (const cls of [".panel", '[data-ui="Card.split"]', '[data-ui="Card.recessed"]']) {
     assert.ok(css.includes(cls), `missing reusable component class ${cls}`);
   }
   assert.doesNotMatch(
@@ -868,8 +868,8 @@ test("studio actions, logo and benchmark columns follow the selected swatches", 
   };
   for (const [name, token] of [["primary", "--accent"], ["blue", "--accent-secondary"], ["red", "--accent-red"]]) {
     const button = "\n.tactile-btn--" + name;
-    assert.ok(rule(button).includes(`background: var(${token});`));
-    assert.ok(rule(button + ":hover").includes(`background: var(${token}-hover);`));
+    assert.ok(rule(button, css).includes(`background: var(${token});`));
+    assert.ok(rule(button + ":hover", css).includes(`background: var(${token}-hover);`));
   }
   const html = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf-8");
   assert.equal(html.match(/id="studio-tree"/g)?.length, 1);
@@ -912,7 +912,7 @@ test("shared themes keep frame and layout geometry stable", () => {
   assert.ok(shared.includes("--shadow-hard: var(--border-hard);"));
   assert.equal(foundationDeclarations(css, ":root").get("--frame-width"), "2px");
   assert.ok(shared.includes("--frame-shadow: 3px 3px 0 var(--shadow-hard);"));
-  for (const selector of [".agents-card", ".tactile-card", ".tactile-btn", ".tactile-panel", ".docs-toc", "[data-suite] .table-wrap"]) {
+  for (const selector of [".tactile-btn", ".table-wrap", ".panel, .workbench, .code-sample, .statement, .metric-strip, details[data-ui]"]) {
     const frame = css.split(`\n${selector} {`)[1].split("}")[0];
     assert.match(frame, /border: var\(--frame-width\) solid var\(--border-hard\);/);
     assert.match(frame, /box-shadow: var\(--frame-shadow\);/);

@@ -45,8 +45,9 @@ npm run deploy
 ### Static rendering
 
 Astro owns the HTML routes, shared shell and public assets in `dist/`.
-The temporary `[...legacy].astro` route renders only the entries in
-`legacyPages()`. Remove the entry when moving a route to its own template.
+Each route in `src/pages` composes the shared Site layout with a Page template.
+The editor at `/palette` is the only route with dedicated editing controls.
+`scripts/markdown.mjs` produces the Markdown records and LLM collection.
 The postbuild writes machine documents and themed favicons without replacing
 existing files. The Cloudflare Worker remains the only request handler.
 
@@ -57,6 +58,12 @@ The Astro checker uses a pinned language server because the newer WASM converter
 Open `/palette` and choose **Components** to see the same Astro components used by the site. Switch themes, change a swatch and inspect the templates, including the keyboard-operated workbenches and tables. `/pallette` remains a byte-identical alias.
 
 Public variants are listed in `src/design/catalog.ts`. Use the typed components in `src/components`, patterns in `src/patterns`, and a template from `src/layouts/Page.astro`. Add a real example in `src/studio/Catalog.astro` whenever a new variant is needed. Table captions, column alignment and row groups are content in `src/data/table.ts`. The catalog test compares all rendered variant IDs with the registry.
+
+### Adding a pattern
+
+1. Start with a page template and pass content through slots or typed props. Keep markup in routes and shared content to headings, links, lists and prose.
+2. For a new pattern, register the variants in `src/design/catalog.ts`, render their `sample()` identifiers in the shared implementation and place styles in `src/design`. Use the existing theme tokens. Render each variant in Studio with the same implementation and representative data.
+3. Run `npm test` and `npm run typecheck`. Install Chromium once with `npx playwright-core install chromium`, then run `npm run test:browser` against the generated files. The browser suite covers both themes, phone and desktop widths, navigation, benchmark fragments, copying, and live palette edits.
 
 ### Benchmark evidence
 

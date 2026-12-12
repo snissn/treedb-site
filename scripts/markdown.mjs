@@ -3,7 +3,7 @@ import { agentResults } from "../src/data/agents.mjs";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 
-import { clickhouseQueries, autoReadings, scanReadings } from "../src/data/queries.mjs";
+import { clickhouseQueries, autoReadings, scanReadings, speedups } from "../src/data/queries.mjs";
 import { searchBenchMarkdown } from "../src/data/searchbench.mjs";
 
 function guideScans() {
@@ -217,7 +217,7 @@ Single-binary copy-on-write B+Tree + Command WAL + Dictionary-ZSTD outer leaves 
 
 | Verified Workload | TreeDB Single-Binary Footprint | Incumbent Stack Baseline | Measured Advantage |
 | --- | --- | --- | --- |
-| Analytics / Column Store (1B Bluesky, EC2 \`m6i.8xlarge\`) | \`16m 11s\` parallel durable load (\`1.03M rows/s\`), \`97.94 GiB\` MinLZ WAL-excl (\`94.80 GiB\` ZSTD), \`5/5\` warm & cold wins | ClickHouse \`server\` 26.12 \`185.79 GiB\` (\`1h 53m 49s\` load) | \`7.03x\` faster load, \`1.90x\` smaller disk (\`1.96x\` ZSTD) & \`1.73x-81.9x\` pure warm (\`1.68x-7,946x\` auto) |
+| Analytics / Column Store (1B Bluesky, EC2 \`m6i.8xlarge\`) | \`16m 11s\` parallel durable load (\`1.03M rows/s\`), \`97.94 GiB\` MinLZ WAL-excl (\`94.80 GiB\` ZSTD), \`5/5\` warm & cold wins | ClickHouse \`server\` 26.12 \`185.79 GiB\` (\`1h 53m 49s\` load) | \`7.03x\` faster load, \`1.90x\` smaller disk (\`1.96x\` ZSTD) & \`${speedups.warmScan.min}x-${speedups.warmScan.max}x\` pure warm (\`${speedups.warmAuto.min}x-${speedups.warmAuto.max}x\` auto) |
 | High-Index Document DB (1M docs, 0-32 indexes) | \`0.27x-0.35x\` physical disk, zero-alloc \`template-v1\` filtering (\`0 B/op\`) | MongoDB v9.0.8 (\`2.8x-3.7x\` larger disk) | \`65%-73%\` less disk & 0-alloc filter path |
 | Zero-Server Search / Dependency Packs | \`1.53 MiB\` bootstrap vs. \`187 MiB\` full pack, \`$0\` compute on S3/R2/GitHub Releases | Provisioned search/vector cluster (always-on compute + query fees) | \`99.2%\` smaller bootstrap & \`$0\` query compute |
 | ES-Compatible HTTP Search (\`--enable-es-compat\`, 10k / 100k / 1M docs) | 10k: \`255.6 MiB\` RSS, \`3.43 / 3.43 / 3.43 MiB\` disk (uncomp/WAL-excl/compact), \`32,561 docs/s\`, \`0.17 ms\` \`bigint_range\`, \`0.49 ms\` \`match_filter\`, \`0.26 ms\` \`array_range\`; 1M: \`1,123.3 MiB\` RSS, \`279.29 / 279.29 / 279.73 MiB\` disk, \`38,403 docs/s\`, \`0.13 ms\` \`bigint_range\`, \`13.57 ms\` \`match_filter\`, \`11.23 ms\` \`array_range\` (\`snissn/gomap@8926faf7\` / \`#6445\` dense-ID bitset) | OpenSearch 2.19.0 Docker: 10k \`2,735.1 MiB\` RAM, \`0.86 MiB\` disk, \`40,149 docs/s\`, \`0.98 ms\` \`bigint_range\`, \`1.43 ms\` \`match_filter\`, \`0.89 ms\` \`array_range\`; 1M \`4,855.8 MiB\` RAM, \`84.31 MiB\` disk, \`96,389 docs/s\`, \`1.04 ms\` \`bigint_range\`, \`5.84 ms\` \`match_filter\`, \`2.36 ms\` \`array_range\` | \`4.25x-10.7x\` lower RAM (\`1,123.3\` vs. \`4,855.8 MiB\` at 1M, \`3.65 GiB\` saved), \`5.8x-8.0x\` faster \`bigint_range\`, \`1.81x\` faster 1M \`array_range\` vs. Wave 11, 100% hit parity across 10k/100k/1M, sweeps all 3 queries at 10k; OpenSearch leads \`/_bulk\`, 1M \`array_range\`/\`match_filter\` & disk (\`84.31\` vs. \`279.29 / 279.73 MiB\`) |
@@ -791,11 +791,3 @@ ${harmonyLine("Dark", 3)}
 }
 
 export { buildMarkdownPages, studioDefault, studioBrand, studioDarkBrand };
-
-export function checkRoutes(routes, reserved) {
-  const owned = new Set(reserved);
-  for (const route of routes) {
-    if (owned.has(route)) throw new Error(`Duplicate static route /${route}`);
-    owned.add(route);
-  }
-}

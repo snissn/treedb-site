@@ -4,10 +4,15 @@ import { readFileSync } from "node:fs";
 import { catalog, sample } from "../src/design/catalog.ts";
 
 const html = readFileSync("dist/palette/index.html", "utf8");
-test("Studio renders all public catalog variants and unique fragment destinations", () => {
-  const examples = new Set([...html.matchAll(/ data-ui="([^"]+)"/g)].map(m => m[1]));
+function checkExamples(page) {
+  const examples = new Set([...page.matchAll(/ data-ui="([^"]+)"/g)].map(m => m[1]));
   const expected = Object.entries(catalog).flatMap(([name, variants]) => variants.map(v => sample(name, v)));
   assert.deepEqual(examples, new Set(expected));
+}
+
+test("Studio renders all public catalog variants and unique fragment destinations", () => {
+  checkExamples(html);
+  assert.throws(() => checkExamples(html.replaceAll('data-ui="Page.documentation"', "")), assert.AssertionError);
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
   assert.throws(() => sample("Card", "bespoke"), /Card.bespoke/);
@@ -59,4 +64,34 @@ test("Object Storage and the benchmark hub show the same two SearchBench cohorts
   const results = page => [...page.split('id="searchbench-1b-s3"')[1].matchAll(/<table\b[^]*?<\/table>/g)].map(m => m[0]);
   assert.equal(results(site).length, 2);
   assert.deepEqual(results(site), results(hub));
+});
+
+test("query measurements stay in shared data, outside the templates", async () => {
+  const { clickhouseQueries } = await import("../src/data/queries.mjs");
+  const { CLICKBENCH_ROWS } = await import("../src/data/clickbench.mjs");
+  const hub = readFileSync("src/pages/benchmarks.astro", "utf8");
+  const guide = readFileSync("src/pages/use-cases.astro", "utf8");
+  const tables = readFileSync("src/content/use-cases-tables.ts", "utf8");
+  const queryTable = readFileSync("src/components/BenchmarkTable.astro", "utf8");
+  const markdown = readFileSync("scripts/markdown.mjs", "utf8");
+  // Compare whole readings so unrelated measurements such as 274.68 ms and 4.68 ms do not collide.
+  for (const template of [hub, guide, tables, queryTable]) {
+    const literals = new Set(template.match(/(?<![\d.,])\d[\d.,]*(?: ms|×|x\b)/g));
+    for (const { warm, cold } of clickhouseQueries) {
+      for (const { postLoad } of [warm, cold]) {
+        for (const reading of Object.values(postLoad)) {
+          if (!reading) continue;
+          for (const value of [reading.ms + " ms", reading.ratio + "×", reading.ratio + "x"]) {
+            assert.ok(!literals.has(value), "Use the shared query record for " + value);
+          }
+        }
+      }
+    }
+  }
+  const clickbench = readFileSync("src/content/clickbench-tables.ts", "utf8");
+  for (const [, best, median] of CLICKBENCH_ROWS) {
+    for (const source of [clickbench, markdown]) {
+      assert.ok(!source.includes(String(best)) && !source.includes(String(median)), "Use the shared ClickBench rows");
+    }
+  }
 });
