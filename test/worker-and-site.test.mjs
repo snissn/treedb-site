@@ -1739,7 +1739,7 @@ test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay 
   for (const [url, patterns] of checks) {
     const res = await worker.handleRequest(new Request(url), env);
     assert.equal(res.status, 200, `expected 200 for ${url}`);
-    const body = await res.text();
+    const body = (await res.text()).replaceAll("&#39;", "'");
     for (const pat of patterns) {
       assert.match(body, pat, `missing ${pat} in ${url}`);
     }

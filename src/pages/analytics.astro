@@ -1,0 +1,78 @@
+---
+import Action from "../components/Action.astro";
+import Card from "../components/Card.astro";
+import DataTable from "../components/DataTable.astro";
+import Grid from "../components/Grid.astro";
+import Group from "../components/Group.astro";
+import Hero from "../patterns/Hero.astro";
+import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
+import Page from "../layouts/Page.astro";
+import Section from "../patterns/Section.astro";
+import Site from "../layouts/Site.astro";
+import { tables } from "../content/analytics-tables";
+
+const metadata = {
+  "title": "Real-Time JSON Analytics — Row, Hybrid Sidecars & Column Store vs. ClickHouse 26.11",
+  "description": "Choose Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection in one embedded process — pairing microsecond _id point reads with 6/6 analytical wins over ClickHouse 26.11 on 10M Bluesky events.",
+  "canonicalPath": "/analytics",
+  "markdownPath": "/analytics.md",
+  "currentNav": "analytics",
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Real-Time JSON Analytics in TreeDB: Three Storage Layouts, One Engine",
+    "url": "https://treedb.dev/analytics",
+    "description": "How TreeDB runs Row Store, Hybrid Row + Column Sidecars, and Lossless Column Store in one embedded engine for microsecond point reads and sub-50 ms 10M JSON aggregations."
+  }
+};
+---
+<Site {...metadata}>
+  <Page template="product">
+    <Hero slot="hero" kicker="Real-Time JSON Analytics · One Engine" title={"Point reads and JSON aggregations without a second database."}>
+      <p>Skip ETL pipelines into ClickHouse. Pick Row Store, Hybrid Row + Column Sidecars, or Lossless Column Store per collection inside one embedded TreeDB process.</p>
+      <Group layout="row">
+        <Action href="/benchmarks#json-analytics" tone="primary">View 1B EC2 Benchmarks →</Action>
+        <Action href="/clickbench">ClickBench 100M (43/43) →</Action>
+        <Action href="/engine">Explore /engine</Action>
+      </Group>
+    </Hero>
+    <Section>
+      <Grid columns="three">
+        <Card>
+          <Kicker>01 · Operational Default</Kicker>
+          <h2>Row Store</h2>
+          <p>Store raw or slotted JSON documents directly by primary key with zero upfront column schema. Fast operational lookups plus multi-core ad-hoc scans.</p>
+          <Metrics items={[
+            ["8.9 µs", "10M point read p50"],
+            ["1.99 GiB", "10M disk"],
+          ]} />
+        </Card>
+        <Card>
+          <Kicker>02 · Best of Both Worlds</Kicker>
+          <h2>Hybrid Row + Column Sidecars</h2>
+          <p>Keep primary-indexed JSON documents alongside compressed analytical sidecars — winning 6/6 analytical queries against ClickHouse 26.11 with zero ETL.</p>
+          <Metrics items={[
+            ["13.7 µs", "10M point read p50"],
+            ["6 / 6 wins", "vs. ClickHouse 26.11"],
+          ]} />
+        </Card>
+        <Card>
+          <Kicker>03 · Max Disk Density</Kicker>
+          <h2>Lossless Column Store</h2>
+          <p>Compact 10M full lossless JSON events and typed columns into 1.05 GiB on disk while running all six analytical queries in under 50 ms.</p>
+          <Metrics items={[
+            ["0.66–47 ms", "10M analytics"],
+            ["1.05 GiB", "10M disk"],
+          ]} />
+        </Card>
+      </Grid>
+    </Section>
+    <Section>
+      <Kicker>10M Bluesky Events · Bare-Metal NVMe</Kicker>
+      <h2>Side-by-side layout comparison.</h2>
+      <DataTable table={tables[0]} />
+      <p><strong>Honest trade-off:</strong> Hybrid uses 2.21 GiB at 10M (2.12× Column Store) because it keeps both primary-indexed rows and analytical sidecars, and runs a 2.07 s columnar build after ingest. <a href="/benchmarks#json-analytics">See 1B EC2 benchmark results →</a></p>
+    </Section>
+  </Page>
+</Site>

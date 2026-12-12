@@ -1,0 +1,83 @@
+---
+import Action from "../components/Action.astro";
+import Band from "../components/Band.astro";
+import Card from "../components/Card.astro";
+import Grid from "../components/Grid.astro";
+import Group from "../components/Group.astro";
+import Hero from "../patterns/Hero.astro";
+import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
+import Page from "../layouts/Page.astro";
+import Section from "../patterns/Section.astro";
+import Site from "../layouts/Site.astro";
+import Workbench from "../patterns/Workbench.astro";
+import { examples } from "../content/engine-examples";
+
+const metadata = {
+  "title": "TreeDB Engine — Compressed COW B+Tree for Go, MongoDB Gateway & Raft",
+  "description": "How TreeDB pairs an LSM write front end with a dictionary-ZSTD compressed copy-on-write B+Tree for embedded Go, MongoDB wire compatibility, Raft clusters, text, and vectors.",
+  "canonicalPath": "/engine",
+  "markdownPath": "/engine.md",
+  "currentNav": "engine",
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "How TreeDB stays fast without eating your RAM or disk",
+    "url": "https://treedb.dev/engine",
+    "description": "Architecture and deployment overview of the TreeDB compressed copy-on-write B+Tree storage engine."
+  }
+};
+---
+<Site {...metadata}>
+  <Page template="product">
+    <Hero slot="hero" kicker="Storage Engine · Pure Go · MIT Licensed" title={"Fast writes, fast ordered reads, and a tiny footprint."}>
+      <p>TreeDB pairs an LSM write buffer with one dictionary-ZSTD compressed copy-on-write B+Tree — embedded in Go, behind a MongoDB-compatible wire server, or clustered with Raft.</p>
+      <Group layout="row">
+        <Action href="/docs#engine-quickstart" tone="primary">Go Quickstart →</Action>
+        <Action href="/benchmarks#core-engine">Core Engine Benchmarks</Action>
+      </Group>
+    </Hero>
+    <Section>
+      <Card variant="split">
+        <Group>
+          <Kicker>Why It Beats Both LSMs &amp; Classic B+Trees</Kicker>
+          <h2>One ordered tree. Zero compaction storms.</h2>
+          <p>Mutations batch sequentially through a checksummed WAL and memtable, then flush cleanly into a single copy-on-write B+Tree. Outer leaves, secondary indexes, text postings, and vectors stay compressed on disk so routing pages stay hot in RAM.</p>
+          <Metrics label="Measured engine efficiency" items={[
+            ["65–73%", "Less disk vs. MongoDB 9"],
+            ["12.9×", "Smaller vs. SQLite WAL"],
+            ["4.8×", "Vector QPS vs. Milvus"],
+          ]} />
+        </Group>
+        <Workbench title="Run TreeDB" label="TreeDB engine deployment modes" tabs={examples} />
+      </Card>
+    </Section>
+    <Section>
+      <Kicker>Core Capabilities</Kicker>
+      <h2>Everything inside one durability boundary.</h2>
+      <Grid columns="two">
+        <Card>
+          <Kicker>Reads &amp; Writes</Kicker>
+          <h3>Lock-free snapshots, zero multi-level merges</h3>
+          <p>Writes absorb bursts through the Command WAL and arena memtable, while reads walk a single ordered B+Tree without overlapping SSTables or in-place page latches.</p>
+        </Card>
+        <Card>
+          <Kicker>Compression</Kicker>
+          <h3>Smaller leaves, hotter RAM</h3>
+          <p>Dictionary-ZSTD compression shrinks outer leaves, typed JSON documents, secondary indexes, full-text postings, and HNSW vector graphs so far more of your working set stays in memory.</p>
+        </Card>
+        <Card>
+          <Kicker>Multi-Model Core</Kicker>
+          <h3>KV, documents, text, and vectors together</h3>
+          <p>Stop gluing together MongoDB, Elasticsearch, and a separate vector service. Secondary indexes, Block-Max WAND text search, and cosine vectors share one engine.</p>
+        </Card>
+        <Card>
+          <Kicker>Durability &amp; Clustering</Kicker>
+          <h3>Atomic roots and built-in Raft</h3>
+          <p>Copy-on-write never overwrites live pages, preventing torn pages on crash. Start with a single local directory and add multi-node Raft replication when you need high availability.</p>
+        </Card>
+      </Grid>
+    </Section>
+    <Band>Run the same TreeDB database directly over S3, R2, Latitude.sh, or GitHub Releases with <a href="/object-storage">Zero-Server Object-Storage Mode</a>, or explore <a href="/analytics">Real-Time JSON Analytics</a> and <a href="/benchmarks#core-engine">Core Engine Benchmarks</a>.</Band>
+  </Page>
+</Site>

@@ -33,3 +33,21 @@ test("landing, Agents and the detailed benchmark report share measured outcomes"
   assert.ok(home.includes('data-no-hash'));
   assert.equal(home.match(/data-copy-source=/g)?.length, 4);
 });
+
+test("published guides use the shared navigation, disclosures and query measurements", async () => {
+  const { scanReadings, autoReadings } = await import("../src/data/queries.mjs");
+  const docs = readFileSync("dist/docs/index.html", "utf8");
+  assert.doesNotMatch(docs, /&amp;amp;/);
+  assert.match(docs, /data-ui="Navigation.contents"/);
+  const guide = readFileSync("dist/use-cases/index.html", "utf8");
+  const markdown = readFileSync("dist/use-cases.md", "utf8");
+  for (const { warm, cold } of [...scanReadings, ...autoReadings]) {
+    for (const { ms, ratio } of [warm, cold]) {
+      assert.ok(guide.includes(ms + " ms") && guide.includes(ratio + "×"));
+      assert.ok(markdown.includes(ms + " ms") && markdown.includes(ratio + "x"));
+    }
+  }
+  const count = ["docs", "analytics", "engine", "use-cases"].reduce((total, route) =>
+    total + (readFileSync("dist/" + route + "/index.html", "utf8").match(/<details\b/g)?.length ?? 0), 0);
+  assert.equal(count, 10);
+});
