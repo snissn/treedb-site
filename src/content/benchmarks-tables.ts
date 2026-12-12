@@ -114,7 +114,7 @@ export const tables = [
   {
     caption: "TreeDB Pooled FDW vs. PostgreSQL 17.5 Heap — Heavy 2.0 GiB Operational OLTP & Range Scans (Same Corpus)",
     spacing: "large",
-    columns: ["Heavy 2.0 GiB Operational OLTP & Range Scans (Same Corpus)", {"content": "TreeDB FDW (1c / 4c)", "align": "numeric"}, {"content": "PostgreSQL 17.5 Heap (1c / 4c)", "align": "numeric"}, "Outcome"],
+    columns: ["Operation", {"content": "TreeDB FDW (1c / 4c)", "align": "numeric"}, {"content": "PostgreSQL 17.5 Heap (1c / 4c)", "align": "numeric"}, "Outcome"],
     rows: [
       [[["strong", "Synced Indexed Update (500 × 4 KiB + 500 bucket moves)"], ["br"], "Unsettled (active write buffer) · 4c disjoint concurrent writers"], [["strong", "21.1 ms"], " (1c) · ", ["strong", "47.8 ms"], " (4c, 20/20 ok)"], "37.2 ms (1c) · 52.6 ms (4c)", [["strong", "1.77× faster"], " (1c) · ", ["strong", "1.10× faster"], " (4c unsettled; settled 4c 50.2 vs. 47.3 ms parity)"]],
       [[["strong", "Primary Range Scan (10,000 × 4 KiB = 40 MiB)"]], [["strong", "92.8 ms"], " (1c) · ", ["strong", "137.3–148.8 ms"], " (4c)"], "114.9–142.2 ms (1c) · 158.1–185.1 ms (4c)", [["strong", "1.24×–1.53× faster"], " (1c) · ", ["strong", "1.15×–1.24× faster"], " (4c)"]],
@@ -125,7 +125,7 @@ export const tables = [
   {
     caption: "Multi-Engine HTAP Analytics, Filtered Vector ANN & Typed Row Store vs. PostgreSQL 17 — Matrix 1 · 500,000 × 4 KiB Typed Row Store (Settled, Detoasted 40 MiB)",
     stickyFirst: true,
-    columns: ["Matrix 1 · 500,000 × 4 KiB Typed Row Store (Settled, Detoasted 40 MiB)", {"content": ["TreeDB ", ["code", "engine='row'"]], "align": "numeric"}, {"content": ["TreeDB Legacy ", ["code", "engine='kv'"]], "align": "numeric"}, {"content": ["PostgreSQL 17.12 Heap", ["br"], "(TOAST + B-tree)"], "align": "numeric"}, "Outcome"],
+    columns: ["Operation", {"content": ["TreeDB ", ["code", "engine='row'"]], "align": "numeric"}, {"content": ["TreeDB Legacy ", ["code", "engine='kv'"]], "align": "numeric"}, {"content": ["PostgreSQL 17.12 Heap", ["br"], "(TOAST + B-tree)"], "align": "numeric"}, "Outcome"],
     rows: [
       [[["strong", [["code", "COPY 500k × 4 KiB"], " Ingest + Index Ready"]]], [["strong", "22.94 s"]], "22.90 s", "35.54 s (35.36 s + 0.18 s IDX)", [["strong", "1.55× faster than PG"], " · at parity with raw ", ["code", "kv"]]],
       [[["strong", "Durable Disk (WAL-excl, Settled)"]], [["strong", "2,020.5 MiB"]], "2,008.3 MiB", "2,683.9 MiB", [["strong", "-24.7% disk vs. PG"], " (within 0.6% of raw KV)"]],
@@ -140,7 +140,7 @@ export const tables = [
     caption: "Multi-Engine HTAP Analytics, Filtered Vector ANN & Typed Row Store vs. PostgreSQL 17 — Matrix 2 · 1,000,000 Event / JSONB Analytics (Settled)",
     stickyFirst: true,
     spacing: "large",
-    columns: ["Matrix 2 · 1,000,000 Event / JSONB Analytics (Settled)", {"content": ["TreeDB ", ["code", "engine='hybrid'"]], "align": "numeric"}, {"content": ["TreeDB ", ["code", "engine='column'"]], "align": "numeric"}, {"content": ["PostgreSQL 17.5 Heap", ["br"], "(B-tree + GIN)"], "align": "numeric"}, "Outcome"],
+    columns: ["Query", {"content": ["TreeDB ", ["code", "engine='hybrid'"]], "align": "numeric"}, {"content": ["TreeDB ", ["code", "engine='column'"]], "align": "numeric"}, {"content": ["PostgreSQL 17.5 Heap", ["br"], "(B-tree + GIN)"], "align": "numeric"}, "Outcome"],
     rows: [
       [[["strong", "Load + Index Ready (1M JSONB events)"]], [["strong", "9.12 s"]], [["strong", "7.75 s"]], "9.24 s (2.87 s COPY + 6.36 s IDX)", ["Both engines beat PG ingest-to-queryable (", ["strong", "1.19×"], " column)"]],
       [[["strong", "Durable Disk (WAL-excl) / Settled RSS"]], ["310.0 MiB · ", ["strong", "24.1 MiB"]], [["strong", "195.9 MiB"], " · ", ["strong", "24.2 MiB"]], "252.2 MiB · 29.0 MiB", [["code", "column"], " ", ["strong", "-22.3% disk"], " · flat ~24 MiB owner RSS"]],
@@ -155,7 +155,7 @@ export const tables = [
   {
     caption: "Multi-Engine HTAP Analytics, Filtered Vector ANN & Typed Row Store vs. PostgreSQL 17 — Matrix 3 · 50,000 × 128d Filtered Vector ANN (10 Categories, k=10)",
     spacing: "large",
-    columns: [["Matrix 3 · 50,000 × 128d Filtered Vector ANN (10 Categories, ", ["code", "k=10"], ")"], {"content": ["TreeDB ", ["code", "engine='vector'"]], "align": "numeric"}, {"content": ["PostgreSQL 17.5 Heap", ["br"], "(Exact Brute-Force)"], "align": "numeric"}, "Outcome"],
+    columns: ["Workload", {"content": ["TreeDB ", ["code", "engine='vector'"]], "align": "numeric"}, {"content": ["PostgreSQL 17.5 Heap", ["br"], "(Exact Brute-Force)"], "align": "numeric"}, "Outcome"],
     rows: [
       [[["strong", "Filtered ANN Latency (1c p50 / p95)"]], [["strong", "0.80 ms"], " / ", ["strong", "1.02 ms"]], "5.66 ms / 8.68 ms", [["strong", "7.08× faster p50"], " · ", ["strong", "8.50× faster p95"], " (", ["code", "collection_vector_filtered_ann"], ")"]],
       [[["strong", "Throughput 1c / 4c & Recall@10"]], [["strong", "1,219.1 QPS"], " (1c) · ", ["strong", "2,727.2 QPS"], " (4c) · ", ["strong", "1.0000"]], "157.7 QPS (1c) · 540.9 QPS (4c) · 1.0000", [["strong", "7.73× higher 1c QPS"], " · ", ["strong", "5.04× higher 4c QPS"], " · ", ["strong", "100% recall@10"], " · ", ["strong", "0 timeouts"]]],
@@ -165,7 +165,7 @@ export const tables = [
   {
     caption: "Multi-Engine HTAP Analytics, Filtered Vector ANN & Typed Row Store vs. PostgreSQL 17 — Matrix 3B · Quantized + Exact Rerank Vector ANN (scalar_u8, rerank=64, k=10)",
     spacing: "large",
-    columns: [["Matrix 3B · Quantized + Exact Rerank Vector ANN (", ["code", "scalar_u8"], ", ", ["code", "rerank=64"], ", ", ["code", "k=10"], ")"], {"content": ["TreeDB ", ["code", "scalar_u8+rerank64"]], "align": "numeric"}, {"content": "TreeDB Exact FP32 / PG 17.5", "align": "numeric"}, "Recall@10 & Outcome"],
+    columns: ["Workload", {"content": ["TreeDB ", ["code", "scalar_u8+rerank64"]], "align": "numeric"}, {"content": "TreeDB Exact FP32 / PG 17.5", "align": "numeric"}, "Recall@10 & Outcome"],
     rows: [
       [[["strong", "50,000 × 128d Unfiltered (1c / 4c)"]], [["strong", "0.211 ms"], " (", ["strong", "4,614 QPS"], " 1c · ", ["strong", "8,114 QPS"], " 4c)"], "1,449 QPS 4c exact · PG 29.63 ms", [["strong", "140× faster than PG"], " · ", ["strong", "5.6× higher 4c QPS vs exact"], " · ", ["strong", [["code", "0.9950"]]], " avg recall"]],
       [[["strong", "20,000 × 768d Unfiltered (1c / 4c)"]], [["strong", "0.472 ms"], " (", ["strong", "2,154 QPS"], " 1c · ", ["strong", "3,959 QPS"], " 4c)"], "725 QPS 4c exact · PG 115.35 ms", [["strong", "244× faster than PG"], " · ", ["strong", "5.5× higher 4c QPS vs exact"], " · ", ["strong", [["code", "1.0000"]]], " avg & min recall"]],
@@ -176,7 +176,7 @@ export const tables = [
   {
     caption: "Multi-Engine HTAP Analytics, Filtered Vector ANN & Typed Row Store vs. PostgreSQL 17 — Matrix 3C · Head-to-Head vs. pgvector 0.8.7 HNSW (Same PG 17.12, M=16, ef=64, k=10)",
     spacing: "normal",
-    columns: [["Matrix 3C · Head-to-Head vs. ", ["code", "pgvector 0.8.7"], " HNSW (Same PG 17.12, ", ["code", "M=16, ef=64, k=10"], ")"], {"content": ["TreeDB ", ["code", "scalar_u8+rerank64"]], "align": "numeric"}, {"content": [["code", "pgvector 0.8.7"], " HNSW"], "align": "numeric"}, {"content": "Delta (TreeDB vs. pgvector)", "align": "numeric"}],
+    columns: ["Workload", {"content": ["TreeDB ", ["code", "scalar_u8+rerank64"]], "align": "numeric"}, {"content": [["code", "pgvector 0.8.7"], " HNSW"], "align": "numeric"}, {"content": "Delta (TreeDB vs. pgvector)", "align": "numeric"}],
     rows: [
       [[["strong", "50k × 128D · Unfiltered ANN"], " (", ["code", "cosine_normalized_f32_v1"], ")"], [["strong", "0.170 ms"], " · ", ["strong", "14,967 QPS"], " 4c (", ["code", "0.922"], "; ", ["code", "62.7 MiB"], " disk)"], ["0.356 ms · 8,402 QPS 4c (", ["code", "0.922"], "; 69.4 MiB)"], [["win", "2.09× lower p50 · 1.78× 4c QPS · -9.7% disk"]]],
       [[["strong", "50k × 128D · 10% Filtered ANN"], " (", ["code", "iterative_scan=relaxed_order"], ")"], [["strong", "0.163 ms"], " · ", ["strong", "16,087 QPS"], " 4c (", ["code", "1.000"], ")"], ["10.423 ms · 294.1 QPS 4c (", ["code", "0.324"], ")"], [["win", "63.9× lower p50 · 54.7× 4c QPS"]]],
@@ -196,7 +196,7 @@ export const tables = [
   {
     caption: "Phase 11 · 4-Tier Execution Layer Comparison (In-Process Go vs. nativewire TCP vs. postgres_fdw vs. pgvector 0.8.7)",
     stickyFirst: true,
-    columns: [["Scale & Mode (Phase 11 · ", ["code", "964f9973ccf3"], ")"], {"content": ["TreeDB In-Process Go", ["br"], "(", ["code", "VectorIndexSearcher"], ")"], "align": "numeric"}, {"content": ["TreeDB ", ["code", "nativewire"], ["br"], "(TCP ", ["code", "127.0.0.1"], ")"], "align": "numeric"}, {"content": ["PG 17 + TreeDB FDW", ["br"], "(Unix IPC)"], "align": "numeric"}, {"content": ["PG 17 + ", ["code", "pgvector 0.8.7"], ["br"], "(HNSW)"], "align": "numeric"}],
+    columns: ["Scale & mode", {"content": ["TreeDB In-Process Go", ["br"], "(", ["code", "VectorIndexSearcher"], ")"], "align": "numeric"}, {"content": ["TreeDB ", ["code", "nativewire"], ["br"], "(TCP ", ["code", "127.0.0.1"], ")"], "align": "numeric"}, {"content": ["PG 17 + TreeDB FDW", ["br"], "(Unix IPC)"], "align": "numeric"}, {"content": ["PG 17 + ", ["code", "pgvector 0.8.7"], ["br"], "(HNSW)"], "align": "numeric"}],
     rows: [
       [[["strong", "500k × 128D"], " (", ["code", "scalar_u8"], ") · ", ["strong", "UNF"]], [["strong", "0.078 ms"], " · ", ["strong", "31,794"], " 4c QPS", ["sub", "12.6× p50 · 10.8× QPS vs PG"]], [["strong", "0.219 ms"], " · ", ["strong", "12,377"], " 4c QPS", ["sub", "4.50× p50 · 4.21× QPS vs PG"]], [["strong", "0.209 ms"], " · ", ["strong", "12,771"], " 4c QPS", ["sub", "4.72× p50 · 4.34× QPS vs PG"]], "0.986 ms · 2,940 4c QPS"],
       [[["strong", "500k × 128D"], " (", ["code", "scalar_u8"], ") · ", ["strong", "FLT10%"], " (50k elig.)"], [["strong", "0.342 ms"], " · ", ["strong", "7,790"], " 4c QPS · ", ["code", "1.000"], ["sub", "63.4× p50 · 53.5× QPS vs PG"]], ["1.702 ms · ", ["strong", "10,944"], " 4c QPS", ["sub", [["code", "exact"], ": 0.202 ms / 15,230 QPS"]]], [["strong", "0.481 ms"], " · ", ["strong", "4,968"], " 4c QPS · ", ["code", "1.000"], ["sub", "45.0× p50 · 34.1× QPS vs PG"]], ["21.666 ms · 146 4c QPS · ", ["code", "0.066"]]],
@@ -303,7 +303,7 @@ export const tables = [
   {
     caption: "4-Way SQL Engine: PostgreSQL 17 Heap vs. PG 17 + TreeDB FDW vs. TreeDB pgwire vs. Native Go database/sql",
     stickyFirst: true,
-    columns: ["Workload (64,000 × 128 B, 100% fsync/commit)", {"content": "PG 17.12 Heap", "align": "numeric"}, {"content": "PG 17 + TreeDB FDW", "align": "numeric"}, {"content": ["TreeDB ", ["code", "pgwire"], ["br"], "(zero PG process)"], "align": "numeric"}, {"content": ["TreeDB Native Go", ["br"], ["code", "database/sql"]], "align": "numeric"}],
+    columns: ["Workload", {"content": "PG 17.12 Heap", "align": "numeric"}, {"content": "PG 17 + TreeDB FDW", "align": "numeric"}, {"content": ["TreeDB ", ["code", "pgwire"], ["br"], "(zero PG process)"], "align": "numeric"}, {"content": ["TreeDB Native Go", ["br"], ["code", "database/sql"]], "align": "numeric"}],
     rows: [
       [[["strong", "Bulk Load (2,000 rows/commit, fsync)"]], "186,170 rows/s", "167,851 rows/s", [["strong", "170,248 rows/s (beats FDW)"]], [["strong", "191,310 rows/s (1.03× PG · 16.00 MiB WAL-excl.)"]]],
       [[["strong", ["1c ", ["code", "point"]]], " (", ["code", "WHERE id = $1"], ")"], "27,287 QPS · 28.1 µs", "19,324 QPS · 44.6 µs", [["strong", "29,574 QPS · 26.0 µs (1.08× PG!)"]], [["strong", "283,309 QPS · 3.2 µs (10.38× PG)"]]],

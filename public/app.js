@@ -275,6 +275,26 @@
     showRates();
   });
 
+  // Give keyboard focus only to tables with off-screen content. Watching the
+  // table as well as its frame handles expanding reports and late font loads.
+  const frames = document.querySelectorAll(".catalog-table-wrap, .benchmark-table-wrap");
+  if (frames.length) {
+    const observeTables = new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        const frame = target.closest(".table-wrap");
+        const horizontal = frame.scrollWidth > frame.clientWidth;
+        const vertical = frame.scrollHeight > frame.clientHeight;
+        frame.toggleAttribute("data-wide", horizontal);
+        if (horizontal || vertical) frame.tabIndex = 0;
+        else frame.removeAttribute("tabindex");
+      }
+    });
+    frames.forEach(frame => {
+      observeTables.observe(frame);
+      observeTables.observe(frame.querySelector("table"));
+    });
+  }
+
   // 3. Benchmark Suite Tablist (/benchmarks) — WAI-ARIA tablist, deep-linkable via #<suite> or #<section-id>
   const filterChips = Array.from(document.querySelectorAll("[data-suite-filter]"));
   const suiteSections = Array.from(document.querySelectorAll("[data-suite]"));
