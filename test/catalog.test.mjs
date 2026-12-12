@@ -93,6 +93,28 @@ test("Object Storage and the benchmark hub show the same two SearchBench cohorts
   assert.deepEqual(results(site), results(hub));
 });
 
+test("the Markdown report follows the workload index and keeps the two Bluesky runs separate", async () => {
+  const { database, agents, clickbench } = await import("../src/data/workloads.mjs");
+  const report = readFileSync("dist/benchmarks.md", "utf8");
+  const full = readFileSync("dist/llms-full.txt", "utf8");
+  assert.ok(full.includes(report));
+  const [intro, ...sections] = report.split(/^## /m);
+  const workloads = [...database, clickbench, ...agents];
+  assert.equal(sections.length, workloads.length);
+  for (const [i, { key, href, title, summary }] of workloads.entries()) {
+    const url = new URL(href, "https://treedb.dev/benchmarks").href;
+    assert.ok(intro.includes("[" + title + "](" + url + ")"), key);
+    assert.ok(sections[i].startsWith(title + "\n\n" + summary), key);
+    assert.ok(sections[i].includes("](" + url + ")"), key);
+  }
+  const [billion, smaller] = sections[workloads.findIndex(item => item.key === "clickhouse")]
+    .split("### Separate comparison on 10 million events");
+  assert.ok(smaller.includes("https://treedb.dev/analytics#load-times"));
+  for (const time of ["24.21 s", "24.27 s", "2.07 s"]) {
+    assert.ok(smaller.includes(time) && !billion.includes(time), time);
+  }
+});
+
 test("the JSONBench report preserves the run conditions, SQL and both timing tables", async () => {
   const { cacheModes, clickhouseQueries } = await import("../src/data/queries.mjs");
   const { jsonStudy, jsonSources } = await import("../src/data/jsonbench.mjs");
@@ -129,8 +151,9 @@ test("query measurements stay in shared data, outside the templates", async () =
   const tables = readFileSync("src/content/use-cases-tables.ts", "utf8");
   const queryTable = readFileSync("src/components/BenchmarkTable.astro", "utf8");
   const markdown = readFileSync("scripts/markdown.mjs", "utf8");
+  const report = readFileSync("scripts/benchmark-report.mjs", "utf8");
   // Compare whole readings so unrelated measurements such as 274.68 ms and 4.68 ms do not collide.
-  for (const template of [hub, guide, tables, queryTable]) {
+  for (const template of [hub, guide, tables, queryTable, report]) {
     const literals = new Set(template.match(/(?<![\d.,])\d[\d.,]*(?: ms|×|x\b)/g));
     for (const { warm, cold } of clickhouseQueries) {
       for (const { postLoad } of [warm, cold]) {

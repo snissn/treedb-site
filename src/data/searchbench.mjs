@@ -192,9 +192,19 @@ ${markdownRows(true).map((row) => "  " + row).join("\n")}
 - **Provenance:** ${searchBenchSource.harness} · \`snissn/gomap#6718\` (${searchBenchSource.tracker}).`;
   }
 
-  return `## 9. ${markdownHeading}
-Hardware & protocol: ${protocol}
+  return `### ${markdownHeading}
+
+${protocol}
+
 ${markdownRows(false).join("\n")}
-- **Category & efficiency highlights:** ${highlights} Harness: ${searchBenchSource.harness} · Trackers: \`snissn/gomap#6718\` & \`#7035\`.
+
+With indexes, TreeDB was ${highlights}
+
+Datadog BYOC won ${datadog.coldWins} cold queries (\`Q11\`, \`Q14\` and \`Q15\`, by 1.11x–1.21x). We tested Datadog only with indexes and DuckDB only without them. ClickHouse used ${clickhouse.load} core-hours to load vs. ${indexed.load} for TreeDB. OpenSearch’s ${opensearch.hot} warm result used local NVMe cache with zero S3 GETs.
+
+[SearchBench harness](${searchBenchSource.harness}) · [snissn/gomap#6718](${searchBenchSource.tracker}) · [Follow-up #7035](${searchBenchSource.followup})
+
+### Native column storage
+
 - **Native Engine Path (\`snissn/gomap#7049\` + \`#7230\` \`cdebb31af967\`):** \`snissn/searchbench\` (\`feat/treedb-adapter\`) runs directly on TreeDB's native \`ColumnSplit\` (\`T3CS\`) + unified \`AutoCodec\` + O(R) streaming \`objstore.BuildSplitSetFromParquet\` ingest path — retiring **\`${evidence.removed}\`** of custom columnar/codec/prefetch/Parquet-loader code (\`cols.go\` & \`extra.go\` \`-1,482 LOC\`; zero direct \`klauspost/compress\` or \`minio/minlz\` deps) with **\`${evidence.parity}\` exact parity** on real 1M OTel Parquet across both Indexed (\`${evidence.indexedBuild}\` build = \`${evidence.buildGain}x\` faster, bit-identical \`${evidence.indexedSize}\`, \`cols.tcs\` \`${evidence.colsReduction}\` smaller, origin bytes \`${evidence.originReduction}\` lower) and \`--no-index\` (\`${evidence.noIndexSize}\`, \`${evidence.parquetRatio}x\` smaller than Parquet) modes. On embedded local DBs, first-class parallel Parquet ingest (\`Collection.IngestFiles\` / SQL \`COPY FROM '*.parquet'\`) sustains **\`${evidence.medianIngest}\`** median (\`${evidence.peakIngest}\` peak, \`${evidence.allocations}\` allocs, \`${evidence.rowDisk}\` vs \`${evidence.rowParquet}\` Parquet) on durable \`ENGINE = row\` and **\`${evidence.mixedIngest}\`** on mixed 11-col OTel at **\`${evidence.mixedDisk}\`** WAL-excluded vs. \`${evidence.mixedParquet}\` raw Parquet (\`${evidence.mixedReduction}\` smaller, \`host111\`); \`objstore.BuildSplitSetFromParquet\` streams 100k 16-column OTel Parquet into sorted \`ColumnSplit\` + \`TextV3\` splits at **\`864k rows/s\`** median (**\`894k rows/s\`** peak, \`-93.8%\` allocs, \`host111\`).`;
 }
