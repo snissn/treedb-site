@@ -332,6 +332,30 @@ async function checkSnapshot(page) {
   ]);
 }
 
+async function checkStorageReports(page) {
+  await open(page, "/object-storage/");
+  for (const [id, count] of [["http-range", 1], ["live-aws-s3", 2], ["s3-h2h-benchmark", 4], ["s3-vector-scale", 2]]) {
+    const report = page.locator("#" + id);
+    if (id === "http-range") await report.locator("summary").press("Enter");
+    else await page.locator(`main a[href="#${id}"]`).press("Enter");
+    await report.locator("table").first().waitFor({ state: "visible" });
+    assert.equal(await report.locator("table:visible").count(), count);
+    assert.ok(await report.evaluate(el => el.open && el.getBoundingClientRect().top >= 0));
+  }
+  const frames = page.locator('[data-ui="DataTable.comparison"]');
+  const viewport = page.viewportSize();
+  for (const width of [viewport.width, 320, 640, 1024]) {
+    await page.setViewportSize({ ...viewport, width });
+    assert.ok(await frames.evaluateAll(els => els.length === 9 && els.every(el =>
+      el.clientWidth > 0 && el.scrollWidth <= el.clientWidth &&
+      Array.from(el.querySelectorAll("tbody td")).every(td =>
+        td.scrollWidth <= td.clientWidth && td.dataset.heading &&
+        (innerWidth > 640 || getComputedStyle(td, "::before").content !== "none"))
+    )), `S3 results at ${width}px`);
+  }
+  await page.setViewportSize(viewport);
+}
+
 async function checkPublicPack(page) {
   await open(page, "/object-storage/");
   const atlas = page.locator('#browser-demo a[href="https://math.treedb.dev/?q=quantum+group"]');
@@ -373,7 +397,7 @@ async function checkPublicPack(page) {
   for (const panel of await page.locator("main details").all()) {
     if (!await panel.evaluate(el => el.open)) await panel.locator(":scope > summary").press("Enter");
   }
-  assert.equal(await page.locator("main table:visible").count(), 8);
+  assert.equal(await page.locator("#landscape table:visible").count(), 1);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
@@ -661,6 +685,7 @@ try {
         await checkNavigation(page, width === 390);
         await checkQuickstart(page);
         await checkSnapshot(page);
+        await checkStorageReports(page);
         await checkUseCases(page);
         await checkClickBench(page, theme);
         await checkBenchmarkTabs(page, theme);
