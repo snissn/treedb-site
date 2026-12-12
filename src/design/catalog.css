@@ -199,7 +199,7 @@ html:has(main > .publication > .directory[role="tablist"]) {
 .metric-strip dd { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; }
 .metric-strip:has(dt a) { grid-template-columns: repeat(auto-fit, minmax(min(9rem,100%),1fr)); }
 .metric-strip:has(dt a) div { padding: .85rem 1rem; }
-details[data-ui] { padding: .95rem 1.2rem; }
+details[data-ui] { padding: .95rem clamp(.75rem, 3vw, 1.2rem); }
 details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 .code-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
 .code-heading strong { flex: 1 1 6rem; overflow-wrap: break-word; }

@@ -62,13 +62,26 @@ test("published guides use the shared navigation, disclosures and query measurem
   const markdown = readFileSync("dist/use-cases.md", "utf8");
   for (const { warm, cold } of [...scanReadings, ...autoReadings]) {
     for (const { ms, ratio } of [warm, cold]) {
-      assert.ok(guide.includes(ms + " ms") && guide.includes(ratio + "×"));
+      assert.ok(guide.replace(/<[^>]*>/g, "").includes(ms + " ms") && guide.includes(ratio + "×"));
       assert.ok(markdown.includes(ms + " ms") && markdown.includes(ratio + "x"));
     }
   }
-  const count = ["docs", "analytics", "engine", "use-cases"].reduce((total, route) =>
-    total + (readFileSync("dist/" + route + "/index.html", "utf8").match(/<details\b/g)?.length ?? 0), 0);
-  assert.equal(count, 10);
+  const { cases } = await import("../src/data/use-cases.mjs");
+  const { footprints } = await import("../src/content/use-cases-tables.ts");
+  assert.equal(cases.length, 8);
+  assert.equal(new Set(cases.map(item => item.id)).size, cases.length);
+  for (const { id, heading, primary, more } of cases) {
+    assert.ok(guide.includes(`href="#${id}"`) && guide.includes(`<details id="${id}"`), id);
+    assert.ok(guide.includes(heading) && markdown.includes("## " + heading), id);
+    for (const [href] of [primary, more]) {
+      assert.ok(guide.includes(`href="${href}"`));
+      assert.ok(markdown.includes(new URL(href, "https://treedb.dev").href));
+    }
+  }
+  assert.equal(footprints.length, 5);
+  for (const [label, scope, tree, other] of footprints) {
+    for (const value of [label, scope, tree, other]) assert.ok(guide.includes(value) && markdown.includes(value));
+  }
 });
 
 test("Object Storage and the benchmark hub show the same two SearchBench cohorts", () => {
@@ -181,7 +194,7 @@ test("registry setup and local adapter commands match the released CLI", async (
     for (const { code } of Object.values(servers)) assert.ok(page.includes(code), path + " " + code);
     assert.doesNotMatch(page, /treedb-repo-mcp (serve |memory-serve [^\n<]*--db )/);
   }
-  for (const path of ["install.sh", "llms.txt", "docs/index.html", "agents.md", "docs.md", "use-cases/index.html"]) {
+  for (const path of ["install.sh", "llms.txt", "docs/index.html", "agents.md", "docs.md", "agents/index.html"]) {
     const page = readFileSync("dist/" + path, "utf8");
     assert.ok(page.includes(syncRegistry.slice("treedb-repo-mcp ".length)), path);
     assert.doesNotMatch(page, /treedb-repo-mcp sync\n/);

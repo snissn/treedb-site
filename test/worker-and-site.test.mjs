@@ -306,157 +306,24 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const useCasesHtml = fs.readFileSync(path.join(DIST, "use-cases/index.html"), "utf-8");
-  for (const snippet of [
-    'id="runnable-kits"',
-    "One Engine · Seven Production Workloads",
-    "https://github.com/snissn/treedb-repo-mcp/tree/main/examples/customer-rag-demo",
-    "https://github.com/snissn/treedb-repo-mcp/tree/main/examples/pr-review-demo",
-    "https://github.com/snissn/treedb-repo-mcp/tree/main/examples/es-compat-bench",
-    "https://github.com/snissn/treedb-repo-mcp/tree/main/examples/server-memory-bench",
-    "https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0",
-    "https://snissn.github.io/treedb-repo-mcp/",
-    "Column Store / HTAP Analytics",
-    "Document / MongoDB-Compatible Database",
-    "Embedded Key-Value Engine",
-    "Multi-Repo Code, Docs &amp; Dependency MCP",
-    "Scoped Agentic Memory &amp; Multi-Agent Coordination",
-    "Ontology-Grounded Enterprise RAG &amp; PR Review Bot",
-    "94.80 GiB",
-    "3,614 MB/s",
-    "dict-LUT",
-    "snissn/gomap@22a61a380",
-    "MongoDB v9.0.8",
-    "tier2_type_size_all",
-    "tier2_elem_match",
-    "tier2_or_negation",
-    "tier2_regex_anchored",
-    "48,410 ops/s",
-    "47,820 ops/s",
-    "tier1_count_filtered",
-    "155.6 ns/op",
-    "3.26 ms/op",
-    "v0.16.0",
-    "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
-    "setup --emit-templates",
-    "memory-serve --compat=server-memory",
-    "--auto-compact-interval",
-    "adapters/mem0/",
-    "--enable-mem0-api",
-    "parallel daemon shutdown",
-    "live GPU embedding telemetry",
-    "integrations/mem0-treedb/",
-    "Peer Overlap Handshake Protocol",
-    "ontology.json",
-    "examples/customer-rag-demo/",
-    "14/14",
-    "p50=0.89 ms",
-    "examples/pr-review-demo/",
-    'id="footprint-tco"',
-    "Footprint &amp; TCO Comparison",
-    "185.79 GiB",
-    "0.27×–0.35×",
-    "1.53 MiB",
-    "255.6 MiB",
-    "1,123.3 MiB",
-    "4,855.8 MiB",
-    "3.65 GiB",
-    "38,403 docs/s",
-    "0.12 ms",
-    "1,361× faster",
-    "19.43 MiB",
-    "1.56× smaller",
-    "532.0 MiB",
-    "238.62 MiB",
-    "1,278.03",
-    "81.44 ms",
-    "106.11 MiB",
-    "4.5×–5.6× faster",
-    "1.759 s",
-    "0.74 / 1.10 ms",
-    "7.778 s",
-    "686.63 MiB",
-    "11.23 ms",
-    "snissn/gomap@8926faf7",
-    'id="llm-observability"',
-    "LLM Traces &amp; Agent Observability",
-    "1 Binary vs. 5 Services",
-    "23.81 ms",
-    "14.5×",
-    "0.589 ms",
-    "867×",
-    "19.12 MiB",
-    "Live same-host H2H",
-    "0.577 ms",
-    "11.7×",
-    "3-tier Encryption at Rest",
-    "0 cross-tenant leaks",
-  ]) {
-    assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
-  }
-
   const useCasesMd = fs.readFileSync(path.join(DIST, "use-cases.md"), "utf-8");
   for (const snippet of [
-    "## 1. Column Store / HTAP Analytics",
-    "## 2. Document / MongoDB-Compatible Database",
-    "## 3. Embedded Key-Value Engine",
-    "## 4. Multi-Repo Code, Docs & Dependency MCP (`treedb-repo-mcp v0.16.0`)",
-    "## 5. Scoped Agentic Memory & Multi-Agent Coordination",
-    "## 6. Ontology-Grounded Enterprise RAG & PR Review Bot",
-    "## Footprint & TCO Comparison",
-    "94.80 GiB",
-    "3,614 MB/s",
-    "dict-LUT",
-    "snissn/gomap@22a61a380",
-    "MongoDB v9.0.8",
-    "48,410 ops/s",
-    "47,820 ops/s",
-    "155.6 ns/op",
-    "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
-    "setup --emit-templates",
-    "memory-serve --compat=server-memory",
-    "--auto-compact-interval",
-    "adapters/mem0/",
-    "--enable-mem0-api",
-    "parallel daemon shutdown",
-    "live GPU embedding telemetry",
-    "integrations/mem0-treedb/",
-    "examples/customer-rag-demo/",
-    "14/14",
-    "p50=0.89 ms",
-    "examples/pr-review-demo/",
-    "185.79 GiB",
-    "255.6 MiB",
-    "1,123.3 MiB",
-    "4,855.8 MiB",
-    "3.65 GiB",
-    "38,403 docs/s",
-    "0.12 ms",
-    "1,361x",
-    "19.43 MiB",
-    "1.56x",
-    "532.0 MiB",
-    "238.62 MiB",
-    "1,278.03",
-    "81.44 ms",
-    "106.11 MiB",
-    "4.5x-5.6x",
-    "1.759 s",
-    "0.74 / 1.10 ms",
-    "7.778 s",
-    "686.63 MiB",
-    "11.23 ms",
-    "snissn/gomap@8926faf7",
-    "## 7. LLM Traces & Agent Observability (1 Binary vs. 5 Services)",
-    "23.81 ms",
-    "0.589 ms",
-    "19.12 MiB",
-    "Live same-host H2H",
-    "0.577 ms",
-    "11.7×",
-    "3-tier Encryption at Rest",
-    "0 cross-tenant leaks",
+    "14/14", "ontology.json", "CalculatePricing", "customer-rag-demo/run_demo.sh",
+    "pr-review-demo/run_pr_review_demo.sh", "treedb-repo-mcp trace-tail",
+    "memory-serve --compat=server-memory", "--enable-mem0-api", "--enable-es-compat",
+    "94bd6878e2353ad000dcf4ba42ad65e2489ab9a1", "1,278.03 MiB", "238.62 MiB",
+    "38,403 docs/s", "96,389 docs/s", "one million documents", "age index",
   ]) {
+    assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
     assert.ok(useCasesMd.includes(snippet), `missing ${snippet} in use-cases.md`);
+  }
+  for (const guide of [useCasesHtml, useCasesMd]) {
+    assert.doesNotMatch(guide, /Production Workloads|\$0|0\.89 ms|1 Binary vs\. 5 Services/);
+  }
+  for (const snippet of ['id="workloads"', "#runnable-kits", "#footprint-tco", "examples/es-compat-bench",
+    "examples/server-memory-bench", "adapters/mem0", "/benchmarks#compat-adapters",
+  ]) {
+    assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
   }
 
   const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
@@ -733,8 +600,18 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   ];
   for (const rel of semanticGuardFiles) {
     const text = fs.readFileSync(path.join(DIST, rel), "utf-8");
+    // Only the comparison table pairs the dataset's query IDs with human-readable names.
+    let prose = text;
+    if (rel === "use-cases/index.html") {
+      for (const { id, title } of clickhouseQueries) {
+        const key = "bench-production-" + id.toLowerCase();
+        const tag = `<span class="ch-query-tag" id="${key}-tag">${id}</span>`;
+        assert.ok(text.includes(tag) && text.includes(`id="${key}-title">${title}</span>`), title);
+        prose = prose.replace(tag, "").replaceAll(key, "");
+      }
+    }
     assert.doesNotMatch(
-      text,
+      prose,
       /\b(q1|q2|q3|q4|q5|qexpr)\b/i,
       `dist/${rel} must use semantic query descriptions instead of q1..q5/qexpr shorthand`,
     );
@@ -1459,11 +1336,11 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   const ucMdText = await ucMdNegRes.text();
   assert.match(ucMdText, /^# TreeDB Use Cases/);
   assert.match(ucMdText, /38,403 docs\/s/);
-  assert.match(ucMdText, /1,361x.*open_nodes/);
+  assert.match(ucMdText, /96,389 docs\/s/);
   assert.match(ucMdText, /19\.43 MiB/);
   assert.match(ucMdText, /238\.62 MiB/);
   assert.match(ucMdText, /1,278\.03/);
-  assert.match(ucMdText, /adapters\/mem0\//);
+  assert.match(ucMdText, /--enable-mem0-api/);
   assert.match(ucMdText, /106\.11 MiB/);
 
   const benchRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks"), env);

@@ -102,7 +102,7 @@ function gain(ratio: string) {
                         data-sql-toggle
                         aria-expanded="false"
                         aria-controls={disclosure}
-                        aria-label={`Collapse SQL for ${query.id}`}
+                        aria-label={`Collapse SQL for ${query.title}`}
                         hidden
                       >Collapse</button>
                     )}
@@ -115,7 +115,7 @@ function gain(ratio: string) {
                         data-sql-toggle
                         aria-expanded="false"
                         aria-controls={disclosure}
-                        aria-label={`Expand full SQL for ${query.id}`}
+                        aria-label={`Expand full SQL for ${query.title}`}
                         title="Expand full SQL"
                       >…</button>
                     ) : sqlKeyword.test(token) ? <span class="ch-sql-kw">{token}</span> : token
