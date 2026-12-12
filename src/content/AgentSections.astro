@@ -1,5 +1,5 @@
 ---
-import { agentResults, evaluationSource, highlights, trial } from "../data/agents.mjs";
+import { agentResults, exercise, highlights, pylint, trial } from "../data/agents.mjs";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import DataTable from "../components/DataTable.astro";
@@ -19,6 +19,24 @@ const quickstart = [
   ...Object.values(servers),
 ];
 ---
+    <Section id="agent-benchmarks">
+      <Card variant="split">
+        <Group>
+          <Kicker>Agent benchmarks · File identification</Kicker>
+          <h2>The agent found a relevant file in {swe.resultHits} of {swe.total} issues</h2>
+          <p>For <a href={pylint.result}>the Pylint report</a>, the agent named <code>variables.py</code>, one of two files in the reference patch. Either filename counted. The pilot didn’t run tests or grade fixes.</p>
+        </Group>
+        <Group>
+          <p>Gemini 3 Flash Preview investigated the same {swe.total} SWE-bench Verified issues with each setup.</p>
+          <Metrics label="Issues where the agent named a file from the reference patch" items={highlights} />
+          <p><a href="https://treedb.dev/benchmarks#token-efficiency">Mean tokens per attempt</a> rose from {swe.baselineMean} with grep to {swe.handoffMean} with the handoff.</p>
+          <Group layout="row">
+            <a href="https://treedb.dev/benchmarks#agent-results">Compare all four setups →</a>
+            <a href="#public-search">Inspect the handoff code ↓</a>
+          </Group>
+        </Group>
+      </Card>
+    </Section>
     <Section id="setup">
       <Card variant="split">
         <Group>
@@ -34,7 +52,7 @@ const quickstart = [
         <Workbench title="Choose your agent" label="Coding agent setup" prefix="agents-" intro={setupScope} tabs={clients} />
         <Group>
           <h3>Check your first sync</h3>
-          <p>Look for <strong>green</strong> health and <strong>0</strong> commit lag next to your repository. Restart your agent, then <a href="#try-callers">trace your first change ↓</a></p>
+          <p>Look for <strong>green</strong> health and <strong>0</strong> commit lag next to your repository. Restart your agent, then <a href="#try-callers">investigate a bug ↓</a></p>
           <p>If your agent can’t find the CLI, add <code>~/.local/bin</code> to its <code>PATH</code> and restart it.</p>
         </Group>
       </Card>
@@ -42,38 +60,36 @@ const quickstart = [
     <Section id="how-it-works">
       <Card variant="split">
         <Group>
-          <Kicker>First search</Kicker>
-          <h2>Find the test to run after a change</h2>
-          <p>Paste a prompt into your connected agent. Check the caller and test it finds against the linked lines at the same commit.</p>
-          <p>Choose <a href="#try-handoff">Save a handoff</a> to keep the result. Your next session can check what changed before reusing it.</p>
+          <Kicker>Try it on your code</Kicker>
+          <h2>Pick up a bug in a fresh session</h2>
+          <p>Give your connected agent a bug report and its issue ID. Use <strong>Trace</strong> and <a href="#try-handoff">Save</a> in the same chat.</p>
+          <p>Start a new chat on the same repo and branch. Send the same ID and report with <a href="#try-review">Resume</a>. Check the file and function it cites before you edit.</p>
+          <Disclosure id="try-pylint" title="Try the original Pylint report">
+            <p>Run this in a terminal to download the <a href={pylint.task}>revision from the pilot</a> into a new folder. Then <a href="#setup">connect your agent</a> inside <code>pylint-4603</code>.</p>
+            <CodeBlock title="Get the code" copy copyLabel="Pylint checkout" code={exercise.checkout} />
+            <p>Send this report with Trace and again with Resume. Use Save between chats.</p>
+            <CodeBlock title="Pylint #4603" copy copyLabel="Pylint report" code={exercise.report} />
+            <p>Compare your agent’s answer with <a href={pylint.file}>the original function</a>. This exercise uses your agent and the prompts here. The pilot used <a href={trial.href}>its own runner</a>.</p>
+          </Disclosure>
         </Group>
-        <Workbench title="Try a prompt" copyAction="Copy prompt" label="Example prompts" prefix="try-" tabs={prompts}>
-          <Fragment slot="review"><p>PR history requires GitHub sync.</p></Fragment>
-        </Workbench>
+        <Workbench title="Try a prompt" copyAction="Copy prompt" label="Bug investigation" prefix="try-" tabs={prompts} />
       </Card>
     </Section>
     <Section id="public-search">
       <Card variant="split">
         <Group>
           <Kicker>Optional CLI search · macOS and Linux</Kicker>
-          <h2>Find the Git pull test in a public index</h2>
-          <p>Run the example in a terminal. The CLI caches parts of the public index locally. You can skip the clone, GitHub token and agent setup.</p>
+          <h2>{trial.title}</h2>
+          <p>{trial.detail}</p>
           <CodeBlock title="1. Install the CLI" copy copyLabel="CLI installer" code={cliInstall} />
           <p>With the CLI installed, start at step 2. <a href="/install.sh">Inspect the installer →</a></p>
         </Group>
         <Group>
-          <CodeBlock title="2. Find the test" copy copyLabel="public test search" code={trial.query} />
-          <p>Look for <strong>{trial.symbol}</strong> in <a href={trial.href}>{trial.path}</a>. The JSON includes the line number and commit. Both can change as the index updates.</p>
-          <p><a href="#trace-title">Review the example ↑</a> · <a href="#setup">Use the CLI with your agent ↑</a></p>
+          <CodeBlock title="2. Find the runner" copy copyLabel="handoff search" code={trial.query} />
+          <p>Look for <strong>{trial.symbol}</strong> in <a href={trial.href}>{trial.path}</a>. The line number and commit can change as the index updates.</p>
+          <p>The CLI caches parts of the index locally. You can skip the clone, GitHub token and agent setup.</p>
         </Group>
       </Card>
-    </Section>
-    <Section id="agent-benchmarks">
-      <Kicker>Agent benchmarks · File identification</Kicker>
-      <h2>The agent found a relevant file in {swe.resultHits} of {swe.total} issues</h2>
-      <p>On {swe.total} SWE-bench Verified issues, Gemini 3 Flash Preview named a relevant file in {swe.baselineHits} cases with grep and file reads. With TreeDB and a two-stage handoff scoped to each issue, it did so in {swe.resultHits}.</p>
-      <Metrics label="Grep and file reads compared with TreeDB and scoped handoff" items={highlights} />
-      <p>The pilot checked filenames against the reference patch. It did not run tests or grade fixes. <a href={evaluationSource}>Inspect the evaluation →</a></p>
     </Section>
     <Section id="efficiency-vs-alternatives">
       <Kicker>Indexing under a memory limit</Kicker>

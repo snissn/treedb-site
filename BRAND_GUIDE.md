@@ -24,10 +24,13 @@ Use the system fallbacks in `--font-display`, `--font-body` and `--font-code` if
 repository example and footer. Pair the TreeDB mark with a bright `.ai` suffix.
 Use lime for the main action and cyan for source links. Keep the branching index
 static and separate from the text. Give visitors separate paths to install TreeDB
-and to see a worked example without installing. Lead with the result, then link
-the check, its caller and the test at one revision. Let readers reproduce the
-result with a public CLI search. Keep the shared Workbench and DataTable semantics
-when adapting the layout for phones.
+and to see a worked example without installing. Follow one real issue from the
+report through the agent’s actions to an answer a developer can check. Use that
+same issue in the benchmark. Show what the grader counted, what it missed and
+what the run cost. Link to the report, pinned code and recorded result. Give
+readers a way to try the workflow on their own code. Distinguish a public CLI
+lookup from running the evaluation. Keep the shared Workbench and DataTable
+semantics when adapting the layout for phones.
 
 Start in Cyber Neon dark on either system preference. Apply an explicit light or
 dark choice from `treedb-theme` before CSS paints. Keep the favicon, browser color,

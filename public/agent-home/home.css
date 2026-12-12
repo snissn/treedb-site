@@ -311,14 +311,8 @@ th { background: var(--surface); }
 thead th { color: var(--accent-text); }
 tbody td { color: var(--muted); }
 
-@media (width >= 1100px) {
-  .guide { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .chapter { grid-column: 1 / -1; min-width: 0; }
-  #agent-benchmarks { grid-column: 1; padding-right: var(--gap); }
-  #efficiency-vs-alternatives { grid-column: 2; padding-left: var(--gap); border-left: 1px solid var(--line); }
-  .metric-strip { gap: 1rem; grid-template-columns: 1fr 1.35fr; }
-  dd { font-size: min(2.5vw, 2.15rem); }
-}
+#agent-benchmarks .metric-strip { gap: 1rem; }
+#agent-benchmarks dd { font-size: clamp(1.55rem, 2.25vw, 2.1rem); }
 
 @media (width < 1080px) {
   header { position: relative; z-index: 2; }

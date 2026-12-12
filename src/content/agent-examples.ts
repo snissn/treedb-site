@@ -16,17 +16,17 @@ export const servers = {
   },
 };
 
-export const prompts = [
-  {
-    id: "callers", label: "Trace a change",
-    code: "Use TreeDB to find a function changed in the last commit. If the last commit only changed docs, use the most recent code change. Show one caller and the first test I should run. Link to the exact commit, files and lines. Flag anything you can’t verify.",
-  },
-  {
-    id: "review", label: "Review a PR",
-    code: "Use TreeDB to find the last merged pull request that touched this file. Link the original discussion and check whether the implementation still matches the decision.",
-  },
-  {
-    id: "handoff", label: "Save a handoff",
-    code: "Use TreeDB to save what we verified on this branch. Link the commit, functions and test, and record the next step. In the next session, check those links against HEAD before relying on the note.",
-  },
-];
+// Preserve published tab links while giving the prompts a single order across the site.
+export const investigate = {
+  id: "callers", label: "1. Trace",
+  code: "Use TreeDB to trace this bug report at HEAD. Ask for the issue ID and report if missing. Find the likely file and function. Cite the commit and lines, separate evidence from guesses and leave the code unchanged.",
+};
+export const handoff = {
+  id: "handoff", label: "2. Save",
+  code: "Save a short TreeDB memory_handoff for this repo and branch. Use the issue ID as the namespace. Include the commit, verified findings, linked paths and one open question. Leave out secrets. Confirm the saved issue ID.",
+};
+export const resume = {
+  id: "review", label: "3. Resume",
+  code: "Ask for the issue ID and report if missing. Use TreeDB memory_pack for this repo and branch with the issue ID as the namespace. If no matching note exists, stop and tell me. Check the cited lines at HEAD. Name the file, function and next check. Flag anything that changed.",
+};
+export const prompts = [investigate, handoff, resume];

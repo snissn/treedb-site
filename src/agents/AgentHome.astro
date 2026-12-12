@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { lightPresets, presets, variables } from "../../public/agent-palette/theme.js";
 import { example, intro } from "../data/agents.mjs";
+import Group from "../components/Group.astro";
 import Icon from "../studio/agents/Icon.astro";
 import TreeScene from "../studio/agents/TreeScene.astro";
 import { metadata } from "./metadata";
@@ -20,8 +21,8 @@ const tree = readFileSync("public/treedb-logo-light.svg", "utf8")
   .replace("<svg ", '<svg id="studio-tree" ')
   .replaceAll("#2d9e2c", "var(--brand-green)").replaceAll("#1d6b1c", "var(--text)");
 const nav = [
-  ["#trace-title", "Example"], ["#setup", "Install"], ["#how-it-works", "Prompts"], ["#public-search", "CLI"],
-  ["#agent-benchmarks", "Benchmarks"], ["https://treedb.dev/docs#install", "Docs"],
+  ["#trace-title", "Example"], ["#agent-benchmarks", "Benchmarks"], ["#setup", "Install"],
+  ["#how-it-works", "Prompts"], ["#public-search", "CLI"], ["https://treedb.dev/docs#install", "Docs"],
 ];
 // Resolve only the published studio defaults, at build time.
 function tokens(theme: typeof presets.cyber) {
@@ -155,7 +156,10 @@ const styles = ":root{color-scheme:dark;" + tokens(presets.cyber) + "}"
       <div class="rail">
         <div class="trace-heading">
           <h2 id="trace-title">{example.title}</h2>
-          <a href="#public-search">Run this search in the CLI <Icon name="arrow" size={16} /></a>
+          <Group layout="row">
+            <a href="#how-it-works">Try the prompts <Icon name="arrow" size={16} /></a>
+            <a href="#agent-benchmarks">See the results <Icon name="arrow" size={16} /></a>
+          </Group>
           <p>{example.answer}</p>
         </div>
         <ol>

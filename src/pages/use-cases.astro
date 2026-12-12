@@ -15,7 +15,7 @@ import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import { demoCheckout, demos, demoSource, traceCommand } from "../content/use-cases-examples";
 import { footprintNotes, footprintTable } from "../content/use-cases-tables";
-import { servers, prompts } from "../content/agent-examples";
+import { servers, investigate, handoff, resume } from "../content/agent-examples";
 import { jsonStudy } from "../data/jsonbench.mjs";
 import { databaseCases, agentCases, firstTask, starters } from "../data/use-cases.mjs";
 
@@ -68,8 +68,8 @@ const adapters = [
                 <Group layout="row">
                   {links.map(([url, label]) => <a href={url}>{label} →</a>)}
                 </Group>
-                {id === "code-docs-mcp" && <CodeBlock title="Ask your connected agent" code={prompts[0].code} copy />}
-                {id === "agent-memory" && <CodeBlock title="Save a handoff" code={prompts[2].code} copy />}
+                {id === "code-docs-mcp" && <CodeBlock title={investigate.label} code={investigate.code} copy />}
+                {id === "agent-memory" && [handoff, resume].map(({ label, code }) => <CodeBlock title={label} code={code} copy />)}
                 {id === "enterprise-rag-pr-bot" && (
                   <Fragment>
                     <CodeBlock title="Get both demos" code={demoCheckout} copy />
