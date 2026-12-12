@@ -24,6 +24,7 @@ import Page from "../layouts/Page.astro";
 import Hero from "../patterns/Hero.astro";
 import Navigation from "../patterns/Navigation.astro";
 import Section from "../patterns/Section.astro";
+import RangeExample from "../components/RangeExample.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import { goPreview } from "../data/go.mjs";
@@ -86,7 +87,8 @@ import Workbench from "../patterns/Workbench.astro";
   <div class="specimen" id="product-example">
     <Page template="product">
       <Hero slot="hero" preview kicker="Storage engine" title="A closer look at the B+Tree">
-        <p>Explore how TreeDB stores and queries data.</p>
+        <p>Explore how TreeDB reads part of a remote index over HTTP.</p>
+        <RangeExample />
       </Hero>
       <Section variant="compact">
         <Card variant="recessed">

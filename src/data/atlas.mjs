@@ -19,10 +19,10 @@ export const atlasSources = {
 // 5,144,712 segment bytes. For each inclusive Content-Range, count
 // floor(end / 131072) - floor(start / 131072) + 1 blocks.
 export const atlasResult = "2,476 results for “quantum group”";
-export const atlasRequests = "The inspector on this Atlas release labels 40 block downloads as “HTTP 206”. Chrome recorded 22 responses because one request can fetch several adjacent blocks.";
+export const atlasRequests = "The Atlas combined adjacent blocks, fetching 40 blocks in 22 HTTP requests.";
 export const atlasReads = [
   { label: "Open", code: "843.5 KiB", detail: "TreeDB opens a compressed metadata archive for 4.1 million entries." },
-  { label: "Search", code: "4.9 MiB", detail: "The browser fetched 40 blocks in 22 HTTP requests from 721.6 MiB of remote data." },
+  { label: "Search", code: "4.9 MiB", detail: "The browser fetched 40 blocks from 721.6 MiB of remote data." },
   { label: "Repeat", code: "0 B", detail: "On reload, the browser read every requested block from its cache." },
 ];
 
@@ -41,3 +41,14 @@ GOOS=js GOARCH=wasm go build \
 runtime="$(go env GOROOT)/lib/wasm"
 cp "$runtime/wasm_exec.js" \
   ../web/wasm/`;
+
+// Follow the Atlas worker’s versioned URL scheme. Index files change daily.
+export const atlasBlockBytes = 128 * 1024;
+export const atlasRange = `0-${atlasBlockBytes - 1}`;
+export const atlasBlockCommand = String.raw`base=${atlas.slice(0, -1)}
+file=$(curl -fsS "$base/release/manifest.json" |
+  jq -er '.remote_segments[0] |
+    .url + "?v=" + .sha256[:12]') &&
+curl -fsS --range ${atlasRange} \
+  --max-filesize ${atlasBlockBytes} \
+  -D - -o /dev/null "$base/$file"`;

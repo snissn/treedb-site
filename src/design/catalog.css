@@ -609,3 +609,13 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   .demo-actions { gap: .5rem; }
   .demo-actions .tactile-btn { padding-inline: .35rem; }
 }
+
+[data-ui="RangeExample.atlas"] [role="status"] {
+  margin-top: .85rem;
+  line-height: 1.4;
+  font-size: 1rem;
+  min-height: 2.8em;
+}
+[data-ui="RangeExample.atlas"] strong { display: block; }
+[data-ui="RangeExample.atlas"][data-state="success"] strong { color: var(--accent-text); }
+[data-ui="RangeExample.atlas"] button[aria-disabled] { cursor: progress; }
