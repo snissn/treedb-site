@@ -1,3 +1,5 @@
+import { snapshotRevision } from "../data/snapshot.mjs";
+import { parquetExample } from "./object-storage-examples.ts";
 import { syncRegistry } from "../data/setup.ts";
 
 export const addRepo = [
@@ -24,41 +26,59 @@ const corpus = "--dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf";
 export const indexFolder = `treedb-repo-mcp sync ${corpus}`;
 export const serveFolder = `treedb-repo-mcp mcp ${corpus} --profile=docs`;
 
-export const parquetSource = "https://github.com/snissn/gomap/tree/5e53002e2524be63d3ab52de3ec3e25683503140/TreeDB";
+export const parquetSource = `https://github.com/snissn/gomap/tree/${snapshotRevision}/TreeDB`;
+export const parquetOutput = `SQL rows: 3
+Selected rows: 3
+Collection rows: 3`;
+
 export const examples = [
   {
-    id: "doc-pq-sql", label: "SQL COPY", language: "sql",
-    code: "COPY logs FROM '/data/otel/*.parquet' WITH (FORMAT parquet);",
-    detail: "Create a matching logs table first. Change the path to your files. The default stops on errors.",
+    id: "doc-pq-sql", label: "All fields", language: "sql",
+    code: `CREATE TABLE logs (
+    _id TEXT PRIMARY KEY,
+    ts BIGINT NOT NULL,
+    service TEXT NOT NULL,
+    body TEXT NOT NULL
+) ENGINE = row;
+
+COPY logs FROM 'data/*.parquet' WITH (FORMAT parquet);
+SELECT COUNT(*) FROM logs;`,
+    detail: "The sample file has four columns and three records. Change the schema and path to match your data. COPY stops on errors by default.",
   },
   {
-    id: "doc-pq-columns", label: "Selected fields", language: "sql",
-    code: "COPY logs (_id, ts, service, body) FROM '/data/otel/*.parquet' WITH (FORMAT parquet, ON_ERROR ignore);",
-    detail: "Use this instead of the first COPY to select four columns. ON_ERROR ignore can skip rows. Remove it if every row must load.",
+    id: "doc-pq-columns", label: "Pick fields", language: "sql",
+    code: `CREATE TABLE selected (
+    _id TEXT PRIMARY KEY,
+    ts BIGINT NOT NULL,
+    service TEXT NOT NULL
+) ENGINE = row;
+
+COPY selected (_id, ts, service)
+FROM 'data/*.parquet' WITH (FORMAT parquet);
+SELECT COUNT(*) FROM selected;`,
+    detail: "Keep the ID, timestamp and service. Expect three rows with no message body. Adding ON_ERROR ignore can skip records.",
+  },
+  {
+    id: "doc-pq-setup", label: "SQL setup", language: "go",
+    code: `conn := tdsql.NewConnector(manager,
+	tdsql.WithAllowCopyFromFile(true),
+	tdsql.WithCopyFromRoots([]string{root}),
+)`,
+    detail: "Import database/sql and alias github.com/snissn/gomap/TreeDB/sql as tdsql. Use an open collection manager and set root to the absolute path of a trusted input folder. Call sql.OpenDB(conn) and close both when done.",
   },
   {
     id: "doc-pq-go", label: "Go collection", language: "go",
-    code: `res, err := col.IngestFiles(ctx, []string{"data/*.parquet"}, collections.IngestFilesOptions{
-    Format:         collections.IngestFilesFormatParquet,
-    ParquetColumns: []string{"_id", "ts", "service", "body"},
-})`,
-    detail: "Use an open collection and a context. ParquetColumns selects which fields to read. Check err before using res.",
+    code: `func importLogs(ctx context.Context, col *collections.Collection) (collections.IngestFilesResult, error) {
+	return col.IngestFiles(ctx, []string{"data/*.parquet"}, collections.IngestFilesOptions{
+		Format:         collections.IngestFilesFormatParquet,
+		ParquetColumns: []string{"_id", "ts", "service", "body"},
+	})
+}`,
+    detail: "Pass an open collection and a context. Check the error before reading RowsInserted. ParquetColumns selects which fields to read.",
   },
   {
     id: "doc-pq-split", label: "Object storage", language: "go",
-    code: `manifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs", []string{"data/*.parquet"}, objstore.ParquetSplitBuildOptions{
-    NumSplits: 64,
-    WithinSplitSortKeys: []objstore.ParquetSplitSortKey{
-        {Column: "Timestamp", BucketDiv: 60e9},
-        {Column: "ServiceName"},
-        {Column: "Timestamp"},
-    },
-    TimestampColumn:    "Timestamp",
-    TimestampBucketDiv: 60e9,
-    PartitionColumn:    "ServiceName",
-    TextIndexColumn:    "Body",
-    ColdColumns:        []string{"LogAttributes", "ResourceAttributes"},
-})`,
-    detail: "Pass a configured storage backend and a context. This example uses OpenTelemetry fields and nanosecond timestamps. Check err before reading the manifest.",
+    code: parquetExample,
+    detail: "This separate example uses OpenTelemetry logs with nanosecond timestamps. Pass a writable backend and check the error before reading manifest.TotalRows.",
   },
 ];

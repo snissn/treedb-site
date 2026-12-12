@@ -4,9 +4,10 @@ import { best, median } from "../src/data/clickbench.mjs";
 import { searchBenchEvidence } from "../src/data/searchbench.mjs";
 import { autoSetup, clients, cliInstall, piExtension, syncRegistry } from "../src/data/setup.ts";
 import { prompts } from "../src/content/agent-examples.ts";
-import { examples, okfSource } from "../src/content/docs-examples.ts";
+import { parquetZip } from "../src/data/snapshot.mjs";
+import { okfSource } from "../src/content/docs-examples.ts";
 
-const { indexed, noIndex, removed, medianIngest } = searchBenchEvidence;
+const { indexed, noIndex, medianIngest, splitBuild, codecSpeed } = searchBenchEvidence;
 const { swe } = agentResults;
 const preview = "TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve.";
 const browser = `[Search “quantum group” in Frontier Math Atlas](${atlasSearch}). A Web Worker runs TreeDB in your browser and fetches the index blocks it needs from object storage. [Follow the Go to WebAssembly build](https://treedb.dev/object-storage#wasm-build).`;
@@ -78,11 +79,11 @@ ${clickbenchSummary}
 
 [SearchBench on S3](https://treedb.dev/object-storage.md) used one billion log records and 57 queries (hippo-20261105). The indexed run had a ${indexed.cold} cold geometric mean, downloaded ${indexed.download} and stored ${indexed.storage}. The estimate of ${indexed.cost} covers ingest, one month of storage and 1,000 cold searches. Without an index, storage fell to ${noIndex.storage} and cold time rose to ${noIndex.cold}.
 
-## First-Class Parquet Ingest, Unified \`AutoCodec\` & Native \`ColumnSplit\` (\`T3CS\`)
+## Import Parquet files
 
-For an existing table, \`${examples[0].code}\` loads matching files. The [Go examples](https://treedb.dev/docs.md) use \`IngestFilesFormatParquet\` or \`objstore.BuildSplitSetFromParquet\`.
+[Download a three-row example](https://treedb.dev${parquetZip}) and [follow the Go setup](https://treedb.dev/docs#parquet-ingest). SQL file access is off by default. Enable \`WithAllowCopyFromFile(true)\` and restrict \`WithCopyFromRoots\` to a trusted folder before running \`COPY\`. The collection API uses \`IngestFilesFormatParquet\`. To publish read-only splits, use [\`objstore.BuildSplitSetFromParquet\`](https://treedb.dev/object-storage#parquet-column-split).
 
-The [Parquet work](https://treedb.dev/object-storage.md) spans b00d82c8d, e9ce1a5da, 336ec5a87 and cdebb31af967. Separate tests measured the codec (5.14M rows/s), row ingest (${medianIngest}) and split builder (864k rows/s). Reusing the native builder removed ${removed} from the SearchBench adapter.
+[Separate tests](https://treedb.dev/object-storage.md) measured the codec (${codecSpeed}), row ingest (${medianIngest}) and split builder (${splitBuild}).
 
 ## TreeDB for Agents
 

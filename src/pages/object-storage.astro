@@ -15,6 +15,7 @@ import Metrics from "../components/Metrics.astro";
 import Navigation from "../patterns/Navigation.astro";
 import Page from "../layouts/Page.astro";
 import RangeExample from "../components/RangeExample.astro";
+import { searchBenchEvidence } from "../data/searchbench.mjs";
 import SearchBench from "../content/SearchBench.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
@@ -162,11 +163,21 @@ const metadata = {
         <p>Check the error before using <code>ObjectsCopied</code> and <code>ObjectsSkipped</code>. With verification on, TreeDB reads existing objects of the expected size and checks their SHA-256 hashes before skipping them. The counts exclude manifest writes.</p>
       </Disclosure>
       <Disclosure id="parquet-column-split" title="Build an index from Parquet files">
-        <p>Use <code>IngestFiles</code> for a local collection. Use <code>objstore.BuildSplitSetFromParquet</code> to publish immutable <code>ColumnSplit</code> (T3CS) files, an optional text index and a manifest.</p>
-        <p>The local durable import reached <strong>1.33M rows/s</strong>. The streaming builder processed a separate 100,000-row, 16-column OpenTelemetry sample with a text index at <strong>864k rows/s</strong> median.</p>
-        <p>In the codec test, <code>EncodeAutoBlock</code> with <code>AutoCodecSpeed</code> reached 5.14M rows/s. ColumnSplit can count runs directly with <code>GroupByCountRLE</code>. The SearchBench integration removed 2,255 LOC and retained 57/57 exact parity.</p>
-        <CodeBlock code={parquetExample} />
-        <p><a href="/docs#parquet-ingest">Parquet import examples →</a></p>
+        <p>Publish a read-only index of OpenTelemetry logs. For a writable table, try the <a href="/docs#parquet-ingest">three-row Parquet project</a>.</p>
+        <p>Put files in <code>data/</code> with <code>Timestamp</code> in nanoseconds, strings for <code>ServiceName</code> and <code>Body</code>, and string maps for <code>LogAttributes</code> and <code>ResourceAttributes</code>.</p>
+        <p>Import <code>context</code> and <a href={snapshotPackage}><code>github.com/snissn/gomap/<wbr />TreeDB/objstore</code></a>. Use a writable backend with a dedicated <code>otel_logs/</code> prefix. For local files, use <code>objstore.NewFSBackend</code>.</p>
+        <CodeBlock title="Go · Index log files" code={parquetExample} copy />
+        <h3>Check the published files</h3>
+        <p>Check the error, then compare <code>manifest.TotalRows</code> with your input row count. Open <code>otel_logs/splitset.json</code> to see each split’s services, time range and files. The builder targets 64 splits. Small inputs can produce fewer.</p>
+        <ul>
+          <li><code>cols.tcs</code> holds the main columns. Each split groups records by minute, then service, then timestamp.</li>
+          <li><code>extra.tcs</code> keeps the two attribute maps separate so readers can skip them.</li>
+          <li><code>text_v3.tca</code> indexes words in the message body.</li>
+        </ul>
+        <h3>What the throughput numbers measure</h3>
+        <p>Local durable import reached <strong>{searchBenchEvidence.medianIngest}</strong> on 100,000 rows. The ColumnSplit (T3CS) builder reached <strong>{searchBenchEvidence.splitBuild}</strong> on a separate 100,000-row, 16-column log sample with a text index.</p>
+        <p>The <strong>{searchBenchEvidence.codecSpeed}</strong> figure measures only <code>EncodeAutoBlock</code> with <code>AutoCodecSpeed</code>. ColumnSplit can count repeated values with <code>GroupByCountRLE</code>.</p>
+        <a href="#searchbench-1b-s3">See cold queries across a billion logs →</a>
       </Disclosure>
     </Section>
     <Section id="live-measurement">

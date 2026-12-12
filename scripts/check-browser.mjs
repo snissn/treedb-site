@@ -4,8 +4,9 @@ import { once } from "node:events";
 import { loadRows, queryColumns, queryResults } from "../src/content/analytics-tables.ts";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
-import { mirrorExample } from "../src/content/object-storage-examples.ts";
-import { snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
+import { examples as parquetExamples } from "../src/content/docs-examples.ts";
+import { mirrorExample, parquetExample } from "../src/content/object-storage-examples.ts";
+import { parquetZip, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { cases, starters } from "../src/data/use-cases.mjs";
 import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
@@ -226,13 +227,27 @@ async function checkQuickstart(page) {
 
   for (const [id, pattern] of [
     ["dash-memory", /memory-serve --http 127\.0\.0\.1:7338/],
-    ["doc-pq-columns", /ON_ERROR ignore/],
+    ["doc-pq-columns", /COPY selected/],
   ]) {
     await open(page, "/docs/?guide=" + id + "#" + id);
     const panel = page.locator("#" + id);
     await panel.waitFor({ state: "visible" });
     assert.equal(await panel.evaluate(el => el.closest("details").open), true);
     assert.match(await panel.locator("pre").textContent(), pattern);
+  }
+
+  await open(page, "/docs/#parquet-ingest");
+  const parquet = page.locator("details#parquet-ingest[open]");
+  await checkProject(page, parquet, parquetZip);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedCommand = text; } },
+  }));
+  await parquet.getByRole("button", { name: "Copy Run the example" }).press("Enter");
+  assert.equal(await page.evaluate(() => window.copiedCommand), snapshotSetup);
+  for (const { label, code } of parquetExamples) {
+    await parquet.getByRole("tab", { name: label, exact: true }).press("Enter");
+    await parquet.locator("[data-copy-active]").press("Enter");
+    assert.equal(await page.evaluate(() => window.copiedCommand), code);
   }
 
   await open(page, "/agents/?from=trial");
@@ -391,6 +406,10 @@ async function checkSnapshot(page) {
   const mirror = page.locator("details#mirror[open]");
   await mirror.getByRole("button", { name: "Copy Go · Mirror a snapshot" }).press("Enter");
   assert.equal(await page.evaluate(() => window.copiedCommand), mirrorExample);
+  await page.getByRole("navigation", { name: "Object storage topics" })
+    .getByRole("link", { name: "Parquet", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Copy Go · Index log files" }).press("Enter");
+  assert.equal(await page.evaluate(() => window.copiedCommand), parquetExample);
 }
 
 async function checkStorageReports(page) {

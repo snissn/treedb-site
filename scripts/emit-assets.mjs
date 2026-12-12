@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { zipSync } from "fflate";
 import { goOpen, keyZip, rangeZip, scanProgram } from "../src/data/go.mjs";
 import { eventsProgram, eventsZip, indexProgram, indexZip } from "../src/data/collections.mjs";
-import { snapshotZip } from "../src/data/snapshot.mjs";
+import { parquetZip, snapshotZip } from "../src/data/snapshot.mjs";
 import path from "node:path";
 import { buildMarkdownPages, studioDefault, studioBrand, studioDarkBrand } from "./markdown.mjs";
 
@@ -40,12 +40,14 @@ for (const [zip, source, deps] of [
   });
 }
 
-// The snapshot API postdates the release. Run inside the checkout's own module.
-packageExample(snapshotZip, {
-  "main.go": fs.readFileSync("examples/snapshot/main.go"),
-  "checkout.sh": fs.readFileSync("examples/snapshot/checkout.sh"),
-  "README.md": fs.readFileSync("examples/snapshot/README.md"),
-});
+// These APIs postdate the release. Both run inside the pinned checkout.
+for (const [zip, name] of [[snapshotZip, "snapshot"], [parquetZip, "parquet"]]) {
+  packageExample(zip, {
+    "checkout.sh": fs.readFileSync("examples/snapshot/checkout.sh"),
+    "main.go": fs.readFileSync(`examples/${name}/main.go`),
+    "README.md": fs.readFileSync(`examples/${name}/README.md`),
+  });
+}
 
 // Keep the Worker stylesheet URL stable for all catalog components.
 for (const name of ["benchmark", "table", "catalog"]) {
