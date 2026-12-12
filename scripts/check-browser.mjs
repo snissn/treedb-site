@@ -8,6 +8,7 @@ import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
 import { dist, launchBrowser, server } from "./preview-server.mjs";
 import { checkAgentHome } from "./check-agent-home.mjs";
+import { checkBrowserRuntime } from "./check-browser-runtime.mjs";
 import { checkAgentPalette } from "./check-agent-palette.mjs";
 
 const pages = [
@@ -578,6 +579,7 @@ try {
   await once(server, "listening");
   origin = `http://127.0.0.1:${server.address().port}`;
   browser = await launchBrowser();
+  await checkBrowserRuntime(browser, origin);
   await checkAgentPalette(browser, origin + "/agent-palette/");
   await checkAgentHome(browser, origin + "/agent-home/");
   for (const width of [390, 1440]) {
