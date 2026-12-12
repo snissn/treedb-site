@@ -1,7 +1,7 @@
 ---
 import ResultList from "../components/ResultList.astro";
 import { database, agents, clickbench, workloads, findings } from "../data/workloads.mjs";
-import { agentResults, evaluationSource } from "../data/agents.mjs";
+import { agentResults, evaluationSource, filePilot, pylint, sessionCosts, tokenCosts } from "../data/agents.mjs";
 import { jsonSources, jsonStudy } from "../data/jsonbench.mjs";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
@@ -222,21 +222,37 @@ const metadata = {
     </Section>
     <Section id="agent-results" suite="token-diet">
       <Kicker>SWE-bench Verified · Pilot</Kicker>
-      <h2>Finding the right file</h2>
-      <p>{findings["token-diet"]} The grader checked filenames only.</p>
+      <h2>The agent traced a Pylint warning to variables.py</h2>
+      <p><a href={pylint.report}>Pylint flagged <code>import abc</code> as unused</a> even though a type comment referenced <code>abc.ABC</code>. The first session investigated the warning. The <a href={pylint.handoff}>runner</a> gave a fresh session the report and a short note saved in TreeDB for that issue.</p>
+      <p>The agent named <a href={pylint.file}><code>{pylint.path}</code></a> and <code>{pylint.symbol}</code>. That function handled plain names like <code>ABC</code> but skipped the module in <code>abc.ABC</code>. The answer missed the <a href={pylint.task}>second reference file</a>, <code>pylint/constants.py</code>.</p>
+      <Disclosure title="Inspect the two sessions for Pylint #4603">
+        <p>The <a href={pylint.result}>run log</a> records one <code>memory_handoff</code> to save the findings and one <code>memory_pack</code> to retrieve them. {sessionCosts}</p>
+        <p><a href="https://treedb.ai/#try-pylint">Try the report on the original code →</a></p>
+      </Disclosure>
+      <h3>Four ways to investigate the same 20 issues</h3>
+      <p>{findings["token-diet"]} The <a href={pylint.grader}>file score</a> counted a match if the answer named any file in the reference patch. The pilot didn’t run tests or grade fixes.</p>
+      <DataTable table={{
+        variant: "comparison",
+        caption: "Gemini 3 Flash Preview · Pylint result and totals across 20 SWE-bench Verified issues",
+        columns: filePilot.headers.map((content, i) => ({ content, align: i < 2 ? "left" : "numeric" })),
+        rows: filePilot.rows,
+      }} />
+      <p>TreeDB tools alone also found the Pylint file. The handoff run included search instructions and a fresh session, so the comparison can’t isolate the effect of memory. <a href="https://treedb.ai/#how-it-works">Try the handoff on your code →</a></p>
+      <h3>Agent results by task</h3>
       <p>We also tested incident diagnosis and tasks that require following code across files. The Gemini runs used <code>gemini-3-flash-preview</code>. <a href={evaluationSource}>Evaluation scripts and results →</a></p>
       <DataTable table={tables[0]} />
       <Grid columns="two">
         <Card id="token-efficiency">
           <Kicker>SWE-bench Verified · 20 issues</Kicker>
           <h3>More file matches, higher average token use</h3>
-          <p>The grader checked whether the response named a path or filename from the reference patch. This measures file identification. No patch was graded.</p>
-          <p>With a two-stage handoff scoped to the issue, the agent found a match in 15 cases, up from 10. Using the TreeDB tools alone yielded 10 matches.</p>
-          <Metrics items={[
-            [agentResults.swe.meanTokens, "Mean tokens per attempt"],
-            [agentResults.swe.perHit, "Total tokens divided by file hits"],
-          ]} />
-          <p>More attempts found a match, reducing the token cost per hit ({agentResults.swe.tokens}). A single attempt still used more tokens on average.</p>
+          <p>The agent named a relevant file in {agentResults.swe.baselineHits} of {agentResults.swe.total} issues with grep and {agentResults.swe.resultHits} with the handoff.</p>
+          <DataTable table={{
+            variant: "comparison",
+            caption: "Tokens per attempt and per file match",
+            columns: ["Agent setup", { content: "Mean per attempt", align: "numeric" }, { content: "Per match", align: "numeric" }],
+            rows: tokenCosts,
+          }} />
+          <p>Divide total tokens by the number of issues with a match. The handoff setup used more tokens per attempt but fewer per match ({agentResults.swe.tokens}).</p>
         </Card>
         <Card>
           <Kicker>ORCA-Bench · 23 incidents</Kicker>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { clients, cliInstall, setupScope } from "../src/data/setup.ts";
-import { example, trial } from "../src/data/agents.mjs";
+import { example, exercise, pylint, trial } from "../src/data/agents.mjs";
 import { prompts, servers } from "../src/content/agent-examples.ts";
 import { presets, lightPresets } from "../public/agent-palette/theme.js";
 
@@ -77,7 +77,15 @@ export async function checkFirstVisit(page, hero, trace) {
   const sources = page.locator(trace + " li a");
   assert.ok(await inView(sources), "All three lines of evidence should be visible");
   assert.deepEqual(await sources.evaluateAll(nodes => nodes.map(n => n.href)), example.steps.map(s => s.href));
-  await page.locator(trace + ' a[href="#public-search"]').click();
+  await page.locator(trace + ' a[href="#how-it-works"]').click();
+  assert.equal(new URL(page.url()).hash, "#how-it-works");
+  assert.ok(await inView(page.locator("#how-it-works [data-copy-active]")), "The prompt should be ready to copy");
+  await page.locator(trace + ' a[href="#agent-benchmarks"]').click();
+  assert.equal(new URL(page.url()).hash, "#agent-benchmarks");
+  const pilot = page.locator("#agent-benchmarks");
+  assert.ok(await pilot.locator(`a[href="${pylint.result}"]`).isVisible());
+  assert.ok(await pilot.locator('a[href="https://treedb.dev/benchmarks#agent-results"]').count());
+  await pilot.locator('a[href="#public-search"]').click();
   assert.equal(new URL(page.url()).hash, "#public-search");
 }
 
@@ -90,6 +98,14 @@ async function checkWorkbench(page, touch = false) {
     assert.equal(await button.innerText(), "Copied");
     assert.equal(await page.evaluate(() => window.copied), expected);
   };
+  const exercisePanel = el("#try-pylint");
+  await exercisePanel.locator("summary").press("Enter");
+  for (const [index, code] of [exercise.checkout, exercise.report].entries()) {
+    const sample = exercisePanel.locator(".code-sample").nth(index);
+    assert.equal(await sample.locator("pre").textContent(), code);
+    await copy(sample.getByRole("button"), code);
+  }
+  await exercisePanel.locator("summary").press("Enter");
   const samples = el("#public-search .code-sample");
   for (const [index, code] of [cliInstall, trial.query].entries()) {
     assert.equal(await samples.nth(index).locator("pre").textContent(), code);
@@ -117,7 +133,8 @@ async function checkWorkbench(page, touch = false) {
   }
   for (const prompt of prompts) {
     await el("#try-tab-" + prompt.id).click();
-    assert.equal(await el("#how-it-works").getByText("PR history requires GitHub sync.").isVisible(), prompt.id === "review");
+    assert.equal(await el("#how-it-works [role=tabpanel]:visible").getAttribute("id"), "try-" + prompt.id);
+    assert.equal(await el("#try-" + prompt.id + " pre").textContent(), prompt.code);
     await copy(el("#how-it-works [data-copy-active]"), prompt.code);
   }
   await el('#setup a[href="#try-callers"]').click();
@@ -128,6 +145,8 @@ async function checkWorkbench(page, touch = false) {
   await el("#try-callers").waitFor({ state: "visible" });
   await page.goForward();
   await el("#try-handoff").waitFor({ state: "visible" });
+  await el('#how-it-works a[href="#try-review"]').press("Enter");
+  await el("#try-review").waitFor({ state: "visible" });
   await el("#search-skill details").first().locator("summary").press("Enter");
   const before = page.url();
   await el("#qs-tab-memory").press("Enter");
@@ -188,6 +207,8 @@ export async function checkAgentHome(browser, url) {
     assert.equal(await page.evaluate(() => localStorage.getItem("treedb-theme")), "dark");
     await checkLayout(page, "dark");
     await page.evaluate(() => localStorage.setItem("treedb-theme", "broken"));
+    await page.goto(url + "#try-pylint");
+    await el("#try-pylint[open] pre").first().waitFor({ state: "visible" });
     await page.goto(url + "#agents-pi");
     await page.reload();
     await checkLayout(page, "dark");
@@ -258,6 +279,10 @@ export async function checkAgentHome(browser, url) {
     await plain.locator('.actions a[href="#trace-title"]').click();
     assert.equal(await plain.locator(".trace li a:visible").count(), 3);
     assert.ok((await plain.locator(".trace").innerText()).includes(example.answer));
+    await plain.locator("#try-pylint summary").click();
+    for (const code of [exercise.checkout, exercise.report, ...prompts.map(p => p.code)]) {
+      assert.ok((await plain.locator("#how-it-works").innerText()).includes(code), "Missing example without JS");
+    }
     await plain.locator('.actions a[href="#setup"]').click();
     assert.equal(new URL(plain.url()).hash, "#setup");
     for (const { id, code } of clients) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { clients, syncRegistry } from "../src/data/setup.ts";
-import { example } from "../src/data/agents.mjs";
+import { pylint } from "../src/data/agents.mjs";
 import { accentText, cssText, lightPresets, presets } from "../public/agent-palette/theme.js";
 import { collections, defaultCollection } from "../public/palette-colors.js";
 
@@ -138,7 +138,7 @@ export async function checkAgentPalette(browser, url) {
     await key("Enter");
     assert.equal(await controls.locator("[data-show-search]").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(34, 51, 170)");
     await controls.getByRole("button", { name: "Copy path" }).click();
-    assert.equal(await copied(), example.steps[0].code);
+    assert.equal(await copied(), pylint.path);
     await controls.locator("[data-show-search]").click();
     assert.ok(await live.locator('input[type="search"]:focus').count());
     await el("#reset").click();
@@ -259,7 +259,7 @@ export async function checkAgentPalette(browser, url) {
     await el("#reference-mode").selectOption("light");
     await checkReference(2);
     await dialog.locator('[data-tab="search"]').click();
-    await dialog.locator('input[type="search"]').first().fill("git_pull_test");
+    await dialog.locator('input[type="search"]').first().fill("variables.py");
     assert.equal(await dialog.locator("li:visible").count(), 2);
     await key("Tab"); // Escape in a native search input clears the filter first.
     await key("Escape");
@@ -343,7 +343,7 @@ export async function checkAgentPalette(browser, url) {
     await page.reload();
     await typography.click();
     await page.evaluate(() => document.fonts.ready);
-    assert.ok(await live.getByText("Find every caller.").isVisible());
+    assert.ok(await live.getByText("Trace a bug.").isVisible());
     await face.selectOption("system");
     assert.match(await headingFont(".preview"), /^system-ui/);
     await checkWidths(page);

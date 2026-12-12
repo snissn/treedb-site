@@ -1,3 +1,4 @@
+import { example } from "./agents.mjs";
 import { findings } from "./workloads.mjs";
 import { goKey, goResult } from "./go.mjs";
 import { atlasSearch } from "./atlas.mjs";
@@ -6,7 +7,7 @@ import { atlasSearch } from "./atlas.mjs";
 export const starters = [
   ["/#browser-demo", "Try in browser"],
   ["/#quickstart", "Run in Go"],
-  ["https://treedb.ai/#trace-title", "Find a test with an agent"],
+  ["https://treedb.ai/#trace-title", "Trace a bug with an agent"],
 ];
 export const firstTask = `Save “${goResult}” under ${goKey}, then read it back. Use your browser or run the example with Go 1.26.`;
 
@@ -44,18 +45,18 @@ export const databaseCases = [
 
 export const agentCases = [
   {
-    id: "code-docs-mcp", title: "Trace a code change",
-    summary: "Find the test that protects local edits during a Git pull.",
-    primary: ["https://treedb.ai/#trace-title", "Follow the change"],
-    detail: "See where TreeDB checks for uncommitted changes, which function stops the pull and how a test verifies the file stays intact. Ask your agent for links to the same three steps in your own code.",
-    links: [["https://treedb.ai/#setup", "Connect your agent"], ["https://treedb.ai/#public-search", "Find the test with the CLI"]],
+    id: "code-docs-mcp", title: "Trace a bug with a coding agent",
+    summary: "Follow a false warning in Pylint to the function in variables.py.",
+    primary: ["https://treedb.ai/#trace-title", "Follow the Pylint report"],
+    detail: example.answer + " Try the first step with your own issue ID and report.",
+    links: [["https://treedb.ai/#setup", "Connect your agent"], ["#agent-memory", "Save for the next session"], ["/benchmarks#agent-results", "See the Pylint result"]],
   },
   {
-    id: "agent-memory", title: "Resume an agent session",
-    summary: "Check a saved decision against the latest commit.",
-    primary: ["https://treedb.ai/#try-handoff", "Try the handoff prompt"],
-    detail: "Link a decision to a file or symbol on your branch. In the next session, ask the agent to check that evidence against the latest commit before using the note.",
-    links: [["https://treedb.ai/#multi-agent-coordination", "Coordinate several agents"]],
+    id: "agent-memory", title: "Resume the investigation",
+    summary: "Carry the evidence into a fresh chat.",
+    primary: ["https://treedb.ai/#how-it-works", "Try the three prompts"],
+    detail: "Save the findings in the first chat. Start a new chat in the same repo and branch, then send the same issue ID and report with the last prompt. Check the cited lines before you edit.",
+    links: [["#code-docs-mcp", "Start with a bug report"], ["https://treedb.ai/#multi-agent-coordination", "Coordinate several agents"]],
   },
   {
     id: "enterprise-rag-pr-bot", title: "Look up a customer or review a PR",

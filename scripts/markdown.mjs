@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { benchmarkReport, jsonTimings } from "./benchmark-report.mjs";
 import { layoutMarkdown } from "./markdown-table.mjs";
-import { agentExample, agentGuide, agentInstall, codeTrial, databaseGuide, databaseIntro, databaseDemos, localDemo } from "./reader-guides.mjs";
+import { agentExample, agentGuide, agentInstall, agentPrompts, codeTrial, databaseGuide, databaseIntro, databaseDemos, localDemo } from "./reader-guides.mjs";
 import {
   comparisonSource, layouts, layoutColumns, layoutRows, loadColumns, loadRows,
   matrixSource, measurements, queryColumns, queryResults,
@@ -19,12 +19,12 @@ import { examples as engineExamples, engineLinks } from "../src/content/engine-e
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goApi, goPackage, goVersion } from "../src/data/go-package.ts";
 import { goAdd, goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, runKeyZip, scanProgram, scanOutput } from "../src/data/go.mjs";
-import { agentResults, evaluationSource } from "../src/data/agents.mjs";
+import { agentResults, evaluationSource, filePilot, intro, pylint, sessionCosts } from "../src/data/agents.mjs";
 import { cases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
 import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetOutput, exampleSource, sourceRequirements } from "../src/content/docs-examples.ts";
-import { servers, prompts } from "../src/content/agent-examples.ts";
+import { servers, investigate, handoff, resume } from "../src/content/agent-examples.ts";
 import { piExtension } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
@@ -43,9 +43,19 @@ const reds = [studioDefault.red, ...lighterFirst(crimsonScale)];
 const papers = [studioDefault.paper, collections.Sunrise.paper, ...lighterFirst(ivoryScale)];
 
 function buildMarkdownPages() {
-  const pilot = `[Agent pilot and grading scripts](${evaluationSource}). Each comparison lists grep and file reads first. The Gemini runs used gemini-3-flash-preview.
+  const pilot = `[Pylint flagged an import as unused](${pylint.report}) even though a type comment used \`abc.ABC\`. After an initial search, the [runner](${pylint.handoff}) supplied a fresh session with the report and the note saved in TreeDB for this issue. The agent named [\`${pylint.path}\`](${pylint.file}) and \`${pylint.symbol}\`. It missed [the second file](${pylint.task}), \`pylint/constants.py\`.
 
-- **SWE-bench Verified (20 issues)**. The agent named a file from the reference patch in ${agentResults.swe.before} vs. ${agentResults.swe.after} with a scoped handoff. The grader checked filenames only. It did not evaluate issue resolution. Mean tokens per attempt rose (${agentResults.swe.meanTokens}). Total tokens divided by file hits fell (${agentResults.swe.perHit}, ${agentResults.swe.tokens}).
+The [run log](${pylint.result}) records one \`memory_handoff\` to save the findings and one \`memory_pack\` to retrieve them. ${sessionCosts} [Try the report on the original code](https://treedb.ai/#try-pylint).
+
+The [file score](${pylint.grader}) counted a match on any filename in the reference patch. Each setup ran on the same 20 issues.
+
+${layoutMarkdown(filePilot.headers, filePilot.rows)}
+
+TreeDB tools alone also found the Pylint file. The handoff configuration included search instructions and a fresh session. This comparison can’t isolate the effect of memory. [Try the handoff](https://treedb.ai/#how-it-works).
+
+[Agent pilot and grading scripts](${evaluationSource}). Each comparison lists grep and file reads first. The Gemini runs used gemini-3-flash-preview.
+
+- **SWE-bench Verified (20 issues)**. The agent named a file from the reference patch in ${agentResults.swe.before} vs. ${agentResults.swe.after} with a scoped handoff. The grader recorded function names separately. It did not evaluate fixes. Mean tokens per attempt rose (${agentResults.swe.meanTokens}). Total tokens divided by file hits fell (${agentResults.swe.perHit}, ${agentResults.swe.tokens}).
 - **ORCA-Bench (23 incidents)**. The agent identified the active fault in ${agentResults.orca.before} vs. ${agentResults.orca.after} with the search skill.
 - **Token-Diet v2 (8 multi-hop tasks, Gemini)**. ${agentResults.tokenDiet.before} vs. ${agentResults.tokenDiet.after} with the search skill.
 - **Token-Diet v2 (3 valid pairs, Claude Code CLI)**. ${agentResults.claude.before} vs. ${agentResults.claude.after} with the search skill.`;
@@ -144,7 +154,7 @@ ${code}
 
   const agentsMd = `# TreeDB for Agents (\`treedb-repo-mcp\`)
 
-> Local code search, AST call graphs, GitHub PR history, and git-drift-checked memory in one static MIT-licensed Go binary.
+> ${intro.benefit}
 
 ${agentExample}
 
@@ -152,9 +162,7 @@ ${agentExample}
 
 ${agentInstall}
 
-## Trace a change
-
-> ${prompts[0].code}
+${agentPrompts}
 
 ${codeTrial}
 
@@ -188,9 +196,10 @@ Full benchmarks and caveats: https://treedb.dev/benchmarks.md · MCP tool refere
 
   const guideLink = ([path, label]) => `[${label}](${new URL(path, "https://treedb.dev/use-cases")})`;
   const shell = code => `\`\`\`sh\n${code}\n\`\`\``;
+  const promptBlock = ({ label, code }) => `### ${label}\n\n> ${code}`;
   const extra = {
-    "code-docs-mcp": prompts[0].code,
-    "agent-memory": prompts[2].code,
+    "code-docs-mcp": promptBlock(investigate),
+    "agent-memory": [handoff, resume].map(promptBlock).join("\n\n"),
     "enterprise-rag-pr-bot": [shell(demoCheckout), ...demos.map(demo =>
       `### [${demo.title}](${demo.href})\n\n${demo.detail}\n\n${shell(demo.code)}` +
       (demo.report ? `\n\n${demo.result} [Read the evaluation](${demo.report}).` : "")
@@ -711,13 +720,21 @@ Open \`${d.url}\`.`).join("\n")}
 
 Use \`ref="HEAD"\` with \`search_code\`, \`find_symbol\` or \`code_graph\` for committed files. Pin a full SHA to repeat the search.
 
-> ${prompts[0].code}
+> ${investigate.code}
 
 ## Hand work to another session
 
 Use \`memory_retain\` for lasting decisions and \`memory_handoff\` for work in progress. Use \`memory_pack\` to recall notes and check linked files for changes.
 
-> ${prompts[2].code}
+Save the note in the first chat.
+
+> ${handoff.code}
+
+In a new chat, send the same report and issue ID on the same repository and branch.
+
+> ${resume.code}
+
+[Try Pylint #4603 on the original revision](https://treedb.ai/#try-pylint) or [inspect the recorded result](https://treedb.dev/benchmarks#agent-results).
 
 ## Connect the Pi extension
 

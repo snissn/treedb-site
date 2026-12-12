@@ -21,7 +21,7 @@ import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
 import Disclosure from "../components/Disclosure.astro";
 import { autoSetup, lightRegistration, piExtension, releaseUrl } from "../data/setup";
-import { prompts } from "../content/agent-examples";
+import { investigate, handoff, resume } from "../content/agent-examples";
 import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples, parquetOutput, exampleSource, sourceRequirements } from "../content/docs-examples";
 
 const metadata = {
@@ -156,7 +156,7 @@ const metadata = {
         <CodeBlock title="Register with lexical search" copy code={lightRegistration} />
       </Disclosure>
       <CodeBlock id="doc-install-cmd" title="Configure all detected clients and sync" copy code={autoSetup} />
-      <p>Look for green health and zero commit lag. Restart your agent and <a href="https://treedb.ai/#how-it-works">trace a change to a caller and test →</a></p>
+      <p>Look for green health and zero commit lag. Restart your agent and <a href="https://treedb.ai/#how-it-works">trace a bug across two sessions →</a></p>
     </Card>
     <h2>Agent guides</h2>
     <Navigation kind="links" label="Agent guides" links={[
@@ -183,11 +183,13 @@ const metadata = {
     <Disclosure id="commit-pinning" title="Search a specific commit">
       <p>Ask your agent to pass <code>ref="HEAD"</code> to <code>search_code</code>, <code>find_symbol</code> or <code>code_graph</code> to search the latest commit. Uncommitted edits are outside that snapshot. Use a full commit SHA to repeat the search later.</p>
       <p>TreeDB checks the changed files against its index. An invalid reference or a change too large to apply returns an error. Check the ref and sync the repository before retrying.</p>
-      <CodeBlock title="Prompt for your agent" copy code={prompts[0].code} />
+      <CodeBlock title="Trace a bug at the current commit" copy code={investigate.code} />
     </Disclosure>
     <Disclosure id="agent-memory" title="Hand work to another session">
-      <p>Ask your agent to link notes to the files you checked. The next session can use <code>memory_pack</code> to recall them and see which files have changed.</p>
-      <CodeBlock title="Handoff prompt" copy code={prompts[2].code} />
+      <p>Start with a <a href="#commit-pinning">bug report</a>. Save the findings in the first session. In a new chat, use the same repository, branch, issue ID and report to check the evidence at the latest commit.</p>
+      <CodeBlock title="Save the investigation" copy code={handoff.code} />
+      <CodeBlock title="Resume in a new chat" copy code={resume.code} />
+      <p><a href="https://treedb.ai/#trace-title">Follow the Pylint example →</a></p>
       <p>Use <code>memory_retain</code> for lasting decisions and <code>memory_handoff</code> for work in progress. Leave secrets out of both. <a href="https://treedb.ai/#multi-agent-coordination">Coordinate multiple agents →</a></p>
     </Disclosure>
     <Disclosure id="pi-extension" title="Connect the Pi extension">

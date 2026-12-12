@@ -339,8 +339,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.doesNotMatch(agentsHtml, /solve rate|per solved issue|go-import/);
   for (const snippet of [
     "20 SWE-bench Verified issues",
-    "50% → 75%",
-    "53,762 → 58,638",
+    "10/20 (50%)", "15/20 (75%)",
+    "53,762 with grep to 58,638 with the handoff",
     'href="https://treedb.dev/benchmarks#agent-results"',
     'href="https://treedb.dev/benchmarks#token-efficiency"',
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
@@ -401,10 +401,12 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   for (const id of ["phase11-execution-tiers", "postgres-phase-history", "xerj"]) {
     assert.ok(benchHtml.includes('id="' + id + '"'), "missing benchmark anchor " + id);
   }
-  assert.match(benchHtml, /Total tokens divided by file hits<\/dt>\s*<dd>107,524 → 78,184<\/dd>/);
+  const costs = benchHtml.split('id="token-efficiency"')[1].split("</table>")[0];
+  assert.match(costs, /Grep and file reads.*53,762.*107,524.*TreeDB with issue handoff.*58,638.*78,184/s);
   for (const file of ["benchmarks/index.html", "agents.md", "benchmarks.md", "llms-full.txt"]) {
     const report = fs.readFileSync(path.join(DIST, file), "utf8");
-    assert.ok(report.includes("53,762 → 58,638") && report.includes("2 / 3 (66.7%)"), file);
+    assert.ok(report.includes("2 / 3 (66.7%)"), file);
+    if (!file.endsWith(".html")) assert.ok(report.includes("53,762 → 58,638") && report.includes("107,524 → 78,184"), file);
     assert.doesNotMatch(report, /SWE-bench Verified[^\n<]*tokens per solved issue|Tokens per SWE-bench solve|2\/4 \(50.0%\) tie/);
   }
   const clickhouseSuiteMatch = benchHtml.match(/<section id="json-analytics"[^>]*data-suite="clickhouse">([\s\S]*?)<\/section>\s*<\/section>/);

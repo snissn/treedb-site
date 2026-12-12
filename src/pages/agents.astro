@@ -1,5 +1,5 @@
 ---
-import { agentResults, example, intro } from "../data/agents.mjs";
+import { example, intro } from "../data/agents.mjs";
 import { metadata } from "../agents/metadata";
 import AgentSections from "../content/AgentSections.astro";
 import Action from "../components/Action.astro";
@@ -9,8 +9,6 @@ import Hero from "../patterns/Hero.astro";
 import Page from "../layouts/Page.astro";
 import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
-
-const { swe } = agentResults;
 ---
 <Site {...metadata}>
   <Page template="landing">
@@ -22,10 +20,12 @@ const { swe } = agentResults;
           <Action tone="primary" href="#setup">Install TreeDB</Action>
           <Action href="#trace-title">See an example</Action>
         </Group>
-        <p>In a {swe.total}-issue pilot, an agent found a relevant file <strong>{swe.resultHits} times</strong> with TreeDB and a handoff, up from {swe.baselineHits} with grep. It used more tokens. <a href="#agent-benchmarks">See the pilot&nbsp;↓</a></p>
       </Hero>
       <Walkthrough id="trace-title" title={example.title} steps={example.steps}>
-        <p>{example.answer} <a href="#public-search">Run this search in the CLI →</a></p>
+        <p>
+          {example.answer}<br />
+          <a href="#how-it-works">Try prompts&nbsp;→</a> · <a href="#agent-benchmarks">See results&nbsp;→</a>
+        </p>
       </Walkthrough>
     </Card>
     <AgentSections />

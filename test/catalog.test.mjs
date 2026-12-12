@@ -36,7 +36,7 @@ test("Studio renders all public catalog variants and unique fragment destination
 });
 
 test("each homepage shares its examples and outcomes with the relevant reference", async () => {
-  const { agentResults, example, highlights } = await import("../src/data/agents.mjs");
+  const { agentResults, example, highlights, tokenCosts } = await import("../src/data/agents.mjs");
   const { clients } = await import("../src/data/setup.ts");
   const home = readFileSync("dist/index.html", "utf8");
   const agents = readFileSync("dist/agents/index.html", "utf8");
@@ -44,6 +44,14 @@ test("each homepage shares its examples and outcomes with the relevant reference
   const { goQuickstart } = await import("../src/data/go.mjs");
   const { clickhouseQueries } = await import("../src/data/queries.mjs");
   const agentGuide = readFileSync("dist/agents.md", "utf8");
+  const score = "https://github.com/snissn/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/results.json#L6673-L6710";
+  for (const file of ["agent-home/index.html", "agents/index.html", "use-cases/index.html", "agents.md",
+    "use-cases.md", "agents-llms.txt", "llms-full.txt", "benchmarks/index.html", "benchmarks.md"]) {
+    const text = readFileSync("dist/" + file, "utf8");
+    assert.ok(text.includes("Pylint") && text.includes("variables.py"), file + " lost the Pylint example");
+    assert.doesNotMatch(text, /Find the test (that protects local edits|to run after a change)|git_pull_test\.go|TestPullRepoFastForward/);
+    if (!file.startsWith("use-cases")) assert.ok(text.includes(score), file + " missing the recorded result");
+  }
   for (const { code, href } of example.steps) {
     assert.ok(agents.includes(code) && agents.includes(href));
     assert.ok(agentGuide.includes(code) && agentGuide.includes(href));
@@ -64,7 +72,10 @@ test("each homepage shares its examples and outcomes with the relevant reference
   for (const { before, after } of Object.values(agentResults)) {
     assert.ok(benchmarks.includes(before) && benchmarks.includes(after));
   }
-  assert.ok(benchmarks.includes(agentResults.swe.meanTokens));
+  const tokenCard = benchmarks.split('id="token-efficiency"')[1].split("</table>")[0];
+  const costRows = [...tokenCard.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs)].slice(1);
+  assert.deepEqual(costRows.map(([, row]) => [...row.matchAll(/<t[dh]\b[^>]*>(.*?)<\/t[dh]>/gs)]
+    .map(([, cell]) => cell.replace(/<[^>]*>/g, "").trim())), tokenCosts);
   assert.ok(home.includes('data-no-hash'));
   assert.equal(home.match(/data-copy-source=/g)?.length, goQuickstart.length);
   assert.equal(agents.match(/data-copy-source=/g)?.length, 4);
@@ -387,23 +398,64 @@ test("ClickBench labels, SQL links and timings match the source rows", async () 
   }
 });
 
+test("the Pylint example leads to the same handoff prompts and four measured setups", async () => {
+  const { exercise, filePilot, pylint } = await import("../src/data/agents.mjs");
+  const { prompts } = await import("../src/content/agent-examples.ts");
+  assert.deepEqual(prompts.map(p => p.id), ["callers", "handoff", "review"]);
+  assert.match(prompts[0].code, /bug report at HEAD/);
+  assert.match(prompts[1].code, /memory_handoff.*issue ID as the namespace/);
+  assert.match(prompts[2].code, /memory_pack.*issue ID as the namespace.*HEAD/);
+  for (const file of ["agent-home/index.html", "agents/index.html", "docs/index.html", "use-cases/index.html",
+    "agents.md", "docs.md", "use-cases.md", "agents-llms.txt", "llms-full.txt"]) {
+    const text = readFileSync("dist/" + file, "utf8");
+    const [first, save, resume] = prompts.map(p => text.indexOf(p.code));
+    assert.ok(first >= 0 && first < save && save < resume, file + " lost the handoff sequence");
+  }
+  const revision = "1e55ae64624d28c5fe8b63ad7979880ee2e6ef3f";
+  assert.ok(exercise.checkout.includes(revision) && pylint.file.includes(revision));
+  assert.match(exercise.report, /4603.*import abc.*# type: abc\.ABC/s);
+  for (const file of ["agent-home/index.html", "agents/index.html", "agents.md", "agents-llms.txt", "llms-full.txt"]) {
+    const text = readFileSync("dist/" + file, "utf8").replaceAll("&amp;", "&");
+    assert.ok(text.includes(exercise.checkout) && text.includes(exercise.report), file + " lost the Pylint exercise");
+  }
+  for (const file of ["docs.md", "agents-llms.txt", "benchmarks.md", "agents.md", "llms-full.txt"]) {
+    const text = readFileSync("dist/" + file, "utf8");
+    assert.match(text, /Pylint/);
+    assert.doesNotMatch(text, /grader checked filenames only|graded file identification only/);
+  }
+  assert.deepEqual(filePilot.rows.map(row => row.slice(1)), [
+    ["No match", "10/20", "53,762"], ["variables.py", "10/20", "59,892"],
+    ["No match", "12/20", "85,653"], ["variables.py and function", "15/20", "58,638"],
+  ]);
+  for (const file of ["benchmarks/index.html", "benchmarks.md", "agents.md"]) {
+    const text = readFileSync("dist/" + file, "utf8");
+    for (const value of [...Object.values(pylint), ...filePilot.headers, ...filePilot.rows.flat(), "pylint/constants.py", "18,401", "21,224", "39,625", "https://treedb.ai/#try-pylint"]) {
+      assert.ok(text.includes(value), file + " missing " + value);
+    }
+  }
+});
+
 test("visitors can query a public code pack before registering a repository", async () => {
-  const { trial, example } = await import("../src/data/agents.mjs");
+  const { trial, example, pylint } = await import("../src/data/agents.mjs");
   const { cliInstall, setupScope, clients, autoSetup } = await import("../src/data/setup.ts");
   assert.equal(trial.query.replace(/\\\n\s*/g, ""),
-    "treedb-repo-mcp query --pack snissn/treedb-repo-mcp --remote-range --top-k 1 --target symbol TestPullRepoFastForward_SkipsDirtyWorktree");
-  const source = "https://github.com/snissn/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/internal/ingest/";
+    "treedb-repo-mcp query --pack snissn/treedb-repo-mcp --remote-range --top-k 1 --target symbol scoped_handoff");
+  const source = "https://github.com/snissn/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/";
   assert.deepEqual(example.steps.map(step => step.href), [
-    source + "git_pull.go#L336-L349", source + "git_pull.go#L60-L77", source + "git_pull_test.go#L128-L153",
+    "https://github.com/pylint-dev/pylint/issues/4603",
+    source + "run_agent_evals.py#L742-L779",
+    "https://github.com/pylint-dev/pylint/blob/1e55ae64624d28c5fe8b63ad7979880ee2e6ef3f/pylint/checkers/variables.py#L1823-L1842",
   ]);
-  assert.equal(trial.href, example.steps[2].href);
-  assert.equal(trial.path, "internal/ingest/git_pull_test.go");
+  assert.equal(trial.href, source + "run_agent_evals.py#L711-L810");
+  assert.equal(trial.path, "benchmarks/agent-evals/run_agent_evals.py");
+  assert.equal(trial.symbol, "run_gemini_scoped_handoff_agent");
+  assert.ok(pylint.handoff.startsWith(trial.href.split("#")[0] + "#"));
   assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null; then\n\s+curl .*?\| sh\nfi$/s);
   assert.ok(autoSetup.startsWith(cliInstall));
   assert.doesNotMatch(cliInstall + trial.query, /\b(setup|sync|repo add|git clone)\b/);
-  for (const file of ["agents/index.html", "agents.md", "agents-llms.txt", "llms-full.txt"]) {
+  for (const file of ["agent-home/index.html", "agents/index.html", "agents.md", "agents-llms.txt", "llms-full.txt"]) {
     const content = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"').replaceAll("&gt;", ">");
-    for (const value of [cliInstall, trial.query, trial.symbol, trial.path, ...example.steps.map(step => step.href)]) {
+    for (const value of [cliInstall, trial.query, trial.symbol, trial.path, trial.href, ...example.steps.map(step => step.href)]) {
       assert.ok(content.includes(value), file + " missing " + value);
     }
   }
