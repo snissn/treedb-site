@@ -1699,7 +1699,7 @@ test("OKF v0.3 consumer docs and 4-bundle scorecard stay in sync across HTML, Ma
   assert.equal(htmlRowMatch[2], mdRowMatch[2], "Recall@1 FTS5 baseline mismatch between HTML and Markdown");
 });
 
-test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay in sync across HTML, Markdown, and llms.txt", async () => {
+test("Parquet imports, file access, and ColumnSplit examples stay in sync across HTML and Markdown", async () => {
   const worker = await loadWorker();
   const env = makeMockEnv();
 
@@ -1711,7 +1711,10 @@ test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay 
         /href="#parquet-ingest"/,
         /IngestFilesFormatParquet/,
         /ParquetColumns/,
-        /COPY logs FROM '\/data\/otel\/\*\.parquet' WITH \(FORMAT parquet\);/,
+        /COPY logs FROM 'data\/\*\.parquet' WITH \(FORMAT parquet\);/,
+        /WithAllowCopyFromFile\(true\)/,
+        /WithCopyFromRoots/,
+        /treedb-parquet\.zip/,
         /ON_ERROR ignore/,
         /objstore\.BuildSplitSetFromParquet/,
         /1\.33M rows\/s/,
@@ -1724,9 +1727,12 @@ test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay 
     [
       "https://treedb.dev/docs.md",
       [
-        /## 9\. First-Class Parquet Ingest/,
+        /## 9\. Import Parquet files/,
         /IngestFilesFormatParquet/,
-        /COPY logs FROM '\/data\/otel\/\*\.parquet' WITH \(FORMAT parquet\);/,
+        /COPY logs FROM 'data\/\*\.parquet' WITH \(FORMAT parquet\);/,
+        /WithAllowCopyFromFile\(true\)/,
+        /WithCopyFromRoots/,
+        /treedb-parquet\.zip/,
         /objstore\.BuildSplitSetFromParquet/,
         /1\.33M rows\/s/,
         /864k rows\/s/,
@@ -1754,7 +1760,8 @@ test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay 
     [
       "https://treedb.dev/object-storage.md",
       [
-        /First-Class Parquet Ingest, Unified `AutoCodec` & Native `ColumnSplit` \(`T3CS`\)/,
+        /Build a read-only index from Parquet logs/,
+        /splitset\.json/,
         /EncodeAutoBlock/,
         /GroupByCountRLE/,
         /objstore\.BuildSplitSetFromParquet/,
@@ -1795,24 +1802,23 @@ test("first-class Parquet ingest, AutoCodec, and native ColumnSplit (T3CS) stay 
     [
       "https://treedb.dev/llms.txt",
       [
-        /First-Class Parquet Ingest, Unified `AutoCodec` & Native `ColumnSplit` \(`T3CS`\)/,
-        /b00d82c8d/,
-        /e9ce1a5da/,
-        /336ec5a87/,
-        /cdebb31af967/,
+        /## Import Parquet files/,
+        /WithAllowCopyFromFile\(true\)/,
+        /WithCopyFromRoots/,
+        /treedb-parquet\.zip/,
         /5\.14M rows\/s/,
         /1\.33M rows\/s/,
         /864k rows\/s/,
-        /2,255 LOC/,
         /IngestFilesFormatParquet/,
-        /COPY logs FROM '\/data\/otel\/\*\.parquet' WITH \(FORMAT parquet\);/,
         /objstore\.BuildSplitSetFromParquet/,
       ],
     ],
     [
       "https://treedb.dev/llms-full.txt",
       [
-        /First-Class Parquet Ingest/,
+        /Import Parquet files/,
+        /WithCopyFromRoots/,
+        /treedb-parquet\.zip/,
         /ColumnSplit/,
         /T3CS/,
         /objstore\.BuildSplitSetFromParquet/,

@@ -7,8 +7,8 @@ import {
   matrixSource, measurements, queryColumns, queryResults,
 } from "../src/content/analytics-tables.ts";
 import { storageReports, symbolSteps, transferIntro, transferSizes } from "../src/content/object-storage-tables.ts";
-import { mirrorExample, packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
-import { snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
+import { mirrorExample, parquetExample, packInstall, publicPacks, templates } from "../src/content/object-storage-examples.ts";
+import { parquetZip, snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { browserBuild, browserSource } from "../src/data/browser.mjs";
 import { atlasBlockCommand, atlasBuild, atlasPipeline, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
 import { engineSummary } from "../src/data/engine.mjs";
@@ -22,13 +22,13 @@ import { agentResults, evaluationSource, example } from "../src/data/agents.mjs"
 import { cases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
-import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetSource } from "../src/content/docs-examples.ts";
+import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetOutput, parquetSource } from "../src/content/docs-examples.ts";
 import { servers, prompts } from "../src/content/agent-examples.ts";
 import { autoSetup, piExtension } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
 import { measureHarmony, patterns } from "../public/palette.js";
 import { jsonStudy } from "../src/data/jsonbench.mjs";
-import { searchBenchMarkdown } from "../src/data/searchbench.mjs";
+import { searchBenchEvidence, searchBenchMarkdown } from "../src/data/searchbench.mjs";
 
 // The first option in each group is the preview default.
 const lighterFirst = ([original, lighter, ...rest]) => [lighter, original, ...rest];
@@ -440,12 +440,23 @@ ${storageReports.map(report => [
 - **Zilliz Cloud (Published vendor claim):** Managed Milvus cluster; \`2-7 ms\` warm p99; provisioned/tiered cloud compute.
 - **Latitude.sh Storage / Cloudflare R2 / GitHub Releases (Published storage substrates):** Latitude.sh \`$0.0085-$0.024/GB-mo\` NVMe S3-compatible with \`$0\` request fees and \`$0\` egress; Cloudflare R2 \`$0\` egress; GitHub Releases \`$0\` for public repos — pairing directly with TreeDB HTTP \`Range\` for \`$0\` per-query fees.
 
-## First-Class Parquet Ingest, Unified \`AutoCodec\` & Native \`ColumnSplit\` (\`T3CS\`) (\`snissn/gomap#7049\` + \`#7230\` \`cdebb31af967\`)
+## Build a read-only index from Parquet logs
 
-- **Shared \`AutoCodec\` & Zero-Map Primitives (\`#7052\` \`b00d82c8d\` + \`#7243\` \`ea13fd75a\`):** \`TreeDB/collections.EncodeAutoBlock\` / \`DecodeAutoBlock\` (\`AutoBlockCodecRaw\`, \`AutoBlockCodecMinLZ\`, \`AutoBlockCodecZSTD\`; profiles \`AutoCodecSpeed\`, \`AutoCodecBalanced\`, \`AutoCodecDensity\`), \`0 allocs/op\` steady-state. Benchmarked on \`host111\` (AMD Ryzen 7 9700X): **\`5.14M rows/s\`** (\`speed\`, \`6.11x\`, \`132\` vs \`60,138\` allocs = \`-99.8%\`), **\`3.24M rows/s\`** (\`balanced\`, \`6.53x\`), and **\`2.72M rows/s\`** (\`density\`, \`6.58x\`); zero-map \`AppendStringMapPairs\` hits **\`9.59M rows/s\`** (\`2.19x\`, \`-99.9%\` allocs) and \`TextV3Writer.AddDocument\` hits **\`1.67M docs/s\`** (\`2.48x\`, \`-96.9%\` allocs).
-- **Parallel Local Parquet Ingest + SQL \`COPY FROM '*.parquet'\` (\`#7053\` \`e9ce1a5da\` + \`#7248\`/\`#7245\`/\`#7265\`):** Pure-Go (\`CGO_ENABLED=0\`) row-group-parallel Parquet ingestion with direct columnar page reads, leaf-level column projection (\`ParquetColumns\`), automatic \`.parquet\` glob detection, per-batch string arenas, parallel \`TD1D\` pre-encoding (\`ENGINE = row\`), and direct declared-column prebuild (\`ENGINE = column\`). Measured on \`host111\` (100k rows, \`CommandWAL\` durable): **\`1.33M rows/s\`** median (**\`1.40M rows/s\`** peak, \`1.43x\` faster, \`-95.3%\` allocs, \`6.43 MB\` WAL-excluded vs \`10.99 MB\` Parquet = **\`42%\` smaller**) on \`ENGINE = row\`, \`-96.2%\` to \`-98.9%\` fewer allocs on \`ENGINE = column\`, and **\`266k–322k rows/s\`** on mixed 11-col OTel at **\`14.71 MB\`** WAL-excluded vs. **\`24.07 MB\`** Parquet (**\`39%\` smaller than Parquet**).
-- **Native Immutable \`ColumnSplit\` (\`T3CS\`) + O(R) Streaming \`objstore.BuildSplitSetFromParquet\` (\`#7066\` \`336ec5a87\` + \`#7247\` \`4cdd7388e\` + \`#7282\` \`cdebb31af\`):** Native immutable object-store columnar split format backed by \`AutoCodec\`, delta+zigzag \`int64\` with zone maps & bucketed RLE (\`GroupByCountRLE\` / \`GroupByCountRLEPair\`), sorted dictionaries with partition ranges, automatic lower-hex nibble packing (\`TraceId\`/\`SpanId\`), key-interned \`StringMap\`, per-block Castagnoli CRC32C payload integrity, and single-Range-GET footer + coalesced parallel prefetch. \`objstore.BuildSplitSetFromParquet\` streams Parquet globs in O(R) bounded RAM with flat arenas and parallel straddling-unit split finishing at **\`864k rows/s\`** median (**\`894k rows/s\`** peak, \`1.64x\` faster, \`-93.8%\` allocs on 100k streaming 16-col OTel + \`TextV3\`; \`389k rows/s\` on 20k global-sort) and **\`3.20–3.26 s\`** on real 1M OTel Parquet (\`1.39x\` faster, bit-identical \`44.13 MB\`), emitting SHA-256 content-addressed \`cols.tcs\`, optional cold \`extra.tcs\`, and optional \`text_v3.tca\` with atomic \`splitset.json\` publication.
-- **SearchBench Adapter Simplification (\`snissn/searchbench\` \`feat/treedb-adapter\`):** Retired **\`2,255 LOC (-27.1%)\`** of custom columnar/codec/prefetch/Parquet-loader code (\`cols.go\` & \`extra.go\` \`-1,482 LOC\`; dropped direct \`klauspost/compress\` & \`minio/minlz\` deps) onto native \`ColumnSplit\` + \`AutoCodec\` + \`BuildSplitSetFromParquet\`, verified **\`57/57\` exact parity** on real 1M OTel Parquet across both Indexed (\`3.20–3.26 s\` build = \`1.39x\` faster, \`cols.tcs\` \`-8.3%\` smaller, origin bytes \`-7.8%\` lower) and \`--no-index\` (\`22.09 MB\`, \`3.35x\` smaller than Parquet) modes.
+To import records into a writable table, start with the [three-row Parquet example](https://treedb.dev/docs#parquet-ingest). To publish an index for other readers, use [TreeDB/objstore](${snapshotPackage}) and \`context\`.
+
+Use matching OpenTelemetry files under \`data/\`. This example expects \`Timestamp\` in nanoseconds, strings for \`ServiceName\` and \`Body\`, and string maps for \`LogAttributes\` and \`ResourceAttributes\`. Pass a writable backend with a dedicated \`otel_logs/\` prefix. You can start with a local folder and \`objstore.NewFSBackend\`.
+
+\`\`\`go
+${parquetExample}
+\`\`\`
+
+Check the error before comparing \`manifest.TotalRows\` with the input count. The builder targets 64 splits. Small inputs can produce fewer. Open \`otel_logs/splitset.json\` to see the time range, services and files in each split.
+
+- \`cols.tcs\` holds the main columns. Each split groups records by minute, then service, then timestamp.
+- \`extra.tcs\` keeps the two attribute maps separate so readers can skip them.
+- \`text_v3.tca\` indexes words in the message body.
+
+Local durable import reached **${searchBenchEvidence.medianIngest}** on 100,000 rows. The ColumnSplit (T3CS) builder reached **${searchBenchEvidence.splitBuild}** on a separate 100,000-row, 16-column log sample with a text index. **${searchBenchEvidence.codecSpeed}** measures only \`EncodeAutoBlock\` with \`AutoCodecSpeed\`. ColumnSplit can count repeated values with \`GroupByCountRLE\`.
 
 ${searchBenchMarkdown("object-storage")}
 `;
@@ -651,9 +662,23 @@ ${serveFolder}
 
 CLI v0.18.1 supports plain Markdown search and \`doc_graph(mode="summary")\`. The [source build](${okfSource}) adds \`doc_graph(mode="okf")\` and filters like \`okf:type=Metric okf:fresh revenue\`. Include deprecated concepts with \`okf:status=any\`. Also available are \`okf:tag=\`, \`okf:trust=\` and \`okf:bundle=.\` for the root. [Four-bundle evaluation](https://treedb.dev/benchmarks#okf-benchmarks) with a 4,500 B tool schema.
 
-## 9. First-Class Parquet Ingest
+## 9. Import Parquet files
 
-Use [TreeDB source at 5e53002e](${parquetSource}). The v0.6.1 quickstart module predates these APIs. Choose one path.
+[Download the Parquet project](https://treedb.dev${parquetZip}) to generate three log records and load them into two tables and a Go collection. The second table leaves out the message body. The program removes the temporary files on exit.
+
+Use Go 1.26, Git and a POSIX shell. Run these commands in \`treedb-parquet\`. The script fetches [TreeDB source at ${snapshotRevision.slice(0, 7)}](${parquetSource}) because v0.6.1 predates these APIs.
+
+\`\`\`sh
+${snapshotSetup}
+\`\`\`
+
+Expected output
+
+\`\`\`text
+${parquetOutput}
+\`\`\`
+
+Repeat with \`${snapshotRun}\`. To use your own files, first configure SQL file access. It's off by default. Limit the connector to a trusted input directory using the SQL setup below. Relative paths resolve from the database process's working directory.
 ${parquetExamples.map(({label, detail, language, code}) => `
 ### ${label}
 
@@ -663,7 +688,7 @@ ${detail}
 ${code}
 \`\`\``).join("\n")}
 
-Separate tests measured 1.33M rows/s on row storage, 864k rows/s with the ColumnSplit (T3CS) builder and 5.14M rows/s with the codec alone. [Workloads and sizes](https://treedb.dev/object-storage#parquet-column-split).
+Separate tests measured ${searchBenchEvidence.medianIngest} on row storage, ${searchBenchEvidence.splitBuild} with the ColumnSplit (T3CS) builder and ${searchBenchEvidence.codecSpeed} with the codec alone. [Workloads and sizes](https://treedb.dev/object-storage#parquet-column-split).
 
 ${serverGuide}
 `;

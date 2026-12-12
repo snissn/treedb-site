@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { unzipSync } from "fflate";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
-import { mirrorExample } from "../src/content/object-storage-examples.ts";
-import { snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
+import { examples as parquetExamples, parquetOutput } from "../src/content/docs-examples.ts";
+import { mirrorExample, parquetExample } from "../src/content/object-storage-examples.ts";
+import { parquetZip, snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
 import { goApi, goExamples, goVersion } from "../src/data/go-package.ts";
 import { goQuickstart, keyZip, rangeZip, scanSteps } from "../src/data/go.mjs";
 
@@ -122,5 +123,38 @@ test("the HTTP snapshot project uses the same pinned source, commands and counts
     for (const text of [snapshotPackage, snapshotZip, "v0.6.1", "TreeDB/objstore", ...[...snapshotCopies, ...snapshotReads].map(step => step.code)]) {
       assert.ok(guide.includes(text), file + " " + text);
     }
+  }
+});
+
+test("the Parquet download matches the published commands, queries and input columns", () => {
+  const files = unzipSync(readFileSync("dist" + parquetZip));
+  const unzip = name => Buffer.from(files["treedb-parquet/" + name]).toString();
+  assert.equal(unzip("checkout.sh"), readFileSync("examples/snapshot/checkout.sh", "utf8"));
+  assert.equal(unzip("README.md"), readFileSync("examples/parquet/README.md", "utf8"));
+  assert.ok(unzip("README.md").includes(snapshotSetup));
+  assert.ok(unzip("README.md").includes(parquetOutput));
+  const program = unzip("main.go");
+  assert.equal(program, readFileSync("examples/parquet/main.go", "utf8"));
+  for (const { code, language, id } of parquetExamples) {
+    if (id === "doc-pq-split") {
+      assert.equal(code, parquetExample);
+    } else if (language === "sql") {
+      for (const statement of code.split(";").filter(Boolean)) {
+        assert.ok(program.includes("`" + statement.trim() + ";`"), statement);
+      }
+    } else {
+      assert.ok(program.replace(/\s+/g, " ").includes(code.replace(/\s+/g, " ")), id);
+    }
+  }
+  for (const file of ["docs/index.html", "docs.md", "llms-full.txt"]) {
+    const page = readFileSync("dist/" + file, "utf8");
+    for (const text of [parquetZip, parquetOutput, snapshotRevision, "WithCopyFromRoots"]) {
+      assert.ok(page.includes(text), file + " " + text);
+    }
+    if (!file.endsWith("html")) assert.ok(page.includes(snapshotSetup));
+  }
+  for (const file of ["object-storage/index.html", "object-storage.md"]) {
+    const page = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"');
+    assert.ok(page.includes(parquetExample), file);
   }
 });

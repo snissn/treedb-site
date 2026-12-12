@@ -70,4 +70,19 @@ export const mirrorExample = `func mirrorCities(ctx context.Context, client *htt
 	return stats, err
 }`;
 
-export const parquetExample = "// Stream Parquet globs directly into immutable S3 ColumnSplit (T3CS) + TextV3 splits in O(R) bounded RAM\nmanifest, err := objstore.BuildSplitSetFromParquet(ctx, backend, \"otel_logs\", []string{\"data/*.parquet\"}, objstore.ParquetSplitBuildOptions{\n    NumSplits: 64,\n    WithinSplitSortKeys: []objstore.ParquetSplitSortKey{\n        {Column: \"Timestamp\", BucketDiv: 60e9},\n        {Column: \"ServiceName\"},\n        {Column: \"Timestamp\"},\n    },\n    TimestampColumn:    \"Timestamp\",\n    TimestampBucketDiv: 60e9,\n    PartitionColumn:    \"ServiceName\",\n    TextIndexColumn:    \"Body\",\n    ColdColumns:        []string{\"LogAttributes\", \"ResourceAttributes\"},\n})\n// Emits SHA-256 content-addressed cols.tcs + extra.tcs + text_v3.tca and publishes splitset.json atomically";
+export const parquetExample = `func indexLogs(ctx context.Context, backend objstore.Backend) (*objstore.SplitSetManifest, error) {
+	return objstore.BuildSplitSetFromParquet(ctx, backend, "otel_logs",
+		[]string{"data/*.parquet"}, objstore.ParquetSplitBuildOptions{
+			NumSplits: 64,
+			WithinSplitSortKeys: []objstore.ParquetSplitSortKey{
+				{Column: "Timestamp", BucketDiv: 60e9},
+				{Column: "ServiceName"},
+				{Column: "Timestamp"},
+			},
+			TimestampColumn:    "Timestamp",
+			TimestampBucketDiv: 60e9,
+			PartitionColumn:    "ServiceName",
+			TextIndexColumn:    "Body",
+			ColdColumns:        []string{"LogAttributes", "ResourceAttributes"},
+		})
+}`;

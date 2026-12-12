@@ -4,6 +4,8 @@ import Action from "../components/Action.astro";
 import Grid from "../components/Grid.astro";
 import { keyZip, rangeZip } from "../data/go.mjs";
 import { eventsZip, indexZip } from "../data/collections.mjs";
+import { parquetZip, snapshotRevision, snapshotRun, snapshotSetup } from "../data/snapshot.mjs";
+import { searchBenchEvidence } from "../data/searchbench.mjs";
 import { atlasSearch } from "../data/atlas.mjs";
 import Group from "../components/Group.astro";
 import GoQuickstart from "../content/GoQuickstart.astro";
@@ -18,7 +20,7 @@ import Workbench from "../patterns/Workbench.astro";
 import Disclosure from "../components/Disclosure.astro";
 import { autoSetup, piExtension } from "../data/setup";
 import { prompts } from "../content/agent-examples";
-import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples, parquetSource } from "../content/docs-examples";
+import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples, parquetOutput, parquetSource } from "../content/docs-examples";
 
 const metadata = {
   "title": "Documentation — TreeDB & TreeDB for Agents",
@@ -108,15 +110,28 @@ const metadata = {
       <p><a href={atlasSearch}>Search for “quantum group”</a> in Frontier Math Atlas. This read-only app fetches blocks from <a href="/object-storage#browser-demo">object storage</a> and caches them in your browser. The index stays remote. <a href="/object-storage#wasm-build">Compile the reader from Go →</a></p>
     </Group>
     <Disclosure id="parquet-ingest" title="Import Parquet files">
-      <p>These examples use the <a href={parquetSource}>TreeDB source at 5e53002e</a>. The Go quickstart pins v0.6.1, which predates these APIs. Choose one import path.</p>
-      <Workbench title="Parquet import" label="Parquet ingest APIs" tabs={examples}>
+      <p>Generate a three-row log file and import it three ways. Keep every column, leave out the message body or use a Go collection.</p>
+      <Group layout="row">
+        <Action href={parquetZip} tone="primary">Download project (.zip)</Action>
+        <a href={parquetSource}>TreeDB source at {snapshotRevision.slice(0, 7)} →</a>
+      </Group>
+      <p>Use Go 1.26, Git and a POSIX shell. Unzip the project and run these commands from <code>treedb-parquet</code>. The script fetches the pinned source because v0.6.1 predates these APIs.</p>
+      <Grid columns="two">
+        <CodeBlock title="Run the example" code={snapshotSetup} copy />
+        <CodeBlock title="Expected output" code={parquetOutput} />
+      </Grid>
+      <p>The program removes its temporary database and input file on exit. Run <code>{snapshotRun}</code> to repeat it.</p>
+      <h3>Use your own files</h3>
+      <p>SQL file imports are off by default. Use <strong>SQL setup</strong> to limit access to a trusted folder before running <code>COPY</code>. Relative paths start in the database process’s working directory.</p>
+      <Workbench title="Import options" label="Parquet ingest APIs" tabs={examples}>
         <Fragment slot="doc-pq-sql"><p>{examples[0].detail}</p></Fragment>
         <Fragment slot="doc-pq-columns"><p>{examples[1].detail}</p></Fragment>
-        <Fragment slot="doc-pq-go"><p>{examples[2].detail}</p></Fragment>
-        <Fragment slot="doc-pq-split"><p>{examples[3].detail}</p></Fragment>
+        <Fragment slot="doc-pq-setup"><p>{examples[2].detail}</p></Fragment>
+        <Fragment slot="doc-pq-go"><p>{examples[3].detail}</p></Fragment>
+        <Fragment slot="doc-pq-split"><p>{examples[4].detail}</p></Fragment>
       </Workbench>
-      <p>In separate tests, row storage ingested <strong>1.33M rows/s</strong>, the ColumnSplit (T3CS) builder processed <strong>864k rows/s</strong> and the codec alone processed <strong>5.14M rows/s</strong>. Only the first measures loading the local table.</p>
-      <a href="/object-storage#parquet-column-split">See the workloads and storage sizes →</a>
+      <p>In separate tests, local imports reached <strong>{searchBenchEvidence.medianIngest}</strong>, the ColumnSplit (T3CS) builder reached <strong>{searchBenchEvidence.splitBuild}</strong> and the codec alone reached <strong>{searchBenchEvidence.codecSpeed}</strong>.</p>
+      <a href="/object-storage#parquet-column-split">Build an index from Parquet →</a>
     </Disclosure>
     <Card id="install">
       <Kicker>Agent setup</Kicker>

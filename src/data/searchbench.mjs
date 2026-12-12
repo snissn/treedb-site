@@ -56,6 +56,7 @@ export const searchBenchEvidence = {
   removed: "2,255 LOC (-27.1%)", parity: "57/57", indexedBuild: "3.20–3.26 s", buildGain: "1.39",
   indexedSize: "44.13 MB", colsReduction: "-8.3%", originReduction: "-7.8%",
   noIndexSize: "22.09 MB", parquetRatio: "3.35", medianIngest: "1.33M rows/s", peakIngest: "1.40M rows/s",
+  splitBuild: "864k rows/s", codecSpeed: "5.14M rows/s",
   allocations: "-95.3%", rowDisk: "6.43 MB", rowParquet: "10.99 MB", mixedIngest: "266k–322k rows/s",
   mixedDisk: "14.71 MB", mixedParquet: "24.07 MB", mixedReduction: "39%",
 };
@@ -182,7 +183,9 @@ function markdownRows(includeSplitFiles) {
 /** @param {"benchmarks" | "object-storage"} route */
 export function searchBenchMarkdown(route) {
   if (route === "object-storage") {
-    return `## ${markdownHeading}
+    return `The SearchBench adapter replaced ${evidence.removed} of custom code with the native builder. On one million OpenTelemetry records, ${evidence.parity} queries returned matching results with and without the text index.
+
+## ${markdownHeading}
 
 - **Environment & Protocol:** ${protocol}
 - **6-Way Comparison (Indexed & No-Index):**
@@ -206,5 +209,5 @@ Datadog BYOC won ${datadog.coldWins} cold queries (\`Q11\`, \`Q14\` and \`Q15\`,
 
 ### Native column storage
 
-- **Native Engine Path (\`snissn/gomap#7049\` + \`#7230\` \`cdebb31af967\`):** \`snissn/searchbench\` (\`feat/treedb-adapter\`) runs directly on TreeDB's native \`ColumnSplit\` (\`T3CS\`) + unified \`AutoCodec\` + O(R) streaming \`objstore.BuildSplitSetFromParquet\` ingest path — retiring **\`${evidence.removed}\`** of custom columnar/codec/prefetch/Parquet-loader code (\`cols.go\` & \`extra.go\` \`-1,482 LOC\`; zero direct \`klauspost/compress\` or \`minio/minlz\` deps) with **\`${evidence.parity}\` exact parity** on real 1M OTel Parquet across both Indexed (\`${evidence.indexedBuild}\` build = \`${evidence.buildGain}x\` faster, bit-identical \`${evidence.indexedSize}\`, \`cols.tcs\` \`${evidence.colsReduction}\` smaller, origin bytes \`${evidence.originReduction}\` lower) and \`--no-index\` (\`${evidence.noIndexSize}\`, \`${evidence.parquetRatio}x\` smaller than Parquet) modes. On embedded local DBs, first-class parallel Parquet ingest (\`Collection.IngestFiles\` / SQL \`COPY FROM '*.parquet'\`) sustains **\`${evidence.medianIngest}\`** median (\`${evidence.peakIngest}\` peak, \`${evidence.allocations}\` allocs, \`${evidence.rowDisk}\` vs \`${evidence.rowParquet}\` Parquet) on durable \`ENGINE = row\` and **\`${evidence.mixedIngest}\`** on mixed 11-col OTel at **\`${evidence.mixedDisk}\`** WAL-excluded vs. \`${evidence.mixedParquet}\` raw Parquet (\`${evidence.mixedReduction}\` smaller, \`host111\`); \`objstore.BuildSplitSetFromParquet\` streams 100k 16-column OTel Parquet into sorted \`ColumnSplit\` + \`TextV3\` splits at **\`864k rows/s\`** median (**\`894k rows/s\`** peak, \`-93.8%\` allocs, \`host111\`).`;
+- **Native Engine Path (\`snissn/gomap#7049\` + \`#7230\` \`cdebb31af967\`):** \`snissn/searchbench\` (\`feat/treedb-adapter\`) runs directly on TreeDB's native \`ColumnSplit\` (\`T3CS\`) + unified \`AutoCodec\` + O(R) streaming \`objstore.BuildSplitSetFromParquet\` ingest path — retiring **\`${evidence.removed}\`** of custom columnar/codec/prefetch/Parquet-loader code (\`cols.go\` & \`extra.go\` \`-1,482 LOC\`; zero direct \`klauspost/compress\` or \`minio/minlz\` deps) with **\`${evidence.parity}\` exact parity** on real 1M OTel Parquet across both Indexed (\`${evidence.indexedBuild}\` build = \`${evidence.buildGain}x\` faster, bit-identical \`${evidence.indexedSize}\`, \`cols.tcs\` \`${evidence.colsReduction}\` smaller, origin bytes \`${evidence.originReduction}\` lower) and \`--no-index\` (\`${evidence.noIndexSize}\`, \`${evidence.parquetRatio}x\` smaller than Parquet) modes. On embedded local DBs, first-class parallel Parquet ingest (\`Collection.IngestFiles\` / SQL \`COPY FROM '*.parquet'\`) sustains **\`${evidence.medianIngest}\`** median (\`${evidence.peakIngest}\` peak, \`${evidence.allocations}\` allocs, \`${evidence.rowDisk}\` vs \`${evidence.rowParquet}\` Parquet) on durable \`ENGINE = row\` and **\`${evidence.mixedIngest}\`** on mixed 11-col OTel at **\`${evidence.mixedDisk}\`** WAL-excluded vs. \`${evidence.mixedParquet}\` raw Parquet (\`${evidence.mixedReduction}\` smaller, \`host111\`); \`objstore.BuildSplitSetFromParquet\` streams 100k 16-column OTel Parquet into sorted \`ColumnSplit\` + \`TextV3\` splits at **\`${evidence.splitBuild}\`** median (**\`894k rows/s\`** peak, \`-93.8%\` allocs, \`host111\`).`;
 }

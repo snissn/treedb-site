@@ -1,4 +1,5 @@
 export const snapshotZip = "/examples/treedb-snapshot.zip";
+export const parquetZip = "/examples/treedb-parquet.zip";
 export const snapshotRevision = "7ff64ec04d88b8b98fff139831c12a6267900801";
 export const snapshotPackage = `https://github.com/snissn/gomap/tree/${snapshotRevision}/TreeDB/objstore`;
 export const snapshotRun = "go -C gomap run ../main.go";
