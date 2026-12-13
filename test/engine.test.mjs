@@ -9,8 +9,8 @@ import {
 } from "../src/data/engine.mjs";
 
 test("The deep report pairs the same client path, index count and timing window", () => {
-  assert.equal(engineBuild, "ed5ec52c2");
-  assert.match(engineSource, /68740a55e23aa4aefeb43dd8929219908af6ff2f\/docs\/benchmarks\/deep_bench_refresh_2026-12-12\.md$/);
+  assert.equal(engineBuild, "a42566b37");
+  assert.match(engineSource, /3e0871ca77d01a93337a29cf7249160b830c931e\/docs\/benchmarks\/deep_bench_refresh_2026-12-13\.md$/);
   assert.deepEqual(policies.map(p => [p.profile, p.mongo, p.sqlite]), [
     ["command_wal_durable", "w:1, j:true", "FULL"],
     ["command_wal_relaxed", "w:1", "NORMAL"],
@@ -25,24 +25,26 @@ test("The deep report pairs the same client path, index count and timing window"
       assert.deepEqual(settled.rows[j], { label: String(n), result: treeSettled, baseline: mongoSettled });
     }
   }
-  assert.deepEqual(policies[0].inserts[2], [2, 1057058, 364086, 738415, 288546]);
-  assert.deepEqual(policies[1].inserts[2], [2, 1669312, 430651, 453910, 318809]);
-  assert.deepEqual(policies[2].inserts[2], [2, 2005790, 413321, 478628, 301516]);
+  assert.deepEqual(policies[0].inserts[2], [2, 548747, 336833, 295372, 218915]);
+  assert.deepEqual(policies[1].inserts[2], [2, 1534782, 280852, 484945, 116413]);
+  assert.deepEqual(policies[2].inserts[2], [2, 1870133, 424559, 505731, 293563]);
   assert.deepEqual(policies[0].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [1, 2, 4, 8, 16, 32]);
+  assert.deepEqual(policies[1].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [0, 1, 2, 4, 8, 16, 32]);
+  assert.deepEqual(policies[2].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [0, 1, 2, 4, 8, 16, 32]);
   assert.equal(rawRates.rows.length, 16);
   assert.deepEqual(rawRates.rows.find(([name]) => name === "Batch Write"),
-    ["Batch Write", "4,359,681", "4,137,425", "9,191,328", "10,883,249"]);
-  assert.deepEqual([engineHighlights.treeJSON, engineHighlights.sqliteJSON], ["1,016,673", "207,211"]);
+    ["Batch Write", "6,570,287", "4,994,216", "13,680,603", "16,683,989"]);
+  assert.deepEqual([engineHighlights.treeJSON, engineHighlights.sqliteJSON], ["653,168", "217,865"]);
   assert.deepEqual(operationRates.rows[1],
-    ["ID lookup · 32 readers", "76,250", "138,570", "739", "379"]);
+    ["ID lookup · 32 readers", "76,387", "205,773", "735", "326"]);
   assert.deepEqual(operationRates.rows[7],
-    ["Update by ID · 16 writers", "2,383", "6,637", "8,732", "2,513"]);
+    ["Update by ID · 16 writers", "2,398", "4,434", "8,663", "5,478"]);
   assert.deepEqual(operationRates.rows[11],
-    ["OR with negation", "2,519", "70", "441", "131,398"]);
+    ["OR with negation", "2,514", "1,461", "451", "699"]);
   assert.equal(repeatSource, engineSource + "#repeating-durable-inserts");
   assert.ok(repeatSummary.includes("Durable load with two extra indexes 6 times"));
-  assert.ok(repeatSummary.includes("TreeDB reached a median of 505,259 docs/s (range 200,765–849,921)"));
-  assert.ok(repeatSummary.includes("MongoDB reached a median of 216,487 docs/s (range 94,364–290,844)"));
+  assert.ok(repeatSummary.includes("TreeDB reached a median of 761,890 docs/s (range 258,150–779,276)"));
+  assert.ok(repeatSummary.includes("MongoDB reached a median of 218,049 docs/s (range 112,107–292,235)"));
 });
 
 test("download includes the exact three reports for the measured build", () => {

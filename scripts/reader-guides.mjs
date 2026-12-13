@@ -1,7 +1,7 @@
 import { engineIntro } from "../src/data/product.mjs";
 import { agentResults, evaluationSource, example, exercise, intro, pylint, trial } from "../src/data/agents.mjs";
 import { atlasDataSize, atlasReads, atlasSearch } from "../src/data/atlas.mjs";
-import { best, median } from "../src/data/clickbench.mjs";
+import { best, first, median } from "../src/data/clickbench.mjs";
 import { searchBenchEvidence } from "../src/data/searchbench.mjs";
 import { autoSetup, clients, cliInstall, lightRegistration, piExtension, releaseUrl, syncRegistry } from "../src/data/setup.ts";
 import { prompts } from "../src/content/agent-examples.ts";
@@ -27,7 +27,7 @@ export const databaseDemos = `${localDemo}
 
 ${browser}`;
 
-export const clickbenchSummary = `[ClickBench on 99,997,497 events](https://treedb.dev/clickbench.md). TreeDB at \`4d037d86b\` completed all 43 queries on 128 GiB of RAM, four times the reference machine’s memory. Best runs totaled ${best.sum.toFixed(2)} s and medians totaled ${median.sum.toFixed(2)} s. Across the best times, the geometric mean was ${best.geometric.toFixed(3)} s, the 38th value was ${best.lower.toFixed(3)} s and the interpolated p90 was ${best.interpolated.toFixed(3)} s. Reopening took 13.57 s. Disk use excluding the write-ahead log went from 51.98 GiB to 63.95 GiB after compaction.`;
+export const clickbenchSummary = `[ClickBench on 99,997,497 events](https://treedb.dev/clickbench.md). TreeDB pure columnar (\`-engine column -omit-pk-index -profile durable -compression minlz\`) at \`157589def\` completed all 43 queries on a bare-metal AMD Ryzen 7 9700X with 29 GiB of RAM in 9.63 GiB WAL-excluded disk. With a 12 GiB column-block cache, first runs totaled ${first.sum.toFixed(2)} s (1.45× faster than ClickHouse 26.11.18.10 at 34.03 s on the same host), best runs totaled ${best.sum.toFixed(2)} s and medians totaled ${median.sum.toFixed(2)} s. Across best runs, the unclamped geometric mean was ${best.geometric.toFixed(3)} s (0.187 s with ClickBench’s 10 ms floor), the 38th value was ${best.lower.toFixed(3)} s and the interpolated p90 was ${best.interpolated.toFixed(3)} s. Compaction took 5.73 min (343.92 s) and reopening took 4.885 s. With a 4 GiB cache, cold sum was 27.87 s and hot sum was 23.24 s. ClickHouse (9.14 s hot, 8.83 GiB) and Rayforce v3.5.0 (4.32 s hot, 19.55 GiB) still lead warm repeats.`;
 
 export const agentExample = `## ${example.title}
 
