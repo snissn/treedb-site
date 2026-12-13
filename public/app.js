@@ -286,15 +286,25 @@
   // table as well as its frame handles expanding reports and late font loads.
   const frames = document.querySelectorAll(".catalog-table-wrap, .benchmark-table-wrap");
   if (frames.length) {
-    const observeTables = new ResizeObserver(entries => {
-      for (const { target } of entries) {
-        const frame = target.closest(".table-wrap");
-        const horizontal = frame.scrollWidth > frame.clientWidth;
-        const vertical = frame.scrollHeight > frame.clientHeight;
-        frame.toggleAttribute("data-wide", horizontal);
-        if (horizontal || vertical) frame.tabIndex = 0;
+    // Adding the horizontal scroll hint changes the observed frame's height.
+    // Batch both the frame and table notifications outside the resize callback.
+    const changed = new Set();
+    const updateFrames = () => {
+      const sizes = Array.from(changed, frame => ({
+        frame,
+        wide: frame.scrollWidth > frame.clientWidth,
+        tall: frame.scrollHeight > frame.clientHeight,
+      }));
+      changed.clear();
+      for (const { frame, wide, tall } of sizes) {
+        frame.toggleAttribute("data-wide", wide);
+        if (wide || tall) frame.tabIndex = 0;
         else frame.removeAttribute("tabindex");
       }
+    };
+    const observeTables = new ResizeObserver(entries => {
+      if (!changed.size) setTimeout(updateFrames, 0);
+      for (const { target } of entries) changed.add(target.closest(".table-wrap"));
     });
     frames.forEach(frame => {
       observeTables.observe(frame);
@@ -327,14 +337,6 @@
       const match = target === "all" ? sec.dataset.suite !== "overview" : sec.dataset.suite === target;
       sec.hidden = !match;
     });
-    const row = chip.parentElement;
-    // Scroll the strip alone. Native scrollIntoView would also move the page.
-    const start = chip.getBoundingClientRect().left - row.getBoundingClientRect().left;
-    const fixed = filterChips[0].offsetWidth;
-    if (chip === filterChips[0]) row.scrollLeft = 0;
-    else if (start < fixed || start + chip.offsetWidth > row.clientWidth) {
-      row.scrollLeft += start - (row.clientWidth + fixed - chip.offsetWidth) / 2;
-    }
     if (updateHash) setHash(target === defaultSuite ? "" : target, push);
     return true;
   };
@@ -359,6 +361,10 @@
     }
   }
   if (filterChips.length && suiteSections.length) {
+    const selector = filterChips[0].parentElement;
+    const measureTabs = () => document.documentElement.style.setProperty("--suite-height", selector.offsetHeight + "px");
+    measureTabs();
+    new ResizeObserver(measureTabs).observe(selector);
     applySuiteFilter(defaultSuite, false);
     filterChips.forEach(chip => {
       chip.addEventListener("click", event => {
@@ -382,11 +388,26 @@
 
   const syncFromHash = () => {
     const hash = currentHash();
+    // Fragments never reach the Worker. Only forward known MCP bookmarks
+    // from their original database page, including old workbench tabs.
+    const moved = document.querySelector("[data-mcp-bookmarks]");
+    if (hash && moved?.dataset.mcpBookmarks.split(" ").includes(hash)) {
+      const destination = new URL(moved.href);
+      // Bypass a cached .ai → .dev redirect and limit this to one hop.
+      if (!new URLSearchParams(window.location.search).has("from-treedb-dev")) {
+        destination.search = window.location.search;
+        destination.searchParams.set("from-treedb-dev", "1");
+        destination.hash = hash;
+        window.location.replace(destination.href);
+        return;
+      }
+    }
     if (!hash) {
       if (filterChips.length) applySuiteFilter(defaultSuite, false);
       return;
     }
-    if (filterChips.length && applySuiteFilter(hash, false)) {
+    const tab = document.getElementById(hash)?.dataset?.suiteFilter;
+    if (filterChips.length && applySuiteFilter(tab || hash, false)) {
       revealSuite();
       return;
     }
@@ -400,7 +421,7 @@
       panel.open = true;
     }
     for (const activate of workbenchActivators) {
-      if (activate(hash)) return;
+      if (activate(target?.getAttribute("role") === "tab" ? target.getAttribute("aria-controls") : hash)) return;
     }
     if (suite || disclosure) target.scrollIntoView();
   };

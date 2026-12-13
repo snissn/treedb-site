@@ -1,0 +1,12 @@
+---
+import AgentSite from "../agents/AgentSite.astro";
+import Hero from "../patterns/Hero.astro";
+import Page from "../layouts/Page.astro";
+---
+<AgentSite path="/404" title="Page not found — TreeDB for Agents" description="Page not found on treedb.ai.">
+  <Page template="product">
+    <Hero slot="hero" kicker="HTTP 404" title="Page not found.">
+      <p>Start with <a href="/">TreeDB for Agents</a> or <a href="/docs">read the MCP setup guide</a>.</p>
+    </Hero>
+  </Page>
+</AgentSite>

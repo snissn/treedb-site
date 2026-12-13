@@ -13,37 +13,34 @@ import GoFirstRun from "../content/GoFirstRun.astro";
 import Card from "../components/Card.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import Hero from "../patterns/Hero.astro";
-import Kicker from "../components/Kicker.astro";
 import Navigation from "../patterns/Navigation.astro";
 import Page from "../layouts/Page.astro";
 import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
 import Disclosure from "../components/Disclosure.astro";
-import { autoSetup, lightRegistration, piExtension, releaseUrl } from "../data/setup";
-import { investigate, handoff, resume } from "../content/agent-examples";
-import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples, parquetOutput, exampleSource, sourceRequirements } from "../content/docs-examples";
+import { examples, parquetOutput, exampleSource, sourceRequirements } from "../content/docs-examples";
 
 const metadata = {
-  "title": "Documentation — TreeDB & TreeDB for Agents",
-  "description": "Run TreeDB examples in Go, try WebAssembly in a browser, read from object storage or connect a coding agent to a Git repository.",
+  "title": "TreeDB documentation — Database engine, Go and server setup",
+  "description": "Run TreeDB in Go or as a local server. Query documents, try full-text and vector search, import Parquet or read a snapshot from object storage.",
   "canonicalPath": "/docs",
   "markdownPath": "/docs.md",
   "currentNav": "docs",
   "jsonLd": {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "TreeDB & TreeDB for Agents Documentation",
+    "headline": "TreeDB database engine documentation",
     "url": "https://treedb.dev/docs",
-    "description": "Setup, CLI, MCP, and Go storage engine reference for TreeDB."
+    "description": "Explore the TreeDB engine in a browser, embed it in Go or connect to a local server."
   }
 };
 ---
 <Site {...metadata}>
   <Page template="documentation">
-    <Hero slot="hero" title="TreeDB documentation">
-      <p>Run an embedded database in your Go app, try TreeDB in your browser or connect a coding agent.</p>
-      <GoDownload instructions="#engine-quickstart" agentSetup />
+    <Hero slot="hero" kicker="TreeDB documentation" title="Start with the database engine">
+      <p>Try a <a href="/#browser-demo">key lookup in your browser</a>, add TreeDB to a Go app or connect to a local server.</p>
+      <GoDownload instructions="#engine-quickstart" />
     </Hero>
     <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
       ["#engine-quickstart", "Write a key"],
@@ -54,7 +51,8 @@ const metadata = {
       ["/object-storage#browser-demo", "Object storage"],
       ["/object-storage#go-snapshot", "Go snapshot"],
       ["#parquet-ingest", "Parquet import"],
-      ["#install", "Agent guides"],
+      ["/engine#search", "Text and vector search"],
+      ["/engine#eng-native", "Server setup"],
     ]} />
     <Group id="engine-quickstart">
       <GoFirstRun workbench="doc-go-cmd" />
@@ -64,7 +62,12 @@ const metadata = {
       </Disclosure>
     </Group>
     <Group>
-      <h2>More Go examples</h2>
+      <h2>Connect to a local server</h2>
+      <p>Choose <a href="/engine#eng-native">native TCP</a> with a TreeDB client or the <a href="/engine#eng-mongo">MongoDB gateway</a> to test a supported driver operation. The gateway implements a subset of the MongoDB wire protocol. Both examples run from source and listen on localhost.</p>
+    </Group>
+    <Group>
+      <h2>Work with keys and documents</h2>
+      <p>Follow a <a href="/engine#search">full-text and vector search</a> or choose a Go example below.</p>
       <p>These projects use the same {goVersion} release as the key example. Unzip a project and run <code>go run .</code> in its folder with Go 1.26.</p>
       <Grid columns="three">
         <Card>
@@ -141,69 +144,5 @@ const metadata = {
       <p><a href="/#browser-demo">Write a key locally</a> with the experimental WebAssembly build. Reload and choose <strong>Read saved</strong>. The data stays in this browser profile until you clear it or the browser removes it. <a href="/engine#browser">See the local build →</a></p>
       <p><a href={atlasSearch}>Search for “quantum group”</a> in Frontier Math Atlas. This read-only app fetches blocks from <a href="/object-storage#browser-demo">object storage</a> and caches them in your browser. The index stays remote. <a href="/object-storage#wasm-build">Compile the reader from Go →</a></p>
     </Group>
-    <Card id="install">
-      <Kicker>Agent setup</Kicker>
-      <h2>Index a Git repository</h2>
-      <p>Start with <a href="https://treedb.ai/#setup">one client</a> or <a href="#pi-extension">install the Pi extension</a>. Use the commands below to configure <strong>all detected clients</strong> from the root of a Git repository on macOS or Linux (arm64 or amd64).</p>
-      <p>Setup edits settings and instructions. Sync indexes every registered repository and can fetch GitHub issues and pull requests. On Apple Silicon, a new registry can also trigger a local model download.</p>
-      <Disclosure title="Review local files and settings before setup">
-        <p>The <a href="https://treedb.ai/install.sh">installer</a> checks the release checksum and writes the CLI to <code>~/.local/bin</code>. These commands reuse an existing CLI. You can also <a href={releaseUrl}>download a binary</a>. The <code>PATH</code> line applies to this terminal. If your agent can’t find the CLI, add the install directory to its <code>PATH</code> or use the full path from <code>command -v treedb-repo-mcp</code> in its MCP settings.</p>
-        <p><code>setup</code> configures MCP and skills for detected clients among Claude Code, Codex, Cursor and Antigravity. With the CLI installed, run <code>treedb-repo-mcp setup --dry-run</code> to preview client changes.</p>
-        <p>To generate project instructions, run <code>treedb-repo-mcp setup --emit-templates "$(pwd)"</code> and review the files before committing.</p>
-      </Disclosure>
-      <Disclosure id="local-only-setup" title="Skip GitHub indexing and the automatic model download">
-        <p>Replace the <code>repo add</code> line with this command. It skips issues and pull requests for this repository. The lexical search option disables the automatic model download when creating a new registry. Existing registry settings stay in effect.</p>
-        <CodeBlock title="Register with lexical search" copy code={lightRegistration} />
-      </Disclosure>
-      <CodeBlock id="doc-install-cmd" title="Configure all detected clients and sync" copy code={autoSetup} />
-      <p>Look for green health and zero commit lag. Restart your agent and <a href="https://treedb.ai/#how-it-works">trace a bug across two sessions →</a></p>
-    </Card>
-    <h2>Agent guides</h2>
-    <Navigation kind="links" label="Agent guides" links={[
-      ["#multirepo", "More repositories"],
-      ["#dashboard", "Dashboard"],
-      ["#commit-pinning", "Commit search"],
-      ["#agent-memory", "Agent memory"],
-      ["#pi-extension", "Pi extension"],
-      ["#okf-bundles", "Markdown & OKF"],
-    ]} />
-    <Disclosure id="multirepo" title="Add another repository">
-      <p>Run this from the second checkout. Both projects share a registry at <code>~/.config/treedb-mcp/repos.toml</code>. The <code>--no-github</code> flag skips GitHub issues and pull requests for this project.</p>
-      <CodeBlock id="doc-multirepo-cmd" title="Add and sync" copy code={addRepo} />
-      <p>Check that both projects appear in the status output. Ask your agent to list repositories, then name the one you want it to search.</p>
-    </Disclosure>
-    <Disclosure id="dashboard" title="Open a local dashboard">
-      <p>Inspect index health and active sessions, or run a separate memory server. Pick one command. If the daemon is already running, check its HTTP settings before starting a second instance.</p>
-      <Workbench id="doc-dash-cmd" title="Local dashboard" label="Dashboard mode" tabs={dashboards}>
-        <Fragment slot="dash-repos"><p>Open <code>{dashboards[0].url}</code> to check registered projects.</p></Fragment>
-        <Fragment slot="dash-memory"><p>Open <code>{dashboards[1].url}</code> to inspect standalone memories.</p></Fragment>
-        <p>Leave the terminal open while you use the dashboard. Press Ctrl+C to stop the server.</p>
-      </Workbench>
-    </Disclosure>
-    <Disclosure id="commit-pinning" title="Search a specific commit">
-      <p>Ask your agent to pass <code>ref="HEAD"</code> to <code>search_code</code>, <code>find_symbol</code> or <code>code_graph</code> to search the latest commit. Uncommitted edits are outside that snapshot. Use a full commit SHA to repeat the search later.</p>
-      <p>TreeDB checks the changed files against its index. An invalid reference or a change too large to apply returns an error. Check the ref and sync the repository before retrying.</p>
-      <CodeBlock title="Trace a bug at the current commit" copy code={investigate.code} />
-    </Disclosure>
-    <Disclosure id="agent-memory" title="Hand work to another session">
-      <p>Start with a <a href="#commit-pinning">bug report</a>. Save the findings in the first session. In a new chat, use the same repository, branch, issue ID and report to check the evidence at the latest commit.</p>
-      <CodeBlock title="Save the investigation" copy code={handoff.code} />
-      <CodeBlock title="Resume in a new chat" copy code={resume.code} />
-      <p><a href="https://treedb.ai/#trace-title">Follow the Pylint example →</a></p>
-      <p>Use <code>memory_retain</code> for lasting decisions and <code>memory_handoff</code> for work in progress. Leave secrets out of both. <a href="https://treedb.ai/#multi-agent-coordination">Coordinate multiple agents →</a></p>
-    </Disclosure>
-    <Disclosure id="pi-extension" title="Connect the Pi extension">
-      <p>Already indexed your repository and installed Pi? Add the extension, restart Pi and run <code>/treedb-stats</code>. For a fresh installation use the <a href="https://treedb.ai/#agents-pi">full Pi setup</a>.</p>
-      <CodeBlock id="doc-pi-cmd" title="Install the Pi extension" copy code={piExtension} />
-    </Disclosure>
-    <Disclosure id="okf-bundles" title="Search Markdown and OKF bundles">
-      <p>Replace <code>/path/to/okf-bundle</code> with your Markdown folder. Keep the index outside it. Use absolute paths for both directories in your MCP client.</p>
-      <CodeBlock id="doc-okf-cmd" title="Index the folder in a terminal" copy code={indexFolder} />
-      <CodeBlock title="Launch from your MCP client" copy code={serveFolder} />
-      <p>With CLI v0.18.1, try <code>search</code> for a term in your files or <code>doc_graph(mode="summary")</code> to inspect links.</p>
-      <p><strong>Build from source for OKF support.</strong> Open Knowledge Format (OKF v0.3) filters and <code>doc_graph(mode="okf")</code> need the <a href={okfSource}>OKF implementation</a>. They are unavailable in v0.18.1.</p>
-      <p>Try <code>okf:type=Metric okf:fresh revenue</code>. Add <code>okf:status=any</code> to include deprecated concepts. Filter by tag, trust or bundle with <code>okf:tag=</code>, <code>okf:trust=</code> or <code>okf:bundle=.</code> for the root.</p>
-      <a href="/benchmarks#okf-benchmarks">See the four-bundle evaluation →</a>
-    </Disclosure>
   </Page>
 </Site>

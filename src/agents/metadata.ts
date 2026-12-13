@@ -1,10 +1,8 @@
-const description = "Give your coding agent local code search, call graphs and memory linked to your repository. Connect Claude Code, Codex, Cursor, Pi or Antigravity.";
+const description = "Run an MCP server for local code search, call graphs and memory linked to your repository. Connect Claude Code, Codex, Cursor, Pi or Antigravity.";
 export const metadata = {
-  title: "TreeDB for Agents — Local code search and memory",
+  title: "TreeDB for Agents — MCP server for local code search and memory",
   description,
-  canonicalPath: "/agents",
   markdownPath: "/agents.md",
-  currentNav: "agents",
   jsonLd: {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",

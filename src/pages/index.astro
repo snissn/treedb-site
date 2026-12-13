@@ -1,6 +1,7 @@
 ---
 import { atlasDataSize, atlasReads, atlasSearch } from "../data/atlas.mjs";
-import GoDownload from "../content/GoDownload.astro";
+import { engineIntro } from "../data/product.mjs";
+import { keyZip } from "../data/go.mjs";
 import Action from "../components/Action.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
@@ -15,9 +16,9 @@ import BrowserExample from "../components/BrowserExample.astro";
 import GoFirstRun from "../content/GoFirstRun.astro";
 import { jsonStudy } from "../data/jsonbench.mjs";
 
-const description = "Try TreeDB in your browser or a Go app. Write a key, read a JSON document by ID and count events using compressed columns. No separate database server required.";
+const { description } = engineIntro;
 const metadata = {
-  title: "TreeDB — An embedded database for Go",
+  title: "TreeDB — " + engineIntro.title,
   description,
   canonicalPath: "/",
   markdownPath: "/index.md",
@@ -37,12 +38,51 @@ const metadata = {
 <Site {...metadata}>
   <Page template="landing">
     <Card slot="hero" variant="split">
-      <Hero variant="headline" kicker="TreeDB · MIT license" title="An embedded database for Go.">
-        <p>Store keys on disk and query JSON without a separate server.</p>
-        <GoDownload instructions="#quickstart" />
+      <Hero variant="headline" kicker="Open source database engine" title={engineIntro.title}>
+        <p>{description}</p>
+        <Group layout="row">
+          <Action href="#browser-demo" tone="primary">Try in your browser</Action>
+          <Action href="/engine#eng-native">Run a server</Action>
+        </Group>
+        <Group layout="row" id="go-download">
+          <a href={keyZip}>Download Go ZIP ↓</a>
+          <a href="#quickstart">Run guide ↓</a>
+        </Group>
       </Hero>
       <BrowserExample />
     </Card>
+    <Section id="workloads" variant="compact">
+      <Grid columns="three">
+        <Card>
+          <Kicker>Documents</Kicker>
+          <h2>Find a customer by email</h2>
+          <p>Read a customer profile by ID or add a unique index to look it up by email.</p>
+          <Group>
+            <a href="/engine#index-example">Try the email index →</a>
+            <a href="/benchmarks#core-engine">Compare document inserts →</a>
+          </Group>
+        </Card>
+        <Card>
+          <Kicker>Search</Kicker>
+          <h2>Search by word or meaning</h2>
+          <p>Combine full-text results with vector matches, or search a published index in object storage.</p>
+          <Group>
+            <a href="/engine#search">Combine search results →</a>
+            <a href="/object-storage#browser-demo">Search a library in your browser →</a>
+            <a href="/benchmarks#vector-quantized-codecs">Compare vector indexes →</a>
+          </Group>
+        </Card>
+        <Card>
+          <Kicker>Analytics</Kicker>
+          <h2>Count events by type</h2>
+          <p>Read one post by ID, then count posts and likes using compressed columns.</p>
+          <Group>
+            <a href="/analytics#json-example">Run both queries →</a>
+            <a href="#query-example">Compare query times ↓</a>
+          </Group>
+        </Card>
+      </Grid>
+    </Section>
     <Section id="quickstart">
       <GoFirstRun workbench="go-example" />
       <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk. <a href="/docs#engine-quickstart">Go guide →</a></p>
@@ -71,12 +111,12 @@ const metadata = {
     </Section>
     <Section id="under-the-hood">
       <Kicker>More Go examples</Kicker>
-      <h2>Index customers, import logs or share a snapshot</h2>
+      <h2>Scan keys, import logs or share a snapshot</h2>
       <Grid columns="three">
         <Card>
-          <h3>Find a customer by email</h3>
-          <p>Create a unique index, find a customer by email and reject a duplicate address.</p>
-          <a href="/engine#index-example">Try the email index →</a>
+          <h3>Scan a range of city keys</h3>
+          <p>Write three cities, then read Honolulu and Lihue in key order.</p>
+          <a href="/engine#range-scan">Run the range scan →</a>
         </Card>
         <Card>
           <h3>Import Parquet logs</h3>

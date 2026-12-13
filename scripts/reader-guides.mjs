@@ -1,3 +1,4 @@
+import { engineIntro } from "../src/data/product.mjs";
 import { agentResults, evaluationSource, example, exercise, intro, pylint, trial } from "../src/data/agents.mjs";
 import { atlasDataSize, atlasReads, atlasSearch } from "../src/data/atlas.mjs";
 import { best, median } from "../src/data/clickbench.mjs";
@@ -14,9 +15,11 @@ const browser = `[Search “quantum group” in Frontier Math Atlas](${atlasSear
 
 export const localDemo = "[Write and read a key in your browser](https://treedb.dev/#browser-demo). The [experimental WebAssembly example](https://treedb.dev/engine#browser) downloads an 8.3 MiB module when you run it. Use a test value. Reload the page and choose **Read saved** to check it again.";
 
-export const databaseIntro = `# TreeDB — An embedded database for Go
+export const databaseIntro = `# TreeDB — ${engineIntro.title}
 
-> Store keys on disk and query JSON without a separate server.
+> ${engineIntro.description}
+
+[Try it in a browser](https://treedb.dev/#browser-demo) · [Run a server](https://treedb.dev/engine#eng-native) · [Search by text and vector](https://treedb.dev/engine#search)
 
 ${preview} [Share feedback on GitHub](https://github.com/snissn/gomap).`;
 
@@ -32,7 +35,7 @@ ${example.answer}
 
 ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). ${step.detail}`).join("\n")}
 
-[The run log](${pylint.result}) shows a match on one of the two files in the reference patch. [Compare the four setups](https://treedb.dev/benchmarks#agent-results).`;
+[The run log](${pylint.result}) shows a match on one of the two files in the reference patch. [Compare the four setups](https://treedb.ai/benchmarks#agent-results).`;
 
 export const agentPrompts = `## Pick up a bug in a fresh session
 
@@ -82,12 +85,12 @@ The commands below reuse an installed CLI and configure **all detected clients**
 ${autoSetup}
 \`\`\`
 
-For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. To skip GitHub indexing and automatic model setup for a new registry, replace the registration line with \`${lightRegistration}\`. Existing registry defaults still apply. [Review setup options](https://treedb.dev/docs#install).
+For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. To skip GitHub indexing and automatic model setup for a new registry, replace the registration line with \`${lightRegistration}\`. Existing registry defaults still apply. [Review setup options](https://treedb.ai/docs#install).
 
-Look for green health and zero commit lag. Restart your client and [investigate a bug](https://treedb.ai/#try-callers). If the client can’t find the CLI, add the install directory to its \`PATH\` or use the full path from \`command -v treedb-repo-mcp\` in its MCP settings.`;
+Look for green health and zero commit lag. Restart your client and [investigate a bug](https://treedb.ai/#try-pylint). If the client can’t find the CLI, add the install directory to its \`PATH\` or use the full path from \`command -v treedb-repo-mcp\` in its MCP settings.`;
 
 const integrations = `- [Pack registry](https://snissn.github.io/treedb-repo-mcp/v1/registry.json) for published indexes. The earlier \`v0.16.0\` release [used snissn/gomap@4baa97d4](https://github.com/snissn/treedb-repo-mcp/blob/v0.16.0/go.mod).
-- [Agent examples](https://treedb.dev/use-cases.md) cover \`examples/pr-review-demo/\` and \`examples/customer-rag-demo/\`. Generate client templates with \`treedb-repo-mcp setup --emit-templates <dir>\`.
+- [Agent examples](https://treedb.ai/use-cases.md) cover \`examples/pr-review-demo/\` and \`examples/customer-rag-demo/\`. Generate client templates with \`treedb-repo-mcp setup --emit-templates <dir>\`.
 - [Memory integrations](https://treedb.ai/agents.md) include \`memory-serve --compat=server-memory\` with optional \`--auto-compact-interval\`. For Mem0 see \`--enable-mem0-api\`, \`adapters/mem0/\` and \`integrations/mem0-treedb/\`.
 - [OKF v0.3 source build at 745a9bcc](${okfSource}) supports \`doc_graph\` modes \`summary\`/\`citations\`/\`cited_by\`/\`path\`/\`okf\`. The \`okf\` mode is unavailable in v0.18.1. On a 21-query evaluation across four bundles, Recall@1 was 0.9524, MRR@10 was 0.9762 and TreeDB search p50 \`0.83 ms\`.`;
 
@@ -120,8 +123,9 @@ ${sourceGuide} ${sourceRequirements}
 
 ## Guides
 
-- [Go quickstart and local setup](https://treedb.dev/docs.md)
-- [Range scans, unique indexes and recovery](https://treedb.dev/engine.md)
+- [Database examples and local server setup](https://treedb.dev/docs.md)
+- [Range scans, unique indexes, search and recovery](https://treedb.dev/engine.md)
+- [Examples by workload](https://treedb.dev/use-cases.md)
 - [Browser storage, WebAssembly and public indexes](https://treedb.dev/object-storage.md)
 - [Estimate S3 requests and downloads for repository search](https://treedb.dev/object-storage#landscape)
 - [Read and count JSON events in Go](https://treedb.dev/analytics.md) and compare row, column and hybrid layouts
@@ -133,18 +137,12 @@ ${sourceGuide} ${sourceRequirements}
 ${clickbenchSummary}
 
 [SearchBench on S3](https://treedb.dev/object-storage.md) used one billion log records and 57 queries (hippo-20261105). The indexed run had a ${indexed.cold} cold geometric mean, downloaded ${indexed.download} and stored ${indexed.storage}. The estimate of ${indexed.cost} covers ingest, one month of storage and 1,000 cold searches. Without an index, storage fell to ${noIndex.storage} and cold time rose to ${noIndex.cold}.
-
-## TreeDB for Agents
-
-[Setup and first search](https://treedb.ai/llms.txt) for \`treedb-repo-mcp\`. Refresh registered repos with \`${syncRegistry}\`.
-
-${integrations}
 `;
 }
 
 export const agentGuide = `# TreeDB for Agents
 
-> ${intro.benefit}
+> ${intro.benefit} ${intro.platform}.
 
 ${preview} [Source and releases](https://github.com/snissn/treedb-repo-mcp).
 
@@ -159,8 +157,9 @@ ${agentPrompts}
 Check the cited lines against the same revision. For a specific commit, pass its SHA as \`ref\` to \`find_symbol\`, \`code_graph\` and \`get_file_context\`. Use \`ref="HEAD"\` for the current commit. Uncommitted edits are outside that snapshot.
 
 - [Pylint example and handoff prompts](https://treedb.ai/agents.md)
-- [Setup, repository configuration and document search](https://treedb.dev/docs.md)
+- [Setup, repository configuration and document search](https://treedb.ai/docs.md)
 - [Agent pilot](${evaluationSource}). On ${swe.total} SWE-bench issues, the agent identified a file from the reference patch ${swe.resultHits} times with TreeDB and a scoped handoff versus ${swe.baselineHits} with grep and file reads. Mean tokens increased (${swe.meanTokens}). These scores count matching filenames. The pilot didn’t test fixes.
+- [Benchmarks and methodology](https://treedb.ai/benchmarks.md)
 - [Full reference and tool arguments](https://treedb.ai/llms-full.txt)
 
 ${codeTrial}
@@ -169,7 +168,5 @@ ${codeTrial}
 
 ${integrations}
 
-## Embedded database
-
-[Start with the Go library](https://treedb.dev/llms.txt). ${browser}
+Refresh registered repositories with \`${syncRegistry}\`.
 `;

@@ -28,7 +28,7 @@ const jsonSQL = clickhouseQueries.map(({ title, sql }) =>
 
 const hybrid = layouts.find(layout => layout.short === "Hybrid");
 
-export function benchmarkReport(pilot) {
+export function benchmarkReports(pilot) {
   const reports = {
     engine: `${engineMarkdown()}
 
@@ -249,28 +249,31 @@ The \`BenchmarkTracesWedge\` test used an Apple M3 (\`darwin/arm64\`, 8 cores), 
 - **3-Tier Encryption at Rest & Engine-Level RLS (\`#324\`, \`#331\`, \`gomap#6338\`, \`gomap#6346\`, \`v0.18.0\`):** Tier-3 engine AEAD frame cipher adds \`0 B/op\`, \`0 allocs/op\` (\`+32 B/frame\`); bare-metal \`host111\` (\`Ryzen 7 9700X\`, 10k spans, 5 tenants) Tier-3 \`traces-db\` A/B adds only \`+0.4%\` disk (\`2.44\` vs. \`2.43 MiB\`, \`+2 B/span\`) and \`+0.8%\` scoped BM25 latency (\`8.73\` vs. \`8.66 ms\`, 30d columnar rollup \`2.65\` vs. \`2.31 ms\`, \`19,386\` vs. \`31,740 spans/s\`); Tier-2 envelope encryption runs at \`1,166-7,078 MB/s\` with \`0.0%\` overhead on redacted 30d rollups (\`3.05\` vs. \`3.19 ms\` on \`host111\`); Engine RLS (\`Get\` \`214 -> 321 ns\`, \`1 -> 2 allocs\`) + adversarial suite verified \`0 cross-tenant leaks\` across plaintext+BM25+columnar and encrypted+envelope+columnar paths (in-place plaintext -> Tier-3 + Engine RLS upgrade verified live on \`host185:7337\`).`,
   };
 
-  // Use the same group and item order as the workload index on /benchmarks.
-  const databaseTests = [...database, clickbench];
-  const url = href => new URL(href, "https://treedb.dev/benchmarks").href;
-  const links = items => items.map(item => `[${item.title}](${url(item.href)})`).join(" · ");
-  const sections = [...databaseTests, ...agents].map(item => {
-    const body = reports[item.key];
-    if (!body) throw new Error(`Missing benchmark report for ${item.href}`);
-    return `## ${item.title}
+  function report(title, host, items) {
+    const url = href => new URL(href, `https://${host}/benchmarks`).href;
+    const links = items.map(item => `[${item.title}](${url(item.href)})`).join(" · ");
+    const sections = items.map(item => {
+      const body = reports[item.key];
+      if (!body) throw new Error(`Missing benchmark report for ${item.href}`);
+      return `## ${item.title}
 
 ${item.summary} [View the tables](${url(item.href)})
 
 ${body}`;
-  });
+    });
 
-  return `# TreeDB benchmarks
+    return `# ${title}
 
-These studies use different machines, datasets and write policies. Compare results within a study. The index links to the tables on treedb.dev.
+The studies use different machines and datasets. Compare results within a study.
 
-**TreeDB** · ${links(databaseTests)}
-
-**TreeDB for Agents** · ${links(agents)}
+${links}
 
 ${sections.join("\n\n")}
 `;
+  }
+
+  return {
+    benchmarksMd: report("TreeDB database benchmarks", "treedb.dev", [...database, clickbench]),
+    agentBenchmarksMd: report("TreeDB for Agents benchmarks", "treedb.ai", agents),
+  };
 }

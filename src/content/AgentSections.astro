@@ -29,9 +29,9 @@ const quickstart = [
         <Group>
           <p>Gemini 3 Flash Preview investigated the same {swe.total} SWE-bench Verified issues with each setup.</p>
           <Metrics label="Issues where the agent named a file from the reference patch" items={highlights} />
-          <p><a href="https://treedb.dev/benchmarks#token-efficiency">Mean tokens per attempt</a> rose from {swe.baselineMean} with grep to {swe.handoffMean} with the handoff.</p>
+          <p><a href="/benchmarks#token-efficiency">Mean tokens per attempt</a> rose from {swe.baselineMean} with grep to {swe.handoffMean} with the handoff.</p>
           <Group layout="row">
-            <a href="https://treedb.dev/benchmarks#agent-results">Compare all four setups →</a>
+            <a href="/benchmarks#agent-results">Compare all four setups →</a>
             <a href="#public-search">Inspect the handoff code ↓</a>
           </Group>
         </Group>
@@ -46,7 +46,7 @@ const quickstart = [
           <Group layout="row">
             <a href="/install.sh">View installer</a>
             <a href={releaseUrl}>Download CLI ↗</a>
-            <a href="https://treedb.dev/docs#install">Setup options →</a>
+            <a href="/docs#install">Setup options →</a>
           </Group>
         </Group>
         <Workbench title="Choose your agent" label="Coding agent setup" prefix="agents-" intro={setupScope} tabs={clients} />
@@ -95,7 +95,7 @@ const quickstart = [
       <Kicker>Indexing under a memory limit</Kicker>
       <h2>TreeDB indexed Linux with a 4&nbsp;GiB memory limit</h2>
       <p>With swap disabled, TreeDB was the only one of five tools to finish indexing both Kubernetes and the Linux kernel under a 4 GiB cap. <code>codebase-memory-mcp</code> finished Kubernetes faster and ran out of memory on Linux.</p>
-      <a href="https://treedb.dev/benchmarks#agent-suites">Compare the five indexers →</a>
+      <a href="/benchmarks#agent-suites">Compare the five indexers →</a>
     </Section>
     <Section id="search-skill">
       <Kicker>Beyond code search</Kicker>
@@ -108,19 +108,19 @@ const quickstart = [
           <Fragment slot="qs-mem0"><p>{servers.mem0.detail}</p></Fragment>
           <Fragment slot="qs-es"><p>{servers.es.detail}</p></Fragment>
         </Workbench>
-        <p>See the <a href="https://treedb.dev/use-cases#enterprise-rag-pr-bot">customer RAG and PR review examples</a> or the <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/integrations/mem0-treedb">Mem0 integration</a>.</p>
+        <p>See the <a href="/use-cases#enterprise-rag-pr-bot">customer RAG and PR review examples</a> or the <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/integrations/mem0-treedb">Mem0 integration</a>.</p>
       </Disclosure>
       <Disclosure id="multi-agent-coordination" title="Coordinating several agents">
         <p>Use <code>agent_activity</code> to see who is working, <code>agent_message</code> to agree on boundaries and <code>agent_lease</code> to flag overlapping paths. Publish progress with <code>register_turn</code>.</p>
-        <p>Enable the <a href="https://treedb.dev/docs#dashboard">local dashboard</a> to inspect your own sessions. This example shows three agents sharing a repository.</p>
+        <p>Enable the <a href="/docs#dashboard">local dashboard</a> to inspect your own sessions. This example shows three agents sharing a repository.</p>
         <DataTable table={tables[0]} mobileHeadings />
       </Disclosure>
       <Disclosure id="document-corpora" title="PDFs, Office documents and citation graphs">
         <p>Point <code>treedb-repo-mcp sync --dir</code> at a folder of documents. Use <code>--profile=docs</code> for document search and <code>doc_graph</code> to follow citations. You can also read published collections in the <a href="https://snissn.github.io/treedb-repo-mcp/v1/registry.json">pack catalog</a>.</p>
       </Disclosure>
       <Disclosure id="okf-knowledge-bundles" title="Open Knowledge Format bundles">
-        <p>The <a href="https://treedb.dev/docs#okf-bundles">OKF source build</a> adds two features missing in v0.18.1. Search OKF v0.3 Markdown by concept type with <code>okf:type=</code> or trace lineage with <code>doc_graph(mode="okf")</code>. The four-bundle test measured 0.9524 Recall@1 and 0.9762 MRR@10 with a 4,500 B tool schema.</p>
-        <p><a href="https://treedb.dev/docs#okf-bundles">Setup and qualifiers →</a> · <a href="https://treedb.dev/benchmarks#okf-benchmarks">Test conditions →</a></p>
+        <p>The <a href="/docs#okf-bundles">OKF source build</a> adds two features missing in v0.18.1. Search OKF v0.3 Markdown by concept type with <code>okf:type=</code> or trace lineage with <code>doc_graph(mode="okf")</code>. The four-bundle test measured 0.9524 Recall@1 and 0.9762 MRR@10 with a 4,500 B tool schema.</p>
+        <p><a href="/docs#okf-bundles">Setup and qualifiers →</a> · <a href="/benchmarks#okf-benchmarks">Test conditions →</a></p>
       </Disclosure>
       <a href="#setup">Install TreeDB for your agent ↑</a>
     </Section>

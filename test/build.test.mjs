@@ -34,7 +34,8 @@ async function checkComposition(source, file) {
   if (file === "palette.astro") allowed.set("PaletteEditor", "../studio/PaletteEditor.astro");
   if (file === "agent-palette.astro") allowed.set("AgentPalette", "../studio/agents/AgentPalette.astro");
   if (file === "agent-home.astro") allowed.set("AgentHome", "../agents/AgentHome.astro");
-  if (file === "agent-home.astro" || file === "agents.astro") allowed.set("AgentSections", "../content/AgentSections.astro");
+  if (file.startsWith("agent-")) allowed.set("AgentSite", "../agents/AgentSite.astro");
+  if (file === "agent-home.astro") allowed.set("AgentSections", "../content/AgentSections.astro");
   const frontmatter = ast.children.find(node => node.type === "frontmatter")?.value ?? "";
   assert.doesNotMatch(frontmatter, /\.css\b|Astro\.glob|legacyPages|buildMarkdownPages/, file);
   function visit(node) {
@@ -67,6 +68,7 @@ test("production routes and shared content compose registered UI", async () => {
     const agentHome = file === "agent-home.astro";
     if (agentEditor) assert.match(source, /<AgentPalette\s*\/>/);
     else if (agentHome) assert.match(source, /<AgentHome>\s*<AgentSections\s*\/>\s*<\/AgentHome>/);
+    else if (file.startsWith("agent-")) assert.match(source, /<AgentSite\s/);
     else assert.match(source, /<Site\s/);
     if (!agentEditor && !agentHome && file !== "palette.astro") assert.match(source, /<Page template=/);
     const name = file.slice(0, -6);
@@ -82,6 +84,11 @@ test("production routes and shared content compose registered UI", async () => {
       assert.match(html, /id="setup".*?Pre-alpha developer preview.*?id="how-it-works"/s);
       assert.match(html, /src="\/app\.js"/);
       assert.doesNotMatch(html, /data-theme-toggle|\/styles\.css|studio\.js|treedb\.ai\.palette/);
+    } else if (file.startsWith("agent-")) {
+      assert.match(html, /href="\/agent-home\/reference\.css"/);
+      assert.match(html, /href="\/agent-home\/site\.css"/);
+      assert.match(html, /data-ui="Page\./);
+      assert.doesNotMatch(html, /data-theme-toggle|studio\.js/);
     } else {
       assert.doesNotMatch(html, /\/agent-(?:palette|home)\//);
       if (name !== "palette") assert.match(html, /data-ui="Page\./);

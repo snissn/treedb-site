@@ -39,18 +39,18 @@ test("each homepage shares its examples and outcomes with the relevant reference
   const { agentResults, example, highlights, tokenCosts } = await import("../src/data/agents.mjs");
   const { clients } = await import("../src/data/setup.ts");
   const home = readFileSync("dist/index.html", "utf8");
-  const agents = readFileSync("dist/agents/index.html", "utf8");
-  const benchmarks = readFileSync("dist/benchmarks/index.html", "utf8");
+  const agents = readFileSync("dist/agent-home/index.html", "utf8");
+  const benchmarks = readFileSync("dist/agent-benchmarks/index.html", "utf8");
   const { goQuickstart } = await import("../src/data/go.mjs");
   const { clickhouseQueries } = await import("../src/data/queries.mjs");
   const agentGuide = readFileSync("dist/agents.md", "utf8");
   const score = "https://github.com/snissn/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/results.json#L6673-L6710";
-  for (const file of ["agent-home/index.html", "agents/index.html", "use-cases/index.html", "agents.md",
-    "use-cases.md", "agents-llms.txt", "llms-full.txt", "benchmarks/index.html", "benchmarks.md"]) {
+  for (const file of ["agent-home/index.html", "agent-use-cases/index.html", "agents.md",
+    "agent-use-cases.md", "agents-llms.txt", "agent-llms-full.txt", "agent-benchmarks/index.html", "agent-benchmarks.md"]) {
     const text = readFileSync("dist/" + file, "utf8");
     assert.ok(text.includes("Pylint") && text.includes("variables.py"), file + " lost the Pylint example");
     assert.doesNotMatch(text, /Find the test (that protects local edits|to run after a change)|git_pull_test\.go|TestPullRepoFastForward/);
-    if (!file.startsWith("use-cases")) assert.ok(text.includes(score), file + " missing the recorded result");
+    if (!file.startsWith("agent-use-cases")) assert.ok(text.includes(score), file + " missing the recorded result");
   }
   for (const { code, href } of example.steps) {
     assert.ok(agents.includes(code) && agents.includes(href));
@@ -94,31 +94,42 @@ test("published guides use the shared navigation, disclosures and query measurem
       assert.ok(markdown.includes(ms + " ms") && markdown.includes(ratio + "x"));
     }
   }
-  const { cases, firstTask, starters } = await import("../src/data/use-cases.mjs");
-  const { footprints } = await import("../src/content/use-cases-tables.ts");
-  assert.equal(cases.length, 8);
+  const { databaseCases, agentCases, firstTask, starters } = await import("../src/data/use-cases.mjs");
+  const { footprints, eventFootprint } = await import("../src/content/use-cases-tables.ts");
+  const agentHtml = readFileSync("dist/agent-use-cases/index.html", "utf8");
+  const agentMd = readFileSync("dist/agent-use-cases.md", "utf8");
+  const cases = [...databaseCases, ...agentCases];
+  assert.equal(cases.length, 10);
   assert.equal(new Set(cases.map(item => item.id)).size, cases.length);
   assert.ok(guide.includes(firstTask) && markdown.includes(firstTask));
   for (const [href] of starters) {
     assert.ok(guide.includes(`href="${href}"`) && markdown.includes(new URL(href, "https://treedb.dev").href));
   }
-  assert.equal(guide.match(/data-ui="ResultList.tasks"/g)?.length, 2);
-  for (const { id, title, summary, primary, links } of cases) {
-    const panel = guide.split(`<details id="${id}"`)[1]?.split("</details>")[0];
-    assert.ok(panel && panel.includes(`<summary>${title}<span> ${summary}</span></summary>`), id);
-    assert.ok(markdown.includes("## " + title) && markdown.includes(summary), id);
-    for (const [href] of [primary, ...links]) {
-      assert.ok(panel.includes(`href="${href}"`), href);
-      assert.ok(markdown.includes(new URL(href, "https://treedb.dev/use-cases").href));
+  const editions = [
+    [guide, markdown, databaseCases, "https://treedb.dev/use-cases"],
+    [agentHtml, agentMd, agentCases, "https://treedb.ai/use-cases"],
+  ];
+  for (const [guide, markdown, cases, base] of editions) {
+    assert.equal(guide.match(/data-ui="ResultList.tasks"/g)?.length, 2);
+    for (const { id, title, summary, primary, links } of cases) {
+      const panel = guide.split(`<details id="${id}"`)[1]?.split("</details>")[0];
+      assert.ok(panel && panel.includes(`<summary>${title}<span> ${summary}</span></summary>`), id);
+      assert.ok(markdown.includes("## " + title) && markdown.includes(summary), id);
+      for (const [href] of [primary, ...links]) {
+        assert.ok(panel.includes(`href="${href}"`), href);
+        assert.ok(markdown.includes(new URL(href, base).href));
+      }
     }
   }
   const { jsonStudy } = await import("../src/data/jsonbench.mjs");
   for (const note of [jsonStudy.counts, jsonStudy.modes, jsonStudy.hashes, jsonStudy.timing, jsonStudy.tradeoff]) {
     assert.ok(guide.includes(note) && markdown.includes(note), note);
   }
-  assert.equal(footprints.length, 5);
+  assert.match(eventFootprint, /excluding the write-ahead log/);
+  assert.ok(guide.includes(eventFootprint) && markdown.includes(eventFootprint));
+  assert.equal(footprints.length, 4);
   for (const [label, scope, tree, other] of footprints) {
-    for (const value of [label, scope, tree, other]) assert.ok(guide.includes(value) && markdown.includes(value));
+    for (const value of [label, scope, tree, other]) assert.ok(agentHtml.includes(value) && agentMd.includes(value));
   }
 });
 
@@ -132,23 +143,27 @@ test("Object Storage and the benchmark hub show the same two SearchBench cohorts
 
 test("the Markdown report follows the workload index and keeps the two Bluesky runs separate", async () => {
   const { database, agents, clickbench } = await import("../src/data/workloads.mjs");
-  const report = readFileSync("dist/benchmarks.md", "utf8");
-  const full = readFileSync("dist/llms-full.txt", "utf8");
-  assert.ok(full.includes(report));
-  const [intro, ...sections] = report.split(/^## /m);
-  const workloads = [...database, clickbench, ...agents];
-  assert.equal(sections.length, workloads.length);
-  for (const [i, { key, href, title, summary }] of workloads.entries()) {
-    const url = new URL(href, "https://treedb.dev/benchmarks").href;
-    assert.ok(intro.includes("[" + title + "](" + url + ")"), key);
-    assert.ok(sections[i].startsWith(title + "\n\n" + summary), key);
-    assert.ok(sections[i].includes("](" + url + ")"), key);
-  }
-  const [billion, smaller] = sections[workloads.findIndex(item => item.key === "clickhouse")]
-    .split("### Separate comparison on 10 million events");
-  assert.ok(smaller.includes("https://treedb.dev/analytics#load-times"));
-  for (const time of ["24.21 s", "24.27 s", "2.07 s"]) {
-    assert.ok(smaller.includes(time) && !billion.includes(time), time);
+  for (const [host, prefix, workloads] of [
+    ["treedb.dev", "", [...database, clickbench]], ["treedb.ai", "agent-", agents],
+  ]) {
+    const report = readFileSync("dist/" + prefix + "benchmarks.md", "utf8");
+    const full = readFileSync("dist/" + prefix + "llms-full.txt", "utf8");
+    assert.ok(full.includes(report));
+    const [intro, ...sections] = report.split(/^## /m);
+    assert.equal(sections.length, workloads.length);
+    for (const [i, { key, href, title, summary }] of workloads.entries()) {
+      const url = new URL(href, `https://${host}/benchmarks`).href;
+      assert.ok(intro.includes("[" + title + "](" + url + ")"), key);
+      assert.ok(sections[i].startsWith(title + "\n\n" + summary), key);
+      assert.ok(sections[i].includes("](" + url + ")"), key);
+    }
+    if (prefix) continue;
+    const [billion, smaller] = sections[workloads.findIndex(item => item.key === "clickhouse")]
+      .split("### Separate comparison on 10 million events");
+    assert.ok(smaller.includes("https://treedb.dev/analytics#load-times"));
+    for (const time of ["24.21 s", "24.27 s", "2.07 s"]) {
+      assert.ok(smaller.includes(time) && !billion.includes(time), time);
+    }
   }
 });
 
@@ -212,23 +227,25 @@ test("query measurements stay in shared data, outside the templates", async () =
 });
 
 test("the workload index links to each published report and cites its results", async () => {
-  const { workloads, clickbench } = await import("../src/data/workloads.mjs");
-  const body = readFileSync("dist/benchmarks/index.html", "utf8");
-  const index = body.split('id="benchmark-index"')[1].split('id="core-engine"')[0];
-  assert.equal(workloads.length, 9);
-  assert.ok(index.includes('href="' + clickbench.href + '"'));
-  for (const { href, key, summary } of workloads) {
-    assert.ok(index.includes('href="' + href + '"'), key);
-    assert.ok(body.includes('data-suite-filter="' + key + '"'), key);
-    const chapter = body.split('id="' + href.slice(1) + '"')[1].split('data-suite="')[1];
-    assert.ok(chapter.startsWith(key + '"'), key);
-    assert.ok(chapter.includes(summary), key);
-    assert.ok(summary.split(/\s+/).length <= 35, key);
-    // Independently transcribed summaries must stay consistent with the evidence.
-    const evidence = chapter.slice(chapter.indexOf(summary) + summary.length).split('data-suite="')[0].replace(/<[^>]*>/g, "");
-    for (const value of summary.match(/\b[\d,.]+ (?:docs\/s|ms|s\b)|\d+h \d+m \d+s|\d+m \d+s/g) ?? []) {
-      const [number, unit] = value.split(" ");
-      assert.ok((value.includes("m ") ? evidence.includes(value) : evidence.includes(number) && evidence.includes(unit)), key + " " + value);
+  const { database, agents, clickbench } = await import("../src/data/workloads.mjs");
+  assert.equal(database.length + agents.length, 9);
+  for (const [prefix, workloads] of [["", database], ["agent-", agents]]) {
+    const body = readFileSync("dist/" + prefix + "benchmarks/index.html", "utf8");
+    const index = body.split('id="benchmark-index"')[1].split(prefix ? 'id="agent-results"' : 'id="core-engine"')[0];
+    assert.equal(index.includes('href="' + clickbench.href + '"'), !prefix);
+    for (const { href, key, summary } of workloads) {
+      assert.ok(index.includes('href="' + href + '"'), key);
+      assert.ok(body.includes('data-suite-filter="' + key + '"'), key);
+      const chapter = body.split('id="' + href.slice(1) + '"')[1].split('data-suite="')[1];
+      assert.ok(chapter.startsWith(key + '"'), key);
+      assert.ok(chapter.includes(summary), key);
+      assert.ok(summary.split(/\s+/).length <= 35, key);
+      // Independently transcribed summaries must stay consistent with the evidence.
+      const evidence = chapter.slice(chapter.indexOf(summary) + summary.length).split('data-suite="')[0].replace(/<[^>]*>/g, "");
+      for (const value of summary.match(/\b[\d,.]+ (?:docs\/s|ms|s\b)|\d+h \d+m \d+s|\d+m \d+s/g) ?? []) {
+        const [number, unit] = value.split(" ");
+        assert.ok((value.includes("m ") ? evidence.includes(value) : evidence.includes(number) && evidence.includes(unit)), key + " " + value);
+      }
     }
   }
 });
@@ -302,7 +319,7 @@ test("Atlas search and the Wasm build agree across the site and plain text guide
 
 test("public pack queries, expected hits and templates agree across HTML and Markdown", async () => {
   const { publicPacks, templates, packInstall } = await import("../src/content/object-storage-examples.ts");
-  for (const path of ["object-storage/index.html", "object-storage.md"]) {
+  for (const path of ["agent-docs/index.html", "agent-docs.md"]) {
     const page = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"');
     assert.ok(page.includes(packInstall));
     for (const { code, result, href } of publicPacks) {
@@ -323,12 +340,12 @@ test("registry setup and local adapter commands match the released CLI", async (
   assert.match(servers.mem0.code, /memory-serve --enable-mem0-api --data-dir .* --http 127\.0\.0\.1:7338/);
   assert.match(servers.es.code, /daemon --repo "\$\(pwd\)" --no-github --enable-es-compat --http 127\.0\.0\.1:7339/);
   assert.match(traceCommand, /daemon --config \S+ --otlp-http --http 127\.0\.0\.1:7337/);
-  for (const path of ["agents/index.html", "use-cases/index.html", "agents.md", "use-cases.md", "docs.md"]) {
+  for (const path of ["agent-home/index.html", "agent-use-cases/index.html", "agents.md", "agent-use-cases.md", "agent-docs.md"]) {
     const page = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"');
     for (const { code } of Object.values(servers)) assert.ok(page.includes(code), path + " " + code);
     assert.doesNotMatch(page, /treedb-repo-mcp (serve |memory-serve [^\n<]*--db )/);
   }
-  for (const path of ["install.sh", "llms.txt", "docs/index.html", "agents.md", "docs.md", "agents/index.html"]) {
+  for (const path of ["install.sh", "agents-llms.txt", "agent-docs/index.html", "agents.md", "agent-docs.md", "agent-home/index.html"]) {
     const page = readFileSync("dist/" + path, "utf8");
     assert.ok(unwrapped(page).includes(syncRegistry.slice("treedb-repo-mcp ".length)), path);
     assert.doesNotMatch(page, /treedb-repo-mcp sync\n/);
@@ -366,13 +383,15 @@ test("docs share CLI examples and keep alternative imports separate", async () =
   for (const { code } of examples.filter(e => e.language === "sql")) {
     assert.equal(code.match(/\bCOPY\b/g)?.length, 1);
   }
-  for (const path of ["docs/index.html", "docs.md"]) {
+  for (const path of ["docs/index.html", "docs.md", "agent-docs/index.html", "agent-docs.md"]) {
+    const mcp = path.startsWith("agent-");
     const page = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"').replaceAll("&#39;", "'");
-    for (const value of [addRepo, indexFolder, serveFolder, okfSource, exampleSource,
-      ...dashboards.flatMap(d => [d.url, d.code]), ...examples.map(e => e.code)]) {
+    for (const value of mcp
+      ? [addRepo, indexFolder, serveFolder, okfSource, ...dashboards.flatMap(d => [d.url, d.code])]
+      : [exampleSource, ...examples.map(e => e.code)]) {
       assert.ok(page.includes(value), path + " " + value);
     }
-    assert.match(page, /v0\.18\.1/);
+    if (mcp) assert.match(page, /v0\.18\.1/);
     assert.doesNotMatch(page, /upcoming in the next tagged release/);
   }
 });
@@ -405,8 +424,8 @@ test("the Pylint example leads to the same handoff prompts and four measured set
   assert.match(prompts[0].code, /bug report at HEAD/);
   assert.match(prompts[1].code, /memory_handoff.*issue ID as the namespace/);
   assert.match(prompts[2].code, /memory_pack.*issue ID as the namespace.*HEAD/);
-  for (const file of ["agent-home/index.html", "agents/index.html", "docs/index.html", "use-cases/index.html",
-    "agents.md", "docs.md", "use-cases.md", "agents-llms.txt", "llms-full.txt"]) {
+  for (const file of ["agent-home/index.html", "agent-docs/index.html", "agent-use-cases/index.html",
+    "agents.md", "agent-docs.md", "agent-use-cases.md", "agents-llms.txt", "agent-llms-full.txt"]) {
     const text = readFileSync("dist/" + file, "utf8");
     const [first, save, resume] = prompts.map(p => text.indexOf(p.code));
     assert.ok(first >= 0 && first < save && save < resume, file + " lost the handoff sequence");
@@ -414,11 +433,11 @@ test("the Pylint example leads to the same handoff prompts and four measured set
   const revision = "1e55ae64624d28c5fe8b63ad7979880ee2e6ef3f";
   assert.ok(exercise.checkout.includes(revision) && pylint.file.includes(revision));
   assert.match(exercise.report, /4603.*import abc.*# type: abc\.ABC/s);
-  for (const file of ["agent-home/index.html", "agents/index.html", "agents.md", "agents-llms.txt", "llms-full.txt"]) {
+  for (const file of ["agent-home/index.html", "agents.md", "agents-llms.txt", "agent-llms-full.txt"]) {
     const text = readFileSync("dist/" + file, "utf8").replaceAll("&amp;", "&");
     assert.ok(text.includes(exercise.checkout) && text.includes(exercise.report), file + " lost the Pylint exercise");
   }
-  for (const file of ["docs.md", "agents-llms.txt", "benchmarks.md", "agents.md", "llms-full.txt"]) {
+  for (const file of ["agent-docs.md", "agents-llms.txt", "agent-benchmarks.md", "agents.md", "agent-llms-full.txt"]) {
     const text = readFileSync("dist/" + file, "utf8");
     assert.match(text, /Pylint/);
     assert.doesNotMatch(text, /grader checked filenames only|graded file identification only/);
@@ -427,7 +446,7 @@ test("the Pylint example leads to the same handoff prompts and four measured set
     ["No match", "10/20", "53,762"], ["variables.py", "10/20", "59,892"],
     ["No match", "12/20", "85,653"], ["variables.py and function", "15/20", "58,638"],
   ]);
-  for (const file of ["benchmarks/index.html", "benchmarks.md", "agents.md"]) {
+  for (const file of ["agent-benchmarks/index.html", "agent-benchmarks.md", "agents.md"]) {
     const text = readFileSync("dist/" + file, "utf8");
     for (const value of [...Object.values(pylint), ...filePilot.headers, ...filePilot.rows.flat(), "pylint/constants.py", "18,401", "21,224", "39,625", "https://treedb.ai/#try-pylint"]) {
       assert.ok(text.includes(value), file + " missing " + value);
@@ -453,13 +472,13 @@ test("visitors can query a public code pack before registering a repository", as
   assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null; then\n\s+curl .*?\| sh\nfi$/s);
   assert.ok(autoSetup.startsWith(cliInstall));
   assert.doesNotMatch(cliInstall + trial.query, /\b(setup|sync|repo add|git clone)\b/);
-  for (const file of ["agent-home/index.html", "agents/index.html", "agents.md", "agents-llms.txt", "llms-full.txt"]) {
+  for (const file of ["agent-home/index.html", "agents.md", "agents-llms.txt", "agent-llms-full.txt"]) {
     const content = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"').replaceAll("&gt;", ">");
     for (const value of [cliInstall, trial.query, trial.symbol, trial.path, trial.href, ...example.steps.map(step => step.href)]) {
       assert.ok(content.includes(value), file + " missing " + value);
     }
   }
-  const site = readFileSync("dist/agents/index.html", "utf8");
+  const site = readFileSync("dist/agent-home/index.html", "utf8");
   assert.ok(site.indexOf('href="#public-search"') >= 0);
   assert.match(site, /id="trace-title".*id="setup".*id="how-it-works".*id="public-search"/s);
   const setup = site.split('id="setup"')[1].split("</section>")[0];

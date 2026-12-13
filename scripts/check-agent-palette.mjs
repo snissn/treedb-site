@@ -1,3 +1,4 @@
+import { useWorker } from "./worker-preview.mjs";
 import assert from "node:assert/strict";
 import { clients, syncRegistry } from "../src/data/setup.ts";
 import { pylint } from "../src/data/agents.mjs";
@@ -21,6 +22,7 @@ async function checkWidths(page) {
 
 export async function checkPaletteDialogs(browser, url) {
   const page = await browser.newPage();
+  await useWorker(page);
   const compare = page.locator("#compare");
   const dialog = page.locator("#comparison");
   const css = page.locator("#export");
@@ -104,7 +106,7 @@ export async function checkAgentPalette(browser, url) {
   page.on("response", response => {
     if (response.status() >= 400) errors.push(response.url());
   });
-  await page.route("**/*", route => new URL(route.request().url()).origin === new URL(url).origin ? route.continue() : route.abort());
+  await useWorker(page);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true, value: { async writeText(text) { window.copied = text; } },

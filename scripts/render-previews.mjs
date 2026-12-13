@@ -28,6 +28,11 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.deepEqual(await card.locator("strong span").allTextContents(), lines);
     assert.deepEqual(await card.boundingBox(), { x: 0, y: 0, ...viewport });
+    const gap = await card.evaluate(el => {
+      const title = el.querySelector("strong").getBoundingClientRect();
+      return el.querySelector("svg").getBoundingClientRect().left - title.right;
+    });
+    assert.ok(gap >= 16, image + " needs space between the title and logo");
     const png = await page.screenshot();
     await writeFile(new URL("../public/" + image, import.meta.url), png);
     console.log(`${image}  ${png.length} bytes`);

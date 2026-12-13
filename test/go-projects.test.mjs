@@ -10,13 +10,15 @@ import { goApi, goExamples, goVersion } from "../src/data/go-package.ts";
 import { goAdd, goQuickstart, keyZip, rangeZip, runKeyZip, scanSteps } from "../src/data/go.mjs";
 
 for (const page of ["index", "docs"]) {
-  test(`${page} offers the Go ZIP first and separates it from an existing module`, () => {
+  test(`${page} offers browser, server and Go ZIP options and separates installation`, () => {
     const html = readFileSync(page === "index" ? "dist/index.html" : "dist/docs/index.html", "utf8");
     const intro = html.match(/<header class="intro"[^>]*>([\s\S]*?)<\/header>/)?.[1];
-    assert.equal(intro?.match(/<a [^>]*href="([^"]+)"/)?.[1], keyZip);
-    assert.match(intro, /Go 1\.26/);
-    assert.match(intro, /Honolulu/);
-    assert.ok(intro.includes('href="#add-to-project"'));
+    assert.ok(intro.includes(`href="${keyZip}"`));
+    assert.ok(intro.includes('href="/engine#eng-native"'));
+    assert.ok(intro.includes(page === "index" ? 'href="#browser-demo"' : 'href="/#browser-demo"'));
+    assert.match(html, /Go 1\.26/);
+    assert.match(html, /Honolulu/);
+    if (page === "docs") assert.ok(intro.includes('href="#add-to-project"'));
     assert.ok(html.includes('data-copy-text="cd treedb-key\ngo run ."'));
     assert.ok(html.includes(`data-copy-text="go get github.com/snissn/gomap/TreeDB@${goVersion}"`));
     assert.ok(html.includes('id="add-to-project"'));
@@ -116,10 +118,10 @@ test("the docs lead with the database tasks and starter projects", () => {
     assert.ok(index > 0, marker);
     return text.slice(0, index);
   };
-  const intro = before(html, 'id="install"');
-  const md = before(readFileSync("dist/docs.md", "utf8"), "## Index a Git repository");
+  const md = readFileSync("dist/docs.md", "utf8");
+  assert.doesNotMatch(html + md, /id="install"|## Index a Git repository/);
   const guide = readFileSync("dist/llms.txt", "utf8");
-  for (const page of [intro, md, guide]) {
+  for (const page of [html, md, guide]) {
     const release = before(page, "Go examples from source");
     const source = page.slice(release.length);
     for (const text of [goVersion, keyZip, rangeZip, indexZip, eventsZip]) assert.ok(release.includes(text), text);
@@ -133,14 +135,15 @@ test("the docs lead with the database tasks and starter projects", () => {
     keyZip, rangeZip, indexZip, eventsZip, snapshotZip, parquetZip, "/engine#range-scan", "/engine#index-example", "/analytics#json-example",
     "/#browser-demo", "/engine#browser", "/object-storage#browser-demo", "/object-storage#wasm-build", "/object-storage#go-snapshot",
   ]) {
-    assert.ok(intro.includes(`href="${url}"`), url);
+    assert.ok(html.includes(`href="${url}"`), url);
     assert.ok(md.includes(`(https://treedb.dev${url})`), url);
   }
-  for (const id of [
-    "engine-quickstart", "parquet-ingest", "install", "multirepo", "dashboard",
-    "commit-pinning", "agent-memory", "pi-extension", "okf-bundles",
+  const mcp = readFileSync("dist/agent-docs/index.html", "utf8");
+  for (const [doc, ids] of [
+    [html, ["engine-quickstart", "parquet-ingest"]],
+    [mcp, ["install", "multirepo", "dashboard", "commit-pinning", "agent-memory", "pi-extension", "okf-bundles"]],
   ]) {
-    assert.ok(html.includes(`href="#${id}"`) && html.includes(`id="${id}"`), id);
+    for (const id of ids) assert.ok(doc.includes(`href="#${id}"`) && doc.includes(`id="${id}"`), id);
   }
 });
 

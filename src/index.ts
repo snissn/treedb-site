@@ -2,24 +2,41 @@ import { goPackage, goReference } from "./data/go-package";
 
 const CANONICAL_ORIGIN = "https://treedb.dev";
 const AGENT_ORIGIN = "https://treedb.ai";
-const AGENT_ROUTES = new Map([
+// Public routes are scoped by hostname. The backing filenames are private
+// to the shared asset binding, including for negotiated Markdown requests.
+const AGENT_PAGES = new Map([
   ["/", "/agent-home"],
+  ["/docs", "/agent-docs"],
+  ["/benchmarks", "/agent-benchmarks"],
+  ["/use-cases", "/agent-use-cases"],
+]);
+const AGENT_ROUTES = new Map([
+  ...AGENT_PAGES,
+  ["/mcp", "/agent-home"],
   ["/index.md", "/agents.md"],
+  ["/docs.md", "/agent-docs.md"],
+  ["/benchmarks.md", "/agent-benchmarks.md"],
+  ["/use-cases.md", "/agent-use-cases.md"],
   ["/llms.txt", "/agents-llms.txt"],
+  ["/llms-full.txt", "/agent-llms-full.txt"],
   ["/palette", "/agent-palette"],
-  ["/palette/", "/agent-palette"],
   ["/pallette", "/agent-palette"],
-  ["/pallette/", "/agent-palette"],
+]);
+const DATABASE_PREVIEWS = new Set([
+  "/og-analytics.png", "/og-benchmarks.png", "/og-browser.png", "/og-btree.png", "/og-clickbench.png",
+  "/og-docs.png", "/og-engine.png", "/og-examples.png", "/og-palette.png",
 ]);
 const AGENT_ASSETS = new Set([
-  "/agents.md", "/install.sh", "/llms-full.txt", "/styles.css", "/app.js",
+  "/fonts/SourceSansPro-Bold.otf", "/fonts/SourceSansPro-It.otf", "/fonts/SourceSansPro-Regular.otf",
+  "/fonts/SourceSansPro-Semibold.otf", "/fonts/SIL%20Open%20Font%20License.txt",
+  "/agents.md", "/install.sh", "/styles.css", "/app.js",
   "/favicon.svg", "/favicon-dark.svg", "/favicon-light.svg", "/og-agents.png",
   "/treedb-logo-light.svg", "/treedb-logo-dark.svg",
   "/palette-colors.js", "/agent-palette/studio.css", "/agent-palette/studio.js", "/agent-palette/theme.js",
   "/agent-palette/fonts.css", "/agent-palette/font-licenses.txt",
   "/agent-palette/space-grotesk.woff2", "/agent-palette/ibm-plex-mono.woff2",
   "/agent-palette/source-sans-400.woff2", "/agent-palette/source-sans-600.woff2", "/agent-palette/source-sans-700.woff2",
-  "/agent-home/home.css", "/agent-home/share.png",
+  "/agent-home/site.css", "/agent-home/home.css", "/agent-home/reference.css", "/agent-home/share.png",
 ]);
 const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/snissn/treedb";
@@ -42,7 +59,9 @@ const DATABASE_PAGES = {
 const MARKDOWN_ALTERNATES: Record<string, string> = {
   ...DATABASE_PAGES,
   "/agent-home": "/agents.md",
-  "/agents": "/agents.md",
+  "/agent-docs": "/agent-docs.md",
+  "/agent-benchmarks": "/agent-benchmarks.md",
+  "/agent-use-cases": "/agent-use-cases.md",
   "/palette": DATABASE_PAGES["/pallette"],
 };
 
@@ -97,7 +116,7 @@ function withSecurityHeaders(response: Response, pathname: string, varyAccept = 
     headers.set("Vary", "Accept");
   }
 
-  if (["/install.sh", "/llms.txt", "/agents-llms.txt", "/llms-full.txt"].includes(pathname)) {
+  if (["/install.sh", "/llms.txt", "/agents-llms.txt", "/llms-full.txt", "/agent-llms-full.txt"].includes(pathname)) {
     headers.set("Content-Type", "text/plain; charset=utf-8");
     headers.set("Cache-Control", "public, max-age=300");
   } else if (pathname.endsWith(".md")) {
@@ -123,7 +142,7 @@ function discoveryResponse(request: Request, pathname: string, agentSite: boolea
   }
 
   const origin = agentSite ? AGENT_ORIGIN : CANONICAL_ORIGIN;
-  const paths = agentSite ? ["/"] : Object.keys(DATABASE_PAGES);
+  const paths = agentSite ? [...AGENT_PAGES.keys()] : Object.keys(DATABASE_PAGES);
   const robots = pathname === "/robots.txt";
   // Only advertise the sitemap. Leave crawler permissions to the zone's managed policy.
   const body = robots
@@ -141,6 +160,13 @@ ${paths.map(path => `  <url><loc>${origin}${path}</loc></url>`).join("\n")}
   }), pathname);
 }
 
+async function missingPage(request: Request, env: Env, route: string): Promise<Response> {
+  const page = await env.ASSETS.fetch(new Request(new URL(route, request.url), request));
+  return withSecurityHeaders(new Response(request.method === "HEAD" ? null : page.body, {
+    status: 404, headers: page.headers,
+  }), route);
+}
+
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
@@ -151,25 +177,6 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
 
   const agentSite = host === "treedb.ai";
   const discovery = url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml";
-  if (agentSite && !discovery) {
-    // Keep /agents on .dev as a 200 alias. Clients may still have the old
-    // .ai -> .dev/agents permanent redirect cached.
-    const path = normalizeRoute(url.pathname);
-    if (path === "/agents" || path === "/agents/index.html" || path === "/index.html") {
-      return redirectPermanent(`${AGENT_ORIGIN}/${url.search}`);
-    }
-    if (path === "/install") {
-      return redirectPermanent(`${AGENT_ORIGIN}/install.sh${url.search}`);
-    }
-    const asset = AGENT_ROUTES.get(url.pathname);
-    if (asset) {
-      url.pathname = asset;
-      request = new Request(url.toString(), request);
-    } else if (!AGENT_ASSETS.has(url.pathname) && !url.pathname.startsWith("/fonts/")) {
-      return redirectPermanent(`${CANONICAL_ORIGIN}${url.pathname}${url.search}`);
-    }
-  }
-
   // treedb.cloud -> 301 to canonical root until hosted SaaS tier launches
   if (host === "treedb.cloud" || host === "www.treedb.cloud") {
     return redirectPermanent(`${CANONICAL_ORIGIN}/`);
@@ -200,19 +207,46 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     return discoveryResponse(request, url.pathname, agentSite);
   }
 
-  // Don't expose the agent site's backing files on .dev. With drop-trailing-slash
-  // the asset binding serves the existing 404 document at /404.
-  if (!agentSite && /^\/agent-(?:home|palette)(?:\/|$)/.test(url.pathname)) {
-    url.pathname = "/404";
-    const page = await env.ASSETS.fetch(new Request(url.toString(), request));
-    return withSecurityHeaders(new Response(request.method === "HEAD" ? null : page.body, {
-      status: 404, headers: page.headers,
-    }), url.pathname);
+  const path = normalizeRoute(url.pathname);
+  if (path === "/install") {
+    return redirectPermanent(`${AGENT_ORIGIN}/install.sh${url.search}`);
   }
 
-  // Short CLI installer alias (/install -> /install.sh)
-  if (url.pathname === "/install") {
-    return redirectPermanent(`${CANONICAL_ORIGIN}/install.sh`);
+  if (agentSite) {
+    if (path === "/agents" || path === "/agents/index.html" || path === "/index.html") {
+      return redirectPermanent(`${AGENT_ORIGIN}/${url.search}`);
+    }
+    const route = path.replace(/\/index\.html$/, "");
+    const asset = AGENT_ROUTES.get(route);
+    if (asset) {
+      url.pathname = asset;
+      request = new Request(url.toString(), request);
+    } else if (Object.hasOwn(DATABASE_PAGES, route) || Object.values(DATABASE_PAGES).includes(path) || DATABASE_PREVIEWS.has(path)
+      || /^\/(?:examples|demo)\//.test(path) || path === "/treedb-deep-reports.zip") {
+      return redirectPermanent(`${CANONICAL_ORIGIN}${url.pathname}${url.search}`);
+    } else if (!AGENT_ASSETS.has(url.pathname)) {
+      return missingPage(request, env, "/agent-404");
+    }
+  } else {
+    // Older browsers may still cache a 301 from .ai/ to .dev/agents.
+    // The separate .ai/mcp URL serves the canonical homepage without a loop.
+    if (path === "/agents" || path === "/agents/index.html") {
+      return redirectPermanent(`${AGENT_ORIGIN}/mcp${url.search}`);
+    }
+    if (path === "/agents.md" || path === "/agents-llms.txt") {
+      const destination = path === "/agents.md" ? path : "/llms.txt";
+      return redirectPermanent(`${AGENT_ORIGIN}${destination}${url.search}`);
+    }
+    // Check the path the asset binding would resolve, including escaped bytes.
+    let decoded: string;
+    try {
+      decoded = new URL(CANONICAL_ORIGIN + decodeURIComponent(url.pathname)).pathname;
+    } catch {
+      return missingPage(request, env, "/404");
+    }
+    if (/^\/+agent(?:-|s(?:[.\/-]|$))/.test(decoded)) {
+      return missingPage(request, env, "/404");
+    }
   }
 
   // Content negotiation: serve clean Markdown alternates when clients send Accept: text/markdown

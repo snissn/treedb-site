@@ -7,7 +7,9 @@ import { goAdd, goQuickstart, keyZip, rangeZip, runKeyZip, scanSteps } from "../
 import { examples as parquetExamples } from "../src/content/docs-examples.ts";
 import { mirrorExample, parquetExample } from "../src/content/object-storage-examples.ts";
 import { parquetZip, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
-import { cases, starters } from "../src/data/use-cases.mjs";
+import { useWorker } from "./worker-preview.mjs";
+import { agents, database, engineOperations } from "../src/data/workloads.mjs";
+import { databaseCases, agentCases, starters } from "../src/data/use-cases.mjs";
 import { policies, count, operationRates } from "../src/data/engine.mjs";
 import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
@@ -20,12 +22,13 @@ import { checkBrowserRuntime } from "./check-browser-runtime.mjs";
 import { checkAgentPalette } from "./check-agent-palette.mjs";
 
 const pages = [
-  "/", "/agents/", "/use-cases/", "/engine/", "/object-storage/", "/analytics/",
+  "/", "/use-cases/", "/engine/", "/object-storage/", "/analytics/",
   "/benchmarks/", "/clickbench/", "/docs/", "/palette/", "/pallette/", "/404.html",
 ];
-let origin;
+const origin = "https://treedb.dev";
+const agent = "https://treedb.ai";
 async function open(page, path) {
-  const result = await page.goto(origin + path);
+  const result = await page.goto(new URL(path, origin).href);
   assert.equal(result?.status(), 200, `Could not load ${path} from ${dist}`);
   await page.evaluate(() => document.fonts.ready);
 }
@@ -179,10 +182,11 @@ async function checkJSON(page) {
 // Each visit downloads the project once, just like the primary keyboard path.
 async function checkStaticGo(browser) {
   const page = await browser.newPage({ javaScriptEnabled: false });
+  await useWorker(page);
   try {
     for (const [path, id] of [["/", "#quickstart"], ["/docs/", "#engine-quickstart"]]) {
       await open(page, path + id);
-      assert.ok(await page.locator(`#go-download a[href="${keyZip}"]`).isVisible());
+      assert.ok(await page.locator(`.intro a[href="${keyZip}"]`).isVisible());
       const section = page.locator(id);
       await checkProject(page, section, keyZip);
       assert.equal(await section.locator("pre").first().innerText(), runKeyZip);
@@ -202,23 +206,35 @@ async function checkStaticGo(browser) {
 async function checkGoEntry(page, route, guide) {
   await open(page, route);
   await captureCopies(page);
-  const intro = page.locator("#go-download");
-  const zip = intro.locator(`a[href="${keyZip}"]`);
-  const bounds = await zip.boundingBox();
-  assert.ok(bounds.y >= 0 && bounds.height >= 44 && bounds.y + bounds.height <= page.viewportSize().height);
-  assert.ok(await intro.locator("p").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  const intro = page.locator(".intro");
+  const primary = intro.locator('[data-ui="Action.primary"]');
+  const bounds = await primary.boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.height >= 40 && bounds.y + bounds.height <= page.viewportSize().height, route + " primary action");
   const tabTo = async selector => {
     await page.keyboard.press("Tab");
     assert.equal(await page.locator(selector + ":focus").count(), 1, route + " focus " + selector);
   };
   await tabTo(".skip-link");
   await page.keyboard.press("Enter");
-  await tabTo(`#go-download a[href="${keyZip}"]`);
+  if (route === "/") {
+    await tabTo('.intro a[href="#browser-demo"]');
+    await tabTo('.intro a[href="/engine#eng-native"]');
+  } else {
+    await tabTo('.intro a[href="/#browser-demo"]');
+  }
+  await tabTo(`.intro a[href="${keyZip}"]`);
   await checkProject(page, intro, keyZip);
-  await tabTo('#go-download a[href="#add-to-project"]');
-  await page.keyboard.press("Enter");
-  assert.equal(new URL(page.url()).hash, "#add-to-project");
-  await tabTo("#add-to-project [data-copy-text]");
+  if (route === "/docs/") {
+    await tabTo('#go-download a[href="#add-to-project"]');
+    await page.keyboard.press("Enter");
+    assert.equal(new URL(page.url()).hash, "#add-to-project");
+    await tabTo("#add-to-project [data-copy-text]");
+  } else {
+    await tabTo('.intro a[href="#quickstart"]');
+    await page.keyboard.press("Enter");
+    assert.equal(new URL(page.url()).hash, guide);
+    await page.locator("#add-to-project [data-copy-text]").focus();
+  }
   await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(() => window.copiedCommand), goAdd);
   const command = page.locator("#add-to-project pre code");
@@ -252,7 +268,10 @@ async function checkQuickstart(page) {
   assert.ok(await demo.isVisible());
   assert.equal(await demo.getAttribute("target"), "_blank");
 
-  await open(page, "/engine/");
+  await page.locator('.intro a[href="/engine#eng-native"]').press("Enter");
+  await page.waitForURL(origin + "/engine#eng-native");
+  assert.ok(await page.locator("#eng-native pre").isVisible());
+  assert.match(await page.locator("#eng-native pre").textContent(), /treedb-native-server/);
   assert.equal(await page.locator("#eng-go pre").textContent(), goAdd);
   await page.locator('a[href="#range-scan"]').click();
   const scan = page.locator("#range-scan");
@@ -277,7 +296,7 @@ async function checkQuickstart(page) {
     assert.ok(await task.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), href);
   }
   for (const zip of [rangeZip, indexZip, eventsZip]) await checkProject(page, page.locator("main"), zip);
-  for (const href of ["#install", "#engine-quickstart"]) {
+  for (const href of ["#engine-quickstart"]) {
     const link = page.locator(`.intro a[href="${href}"]`);
     assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom < 500));
     await link.click();
@@ -298,7 +317,7 @@ async function checkQuickstart(page) {
     ["dash-memory", /memory-serve --http 127\.0\.0\.1:7338/],
     ["doc-pq-columns", /COPY selected/],
   ]) {
-    await open(page, "/docs/?guide=" + id + "#" + id);
+    await open(page, (id === "dash-memory" ? agent : origin) + "/docs/?guide=" + id + "#" + id);
     const panel = page.locator("#" + id);
     await panel.waitFor({ state: "visible" });
     assert.equal(await panel.evaluate(el => el.closest("details").open), true);
@@ -325,10 +344,10 @@ async function checkQuickstart(page) {
     assert.equal(await page.evaluate(() => window.copiedCommand), code);
   }
 
-  await open(page, "/agents/?from=trial");
+  await open(page, agent + "/?from=trial");
   const original = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
-  await checkFirstVisit(page, ".intro", ".walkthrough");
+  await checkFirstVisit(page, ".intro", ".trace");
   await page.setViewportSize(original);
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
     value: { writeText: async text => { window.copiedCommand = text; } },
@@ -341,19 +360,19 @@ async function checkQuickstart(page) {
   assert.equal(await cli.getByText(trial.path, { exact: true }).getAttribute("href"), trial.href);
 
   // A new document exercises initial focus and scrolling on a deep link.
-  await open(page, "/agents/#agents-pi");
+  await open(page, agent + "/#agents-pi");
   const setup = page.locator("#setup");
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://treedb.ai/");
   assert.equal(await setup.getByRole("tab", { name: "Pi", exact: true }).getAttribute("aria-selected"), "true");
   assert.ok(await setup.getByText(setupScope, { exact: true }).evaluate(el => {
     const rect = el.getBoundingClientRect();
     const copy = el.closest("[data-workbench]").querySelector(".tab-panel.is-active [data-copy-target]");
-    return rect.top >= document.querySelector(".site-header").getBoundingClientRect().bottom - 1 &&
+    return rect.top >= -1 &&
       rect.bottom <= copy.getBoundingClientRect().top;
   }), "Setup scope must be visible before copying from a deep link");
   assert.ok(await setup.getByRole("tabpanel").locator("[data-copy-target]").evaluate(button => {
     const rect = button.getBoundingClientRect();
-    return rect.top >= document.querySelector(".site-header").getBoundingClientRect().bottom && rect.bottom <= innerHeight;
+    return rect.top >= 0 && rect.bottom <= innerHeight;
   }), "A direct setup link must keep the tab controls and Copy in view");
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
     value: { writeText: async text => { window.copiedCommand = text; } },
@@ -378,7 +397,7 @@ async function checkQuickstart(page) {
     }
   }
   for (const id of ["memory", "mem0", "es"]) {
-    await page.goto(origin + "/agents/#qs-" + id);
+    await page.goto(agent + "/#qs-" + id);
     const target = page.locator("#qs-" + id);
     await target.waitFor({ state: "visible" });
     assert.equal(await page.locator("#qs-tab-" + id).getAttribute("aria-selected"), "true");
@@ -387,22 +406,74 @@ async function checkQuickstart(page) {
     await button.click();
     assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
   }
-  await page.goto(origin + "/agents/#multi-agent-coordination");
+  await page.goto(agent + "/#multi-agent-coordination");
   assert.ok(await page.locator("#multi-agent-coordination table").isVisible());
   await checkAgentTable(page);
+}
+
+async function checkProductRoutes(browser) {
+  const viewport = { width: 320, height: 740 };
+  const page = await browser.newPage({ viewport, colorScheme: "dark" });
+  try {
+    await useWorker(page);
+    for (const [from, to, id, selector] of [
+      ["/docs", "/docs", "install", "#install"],
+      ["/docs", "/docs", "tab-dash-memory", "#dashboard[open] #dash-memory"],
+      ["/object-storage", "/docs", "obj-bucket", "#obj-bucket"],
+      ["/use-cases", "/use-cases", "agent-memory", "#agent-memory[open]"],
+      ["/benchmarks", "/benchmarks", "token-diet", "#agent-results"],
+      ["/benchmarks", "/benchmarks", "suite-codegraph", "#agent-suites"],
+    ]) {
+      await page.goto(origin + from + "#" + id, { waitUntil: "commit" });
+      await page.waitForURL(agent + to + "?from-treedb-dev=1#" + id);
+      await page.locator(selector).waitFor({ state: "visible" });
+    }
+    await page.goto(origin + "/docs?via=old&tag=a&tag=b#install", { waitUntil: "commit" });
+    await page.waitForURL(agent + "/docs?via=old&tag=a&tag=b&from-treedb-dev=1#install");
+    await page.locator("#install").waitFor({ state: "visible" });
+    for (const path of ["/docs#engine-quickstart", "/benchmarks#core-engine", "/docs#unknown", "/docs?from-treedb-dev=1#install"]) {
+      await open(page, path);
+      assert.equal(page.url(), origin + path);
+    }
+    await open(page, agent + "/docs");
+    await page.locator("[data-agent-mode]").click();
+    await open(page, agent + "/benchmarks");
+    await assertLayout(page, "light");
+    await open(page, "/benchmarks");
+    await assertLayout(page, "dark");
+  } finally {
+    await page.close();
+  }
+
+  const reader = await browser.newPage({ viewport, javaScriptEnabled: false });
+  try {
+    await useWorker(reader);
+    for (const [path, selector] of [
+      ["/docs", "#install"], ["/use-cases", "#agent-memory summary"], ["/benchmarks", "#agent-results"],
+    ]) {
+      await open(reader, path);
+      const fallback = reader.locator("[data-mcp-bookmarks]");
+      assert.equal(await fallback.getAttribute("href"), agent + path);
+      await fallback.click();
+      await reader.locator(selector).waitFor({ state: "visible" });
+      assert.equal(reader.url(), agent + path);
+    }
+  } finally {
+    await reader.close();
+  }
 }
 
 async function checkColdLink(browser) {
   const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
   try {
-    await page.route("**/*", r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+    await useWorker(page);
     // Control the font swap independently of Chromium's cache and scroll anchoring.
     await page.addInitScript(() => {
       const ready = new Promise(resolve => { window.finishFonts = resolve; });
       Object.defineProperty(document.fonts, "ready", { value: ready });
     });
     for (const interacted of [false, true]) {
-      await page.goto(origin + "/use-cases/?cold=" + Number(interacted) + "#agent-memory");
+      await page.goto(origin + "/use-cases/?cold=" + Number(interacted) + "#embedded-kv");
       const gap = await page.evaluate(async (interacted) => {
         const target = document.querySelector("details:target");
         const header = document.querySelector(".site-header");
@@ -420,8 +491,8 @@ async function checkColdLink(browser) {
     }
     // The palette editor loads separately and can push the example down.
     await page.route("**/palette.js", async route => {
-      const response = await route.fetch();
-      await route.fulfill({ response, body: "await window.editorReady;\n" + await response.text() });
+      const body = await readFile(dist + "/palette.js", "utf8");
+      await route.fulfill({ contentType: "application/javascript", body: "await window.editorReady;\n" + body });
     });
     await page.addInitScript(() => {
       window.editorReady = new Promise(resolve => { window.showEditor = resolve; });
@@ -446,6 +517,13 @@ async function checkUseCases(page) {
     const link = page.locator(`.intro a[href="${href}"]`);
     assert.ok(await link.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), href);
   }
+  await checkCaseLinks(page, origin, databaseCases, ["json-results"]);
+  assert.ok(await page.locator("#json-results .benchmark-query-table").isVisible());
+  await open(page, agent + "/use-cases/");
+  await checkCaseLinks(page, agent, agentCases, ["runnable-kits", "footprint-tco"]);
+}
+
+async function checkCaseLinks(page, host, cases, extra) {
   const list = page.locator("#workloads details");
   assert.equal(await list.count(), cases.length);
   for (const { id, primary } of cases) {
@@ -458,21 +536,20 @@ async function checkUseCases(page) {
     await summary.press("Space");
     assert.ok(!await action.isVisible(), id);
   }
-  for (const id of [...cases.map(item => item.id), "runnable-kits", "footprint-tco", "json-results"]) {
-    await page.goto(origin + "/use-cases/#" + id);
+  for (const id of [...cases.map(item => item.id), ...extra]) {
+    await page.goto(host + "/use-cases/#" + id);
     const heading = page.locator(`details#${id}[open] > summary`);
     await heading.waitFor({ state: "visible" });
     await page.evaluate(() => document.fonts.ready);
     assert.ok(await heading.evaluate(el => el.getBoundingClientRect().top >=
-      document.querySelector(".site-header").getBoundingClientRect().bottom &&
+      (document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0) &&
       el.getBoundingClientRect().bottom < innerHeight), id);
     if (id === "footprint-tco") {
       const table = page.locator('#footprint-tco [data-ui="DataTable.comparison"]');
-      assert.equal(await table.locator("tbody tr a").count(), 5);
+      assert.equal(await table.locator("tbody tr a").count(), 4);
       assert.ok(await table.evaluate(el => el.scrollWidth <= el.clientWidth));
     }
   }
-  assert.ok(await page.locator("#json-results .benchmark-query-table").isVisible());
 }
 
 async function checkSnapshot(page) {
@@ -563,8 +640,10 @@ async function checkPublicPack(page) {
   }));
   await build.locator("[data-copy-text]").press("Enter");
   assert.equal(await page.evaluate(() => window.copiedCommand), await build.locator("pre").textContent());
+  await open(page, agent + "/docs/");
+  await captureCopies(page);
   const demo = page.locator("#quickstart [data-workbench]").filter({ has: page.locator("#obj-gh-release") });
-  await page.getByRole("link", { name: "Try the CLI" }).click();
+  await page.getByRole("link", { name: "Search a public index", exact: true }).click();
   const tabs = demo.getByRole("tab");
   assert.equal(await tabs.count(), 2);
   for (const [n, title] of ["RFC 9110", "Attention Is All You Need"].entries()) {
@@ -578,7 +657,7 @@ async function checkPublicPack(page) {
     assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
   }
 
-  await page.goto(origin + "/object-storage/#obj-bucket");
+  await page.goto(agent + "/docs/#obj-bucket");
   await page.locator("#obj-bucket").waitFor({ state: "visible" });
   assert.equal(await page.locator("#tab-obj-bucket").getAttribute("aria-selected"), "true");
   assert.ok(await page.locator("#obj-bucket").isVisible());
@@ -621,7 +700,7 @@ async function checkClickBench(page, theme) {
 }
 
 async function checkCopies(page) {
-  for (const path of ["/docs/", "/use-cases/", "/object-storage/"]) {
+  for (const path of ["/docs/", "/object-storage/", agent + "/docs/", agent + "/use-cases/"]) {
     await open(page, path);
     await page.evaluate(() => {
       document.querySelectorAll("details").forEach(panel => panel.open = true);
@@ -645,25 +724,27 @@ async function checkCopies(page) {
   }
 }
 
-async function checkBenchmarkTabs(page, theme) {
-  await open(page, "/benchmarks/");
+async function checkBenchmarkIndex(page, host, theme, workloads) {
+  await open(page, host + "/benchmarks/");
   const tabs = page.getByRole("tablist", { name: /benchmark/i }).getByRole("tab");
   const all = page.locator('[data-suite-filter="all"]');
-  const clickHouse = page.locator('[data-suite-filter="clickhouse"]');
-  const panel = page.locator('[data-suite="clickhouse"]');
+  const panel = page.locator(`[data-suite="${workloads[0].key}"]`);
   const first = tabs.first();
   assert.equal(await first.getAttribute("aria-selected"), "true");
   const index = page.locator("#benchmark-index");
   const reportLinks = index.locator('a[href^="#"]');
-  assert.equal(await reportLinks.count(), 9);
+  const reports = host === origin ? [...workloads, ...engineOperations] : workloads;
+  assert.deepEqual(await reportLinks.evaluateAll(links => links.map(link => link.hash)), reports.map(item => item.href));
   for (const link of await reportLinks.all()) {
     const href = await link.getAttribute("href");
     await link.click();
     const chapter = page.locator(href);
     await chapter.waitFor({ state: "visible" });
-    assert.ok(await chapter.locator("h2 + p").first().evaluate(el => {
+    const finding = await chapter.evaluate(el => el.matches("details,h3")) ? chapter : chapter.locator("h2 + p").first();
+    assert.ok(await finding.evaluate(el => {
       const rect = el.getBoundingClientRect();
-      return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth;
+      const bottom = el.matches("details") ? el.querySelector("summary").getBoundingClientRect().bottom : rect.bottom;
+      return rect.top >= 0 && bottom <= innerHeight && rect.right <= innerWidth;
     }), href + " must show a finding on arrival");
     await page.goBack();
     await index.waitFor({ state: "visible" });
@@ -700,6 +781,14 @@ async function checkBenchmarkTabs(page, theme) {
     await assertLayout(page, theme);
   }
 
+}
+
+async function checkBenchmarkTabs(page, theme) {
+  await checkBenchmarkIndex(page, agent, theme, agents);
+  await checkBenchmarkIndex(page, origin, theme, database);
+  const clickHouse = page.locator('[data-suite-filter="clickhouse"]');
+  const panel = page.locator('[data-suite="clickhouse"]');
+  const first = page.locator('[data-suite-filter="overview"]');
   await page.locator('[data-suite-filter="engine"]').click();
   const chart = page.locator("[data-comparison]");
   const rates = chart.locator("table:visible");
@@ -723,7 +812,7 @@ async function checkBenchmarkTabs(page, theme) {
   }
 
   const operations = page.locator("#document-operations");
-  await operations.locator("summary").click();
+  if (!(await operations.evaluate(el => el.open))) await operations.locator("summary").click();
   await operations.locator("table").waitFor({ state: "visible" });
   // Uppercasing the micro sign makes it look like the abbreviation for milliseconds.
   assert.deepEqual((await operations.locator("thead th").allTextContents()).slice(-2),
@@ -738,7 +827,7 @@ async function checkBenchmarkTabs(page, theme) {
     assert.equal(new URL(page.url()).hash, "#" + id);
     assert.equal(await clickHouse.getAttribute("aria-selected"), "true");
     assert.ok(await panel.isVisible());
-    assert.ok(await page.locator('[data-suite="token-diet"]').isHidden());
+    assert.equal(await page.locator('[data-suite="token-diet"]').count(), 0);
     await assertLayout(page, theme);
     assert.ok(await panel.locator("h2").first().evaluate(el => {
       const rect = el.getBoundingClientRect();
@@ -871,15 +960,16 @@ server.listen(0, "127.0.0.1");
 let browser;
 try {
   await once(server, "listening");
-  origin = `http://127.0.0.1:${server.address().port}`;
+  const preview = `http://127.0.0.1:${server.address().port}`;
   browser = await launchBrowser();
+  await checkProductRoutes(browser);
   await checkColdLink(browser);
-  await checkBrowserRuntime(browser, origin);
-  await checkBrowserExample(browser, origin);
+  await checkBrowserRuntime(browser, preview);
+  await checkBrowserExample(browser, preview);
   await checkStaticGo(browser);
-  await checkRangeExample(browser, origin);
-  await checkAgentPalette(browser, origin + "/agent-palette/");
-  await checkAgentHome(browser, origin + "/agent-home/");
+  await checkRangeExample(browser, preview);
+  await checkAgentPalette(browser, agent + "/palette/");
+  await checkAgentHome(browser, agent + "/");
   for (const width of [390, 1440]) {
     for (const theme of ["light", "dark"]) {
       const context = await browser.newContext({ viewport: { width, height: 930 }, colorScheme: theme });
@@ -891,8 +981,11 @@ try {
         page.on("response", (response) => {
           if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
         });
-        await page.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-        for (const path of pages) {
+        await useWorker(page);
+        await page.addInitScript(mode => {
+          if (location.hostname === "treedb.ai") localStorage.setItem("treedb-theme", mode);
+        }, theme);
+        for (const path of [...pages, ...["/docs/", "/use-cases/", "/benchmarks/"].map(path => agent + path)]) {
           await open(page, path);
           assert.equal(await page.locator("main h1").count(), 1, path);
           await assertLayout(page, theme);

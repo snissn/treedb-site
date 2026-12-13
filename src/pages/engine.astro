@@ -18,10 +18,11 @@ import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import GoSetup from "../content/GoSetup.astro";
 import Workbench from "../patterns/Workbench.astro";
+import { searchExample } from "../data/product.mjs";
 import { engineLinks, examples } from "../content/engine-examples";
 
-const title = "TreeDB in Go — Keys, range scans and secondary indexes";
-const description = "Scan city keys in order or find a customer by email with a unique index. Run the Go examples and see how TreeDB handles updates and snapshots.";
+const title = "TreeDB engine — Keys, indexes, search and deployment";
+const description = "Scan city keys in order or find a customer by email with a unique index. Combine text and vector search. Embed the engine in Go or run a local server.";
 const metadata = {
   title, description,
   canonicalPath: "/engine",
@@ -39,11 +40,13 @@ const metadata = {
 <Site {...metadata}>
   <Page template="product">
     <Card slot="hero" variant="split">
-      <Hero variant="headline" kicker="Storage engine · Go" title="Read one key or a whole range.">
+      <Hero variant="headline" kicker="TreeDB database engine" title="Read one key or a whole range.">
         <p>TreeDB keeps keys in byte order in a B+Tree. Look up a single airport or start at one airport code and read the next few in order.</p>
         <Group layout="row">
           <Action href="#range-scan" tone="primary">Try a range scan</Action>
           <a href="#index-example">Look up an email ↓</a>
+          <a href="#search">Search documents ↓</a>
+          <a href="#eng-native">Run a server ↓</a>
           <a href="#browser">Try WebAssembly ↓</a>
         </Group>
       </Hero>
@@ -113,6 +116,16 @@ const metadata = {
         </Card>
       </Grid>
     </Section>
+    <Section id="search">
+      <Kicker>Collections · Full-text and vector search</Kicker>
+      <h2>{searchExample.title}</h2>
+      <p>{searchExample.text}</p>
+      <p>{searchExample.hybrid}</p>
+      <Group layout="row">
+        <a href={engineLinks.hybrid}>See the SearchHybrid example and limits ↗</a>
+        <a href="/benchmarks#vector-quantized-codecs">Compare speed, memory and recall →</a>
+      </Group>
+    </Section>
     <Section id="browser">
       <Kicker>Experimental · WebAssembly</Kicker>
       <h2>Read a saved key after a reload</h2>
@@ -140,12 +153,12 @@ const metadata = {
           <Kicker>Deployment</Kicker>
           <h2>Embed TreeDB in Go or run a local server</h2>
           <p>Embed TreeDB for direct calls from Go. To try a driver, run the MongoDB gateway or the native TCP server from the root of <a href={engineLinks.source}>this source checkout</a>. Both examples listen on localhost.</p>
-          <p>The gateway supports a subset of MongoDB. <a href={engineLinks.gateway}>Check your commands and write concerns ↗</a></p>
+          <p>The gateway implements a subset of the MongoDB wire protocol. Use the native server with a TreeDB client. <a href={engineLinks.gateway}>Check your commands and write concerns ↗</a></p>
         </Group>
         <Workbench title="Connect to TreeDB" label="TreeDB engine deployment modes" tabs={examples}>
           <Fragment slot="eng-go"><p>Add this dependency to a Go 1.26 module. <a href="/#quickstart">Write your first key →</a></p></Fragment>
           <Fragment slot="eng-mongo"><p>Keep the server running and connect your MongoDB driver to <code>mongodb://127.0.0.1:27130/?directConnection=true</code>.</p></Fragment>
-          <Fragment slot="eng-native"><p>Use a <a href={engineLinks.native}>TreeDB native client</a> on <code>127.0.0.1:17130</code>. This port speaks TreeDB’s own protocol.</p></Fragment>
+          <Fragment slot="eng-native"><p>Run from the root of <a href={engineLinks.source}>this source checkout</a>. Connect with a <a href={engineLinks.native}>TreeDB native client</a> on <code>127.0.0.1:17130</code>. This port speaks TreeDB’s own protocol.</p></Fragment>
         </Workbench>
       </Card>
     </Section>

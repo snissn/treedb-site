@@ -10,59 +10,12 @@ import {
   accentScale, brandGreen, harmonizePaper, parseHex, weightedMix,
 } from "../public/palette-colors.js";
 import { labelPair, measureHarmony } from "../public/palette.js";
+import { loadWorker, makeMockEnv } from "../scripts/worker-preview.mjs";
 import { goVersion } from "../src/data/go-package.ts";
 import { clickhouseQueries, studioQueries } from "../src/data/queries.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
-
-async function loadWorker() {
-  const esbuild = await import("esbuild");
-  const result = await esbuild.build({
-    entryPoints: [path.join(ROOT, "src/index.ts")],
-    bundle: true,
-    format: "esm",
-    write: false,
-  });
-  const code = result.outputFiles[0].text;
-  const dataUrl = `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
-  return import(dataUrl);
-}
-
-function makeMockEnv() {
-  return {
-    ASSETS: {
-      async fetch(req) {
-        const u = new URL(typeof req === "string" ? req : req.url);
-        let rel = u.pathname === "/" ? "index.html" : u.pathname.replace(/^\//, "");
-        let candidate = path.join(DIST, rel);
-        if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
-          candidate = path.join(candidate, "index.html");
-        } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}/index.html`)) {
-          candidate = `${candidate}/index.html`;
-        }
-        if (!fs.existsSync(candidate)) {
-          const notFound = path.join(DIST, "404.html");
-          return new Response(fs.readFileSync(notFound), {
-            status: 404,
-            headers: { "Content-Type": "text/html; charset=utf-8" },
-          });
-        }
-        const ext = path.extname(candidate);
-        const ct = {
-          ".html": "text/html; charset=utf-8",
-          ".css": "text/css",
-          ".js": "application/javascript",
-          ".png": "image/png",
-        }[ext] ?? "application/octet-stream";
-        return new Response(req.method === "HEAD" ? null : fs.readFileSync(candidate), {
-          status: 200,
-          headers: { "Content-Type": ct },
-        });
-      },
-    },
-  };
-}
 
 function foundationDeclarations(css, selector) {
   const start = css.indexOf(`\n${selector} {`);
@@ -171,7 +124,17 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const required = [
     "index.html",
-    "agents/index.html",
+    "agent-home/index.html",
+    "agent-docs/index.html",
+    "agent-use-cases/index.html",
+    "agent-benchmarks/index.html",
+    "agent-404/index.html",
+    "agent-home/site.css",
+    "agent-home/reference.css",
+    "agent-docs.md",
+    "agent-use-cases.md",
+    "agent-benchmarks.md",
+    "agent-llms-full.txt",
     "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
@@ -245,7 +208,6 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const htmlPages = [
     "index.html",
-    "agents/index.html",
     "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
@@ -269,7 +231,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
       html.includes('<span class="preview-banner-badge">Pre-Alpha</span>') &&
         html.includes("TreeDB is in Pre-Alpha Developer Preview") &&
         html.includes("— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on ") &&
-        html.includes(`<a class="preview-banner-link" href="https://github.com/snissn/${rel === "agents/index.html" ? "treedb-repo-mcp" : "gomap"}" target="_blank" rel="noopener">GitHub`) &&
+        html.includes(`<a class="preview-banner-link" href="https://github.com/snissn/gomap" target="_blank" rel="noopener">GitHub`) &&
         !html.includes("data-preview-dismiss"),
       `missing Pre-Alpha Developer Preview copy or project link in dist/${rel}`,
     );
@@ -289,7 +251,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const indexHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf-8");
-  for (const route of ["", "agents/", "benchmarks/", "docs/", "palette/"]) {
+  for (const route of ["", "use-cases/", "benchmarks/", "docs/", "palette/"]) {
     const page = fs.readFileSync(path.join(DIST, route, "index.html"), "utf-8");
     assert.equal(page.match(/id="studio-tree"/g)?.length, 1, route);
     assert.ok(page.includes('<use href="#studio-tree"'), route);
@@ -298,7 +260,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(indexHtml.includes('<span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>'), "missing two-tone TreeDB wordmark on /");
   assert.ok(indexHtml.includes('class="theme-toggle"') && indexHtml.includes("data-theme-toggle"), "missing single-icon theme toggle button on /");
   assert.ok(indexHtml.includes('treedb-theme') && indexHtml.includes('prefers-color-scheme: dark'), "missing zero-FOUC theme bootstrap script on /");
-  assert.match(indexHtml, /<h1[^>]*>An embedded database for Go\.<\/h1>/);
+  assert.match(indexHtml, /<h1[^>]*>One database for documents, search and analytics\.<\/h1>/);
   assert.doesNotMatch(indexHtml, /SWE-bench|treedb-repo-mcp setup/);
   for (const snippet of [
     'href="https://treedb.ai/"',
@@ -314,17 +276,22 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     assert.ok(indexHtml.includes(snippet), `missing quickstart/nav snippet ${snippet} on /`);
   }
 
-  const useCasesHtml = fs.readFileSync(path.join(DIST, "use-cases/index.html"), "utf-8");
-  const useCasesMd = fs.readFileSync(path.join(DIST, "use-cases.md"), "utf-8");
+  for (const rel of ["use-cases/index.html", "use-cases.md"]) {
+    const engine = fs.readFileSync(path.join(DIST, rel), "utf8");
+    assert.ok(engine.includes("one million documents") && engine.includes("age index"), rel);
+    assert.doesNotMatch(engine, /Production Workloads|\$0|0\.89 ms|1 Binary vs\. 5 Services/);
+  }
+  const useCasesHtml = fs.readFileSync(path.join(DIST, "agent-use-cases/index.html"), "utf-8");
+  const useCasesMd = fs.readFileSync(path.join(DIST, "agent-use-cases.md"), "utf-8");
   for (const snippet of [
     "14/14", "ontology.json", "CalculatePricing", "customer-rag-demo/run_demo.sh",
     "pr-review-demo/run_pr_review_demo.sh", "treedb-repo-mcp trace-tail",
     "memory-serve --compat=server-memory", "--enable-mem0-api", "--enable-es-compat",
     "94bd6878e2353ad000dcf4ba42ad65e2489ab9a1", "1,278.03 MiB", "238.62 MiB",
-    "38,403 docs/s", "96,389 docs/s", "one million documents", "age index",
+    "38,403 docs/s", "96,389 docs/s",
   ]) {
-    assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
-    assert.ok(useCasesMd.includes(snippet), `missing ${snippet} in use-cases.md`);
+    assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on treedb.ai/use-cases`);
+    assert.ok(useCasesMd.includes(snippet), `missing ${snippet} in the MCP examples`);
   }
   for (const guide of [useCasesHtml, useCasesMd]) {
     assert.doesNotMatch(guide, /Production Workloads|\$0|0\.89 ms|1 Binary vs\. 5 Services/);
@@ -332,17 +299,17 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   for (const snippet of ['id="workloads"', "#runnable-kits", "#footprint-tco", "examples/es-compat-bench",
     "examples/server-memory-bench", "adapters/mem0", "/benchmarks#compat-adapters",
   ]) {
-    assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on /use-cases`);
+    assert.ok(useCasesHtml.includes(snippet), `missing ${snippet} on treedb.ai/use-cases`);
   }
 
-  const agentsHtml = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf-8");
+  const agentsHtml = fs.readFileSync(path.join(DIST, "agent-home/index.html"), "utf-8");
   assert.doesNotMatch(agentsHtml, /solve rate|per solved issue|go-import/);
   for (const snippet of [
     "20 SWE-bench Verified issues",
     "10/20 (50%)", "15/20 (75%)",
     "53,762 with grep to 58,638 with the handoff",
-    'href="https://treedb.dev/benchmarks#agent-results"',
-    'href="https://treedb.dev/benchmarks#token-efficiency"',
+    'href="/benchmarks#agent-results"',
+    'href="/benchmarks#token-efficiency"',
     "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
@@ -355,23 +322,24 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   }
 
   const llmsTxt = fs.readFileSync(path.join(DIST, "llms.txt"), "utf-8");
-  assert.ok(llmsTxt.includes("`v0.16.0`"), "missing v0.16.0 in llms.txt");
-  assert.ok(llmsTxt.includes("snissn/gomap@4baa97d4"), "missing snissn/gomap@4baa97d4 in llms.txt");
-  assert.ok(!llmsTxt.includes("v0.15.0"), "stale v0.15.0 found in llms.txt");
-  assert.ok(!llmsTxt.includes("v0.14.0"), "stale v0.14.0 found in llms.txt");
-  assert.ok(!llmsTxt.includes("v0.13.0"), "stale v0.13.0 found in llms.txt");
-  assert.ok(!llmsTxt.includes("v0.11.0"), "stale v0.11.0 found in llms.txt");
-  assert.ok(llmsTxt.includes("https://snissn.github.io/treedb-repo-mcp/v1/registry.json"), "missing live registry URL in llms.txt");
-  assert.ok(llmsTxt.includes("setup --emit-templates"), "missing setup --emit-templates in llms.txt");
-  assert.ok(llmsTxt.includes("--compat=server-memory"), "missing --compat=server-memory in llms.txt");
-  assert.ok(llmsTxt.includes("--auto-compact-interval"), "missing --auto-compact-interval in llms.txt");
-  assert.ok(llmsTxt.includes("--enable-mem0-api"), "missing --enable-mem0-api in llms.txt");
-  assert.ok(llmsTxt.includes("adapters/mem0/"), "missing adapters/mem0/ in llms.txt");
-  assert.ok(llmsTxt.includes("integrations/mem0-treedb/"), "missing integrations/mem0-treedb/ in llms.txt");
-  assert.ok(llmsTxt.includes("examples/pr-review-demo/"), "missing examples/pr-review-demo/ in llms.txt");
-  assert.ok(llmsTxt.includes("examples/customer-rag-demo/"), "missing examples/customer-rag-demo/ in llms.txt");
-  assert.ok(llmsTxt.includes("https://treedb.dev/use-cases"), "missing /use-cases in llms.txt");
-  assert.ok(llmsTxt.includes("https://treedb.dev/use-cases.md"), "missing /use-cases.md in llms.txt");
+  const agentGuide = fs.readFileSync(path.join(DIST, "agents-llms.txt"), "utf-8");
+  assert.ok(agentGuide.includes("`v0.16.0`"), "missing v0.16.0 in the MCP guide");
+  assert.ok(agentGuide.includes("snissn/gomap@4baa97d4"), "missing snissn/gomap@4baa97d4 in the MCP guide");
+  assert.ok(!agentGuide.includes("v0.15.0"), "stale v0.15.0 found in the MCP guide");
+  assert.ok(!agentGuide.includes("v0.14.0"), "stale v0.14.0 found in the MCP guide");
+  assert.ok(!agentGuide.includes("v0.13.0"), "stale v0.13.0 found in the MCP guide");
+  assert.ok(!agentGuide.includes("v0.11.0"), "stale v0.11.0 found in the MCP guide");
+  assert.ok(agentGuide.includes("https://snissn.github.io/treedb-repo-mcp/v1/registry.json"), "missing live registry URL in the MCP guide");
+  assert.ok(agentGuide.includes("setup --emit-templates"), "missing setup --emit-templates in the MCP guide");
+  assert.ok(agentGuide.includes("--compat=server-memory"), "missing --compat=server-memory in the MCP guide");
+  assert.ok(agentGuide.includes("--auto-compact-interval"), "missing --auto-compact-interval in the MCP guide");
+  assert.ok(agentGuide.includes("--enable-mem0-api"), "missing --enable-mem0-api in the MCP guide");
+  assert.ok(agentGuide.includes("adapters/mem0/"), "missing adapters/mem0/ in the MCP guide");
+  assert.ok(agentGuide.includes("integrations/mem0-treedb/"), "missing integrations/mem0-treedb/ in the MCP guide");
+  assert.ok(agentGuide.includes("examples/pr-review-demo/"), "missing examples/pr-review-demo/ in the MCP guide");
+  assert.ok(agentGuide.includes("examples/customer-rag-demo/"), "missing examples/customer-rag-demo/ in the MCP guide");
+  assert.ok(agentGuide.includes("https://treedb.ai/use-cases"), "missing /use-cases in the MCP guide");
+  assert.ok(agentGuide.includes("https://treedb.ai/use-cases.md"), "missing /use-cases.md in the MCP guide");
   assert.ok(indexHtml.includes("Events by collection"));
   assert.equal(indexHtml.match(/class="ch-query-group"/g)?.length, 1);
   assert.doesNotMatch(indexHtml, /qexpr|data-sql-toggle-all/);
@@ -398,12 +366,14 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(!benchHtml.includes('id="json-analytics-10m"'), "home-box 10M section must be removed from /benchmarks");
   assert.ok(benchHtml.includes("1 billion Bluesky events"), "missing ClickHouse dataset size");
 
-  for (const id of ["phase11-execution-tiers", "postgres-phase-history", "xerj"]) {
+  for (const id of ["phase11-execution-tiers", "postgres-phase-history"]) {
     assert.ok(benchHtml.includes('id="' + id + '"'), "missing benchmark anchor " + id);
   }
-  const costs = benchHtml.split('id="token-efficiency"')[1].split("</table>")[0];
+  const agentBench = fs.readFileSync(path.join(DIST, "agent-benchmarks/index.html"), "utf8");
+  assert.ok(agentBench.includes('id="xerj"'));
+  const costs = agentBench.split('id="token-efficiency"')[1].split("</table>")[0];
   assert.match(costs, /Grep and file reads.*53,762.*107,524.*TreeDB with issue handoff.*58,638.*78,184/s);
-  for (const file of ["benchmarks/index.html", "agents.md", "benchmarks.md", "llms-full.txt"]) {
+  for (const file of ["agent-benchmarks/index.html", "agents.md", "agent-benchmarks.md", "agent-llms-full.txt"]) {
     const report = fs.readFileSync(path.join(DIST, file), "utf8");
     assert.ok(report.includes("2 / 3 (66.7%)"), file);
     if (!file.endsWith(".html")) assert.ok(report.includes("53,762 → 58,638") && report.includes("107,524 → 78,184"), file);
@@ -466,7 +436,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     assert.ok(group?.includes('scope="rowgroup"') && group.includes("/pull/"), `missing phase group or source for #${issue}`);
   }
   const benchMd = fs.readFileSync(path.join(DIST, "benchmarks.md"), "utf-8");
-  assert.ok(benchMd.includes("codebase-memory-mcp finished Kubernetes (1/2)"));
+  const agentBenchMd = fs.readFileSync(path.join(DIST, "agent-benchmarks.md"), "utf-8");
+  assert.ok(agentBenchMd.includes("codebase-memory-mcp finished Kubernetes (1/2)"));
   assert.ok(benchMd.includes("PostgreSQL 17 Foreign Data Wrapper"), "missing PostgreSQL 17 section in benchmarks.md");
   assert.ok(benchMd.includes("JSON analytics on a billion Bluesky events") && benchMd.includes("AWS EC2 m6i.8xlarge"), "missing 1B EC2 JSON Analytics section in benchmarks.md");
   assert.ok(benchMd.includes("16m 11s") && benchMd.includes("1,029,638 rows/s") && benchMd.includes("a62c87de"), "missing 1B EC2 16m 11s durable ingest results in benchmarks.md");
@@ -554,6 +525,8 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     assert.ok(analyticsHtml.includes(layout), `missing ${layout} on /analytics`);
   }
 
+  const packGuide = fs.readFileSync(path.join(DIST, "agent-docs/index.html"), "utf8");
+  assert.ok(packGuide.includes("publish-remote-range"));
   const objectStorageHtml = fs.readFileSync(path.join(DIST, "object-storage/index.html"), "utf-8");
   for (const snippet of [
     "Search a remote index in your browser.",
@@ -565,7 +538,6 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "Estimate S3 requests and downloads",
     "Amazon S3 pricing",
     "Cloudflare R2 pricing",
-    "publish-remote-range",
     "Latitude.sh",
     "TreeDB/objstore",
     "AllowHybridRemoteReadWrite",
@@ -598,7 +570,11 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const semanticGuardFiles = [
     "index.html",
-    "agents/index.html",
+    "agent-home/index.html",
+    "agent-use-cases/index.html",
+    "agent-docs/index.html",
+    "agent-benchmarks.md",
+    "agents-llms.txt",
     "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
@@ -1170,7 +1146,7 @@ test("green, crimson and ivory stay within a small OKLab step of each original s
   }
 });
 
-test("each product serves its own short guide and shares the complete machine reference", async () => {
+test("each product serves its own short guide and complete machine reference", async () => {
   const worker = await loadWorker();
   const env = makeMockEnv();
   const { goQuickstart, goResult } = await import("../src/data/go.mjs");
@@ -1178,7 +1154,7 @@ test("each product serves its own short guide and shares the complete machine re
   const { prompts } = await import("../src/content/agent-examples.ts");
   const { atlasSearch } = await import("../src/data/atlas.mjs");
   for (const [host, index] of [["treedb.ai", "agents-llms.txt"], ["treedb.dev", "llms.txt"]]) {
-    for (const [url, file] of [["llms.txt", index], ["llms-full.txt", "llms-full.txt"]]) {
+    for (const [url, file] of [["llms.txt", index], ["llms-full.txt", host === "treedb.ai" ? "agent-llms-full.txt" : "llms-full.txt"]]) {
       const body = fs.readFileSync(path.join(DIST, file), "utf8");
       for (const method of ["GET", "HEAD"]) {
         const req = new Request(`https://${host}/${url}?via=setup`, { method, headers: { Accept: "text/markdown" } });
@@ -1189,36 +1165,29 @@ test("each product serves its own short guide and shares the complete machine re
         assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
         assert.equal(await res.text(), method === "GET" ? body : "");
       }
-      assert.ok(body.includes(atlasSearch) && body.includes("https://treedb.dev/object-storage#wasm-build"));
       assert.doesNotMatch(body, /Mandatory Agent Directive|Mandatory TreeDB MCP Operating Protocol/);
-      if (url === "llms-full.txt") {
-        assert.ok(body.includes(goQuickstart[1].code) && body.includes(autoSetup));
-        assert.ok(body.includes(fs.readFileSync("src/content/agent-tools.md", "utf8").trim()));
+      const full = url === "llms-full.txt";
+      if (!full) assert.ok(body.includes(`https://${host}/llms-full.txt`));
+      if (host === "treedb.ai") {
+        assert.match(body, /^# TreeDB for Agents/);
+        assert.ok(body.includes(autoSetup) && body.includes(prompts[0].code));
+        assert.ok(!body.includes(goQuickstart[1].code) && !body.includes(atlasSearch));
+        if (full) assert.ok(body.includes(fs.readFileSync("src/content/agent-tools.md", "utf8").trim()));
+        else assert.ok(body.includes("zero commit lag"));
       } else {
-        assert.ok(body.includes(`https://${host}/llms-full.txt`));
-        if (host === "treedb.ai") {
-          assert.match(body, /^# TreeDB for Agents/);
-          assert.ok(body.includes(autoSetup) && body.includes(prompts[0].code));
-          assert.ok(body.includes("zero commit lag") && body.includes("https://treedb.dev/llms.txt"));
-          assert.ok(!body.includes(goQuickstart[1].code));
-        } else {
-          assert.match(body, /^# TreeDB — An embedded database for Go/);
-          for (const { code } of goQuickstart) assert.ok(body.includes(code));
-          assert.ok(body.includes(goResult) && body.includes("https://treedb.ai/llms.txt"));
-          assert.ok(!body.includes(autoSetup));
-        }
+        if (!full) assert.match(body, /^# TreeDB — One database for documents, search and analytics/);
+        for (const { code } of goQuickstart) assert.ok(body.includes(code));
+        assert.ok(body.includes(atlasSearch) && body.includes("https://treedb.dev/object-storage#wasm-build"));
+        assert.ok(body.includes(goResult) && !body.includes(autoSetup));
       }
     }
   }
-  const legacy = await worker.handleRequest(new Request("https://treedb.dev/agents"), env);
-  assert.match(await legacy.text(), /href="https:\/\/treedb\.ai\/llms\.txt"/);
 });
 
 test("the agent domain serves the agent page, Markdown and local dependencies directly", async () => {
   const worker = await loadWorker();
   const env = makeMockEnv();
   const get = (path, init) => worker.handleRequest(new Request("https://treedb.ai" + path, init), env);
-  const agents = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf8");
   const homepage = fs.readFileSync(path.join(DIST, "agent-home/index.html"), "utf8");
   for (const path of ["/", "/?utm=hn", "/?go-get=1"]) {
     const res = await get(path);
@@ -1226,16 +1195,18 @@ test("the agent domain serves the agent page, Markdown and local dependencies di
     assert.equal(res.headers.get("Vary"), "Accept");
     assert.equal(res.headers.get("X-Frame-Options"), "DENY");
     const home = await res.text();
-    assert.ok(home !== agents, "treedb.ai needs its own Cyber Neon document");
+    assert.ok(home.includes("data-agent-mode"));
     assert.equal(home, homepage);
     assert.equal(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");
     assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
   }
   const legacy = await worker.handleRequest(new Request("https://treedb.dev/agents"), env);
-  assert.equal(legacy.status, 200, "avoid a redirect loop with the old cached .ai redirect");
-  assert.equal(await legacy.text(), agents);
+  assert.equal(legacy.status, 301);
+  assert.equal(legacy.headers.get("Location"), "https://treedb.ai/mcp");
+  const compatibility = await get("/mcp");
+  assert.equal(compatibility.status, 200, "avoid a redirect loop with the old cached .ai redirect");
+  assert.equal(await compatibility.text(), homepage);
   for (const marker of ['rel="canonical" href="https://treedb.ai/"', 'property="og:url" content="https://treedb.ai/"', '"url":"https://treedb.ai/"']) {
-    assert.ok(agents.includes(marker), marker);
     assert.ok(homepage.includes(marker), marker);
   }
   for (const path of ["/", "/index.md", "/agents.md"]) {
@@ -1245,7 +1216,7 @@ test("the agent domain serves the agent page, Markdown and local dependencies di
     assert.match(res.headers.get("Content-Type"), /^text\/markdown/);
     assert.equal(await res.text(), fs.readFileSync(DIST + "/agents.md", "utf8"));
   }
-  for (const path of ["/install.sh", "/llms-full.txt", "/styles.css", "/app.js", "/favicon-dark.svg", "/favicon-light.svg", "/fonts/SourceSansPro-Regular.otf"]) {
+  for (const path of ["/install.sh", "/agent-home/site.css", "/agent-home/reference.css", "/styles.css", "/app.js", "/favicon-dark.svg", "/favicon-light.svg", "/fonts/SourceSansPro-Regular.otf"]) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     assert.deepEqual(Buffer.from(await res.arrayBuffer()), fs.readFileSync(DIST + path), path);
@@ -1262,35 +1233,25 @@ test("the agent domain serves the agent page, Markdown and local dependencies di
 
 test("the Cyber Neon homepage keeps agent links, setup instructions and evaluation evidence", () => {
   const home = fs.readFileSync(path.join(DIST, "agent-home/index.html"), "utf8");
-  const legacy = fs.readFileSync(path.join(DIST, "agents/index.html"), "utf8");
-  const values = (html, re) => [...html.matchAll(re)].map(match => match[1]);
-  const ids = values(home, /\sid="([^"]+)"/g);
+  const ids = [...home.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size);
-  for (const id of values(legacy, /\sid="([^"]+)"/g)) assert.ok(ids.includes(id), id);
-  for (const href of values(legacy, /<a [^>]*?href="([^"]+)"/g)) {
-    assert.ok(home.includes('href="' + href + '"'), href);
+  for (const id of ["agent-benchmarks", "setup", "how-it-works", "try-pylint", "public-search",
+    "efficiency-vs-alternatives", "search-skill", "multi-agent-coordination", "document-corpora", "okf-knowledge-bundles"]) {
+    assert.ok(ids.includes(id), id);
   }
-  for (const pattern of [
-    /<pre\b[^>]*>(.*?)<\/pre>/gs, /data-copy-text="([^"]*)"/g,
-    /<script type="application\/ld\+json">(.*?)<\/script>/gs,
-    /<section id="agent-benchmarks"[^>]*>(.*?)<\/section>/gs,
-  ]) {
-    const previous = values(legacy, pattern);
-    assert.ok(previous.length, String(pattern));
-    assert.deepEqual(values(home, pattern), previous, String(pattern));
+  for (const href of ["/docs", "/benchmarks", "/use-cases", "#setup", "#trace-title", "#public-search", "#how-it-works"]) {
+    assert.ok(home.includes('href="' + href + '"'), href);
   }
   assert.match(home, /<h1>Local code search<br\s*\/?>\s*<span>and memory\.<\/span><\/h1>/);
   assert.match(home, /class="trace".*id="trace-title".*id="setup".*id="how-it-works".*id="public-search"/s);
-  for (const page of [home, legacy]) {
-    assert.match(page, /TreeDB for Agents · Pre-alpha.*<h1>.*Local CLI and MCP server for macOS and Linux/s);
-    assert.match(page, /<h1>.*href="#setup"[^>]*>.*?Install TreeDB.*?href="#trace-title"[^>]*>See an example.*?id="trace-title"/s);
-    assert.ok(page.includes('href="https://github.com/snissn/treedb-repo-mcp/releases/latest"'));
-    assert.doesNotMatch(page, /VacuumIndexOnline|pull\/7287|vacuum_online/);
-  }
+  assert.match(home, /TreeDB for Agents · MCP server · Pre-alpha.*<h1>.*Local CLI and MCP server for macOS and Linux/s);
+  assert.match(home, /<h1>.*href="#setup"[^>]*>.*?Install TreeDB.*?href="#trace-title"[^>]*>See an example.*?id="trace-title"/s);
+  assert.ok(home.includes('href="https://github.com/snissn/treedb-repo-mcp/releases/latest"'));
+  assert.doesNotMatch(home, /VacuumIndexOnline|pull\/7287|vacuum_online/);
   assert.match(home, /rel="alternate" type="text\/markdown" href="\/agents\.md"/);
   assert.match(home, /googletagmanager\.com\/gtm\.js\?id=GTM-K5V8HL2L/);
   assert.doesNotMatch(home, /name="go-import"|name="robots" content="noindex"/);
-  assert.doesNotMatch(legacy, /data-agent-mode|\/agent-home\//);
+  assert.doesNotMatch(home, /treedb\.dev\/(?:benchmarks|use-cases|docs)/);
 });
 
 test("the Worker serves the agent home styles only on treedb.ai", async () => {
@@ -1360,8 +1321,14 @@ test("domain aliases preserve links across the two sites", async () => {
     ["treedb.ai/agents/index.html?src=hn", "treedb.ai/?src=hn"],
     ["treedb.ai/index.html?from=share", "treedb.ai/?from=share"],
     ["treedb.ai/agents", "treedb.ai/"],
-    ["treedb.ai/docs?ref=pi", "treedb.dev/docs?ref=pi"],
-    ["treedb.ai/benchmarks", "treedb.dev/benchmarks"],
+    ["treedb.ai/engine?ref=pi", "treedb.dev/engine?ref=pi"],
+    ["treedb.ai/analytics", "treedb.dev/analytics"],
+    ["treedb.ai/object-storage.md", "treedb.dev/object-storage.md"],
+    ["treedb.ai/examples/file.zip?a=1", "treedb.dev/examples/file.zip?a=1"],
+    ["treedb.dev/agents/index.html?old=1", "treedb.ai/mcp?old=1"],
+    ["treedb.dev/agents.md?old=1", "treedb.ai/agents.md?old=1"],
+    ["treedb.dev/agents-llms.txt", "treedb.ai/llms.txt"],
+    ["treedb.dev/install/?src=cli", "treedb.ai/install.sh?src=cli"],
     ["treedb.ai/install", "treedb.ai/install.sh"],
   ]) {
     const res = await worker.handleRequest(new Request("https://" + from), env);
@@ -1421,7 +1388,7 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
 
   const aliasRes = await worker.handleRequest(new Request("https://treedb.dev/install"), env);
   assert.equal(aliasRes.status, 301);
-  assert.equal(aliasRes.headers.get("Location"), "https://treedb.dev/install.sh");
+  assert.equal(aliasRes.headers.get("Location"), "https://treedb.ai/install.sh");
 
   const shRes = await worker.handleRequest(new Request("https://treedb.dev/install.sh"), env);
   assert.equal(shRes.status, 200);
@@ -1432,9 +1399,9 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   const llmsRes = await worker.handleRequest(new Request("https://treedb.dev/llms.txt"), env);
   assert.equal(llmsRes.status, 200);
   assert.equal(llmsRes.headers.get("Content-Type"), "text/plain; charset=utf-8");
-  assert.match(await llmsRes.text(), /treedb-repo-mcp/);
+  assert.match(await llmsRes.text(), /One database for documents, search and analytics/);
 
-  const agentsRes = await worker.handleRequest(new Request("https://treedb.dev/agents"), env);
+  const agentsRes = await worker.handleRequest(new Request("https://treedb.ai/"), env);
   assert.equal(agentsRes.status, 200);
   assert.equal(agentsRes.headers.get("X-Frame-Options"), "DENY");
   assert.equal(agentsRes.headers.get("Vary"), "Accept");
@@ -1465,13 +1432,13 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(llmsFullRes.headers.get("Content-Type"), "text/plain; charset=utf-8");
   assert.match(await llmsFullRes.text(), /Complete Machine Reference/);
 
-  const mdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/agents.md"), env);
+  const mdDirectRes = await worker.handleRequest(new Request("https://treedb.ai/agents.md"), env);
   assert.equal(mdDirectRes.status, 200);
   assert.equal(mdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.match(await mdDirectRes.text(), /^# TreeDB for Agents/);
 
   const mdNegRes = await worker.handleRequest(
-    new Request("https://treedb.dev/agents", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
+    new Request("https://treedb.ai/mcp", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
     env,
   );
   assert.equal(mdNegRes.status, 200);
@@ -1511,12 +1478,12 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(ucRes.status, 200);
   assert.equal(ucRes.headers.get("X-Frame-Options"), "DENY");
   assert.equal(ucRes.headers.get("Vary"), "Accept");
-  assert.match(await ucRes.text(), /What you can build on TreeDB\./);
+  assert.match(await ucRes.text(), /Build with the TreeDB engine\./);
 
   const ucMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/use-cases.md"), env);
   assert.equal(ucMdDirectRes.status, 200);
   assert.equal(ucMdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
-  assert.match(await ucMdDirectRes.text(), /^# TreeDB Use Cases/);
+  assert.match(await ucMdDirectRes.text(), /^# TreeDB database examples/);
 
   const ucMdNegRes = await worker.handleRequest(
     new Request("https://treedb.dev/use-cases", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
@@ -1526,71 +1493,79 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(ucMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.equal(ucMdNegRes.headers.get("Vary"), "Accept");
   const ucMdText = await ucMdNegRes.text();
-  assert.match(ucMdText, /^# TreeDB Use Cases/);
-  assert.match(ucMdText, /38,403 docs\/s/);
-  assert.match(ucMdText, /96,389 docs\/s/);
-  assert.match(ucMdText, /19\.43 MiB/);
-  assert.match(ucMdText, /238\.62 MiB/);
-  assert.match(ucMdText, /1,278\.03/);
-  assert.match(ucMdText, /--enable-mem0-api/);
-  assert.match(ucMdText, /106\.11 MiB/);
+  assert.match(ucMdText, /^# TreeDB database examples/);
+  assert.match(ucMdText, /one million documents/);
+  assert.match(ucMdText, /age index/);
+  const agentCases = await worker.handleRequest(new Request("https://treedb.ai/use-cases.md"), env);
+  assert.equal(agentCases.status, 200);
+  const mcpText = await agentCases.text();
+  assert.match(mcpText, /38,403 docs\/s/);
+  assert.match(mcpText, /96,389 docs\/s/);
+  assert.match(mcpText, /19\.43 MiB/);
+  assert.match(mcpText, /238\.62 MiB/);
+  assert.match(mcpText, /1,278\.03/);
+  assert.match(mcpText, /--enable-mem0-api/);
+  assert.match(mcpText, /106\.11 MiB/);
 
   const benchRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks"), env);
   assert.equal(benchRes.status, 200);
   const benchHtml = await benchRes.text();
-  assert.match(benchHtml, /id="compat-adapters"/);
-  assert.match(benchHtml, /32,561 docs\/s/);
-  assert.match(benchHtml, /38,403 docs\/s/);
-  assert.match(benchHtml, /255\.6 MiB/);
-  assert.match(benchHtml, /1,123\.3 MiB/);
-  assert.match(benchHtml, /4,855\.8 MiB/);
-  assert.match(benchHtml, /3\.65 GiB/);
-  assert.match(benchHtml, /0\.13 \/ 0\.21 ms/);
-  assert.match(benchHtml, /13\.57 \/ 14\.78 ms/);
-  assert.match(benchHtml, /11\.23 \/ 12\.00 ms/);
-  assert.match(benchHtml, /279\.29 \/ 279\.29 \/ 279\.73 MiB/);
-  assert.match(benchHtml, /f0f5a32/);
-  assert.match(benchHtml, /8926faf7/);
-  assert.match(benchHtml, /146\.57 s/);
-  assert.match(benchHtml, /7\.97 \/ 81\.44 ms/);
-  assert.match(benchHtml, /20\.58 \/ 38\.50 ms/);
-  assert.match(benchHtml, /0\.12 \/ 0\.22 ms/);
-  assert.match(benchHtml, /19\.43 MiB/);
-  assert.match(benchHtml, /1\.56× smaller/);
-  assert.match(benchHtml, /532\.0 MiB/);
-  assert.match(benchHtml, /1,278\.03 \/ 1,089\.96 \/ <strong>238\.62 MiB<\/strong>/);
-  assert.match(benchHtml, /TIMEOUT \(&gt;240s\)/);
-  assert.match(benchHtml, /PASS \(50\/50, 50\/50\)/);
-  assert.match(benchHtml, /FAIL \(0\/50, 0\/50\)/);
-  assert.match(benchHtml, /TextAnalyzerTrigram/);
-  assert.match(benchHtml, /ProfileCommandWALDurable/);
-  assert.match(benchHtml, /"TreeDB Inside" <code>mem0<\/code> Unified Vector \+ Graph/);
-  assert.match(benchHtml, /adapters\/mem0\/bench_mem0\.py/);
-  assert.match(benchHtml, /BenchmarkWave10SeenIDSet400k/);
-  assert.match(benchHtml, /0\.494 s/);
-  assert.match(benchHtml, /0\.28 \/ 0\.43 ms/);
-  assert.match(benchHtml, /0\.14 \/ 0\.19 ms/);
-  assert.match(benchHtml, /1\.759 s/);
-  assert.match(benchHtml, /0\.74 \/ 1\.10 ms/);
-  assert.match(benchHtml, /0\.50 \/ 0\.61 ms/);
-  assert.match(benchHtml, /2\.60 MiB/);
-  assert.match(benchHtml, /648\.63 MiB/);
-  assert.match(benchHtml, /686\.63 MiB/);
-  assert.match(benchHtml, /7\.778 s/);
-  assert.match(benchHtml, /4\.12 \/ 5\.32 ms/);
-  assert.match(benchHtml, /202\.38 \/ 198\.37 \/ <strong>106\.11 MiB<\/strong>/);
-  assert.match(benchHtml, /id="llm-observability"/);
-  assert.match(benchHtml, /data-suite="observability"/);
-  assert.match(benchHtml, /data-suite-filter="observability"/);
-  assert.match(benchHtml, /23\.81 ms/);
-  assert.match(benchHtml, /0\.589 ms/);
-  assert.match(benchHtml, /0\.565 ms/);
-  assert.match(benchHtml, /19\.12 MiB/);
-  assert.match(benchHtml, /516k–562k spans\/sec/);
-  assert.match(benchHtml, /0\.577 ms/);
-  assert.match(benchHtml, /11\.7× faster/);
-  assert.match(benchHtml, /0 B\/op · 0 allocs\/op/);
-  assert.match(benchHtml, /0 cross-tenant leaks/);
+  const agentRes = await worker.handleRequest(new Request("https://treedb.ai/benchmarks"), env);
+  assert.equal(agentRes.status, 200);
+  const agentHtml = await agentRes.text();
+  assert.match(agentHtml, /id="compat-adapters"/);
+  assert.match(agentHtml, /32,561 docs\/s/);
+  assert.match(agentHtml, /38,403 docs\/s/);
+  assert.match(agentHtml, /255\.6 MiB/);
+  assert.match(agentHtml, /1,123\.3 MiB/);
+  assert.match(agentHtml, /4,855\.8 MiB/);
+  assert.match(agentHtml, /3\.65 GiB/);
+  assert.match(agentHtml, /0\.13 \/ 0\.21 ms/);
+  assert.match(agentHtml, /13\.57 \/ 14\.78 ms/);
+  assert.match(agentHtml, /11\.23 \/ 12\.00 ms/);
+  assert.match(agentHtml, /279\.29 \/ 279\.29 \/ 279\.73 MiB/);
+  assert.match(agentHtml, /f0f5a32/);
+  assert.match(agentHtml, /8926faf7/);
+  assert.match(agentHtml, /146\.57 s/);
+  assert.match(agentHtml, /7\.97 \/ 81\.44 ms/);
+  assert.match(agentHtml, /20\.58 \/ 38\.50 ms/);
+  assert.match(agentHtml, /0\.12 \/ 0\.22 ms/);
+  assert.match(agentHtml, /19\.43 MiB/);
+  assert.match(agentHtml, /1\.56× smaller/);
+  assert.match(agentHtml, /532\.0 MiB/);
+  assert.match(agentHtml, /1,278\.03 \/ 1,089\.96 \/ <strong>238\.62 MiB<\/strong>/);
+  assert.match(agentHtml, /TIMEOUT \(&gt;240s\)/);
+  assert.match(agentHtml, /PASS \(50\/50, 50\/50\)/);
+  assert.match(agentHtml, /FAIL \(0\/50, 0\/50\)/);
+  assert.match(agentHtml, /TextAnalyzerTrigram/);
+  assert.match(agentHtml, /ProfileCommandWALDurable/);
+  assert.match(agentHtml, /"TreeDB Inside" <code>mem0<\/code> Unified Vector \+ Graph/);
+  assert.match(agentHtml, /adapters\/mem0\/bench_mem0\.py/);
+  assert.match(agentHtml, /BenchmarkWave10SeenIDSet400k/);
+  assert.match(agentHtml, /0\.494 s/);
+  assert.match(agentHtml, /0\.28 \/ 0\.43 ms/);
+  assert.match(agentHtml, /0\.14 \/ 0\.19 ms/);
+  assert.match(agentHtml, /1\.759 s/);
+  assert.match(agentHtml, /0\.74 \/ 1\.10 ms/);
+  assert.match(agentHtml, /0\.50 \/ 0\.61 ms/);
+  assert.match(agentHtml, /2\.60 MiB/);
+  assert.match(agentHtml, /648\.63 MiB/);
+  assert.match(agentHtml, /686\.63 MiB/);
+  assert.match(agentHtml, /7\.778 s/);
+  assert.match(agentHtml, /4\.12 \/ 5\.32 ms/);
+  assert.match(agentHtml, /202\.38 \/ 198\.37 \/ <strong>106\.11 MiB<\/strong>/);
+  assert.match(agentHtml, /id="llm-observability"/);
+  assert.match(agentHtml, /data-suite="observability"/);
+  assert.match(agentHtml, /data-suite-filter="observability"/);
+  assert.match(agentHtml, /23\.81 ms/);
+  assert.match(agentHtml, /0\.589 ms/);
+  assert.match(agentHtml, /0\.565 ms/);
+  assert.match(agentHtml, /19\.12 MiB/);
+  assert.match(agentHtml, /516k–562k spans\/sec/);
+  assert.match(agentHtml, /0\.577 ms/);
+  assert.match(agentHtml, /11\.7× faster/);
+  assert.match(agentHtml, /0 B\/op · 0 allocs\/op/);
+  assert.match(agentHtml, /0 cross-tenant leaks/);
   assert.match(benchHtml, /id="searchbench-1b-s3"/);
   assert.match(benchHtml, /data-suite="searchbench"/);
   assert.match(benchHtml, /data-suite-filter="searchbench"/);
@@ -1618,44 +1593,47 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   const benchMdRes = await worker.handleRequest(new Request("https://treedb.dev/benchmarks.md"), env);
   assert.equal(benchMdRes.status, 200);
   const benchMdText = await benchMdRes.text();
-  assert.match(benchMdText, /## Search and memory APIs/);
-  assert.match(benchMdText, /38,403 docs\/s/);
-  assert.match(benchMdText, /3\.65 GiB/);
-  assert.match(benchMdText, /0\.13 \/ 0\.21 ms/);
-  assert.match(benchMdText, /13\.57 \/ 14\.78 ms/);
-  assert.match(benchMdText, /11\.23 \/ 12\.00 ms/);
-  assert.match(benchMdText, /279\.29 \/ 279\.29 \/ 279\.73 MiB/);
-  assert.match(benchMdText, /f0f5a32/);
-  assert.match(benchMdText, /8926faf7/);
-  assert.match(benchMdText, /146\.57 s/);
-  assert.match(benchMdText, /7\.97 \/ 81\.44 ms/);
-  assert.match(benchMdText, /20\.58 \/ 38\.50 ms/);
-  assert.match(benchMdText, /19\.43 MiB/);
-  assert.match(benchMdText, /1\.56x/);
-  assert.match(benchMdText, /238\.62 MiB/);
-  assert.match(benchMdText, /1,278\.03/);
-  assert.match(benchMdText, /TIMEOUT \(>240s\)/);
-  assert.match(benchMdText, /TextAnalyzerTrigram/);
-  assert.match(benchMdText, /ProfileCommandWALDurable/);
-  assert.match(benchMdText, /`mem0` Unified Vector \+ Graph/);
-  assert.match(benchMdText, /adapters\/mem0\/bench_mem0\.py/);
-  assert.match(benchMdText, /f0f5a32/);
-  assert.match(benchMdText, /8926faf7/);
-  assert.match(benchMdText, /0\.494 s/);
-  assert.match(benchMdText, /0\.28 \/ 0\.43 ms/);
-  assert.match(benchMdText, /0\.14 \/ 0\.19 ms/);
-  assert.match(benchMdText, /1\.759 s/);
-  assert.match(benchMdText, /0\.74 \/ 1\.10 ms/);
-  assert.match(benchMdText, /0\.50 \/ 0\.61 ms/);
-  assert.match(benchMdText, /2\.60 MiB/);
-  assert.match(benchMdText, /648\.63 MiB/);
-  assert.match(benchMdText, /686\.63 MiB/);
-  assert.match(benchMdText, /7\.778 s/);
-  assert.match(benchMdText, /106\.11 MiB/);
-  assert.match(benchMdText, /## LLM trace lookup/);
-  assert.match(benchMdText, /23\.81 ms/);
-  assert.match(benchMdText, /0\.589 ms/);
-  assert.match(benchMdText, /19\.12 MiB/);
+  const agentMdRes = await worker.handleRequest(new Request("https://treedb.ai/benchmarks.md"), env);
+  assert.equal(agentMdRes.status, 200);
+  const agentMd = await agentMdRes.text();
+  assert.match(agentMd, /## Search and memory APIs/);
+  assert.match(agentMd, /38,403 docs\/s/);
+  assert.match(agentMd, /3\.65 GiB/);
+  assert.match(agentMd, /0\.13 \/ 0\.21 ms/);
+  assert.match(agentMd, /13\.57 \/ 14\.78 ms/);
+  assert.match(agentMd, /11\.23 \/ 12\.00 ms/);
+  assert.match(agentMd, /279\.29 \/ 279\.29 \/ 279\.73 MiB/);
+  assert.match(agentMd, /f0f5a32/);
+  assert.match(agentMd, /8926faf7/);
+  assert.match(agentMd, /146\.57 s/);
+  assert.match(agentMd, /7\.97 \/ 81\.44 ms/);
+  assert.match(agentMd, /20\.58 \/ 38\.50 ms/);
+  assert.match(agentMd, /19\.43 MiB/);
+  assert.match(agentMd, /1\.56x/);
+  assert.match(agentMd, /238\.62 MiB/);
+  assert.match(agentMd, /1,278\.03/);
+  assert.match(agentMd, /TIMEOUT \(>240s\)/);
+  assert.match(agentMd, /TextAnalyzerTrigram/);
+  assert.match(agentMd, /ProfileCommandWALDurable/);
+  assert.match(agentMd, /`mem0` Unified Vector \+ Graph/);
+  assert.match(agentMd, /adapters\/mem0\/bench_mem0\.py/);
+  assert.match(agentMd, /f0f5a32/);
+  assert.match(agentMd, /8926faf7/);
+  assert.match(agentMd, /0\.494 s/);
+  assert.match(agentMd, /0\.28 \/ 0\.43 ms/);
+  assert.match(agentMd, /0\.14 \/ 0\.19 ms/);
+  assert.match(agentMd, /1\.759 s/);
+  assert.match(agentMd, /0\.74 \/ 1\.10 ms/);
+  assert.match(agentMd, /0\.50 \/ 0\.61 ms/);
+  assert.match(agentMd, /2\.60 MiB/);
+  assert.match(agentMd, /648\.63 MiB/);
+  assert.match(agentMd, /686\.63 MiB/);
+  assert.match(agentMd, /7\.778 s/);
+  assert.match(agentMd, /106\.11 MiB/);
+  assert.match(agentMd, /## LLM trace lookup/);
+  assert.match(agentMd, /23\.81 ms/);
+  assert.match(agentMd, /0\.589 ms/);
+  assert.match(agentMd, /19\.12 MiB/);
   assert.match(benchMdText, /1B OpenTelemetry Logs Cold Search on Live AWS S3 Standard/);
   assert.match(benchMdText, /hippo-20261105/);
   assert.match(benchMdText, /109\.1 ms/);
@@ -1672,14 +1650,14 @@ test("OKF v0.3 consumer docs and 4-bundle scorecard stay in sync across HTML, Ma
   const env = makeMockEnv();
 
   const checks = [
-    ["https://treedb.dev/agents", [/id="okf-knowledge-bundles"/, /OKF v0\.3/, /okf:type=/, /doc_graph\(mode="okf"\)/, /4,500 B/, /0\.9524/, /0\.9762/]],
-    ["https://treedb.dev/agents.md", [/OKF v0\.3/, /314\.89 ms/, /4,500 B/, /0\.9524/, /0\.9762/, /okf:bundle=/]],
-    ["https://treedb.dev/benchmarks", [/id="okf-benchmarks"/, /class="data-table\b/, /745a9bcc/, /0\.9524/, /0\.9762/, /0\.6667/, /0\.39 ms \/ 0\.46 ms/, /314\.89 ms/, /4,500 B/, /Direction A/]],
-    ["https://treedb.dev/benchmarks.md", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /314\.89 ms/, /4,500 B/, /Direction A/]],
-    ["https://treedb.dev/docs", [/id="okf-bundles"/, /href="#okf-bundles"/, /okf:fresh/, /okf:status=any/, /doc_graph\(mode="okf"\)/, /doc-okf-cmd/]],
-    ["https://treedb.dev/docs.md", [/## Open Knowledge Format \(OKF v0\.3\)/, /okf:type=/, /okf:status=any/, /treedb-repo-mcp sync --dir \/path\/to\/okf-bundle/, /doc_graph\(mode="okf"\)/, /4,500 B/]],
-    ["https://treedb.dev/llms.txt", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /TreeDB search p50 `0\.83 ms`/, /`summary`\/`citations`\/`cited_by`\/`path`\/`okf`/]],
-    ["https://treedb.dev/llms-full.txt", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /okf:status=any/, /doc_graph\(mode="okf"\)/]],
+    ["https://treedb.ai/", [/id="okf-knowledge-bundles"/, /OKF v0\.3/, /okf:type=/, /doc_graph\(mode="okf"\)/, /4,500 B/, /0\.9524/, /0\.9762/]],
+    ["https://treedb.ai/agents.md", [/OKF v0\.3/, /314\.89 ms/, /4,500 B/, /0\.9524/, /0\.9762/, /okf:bundle=/]],
+    ["https://treedb.ai/benchmarks", [/id="okf-benchmarks"/, /class="data-table\b/, /745a9bcc/, /0\.9524/, /0\.9762/, /0\.6667/, /0\.39 ms \/ 0\.46 ms/, /314\.89 ms/, /4,500 B/, /Direction A/]],
+    ["https://treedb.ai/benchmarks.md", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /314\.89 ms/, /4,500 B/, /Direction A/]],
+    ["https://treedb.ai/docs", [/id="okf-bundles"/, /href="#okf-bundles"/, /okf:fresh/, /okf:status=any/, /doc_graph\(mode="okf"\)/, /doc-okf-cmd/]],
+    ["https://treedb.ai/docs.md", [/## Open Knowledge Format \(OKF v0\.3\)/, /okf:type=/, /okf:status=any/, /treedb-repo-mcp sync --dir \/path\/to\/okf-bundle/, /doc_graph\(mode="okf"\)/, /4,500 B/]],
+    ["https://treedb.ai/llms.txt", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /0\.9762/, /TreeDB search p50 `0\.83 ms`/, /`summary`\/`citations`\/`cited_by`\/`path`\/`okf`/]],
+    ["https://treedb.ai/llms-full.txt", [/OKF v0\.3/, /745a9bcc/, /0\.9524/, /okf:status=any/, /doc_graph\(mode="okf"\)/]],
   ];
 
   const bodies = new Map();
@@ -1694,10 +1672,10 @@ test("OKF v0.3 consumer docs and 4-bundle scorecard stay in sync across HTML, Ma
   }
 
   // Verify Recall@1 baseline cell in HTML matches benchmarks.md directly (not just the +0.4762 delta).
-  const htmlRowMatch = bodies.get("https://treedb.dev/benchmarks").match(
+  const htmlRowMatch = bodies.get("https://treedb.ai/benchmarks").match(
     /21-Query Competency <code>Recall@1<\/code>[\s\S]*?<td[^>]*><strong>([0-9.]+)<\/strong><\/td>\s*<td[^>]*>([0-9.]+)<\/td>/,
   );
-  const mdRowMatch = bodies.get("https://treedb.dev/benchmarks.md").match(
+  const mdRowMatch = bodies.get("https://treedb.ai/benchmarks.md").match(
     /`Recall@1 = ([0-9.]+)` vs\. `([0-9.]+)`/,
   );
   assert.ok(htmlRowMatch, "expected Recall@1 row in /benchmarks HTML");
@@ -1853,6 +1831,10 @@ test("sitemaps list the indexable canonical pages on each host and leave crawler
   for (const file of fs.readdirSync(DIST, { recursive: true }).filter(file => file.endsWith("index.html"))) {
     const html = fs.readFileSync(path.join(DIST, file), "utf8");
     const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+    if (file === "agent-404/index.html") {
+      assert.ok(html.includes('name="robots" content="noindex"') && !canonical);
+      continue;
+    }
     assert.ok(canonical, file);
     if (html.includes('name="robots" content="noindex"')) {
       assert.equal(canonical, "https://treedb.ai/palette", file);
@@ -1893,15 +1875,23 @@ test("sitemaps list the indexable canonical pages on each host and leave crawler
   assert.match(await (await get("https://treedb.dev/sitemap.xml?go-get=1")).text(), /name="go-import"/);
 });
 
-test("a missing page gives both products a way back and stays out of the index", async () => {
+test("each host serves its own 404 and a way back, outside the index", async () => {
   const worker = await loadWorker();
-  const response = await worker.handleRequest(new Request("https://treedb.dev/broken-link"), makeMockEnv());
-  assert.equal(response.status, 404);
-  const html = await response.text();
-  assert.match(html, /name="robots" content="noindex"/);
-  assert.doesNotMatch(html, /rel="canonical"|property="og:url"/);
-  assert.match(html, /href="\/"[^>]*>TreeDB for Go/);
-  assert.match(html, /href="https:\/\/treedb\.ai\/"[^>]*>TreeDB for Agents/);
+  for (const host of ["treedb.dev", "treedb.ai"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await worker.handleRequest(new Request("https://" + host + "/broken-link", { method }), makeMockEnv());
+      assert.equal(response.status, 404);
+      const html = await response.text();
+      if (method === "HEAD") {
+        assert.equal(html, "");
+        continue;
+      }
+      assert.match(html, /name="robots" content="noindex"/);
+      assert.doesNotMatch(html, /rel="canonical"|property="og:url"/);
+      assert.match(html, host === "treedb.ai" ? /href="\/">TreeDB for Agents/ : /href="\/"[^>]*>TreeDB database engine/);
+      assert.ok(html.includes('href="/docs"'));
+    }
+  }
 });
 
 test("the Cyber Neon link preview is versioned and only served on treedb.ai", async () => {
@@ -1932,7 +1922,7 @@ test("the Cyber Neon link preview is versioned and only served on treedb.ai", as
   }
 });
 
-test("database pages and the agent compatibility alias keep the original Studio previews", async () => {
+test("the Studio and social tags share the database previews", async () => {
   const { previews } = await import("../src/data/share.mjs");
   const { createHash } = await import("node:crypto");
   const worker = await loadWorker();
@@ -1941,7 +1931,7 @@ test("database pages and the agent compatibility alias keep the original Studio 
   const unique = new Set();
   const studio = fs.readFileSync(path.join(DIST, "palette/index.html"), "utf8");
   for (const { route, image, host, lines } of previews) {
-    const url = `https://${host}${route === "/agents" ? "/" : route}`;
+    const url = `https://${host}${route}`;
     const page = await (await get("https://treedb.dev" + route)).text();
     assert.ok(page.includes(`rel="canonical" href="${url}"`), url);
     const bytes = fs.readFileSync(path.join(DIST, image));
@@ -1977,4 +1967,60 @@ test("only successful, revisioned browser runtime assets get immutable caching",
   const path = "/demo/fc572a5/worker.js";
   const agent = await worker.handleRequest(new Request("https://treedb.ai" + path), env);
   assert.equal(agent.headers.get("Location"), "https://treedb.dev" + path);
+});
+
+test("each host owns its pages, discovery and full reference", async () => {
+  const { handleRequest } = await loadWorker();
+  const env = makeMockEnv();
+  for (const host of ["treedb.ai", "treedb.dev"]) {
+    const agent = host === "treedb.ai";
+    const read = (route, method = "GET", accept = "text/html") => handleRequest(
+      new Request("https://" + host + route, { method, headers: { accept } }), env);
+    for (const route of ["/docs", "/benchmarks", "/use-cases", "/"]) {
+      const html = await read(route);
+      assert.equal(html.status, 200, host + route);
+      const body = await html.text();
+      assert.ok(body.includes('rel="canonical" href="https://' + host + route + '"'), host + route);
+      assert.match(html.headers.get("content-type"), /text\/html/);
+      assert.match(html.headers.get("vary") || "", /Accept/);
+      const direct = route === "/" ? "/index.md" : route + ".md";
+      const markdown = await read(route, "GET", "text/markdown");
+      assert.equal(markdown.status, 200);
+      assert.match(markdown.headers.get("content-type"), /text\/markdown/);
+      const text = await markdown.text();
+      assert.equal(text, await (await read(direct)).text());
+      for (const accept of ["text/html", "text/markdown"]) {
+        const head = await read(route, "HEAD", accept);
+        assert.equal(head.status, 200);
+        assert.equal(head.headers.get("content-type"), (accept === "text/html" ? html : markdown).headers.get("content-type"));
+        assert.equal(await head.text(), "");
+      }
+      if (agent) {
+        assert.match(body, /MCP/);
+        assert.doesNotMatch(text, /treedb\.dev\/(?:docs|benchmarks|use-cases)|treedb-key\.zip/);
+        if (route !== "/") assert.equal(await (await read(route + "/")).text(), body);
+      } else {
+        // Database measurements can cite a repository as a corpus. Product
+        // instructions, exercises and result links belong to the agent guide.
+        assert.doesNotMatch(body + text, /treedb-repo-mcp\s|MCP server|#try-pylint|#agent-results|#agent-memory|#suite-token-diet|install\.sh/i);
+        if (route === "/") assert.match(body, /documents, search and analytics/i);
+      }
+    }
+    const full = await read("/llms-full.txt");
+    assert.match(full.headers.get("content-type"), /text\/plain/);
+    const guide = await full.text();
+    assert.match(guide, agent ? /Pylint/ : /treedb-key\.zip/);
+    assert.doesNotMatch(guide, agent ? /treedb-key\.zip/ : /treedb-repo-mcp (?:setup|sync|repo add|memory-serve)|MCP tool reference|Pylint/);
+    const sitemap = await (await read("/sitemap.xml")).text();
+    for (const route of ["/", "/docs", "/use-cases", "/benchmarks"]) {
+      assert.ok(sitemap.includes("<loc>https://" + host + route + "</loc>"));
+    }
+    for (const route of ["/agent-docs", "/agent-benchmarks/index.html", "/agent-use-cases.md", "/agent-llms-full.txt", "/%61gent-docs", "//agent-docs", "/%2Fagent-home", "/agent%2Dbenchmarks.md"]) {
+      assert.equal((await read(route)).status, 404, host + route);
+    }
+  }
+  const old = await handleRequest(new Request("https://treedb.dev/agents/?via=old"), env);
+  assert.equal(old.status, 301);
+  assert.equal(old.headers.get("location"), "https://treedb.ai/mcp?via=old");
+  assert.equal((await handleRequest(new Request(old.headers.get("location")), env)).status, 200);
 });

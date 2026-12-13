@@ -1,0 +1,23 @@
+/* Use the same content components on both hosts with TreeDB.ai colors and type. */
+:root[data-theme] {
+  --page-rail: calc(100% - 2 * var(--gutter));
+  --header-height: 0px;
+  --sans: var(--font-body);
+  --bg-secondary: var(--tint);
+  --accent-tint: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --accent-bright: var(--accent);
+  --accent-hover-ink: var(--accent-ink);
+  --accent-secondary-text: var(--accent-secondary);
+  --accent-secondary-soft: var(--tint);
+  --accent-secondary-tint: var(--tint);
+  --accent-secondary-bright: var(--accent-secondary);
+  --frame-width: 1px;
+  --frame-shadow: none;
+  --border-hard: var(--line);
+  --grid-rule: var(--line);
+  --control-edge: var(--edge);
+}
+.publication :is(h1, h2, h3, h4) { font-family: var(--font-display); }
+.publication :is(pre, code) { font-family: var(--font-code); }
+.topbar a[aria-current] { color: var(--accent-text); }
