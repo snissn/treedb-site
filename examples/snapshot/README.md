@@ -2,17 +2,16 @@
 
 Use Go 1.26, a recent Git and a POSIX shell. This example needs internet access
 for source and dependencies. It serves the data on localhost and needs no cloud
-credentials. The v0.6.1 release predates TreeDB/objstore.
+credentials. It uses `treedb.dev/objstore` from `v0.1.0`.
 
 Read checkout.sh and main.go. From this directory, run
 
 ```sh
 sh checkout.sh &&
-  go -C gomap run ../main.go
+  go -C treedb run ../main.go
 ```
 
-The script creates a new gomap directory at a fixed revision. It skips two
-large documentation folders. To repeat the demo, run only the Go command.
+The script creates a new treedb directory at the pinned v0.1.0 revision. To repeat the demo, run only the Go command.
 
 The program publishes a snapshot and copies it to a second folder. Look for
 `3 copied, 0 skipped`, then `0 copied, 3 skipped`. The second pass reads the

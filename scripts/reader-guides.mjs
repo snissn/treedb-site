@@ -21,7 +21,7 @@ export const databaseIntro = `# TreeDB — ${engineIntro.title}
 
 [Try it in a browser](https://treedb.dev/#browser-demo) · [Run a server](https://treedb.dev/engine#eng-native) · [Search by text and vector](https://treedb.dev/engine#search)
 
-${preview} [Share feedback on GitHub](https://github.com/snissn/gomap).`;
+${preview} [Share feedback on GitHub](https://github.com/tree-db/treedb).`;
 
 export const databaseDemos = `${localDemo}
 
@@ -89,7 +89,7 @@ For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. To skip GitHu
 
 Look for green health and zero commit lag. Restart your client and [investigate a bug](https://treedb.ai/#try-pylint). If the client can’t find the CLI, add the install directory to its \`PATH\` or use the full path from \`command -v treedb-repo-mcp\` in its MCP settings.`;
 
-const integrations = `- [Pack registry](https://snissn.github.io/treedb-repo-mcp/v1/registry.json) for published indexes. The earlier \`v0.16.0\` release [used snissn/gomap@4baa97d4](https://github.com/snissn/treedb-repo-mcp/blob/v0.16.0/go.mod).
+const integrations = `- [Pack registry](https://tree-db.github.io/treedb-repo-mcp/v1/registry.json) for published indexes. The earlier \`v0.16.0\` release [used snissn/gomap@4baa97d4](https://github.com/tree-db/treedb-repo-mcp/blob/v0.16.0/go.mod).
 - [Agent examples](https://treedb.ai/use-cases.md) cover \`examples/pr-review-demo/\` and \`examples/customer-rag-demo/\`. Generate client templates with \`treedb-repo-mcp setup --emit-templates <dir>\`.
 - [Memory integrations](https://treedb.ai/agents.md) include \`memory-serve --compat=server-memory\` with optional \`--auto-compact-interval\`. For Mem0 see \`--enable-mem0-api\`, \`adapters/mem0/\` and \`integrations/mem0-treedb/\`.
 - [OKF v0.3 source build at 745a9bcc](${okfSource}) supports \`doc_graph\` modes \`summary\`/\`citations\`/\`cited_by\`/\`path\`/\`okf\`. The \`okf\` mode is unavailable in v0.18.1. On a 21-query evaluation across four bundles, Recall@1 was 0.9524, MRR@10 was 0.9762 and TreeDB search p50 \`0.83 ms\`.`;

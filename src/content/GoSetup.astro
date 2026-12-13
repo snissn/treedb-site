@@ -5,5 +5,5 @@ const paths = goExamples[Astro.props.example].imports;
 ---
 <p>Start in an empty directory with Go 1.26. Save the next tab as <code>main.go</code>.</p>
 <p>{paths.length === 1 ? "Import path" : "Import paths"}
-  {paths.map(path => <Fragment><br /><code>{goModule}/<wbr />{path.slice(goModule.length + 1)}</code></Fragment>)}
+  {paths.map(path => <Fragment><br /><code>{path === goModule ? goModule : <Fragment>{goModule}/<wbr />{path.slice(goModule.length + 1)}</Fragment>}</code></Fragment>)}
 </p>

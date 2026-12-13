@@ -20,13 +20,13 @@ for (const page of ["index", "docs"]) {
     assert.match(html, /Honolulu/);
     if (page === "docs") assert.ok(intro.includes('href="#add-to-project"'));
     assert.ok(html.includes('data-copy-text="cd treedb-key\ngo run ."'));
-    assert.ok(html.includes(`data-copy-text="go get github.com/snissn/gomap/TreeDB@${goVersion}"`));
+    assert.ok(html.includes(`data-copy-text="go get treedb.dev@${goVersion}"`));
     assert.ok(html.includes('id="add-to-project"'));
   });
 }
 
 test("all Go guides separate the downloaded project from installation and a scratch build", () => {
-  assert.equal(goAdd, `go get github.com/snissn/gomap/TreeDB@${goVersion}`);
+  assert.equal(goAdd, `go get treedb.dev@${goVersion}`);
   assert.equal(runKeyZip, "cd treedb-key\ngo run .");
   for (const path of ["index.md", "docs.md", "engine.md", "llms.txt", "llms-full.txt"]) {
     const guide = readFileSync("dist/" + path, "utf8");
@@ -57,8 +57,8 @@ for (const [name, zip, steps, deps, page] of [
     for (const file of ["go.mod", "go.sum"]) {
       assert.deepEqual(Buffer.from(files[`${name}/${file}`]), readFileSync(`examples/${deps}/${file}`));
     }
-    assert.ok(readFileSync(`examples/${deps}/go.mod`, "utf8").includes("github.com/snissn/gomap " + goVersion + "\n"));
-    assert.ok(steps[0].code.includes("github.com/snissn/gomap@" + goVersion));
+    assert.ok(readFileSync(`examples/${deps}/go.mod`, "utf8").includes("treedb.dev " + goVersion + "\n"));
+    assert.ok(steps[0].code.includes("treedb.dev@" + goVersion));
     assert.equal(Buffer.from(files[`${name}/main.go`]).toString(), steps[1].code + "\n");
     const guide = readFileSync(`dist/${page}.md`, "utf8");
     assert.ok(guide.includes("https://treedb.dev" + zip));
@@ -73,12 +73,12 @@ for (const [page, example, steps] of [
   test(`${page} links to the installed Go release and shows the ${example} starter's imports`, () => {
     const html = readFileSync(page === "index" ? "dist/index.html" : `dist/${page}/index.html`, "utf8");
     const guide = readFileSync(`dist/${page}.md`, "utf8");
-    const imports = Array.from(steps[1].code.matchAll(/"(github\.com\/snissn\/gomap\/TreeDB[^"]*)"/g), m => m[1]);
+    const imports = Array.from(steps[1].code.matchAll(/"(treedb\.dev[^"]*)"/g), m => m[1]);
     assert.deepEqual(imports.sort(), [...goExamples[example].imports].sort());
     const setup = html.split(`id="${steps[0].id}"`)[1].split("</div>")[0].replaceAll("<wbr>", "");
     for (const pkg of imports) assert.ok(setup.includes(`<code>${pkg}</code>`), pkg);
     for (const { name, href } of goApi(example)) {
-      assert.ok(href.startsWith(`https://pkg.go.dev/github.com/snissn/gomap@${goVersion}/TreeDB`));
+      assert.ok(href.startsWith("https://pkg.go.dev/treedb.dev") && href.includes(`@${goVersion}#`), href);
       assert.ok(html.includes(`href="${href}"`), href);
       assert.ok(guide.includes(`[${name}](${href})`), href);
     }
@@ -157,7 +157,7 @@ test("the HTTP snapshot project uses the same pinned source, commands and counts
   const checkout = readFileSync("examples/snapshot/checkout.sh", "utf8");
   assert.match(snapshotRevision, /^[a-f0-9]{40}$/);
   assert.ok(checkout.includes(` origin ${snapshotRevision}\n`));
-  assert.ok(snapshotPackage.includes(`/tree/${snapshotRevision}/TreeDB/objstore`));
+  assert.ok(snapshotPackage.includes(`/tree/${snapshotRevision}/objstore`));
   const readme = readFileSync("examples/snapshot/README.md", "utf8");
   assert.ok(readme.includes(snapshotSetup));
   for (const copy of snapshotCopies) assert.ok(readme.includes(copy.code));
@@ -173,7 +173,7 @@ test("the HTTP snapshot project uses the same pinned source, commands and counts
       assert.ok(guide.includes(snapshotSetup), file);
       assert.ok(guide.includes(mirrorExample), file);
     }
-    for (const text of [snapshotPackage, snapshotZip, "v0.6.1", "TreeDB/objstore", ...[...snapshotCopies, ...snapshotReads].map(step => step.code)]) {
+    for (const text of [snapshotPackage, snapshotZip, "v0.1.0", "treedb.dev/objstore", ...[...snapshotCopies, ...snapshotReads].map(step => step.code)]) {
       assert.ok(guide.includes(text), file + " " + text);
     }
   }

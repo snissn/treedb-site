@@ -1,4 +1,4 @@
-import { goPackage, goReference } from "./data/go-package";
+import { goPackage, goPkgUrl, goReference } from "./data/go-package";
 
 const CANONICAL_ORIGIN = "https://treedb.dev";
 const AGENT_ORIGIN = "https://treedb.ai";
@@ -40,9 +40,10 @@ const AGENT_ASSETS = new Set([
 ]);
 const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/tree-db/treedb";
-// The vanity path is reserved for a future module. Send people to the
-// published API, falling back to its package list for other paths.
-const PUBLISHED_GO_PATHS = new Set(["", "/db", "/collections", "/nativewire"]);
+// Known published subpackages for human browser redirects to pkg.go.dev.
+const PUBLISHED_GO_PATHS = new Set([
+  "", "/db", "/caching", "/collections", "/nativewire", "/sql", "/query", "/objstore", "/readonly", "/pgwire", "/mongo_gateway",
+]);
 
 const DATABASE_PAGES = {
   "/": "/index.md",
@@ -79,7 +80,7 @@ function wantsMarkdown(request: Request): boolean {
 
 function renderGoImportHtml(pathname: string): string {
   const path = pathname.replace(/^\/TreeDB(?=\/|$)/, "").replace(/\/$/, "");
-  const pkgUrl = goReference + (PUBLISHED_GO_PATHS.has(path) ? path : "#section-directories");
+  const pkgUrl = PUBLISHED_GO_PATHS.has(path) ? goPkgUrl(path) : goReference + "#section-directories";
   return `<!doctype html>
 <html lang="en">
 <head>

@@ -231,7 +231,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
       html.includes('<span class="preview-banner-badge">Pre-Alpha</span>') &&
         html.includes("TreeDB is in Pre-Alpha Developer Preview") &&
         html.includes("— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on ") &&
-        html.includes(`<a class="preview-banner-link" href="https://github.com/snissn/gomap" target="_blank" rel="noopener">GitHub`) &&
+        html.includes(`<a class="preview-banner-link" href="https://github.com/tree-db/treedb" target="_blank" rel="noopener">GitHub`) &&
         !html.includes("data-preview-dismiss"),
       `missing Pre-Alpha Developer Preview copy or project link in dist/${rel}`,
     );
@@ -245,7 +245,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     const content = fs.readFileSync(path.join(DIST, machineDoc), "utf-8");
     assert.ok(
       content.includes("TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve.") &&
-        content.includes("https://github.com/snissn/gomap"),
+        content.includes("https://github.com/tree-db/treedb"),
       `missing Pre-Alpha Developer Preview notice in dist/${machineDoc}`,
     );
   }
@@ -266,7 +266,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     'href="https://treedb.ai/"',
     'href="/use-cases"',
     'role="tablist" aria-label="Go quickstart"',
-    "go get \\\n  github.com/snissn/gomap@v0.6.1",
+    "go get \\\n  treedb.dev@v0.1.0",
     "ProfileCommandWALDurable",
     "go run .",
     'href="/benchmarks#clickhouse"',
@@ -310,7 +310,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "53,762 with grep to 58,638 with the handoff",
     'href="/benchmarks#agent-results"',
     'href="/benchmarks#token-efficiency"',
-    "https://snissn.github.io/treedb-repo-mcp/v1/registry.json",
+    "https://tree-db.github.io/treedb-repo-mcp/v1/registry.json",
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
     "integrations/mem0-treedb",
@@ -329,7 +329,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.ok(!agentGuide.includes("v0.14.0"), "stale v0.14.0 found in the MCP guide");
   assert.ok(!agentGuide.includes("v0.13.0"), "stale v0.13.0 found in the MCP guide");
   assert.ok(!agentGuide.includes("v0.11.0"), "stale v0.11.0 found in the MCP guide");
-  assert.ok(agentGuide.includes("https://snissn.github.io/treedb-repo-mcp/v1/registry.json"), "missing live registry URL in the MCP guide");
+  assert.ok(agentGuide.includes("https://tree-db.github.io/treedb-repo-mcp/v1/registry.json"), "missing live registry URL in the MCP guide");
   assert.ok(agentGuide.includes("setup --emit-templates"), "missing setup --emit-templates in the MCP guide");
   assert.ok(agentGuide.includes("--compat=server-memory"), "missing --compat=server-memory in the MCP guide");
   assert.ok(agentGuide.includes("--auto-compact-interval"), "missing --auto-compact-interval in the MCP guide");
@@ -539,7 +539,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "Amazon S3 pricing",
     "Cloudflare R2 pricing",
     "Latitude.sh",
-    "TreeDB/objstore",
+    "treedb.dev/objstore",
     "AllowHybridRemoteReadWrite",
     'id="searchbench-1b-s3"',
     "hippo-20261105",
@@ -1246,7 +1246,7 @@ test("the Cyber Neon homepage keeps agent links, setup instructions and evaluati
   assert.match(home, /class="trace".*id="trace-title".*id="setup".*id="how-it-works".*id="public-search"/s);
   assert.match(home, /TreeDB for Agents · MCP server · Pre-alpha.*<h1>.*Local CLI and MCP server for macOS and Linux/s);
   assert.match(home, /<h1>.*href="#setup"[^>]*>.*?Install TreeDB.*?href="#trace-title"[^>]*>See an example.*?id="trace-title"/s);
-  assert.ok(home.includes('href="https://github.com/snissn/treedb-repo-mcp/releases/latest"'));
+  assert.ok(home.includes('href="https://github.com/tree-db/treedb-repo-mcp/releases/latest"'));
   assert.doesNotMatch(home, /VacuumIndexOnline|pull\/7287|vacuum_online/);
   assert.match(home, /rel="alternate" type="text\/markdown" href="\/agents\.md"/);
   assert.match(home, /googletagmanager\.com\/gtm\.js\?id=GTM-K5V8HL2L/);
@@ -1352,22 +1352,26 @@ test("Go vanity metadata stays reserved and redirects readers to published packa
   assert.equal(rootRes.status, 200);
   const rootBody = await rootRes.text();
   assert.match(rootBody, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/tree-db\/treedb">/);
-  const published = `https://pkg.go.dev/github.com/snissn/gomap@${goVersion}/TreeDB`;
+  const published = `https://pkg.go.dev/treedb.dev@${goVersion}`;
   assert.ok(rootBody.includes(`content="0; url=${published}"`));
   const source = '<meta name="go-source" content="treedb.dev https://github.com/tree-db/treedb ';
   assert.ok(rootBody.includes(source));
 
-  for (const [route, suffix] of [
-    ["/collections", "/collections"], ["/nativewire/", "/nativewire"], ["/TreeDB/db", "/db"],
-    ["/TreeDB/", ""], ["/unknown", "#section-directories"], ["/db//", "#section-directories"],
+  for (const [route, expectedUrl] of [
+    ["/collections", `https://pkg.go.dev/treedb.dev/collections@${goVersion}`],
+    ["/nativewire/", `https://pkg.go.dev/treedb.dev/nativewire@${goVersion}`],
+    ["/TreeDB/db", `https://pkg.go.dev/treedb.dev/db@${goVersion}`],
+    ["/TreeDB/", published],
+    ["/unknown", `${published}#section-directories`],
+    ["/db//", `${published}#section-directories`],
   ]) {
     const res = await worker.handleRequest(new Request(`https://treedb.dev${route}?go-get=1`), env);
     assert.equal(res.status, 200);
     const body = await res.text();
     assert.match(body, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/tree-db\/treedb">/);
     assert.ok(body.includes(source));
-    assert.ok(body.includes(`content="0; url=${published}${suffix}"`), route);
-    assert.ok(body.includes(`href="${published}${suffix}"`), route);
+    assert.ok(body.includes(`content="0; url=${expectedUrl}"`), route);
+    assert.ok(body.includes(`href="${expectedUrl}"`), route);
   }
 
   const headRes = await worker.handleRequest(new Request("https://treedb.dev/nativewire?go-get=1", { method: "HEAD" }), env);

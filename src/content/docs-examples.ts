@@ -21,13 +21,13 @@ export const dashboards = [
   },
 ];
 
-export const okfSource = "https://github.com/snissn/treedb-repo-mcp/commit/745a9bcc7cc84fff2991b2156f7ad3148b00e9f4";
+export const okfSource = "https://github.com/tree-db/treedb-repo-mcp/commit/745a9bcc7cc84fff2991b2156f7ad3148b00e9f4";
 const corpus = "--dir /path/to/okf-bundle --data-dir ~/.local/share/treedb-okf";
 export const indexFolder = `treedb-repo-mcp sync ${corpus}`;
 export const serveFolder = `treedb-repo-mcp mcp ${corpus} --profile=docs`;
 
 export const sourceRequirements = "Use Go 1.26, a recent version of Git and a POSIX shell.";
-export const exampleSource = `https://github.com/snissn/gomap/tree/${snapshotRevision}/TreeDB`;
+export const exampleSource = `https://github.com/tree-db/treedb/tree/${snapshotRevision}`;
 export const parquetOutput = `SQL rows: 3
 Selected rows: 3
 Collection rows: 3`;
@@ -65,7 +65,7 @@ SELECT COUNT(*) FROM selected;`,
 	tdsql.WithAllowCopyFromFile(true),
 	tdsql.WithCopyFromRoots([]string{root}),
 )`,
-    detail: "Import database/sql and alias github.com/snissn/gomap/TreeDB/sql as tdsql. Use an open collection manager and set root to the absolute path of a trusted input folder. Call sql.OpenDB(conn) and close both when done.",
+    detail: "Import database/sql and alias treedb.dev/sql as tdsql. Use an open collection manager and set root to the absolute path of a trusted input folder. Call sql.OpenDB(conn) and close both when done.",
   },
   {
     id: "doc-pq-go", label: "Go collection", language: "go",

@@ -1,8 +1,8 @@
 // Keep the install command, imports and API links on the same published release.
-export const goVersion = "v0.6.1";
-export const goModule = "github.com/snissn/gomap";
-export const goPackage = goModule + "/TreeDB";
-export const goReference = `https://pkg.go.dev/${goModule}@${goVersion}/TreeDB`;
+export const goVersion = "v0.1.0";
+export const goModule = "treedb.dev";
+export const goPackage = goModule;
+export const goReference = `https://pkg.go.dev/${goModule}@${goVersion}`;
 
 export const goExamples = {
   key: {
@@ -23,6 +23,15 @@ export const goExamples = {
   },
 };
 
+export const goPkgUrl = (subpath: string) => {
+  if (!subpath || subpath.startsWith("#")) return goReference + subpath;
+  const hashIdx = subpath.indexOf("#");
+  if (hashIdx >= 0) {
+    return `https://pkg.go.dev/${goModule}${subpath.slice(0, hashIdx)}@${goVersion}${subpath.slice(hashIdx)}`;
+  }
+  return `https://pkg.go.dev/${goModule}${subpath}@${goVersion}`;
+};
+
 export const goApi = (example: keyof typeof goExamples) => goExamples[example].links.map(([name, path]) => ({
-  name, href: goReference + path,
+  name, href: goPkgUrl(path),
 }));

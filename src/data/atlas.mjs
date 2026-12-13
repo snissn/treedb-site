@@ -3,7 +3,7 @@
 export const atlas = "https://math.treedb.dev/";
 export const atlasSearch = atlas + "?q=quantum+group";
 export const atlasRevision = "e2995f79f89b2fc6bd90ecad63a42e6d5793904b";
-const repository = "https://github.com/snissn/frontier-math";
+const repository = "https://github.com/tree-db/frontier-math";
 const source = repository + "/blob/" + atlasRevision;
 export const atlasSources = {
   checkout: repository + "/tree/" + atlasRevision,

@@ -1,7 +1,7 @@
 // Keep each line usable on narrow screens when commands are copied by hand.
 const continuation = " \\\n  ";
 export const installer = `curl -fsSL${continuation}https://treedb.ai/install.sh | sh`;
-export const releaseUrl = "https://github.com/snissn/treedb-repo-mcp/releases/latest";
+export const releaseUrl = "https://github.com/tree-db/treedb-repo-mcp/releases/latest";
 export const cliInstall = [
   'PATH="$HOME/.local/bin:$PATH"',
   "if ! command -v treedb-repo-mcp >/dev/null; then",

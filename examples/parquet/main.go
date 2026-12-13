@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 
 	"github.com/parquet-go/parquet-go"
-	"github.com/snissn/gomap/TreeDB/collections"
-	"github.com/snissn/gomap/TreeDB/db"
-	tdsql "github.com/snissn/gomap/TreeDB/sql"
+	"treedb.dev/collections"
+	"treedb.dev/db"
+	tdsql "treedb.dev/sql"
 )
 
 type entry struct {

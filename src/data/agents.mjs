@@ -1,7 +1,7 @@
 // @ts-check
 // Paired pilot. The selected TreeDB configuration depends on the task.
 // SWE-bench uses arm5_scoped. ORCA and Token-Diet use arm4.
-const repo = "https://github.com/snissn/treedb-repo-mcp";
+const repo = "https://github.com/tree-db/treedb-repo-mcp";
 const revision = "94bd6878e2353ad000dcf4ba42ad65e2489ab9a1";
 const directory = "benchmarks/agent-evals";
 export const evaluationSource = `${repo}/tree/${revision}/${directory}`;
@@ -120,7 +120,7 @@ export const trial = {
   title: "Look up the code that runs the handoff",
   detail: "Search TreeDB’s public index for the function that starts the second session. This lookup shows the runner’s source location without rerunning the benchmark.",
   query: String.raw`treedb-repo-mcp query \
-  --pack snissn/treedb-repo-mcp \
+  --pack tree-db/treedb-repo-mcp \
   --remote-range --top-k 1 \
   --target symbol scoped_handoff`,
   symbol: "run_gemini_scoped_handoff_agent",

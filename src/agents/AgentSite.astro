@@ -19,7 +19,7 @@ const jsonLd = path ? {
   "@context": "https://schema.org", "@type": path === "/use-cases" ? "CollectionPage" : "TechArticle",
   name: title, description, url: canonical,
 } : metadata.jsonLd;
-const github = "https://github.com/snissn/treedb-repo-mcp";
+const github = "https://github.com/tree-db/treedb-repo-mcp";
 const version = (file: string) => createHash("sha256").update(readFileSync("public/" + file)).digest("hex").slice(0, 12);
 const icon = version("favicon.svg");
 const preview = "agent-home/share.png";

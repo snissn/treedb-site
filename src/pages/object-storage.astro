@@ -97,7 +97,7 @@ const metadata = {
       <p>Copy a snapshot and read it twice. No cloud credentials needed.</p>
       <Card variant="split">
         <Group>
-          <p>The v0.6.1 quickstart doesn’t include <code>TreeDB/objstore</code>. The script fetches <a href={snapshotPackage}>source at {snapshotRevision.slice(0, 7)}</a>.</p>
+          <p>This example uses <code>treedb.dev/objstore</code> from <a href={snapshotPackage}>source at {snapshotRevision.slice(0, 7)}</a> (<code>v0.1.0</code>).</p>
           <Group layout="row">
             <Action href={snapshotZip} tone="primary">Download snapshot (.zip)</Action>
           </Group>
@@ -122,7 +122,7 @@ const metadata = {
       <h2>Keep writes local and share read-only snapshots</h2>
       <p>Keep the database <a href="/engine">on local disk</a> for frequent writes. Use a <strong>published snapshot</strong> to share a read-only index. A <strong>hybrid database</strong> can read historical data remotely while new writes stay local.</p>
       <Disclosure id="lakehouse-roadmap" title="Combine remote history with local writes">
-        <p>The Go package <code>TreeDB/objstore</code> reads HTTP byte ranges and signs requests with AWS SigV4. It supports S3, R2 and Latitude.sh. A shared daemon can serve multiple readers.</p>
+        <p>The Go package <code>treedb.dev/objstore</code> reads HTTP byte ranges and signs requests with AWS SigV4. It supports S3, R2 and Latitude.sh. A shared daemon can serve multiple readers.</p>
         <p>Enable <code>AllowHybridRemoteReadWrite</code> to keep remote segments immutable alongside local writes. The separate <code>AllowRemoteRehydration</code> option lets you restore a local copy.</p>
         <p>The <a href="https://github.com/snissn/gomap/tree/954e12ca/examples/streaming_lakehouse">streaming example</a> replays 10,000 ticks. On a c7i.xlarge in us-west-2a, cold replay took 67.7 ms with S3 Express One Zone and 211.5 ms with S3 Standard.</p>
       </Disclosure>
@@ -136,14 +136,14 @@ const metadata = {
           <li>Allow reads and writes on the destination, plus <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html"><code>s3:ListBucket</code></a> so S3 returns a 404 for missing objects.</li>
           <li>Use a dedicated <code>cities/</code> prefix. The function updates the destination manifest after all referenced objects are in place. Storage and request charges may apply.</li>
         </ul>
-        <p>Import <code>context</code>, <code>net/http</code>, <code>os</code> and <a href={snapshotPackage}><code>github.com/snissn/gomap/<wbr />TreeDB/objstore</code></a>. Use the same TreeDB revision as the localhost example.</p>
+        <p>Import <code>context</code>, <code>net/http</code>, <code>os</code> and <a href={snapshotPackage}><code>treedb.dev/objstore</code></a>. Use the same TreeDB revision as the localhost example.</p>
         <CodeBlock title="Go · Mirror a snapshot" code={mirrorExample} copy />
         <p>Check the error before using <code>ObjectsCopied</code> and <code>ObjectsSkipped</code>. With verification on, TreeDB reads existing objects of the expected size and checks their SHA-256 hashes before skipping them. The counts exclude manifest writes.</p>
       </Disclosure>
       <Disclosure id="parquet-column-split" title="Build an index from Parquet files">
         <p>Publish a read-only index of OpenTelemetry logs. For a writable table, try the <a href="/docs#parquet-ingest">three-row Parquet project</a>.</p>
         <p>Put files in <code>data/</code> with <code>Timestamp</code> in nanoseconds, strings for <code>ServiceName</code> and <code>Body</code>, and string maps for <code>LogAttributes</code> and <code>ResourceAttributes</code>.</p>
-        <p>Import <code>context</code> and <a href={snapshotPackage}><code>github.com/snissn/gomap/<wbr />TreeDB/objstore</code></a>. Use a writable backend with a dedicated <code>otel_logs/</code> prefix. For local files, use <code>objstore.NewFSBackend</code>.</p>
+        <p>Import <code>context</code> and <a href={snapshotPackage}><code>treedb.dev/objstore</code></a>. Use a writable backend with a dedicated <code>otel_logs/</code> prefix. For local files, use <code>objstore.NewFSBackend</code>.</p>
         <CodeBlock title="Go · Index log files" code={parquetExample} copy />
         <h3>Check the published files</h3>
         <p>Check the error, then compare <code>manifest.TotalRows</code> with your input row count. Open <code>otel_logs/splitset.json</code> to see each split’s services, time range and files. The builder targets 64 splits. Small inputs can produce fewer.</p>

@@ -44,7 +44,7 @@ test("each homepage shares its examples and outcomes with the relevant reference
   const { goQuickstart } = await import("../src/data/go.mjs");
   const { clickhouseQueries } = await import("../src/data/queries.mjs");
   const agentGuide = readFileSync("dist/agents.md", "utf8");
-  const score = "https://github.com/snissn/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/results.json#L6673-L6710";
+  const score = "https://github.com/tree-db/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/results.json#L6673-L6710";
   for (const file of ["agent-home/index.html", "agent-use-cases/index.html", "agents.md",
     "agent-use-cases.md", "agents-llms.txt", "agent-llms-full.txt", "agent-benchmarks/index.html", "agent-benchmarks.md"]) {
     const text = readFileSync("dist/" + file, "utf8");
@@ -458,8 +458,8 @@ test("visitors can query a public code pack before registering a repository", as
   const { trial, example, pylint } = await import("../src/data/agents.mjs");
   const { cliInstall, setupScope, clients, autoSetup } = await import("../src/data/setup.ts");
   assert.equal(trial.query.replace(/\\\n\s*/g, ""),
-    "treedb-repo-mcp query --pack snissn/treedb-repo-mcp --remote-range --top-k 1 --target symbol scoped_handoff");
-  const source = "https://github.com/snissn/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/";
+    "treedb-repo-mcp query --pack tree-db/treedb-repo-mcp --remote-range --top-k 1 --target symbol scoped_handoff");
+  const source = "https://github.com/tree-db/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/";
   assert.deepEqual(example.steps.map(step => step.href), [
     "https://github.com/pylint-dev/pylint/issues/4603",
     source + "run_agent_evals.py#L742-L779",

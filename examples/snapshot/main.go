@@ -13,8 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	treedb "github.com/snissn/gomap/TreeDB"
-	"github.com/snissn/gomap/TreeDB/objstore"
+	treedb "treedb.dev"
+	"treedb.dev/objstore"
 )
 
 func main() {

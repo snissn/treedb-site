@@ -2,16 +2,17 @@ module example.com/demo
 
 go 1.26.0
 
-require github.com/snissn/gomap v0.6.1
+require treedb.dev v0.1.0
 
 require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/golang/snappy v0.0.4 // indirect
-	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
-	github.com/pierrec/lz4/v4 v4.1.22 // indirect
-	github.com/snissn/compress v1.18.2-snissn.0.0.20260506201017-87fb149e4721 // indirect
-	github.com/snissn/go-crc32-asm v0.0.0-20260522204125-08945951423a // indirect
+	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
+	github.com/pierrec/lz4/v4 v4.1.36-0.20261212211254-8812da3e29e4 // indirect
 	github.com/tidwall/btree v1.8.1 // indirect
-	github.com/zeebo/xxh3 v1.1.0 // indirect
-	golang.org/x/sys v0.41.0 // indirect
+	github.com/tree-db/compress v1.20.5-treedb.1 // indirect
+	github.com/tree-db/go-crc32-asm v0.1.0 // indirect
+	github.com/tree-db/minlz v0.1.1 // indirect
+	github.com/zeebo/xxh3 v1.1.1-0.20261202184556-c6fdb4dbc380 // indirect
+	golang.org/x/sys v0.48.0 // indirect
 )

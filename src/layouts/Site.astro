@@ -34,7 +34,7 @@ const ogImage = preview && existsSync(`public/${preview.image}`)
   ? `https://${preview.host}/${preview.image}?v=${version(preview.image)}`
   : undefined;
 const ogAlt = preview && `TreeDB · ${preview.lines.join(" ")} ${preview.host}`;
-const ghHref = "https://github.com/snissn/gomap";
+const ghHref = "https://github.com/tree-db/treedb";
 const paletteRoute = canonicalPath === "/pallette";
 const lightCanvas = studioDefault.paper[2].split(" ")[0];
 const darkCanvas = studioDefault.paper[3].split(" ")[0];

@@ -1,10 +1,9 @@
 #!/bin/sh
-# Fetch the tested Go module without the two large documentation trees.
+# Fetch the tested TreeDB v0.1.0 Go module source.
 set -eu
-mkdir gomap
-cd gomap
+mkdir treedb
+cd treedb
 git init -q
-git remote add origin https://github.com/snissn/gomap.git
-git sparse-checkout set --no-cone '/*' '!/docs/' '!/TreeDB/docs/'
-git fetch --depth=1 --filter=blob:none origin 7ff64ec04d88b8b98fff139831c12a6267900801
+git remote add origin https://github.com/tree-db/treedb.git
+git fetch --depth=1 --filter=blob:none origin fe99c08e14bfdbfd0288ca47fa38dd5ed6eae0b6
 git checkout -q --detach FETCH_HEAD

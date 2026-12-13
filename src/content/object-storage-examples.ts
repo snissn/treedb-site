@@ -3,13 +3,13 @@ export { cliInstall as packInstall } from "../data/setup.ts";
 export const publicPacks = [
   {
     id: "obj-gh-release", buttonId: "tab-obj-gh-release", label: "HTTP standards",
-    code: 'treedb-repo-mcp query \\\n  --remote-range --top-k 1 \\\n  --pack snissn/treedb-repo-mcp@treedb-pack-ietf-rfcs \\\n  "If-Range"',
+    code: 'treedb-repo-mcp query \\\n  --remote-range --top-k 1 \\\n  --pack tree-db/treedb-repo-mcp@treedb-pack-ietf-rfcs \\\n  "If-Range"',
     result: "RFC 9110, section 13.1.5 (If-Range)",
     href: "https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5",
   },
   {
     id: "obj-papers", label: "Research papers",
-    code: 'treedb-repo-mcp query \\\n  --remote-range --top-k 1 \\\n  --pack snissn/treedb-repo-mcp@treedb-pack-arxiv-classics \\\n  "scaled dot-product attention"',
+    code: 'treedb-repo-mcp query \\\n  --remote-range --top-k 1 \\\n  --pack tree-db/treedb-repo-mcp@treedb-pack-arxiv-classics \\\n  "scaled dot-product attention"',
     result: "Attention Is All You Need, page 4, section 3.2.1",
     href: "https://arxiv.org/pdf/1706.03762#page=4",
   },
@@ -27,7 +27,7 @@ export const templates = [
   {
     id: "obj-gh-actions", buttonId: "tab-obj-gh-actions", label: "GitHub Actions",
     code: `- name: Publish a TreeDB pack
-  uses: snissn/treedb-repo-mcp@06f59ff220af8b3b74833011c345cb00f8237297 # v0.18.1
+  uses: tree-db/treedb-repo-mcp@v0.19.0
   with:
     release-tag: treedb-index-latest
     publish-remote-range: "true"`,

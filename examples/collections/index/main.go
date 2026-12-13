@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	c "github.com/snissn/gomap/TreeDB/collections"
-	"github.com/snissn/gomap/TreeDB/db"
+	c "treedb.dev/collections"
+	"treedb.dev/db"
 )
 
 func check(err error) {
