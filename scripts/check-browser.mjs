@@ -428,6 +428,9 @@ async function checkProductRoutes(browser) {
       await page.waitForURL(agent + to + "?from-treedb-dev=1#" + id);
       await page.locator(selector).waitFor({ state: "visible" });
     }
+    await page.goto(origin + "/docs?via=old&tag=a&tag=b#install", { waitUntil: "commit" });
+    await page.waitForURL(agent + "/docs?via=old&tag=a&tag=b&from-treedb-dev=1#install");
+    await page.locator("#install").waitFor({ state: "visible" });
     for (const path of ["/docs#engine-quickstart", "/benchmarks#core-engine", "/docs#unknown", "/docs?from-treedb-dev=1#install"]) {
       await open(page, path);
       assert.equal(page.url(), origin + path);

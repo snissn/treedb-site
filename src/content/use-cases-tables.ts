@@ -2,7 +2,7 @@ import { jsonLoad } from "../data/jsonbench.mjs";
 import type { TableData } from "../data/table";
 
 // One resource, unit and corpus per row. The same records feed the Markdown guide.
-export const eventFootprint = `For one billion JSON events, TreeDB used ${jsonLoad.tree.disk} on disk with MinLZ and the write-ahead log disabled. ClickHouse 26.12 used ${jsonLoad.clickhouse.disk}.`;
+export const eventFootprint = `For one billion JSON events, TreeDB used ${jsonLoad.tree.disk} on disk with MinLZ, excluding the write-ahead log. ClickHouse 26.12 used ${jsonLoad.clickhouse.disk}.`;
 
 export const footprints = [
   ["HTTP search", "1M documents · RAM", "1,123.3 MiB", "4,855.8 MiB", "OpenSearch 2.19", "/benchmarks#compat-adapters"],

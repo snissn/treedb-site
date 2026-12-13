@@ -395,6 +395,7 @@
       const destination = new URL(moved.href);
       // Bypass a cached .ai → .dev redirect and limit this to one hop.
       if (!new URLSearchParams(window.location.search).has("from-treedb-dev")) {
+        destination.search = window.location.search;
         destination.searchParams.set("from-treedb-dev", "1");
         destination.hash = hash;
         window.location.replace(destination.href);

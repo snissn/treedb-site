@@ -125,6 +125,7 @@ test("published guides use the shared navigation, disclosures and query measurem
   for (const note of [jsonStudy.counts, jsonStudy.modes, jsonStudy.hashes, jsonStudy.timing, jsonStudy.tradeoff]) {
     assert.ok(guide.includes(note) && markdown.includes(note), note);
   }
+  assert.match(eventFootprint, /excluding the write-ahead log/);
   assert.ok(guide.includes(eventFootprint) && markdown.includes(eventFootprint));
   assert.equal(footprints.length, 4);
   for (const [label, scope, tree, other] of footprints) {
