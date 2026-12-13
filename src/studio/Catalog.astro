@@ -19,7 +19,8 @@ import Disclosure from "../components/Disclosure.astro";
 import Grid from "../components/Grid.astro";
 import Metrics from "../components/Metrics.astro";
 import Notice from "../components/Notice.astro";
-import { clients, installer, setupScope, syncRegistry } from "../data/setup";
+import { examples } from "../content/engine-examples";
+import { engineIntro } from "../data/product.mjs";
 import Page from "../layouts/Page.astro";
 import Hero from "../patterns/Hero.astro";
 import Navigation from "../patterns/Navigation.astro";
@@ -29,7 +30,7 @@ import { transferGuide } from "../data/transfer";
 import RangeExample from "../components/RangeExample.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import Walkthrough from "../components/Walkthrough.astro";
-import { goPreview } from "../data/go.mjs";
+import { goAdd, goPreview, goQuickstart } from "../data/go.mjs";
 import Workbench from "../patterns/Workbench.astro";
 ---
 <div class="catalog">
@@ -49,7 +50,7 @@ import Workbench from "../patterns/Workbench.astro";
         <Badge tone="red">Warning</Badge><Badge tone="ivory">Pending</Badge>
       </Group>
     </Card>
-    <Workbench title="CLI Setup by Agent" label="Coding agent setup" prefix="palette-" intro={setupScope} tabs={clients} />
+    <Workbench title="Connect to TreeDB" label="Deployment options" prefix="palette-" tabs={examples} />
   </Grid>
   <Grid columns="three">
     <Notice tone="green" title="Success">All queries returned matching results.</Notice>
@@ -66,15 +67,14 @@ import Workbench from "../patterns/Workbench.astro";
   <div class="specimen" id="landing-example">
     <Page template="landing">
       <Card slot="hero" variant="split">
-        <Hero variant="headline" preview kicker="TreeDB for Agents" title="Search code locally">
-          <p>Index a repository and trace a change across callers.</p>
+        <Hero variant="headline" preview kicker="TreeDB · Open source database engine" title={engineIntro.title}>
+          <p>{engineIntro.description}</p>
           <Group layout="row">
-            <Action tone="primary" href="https://treedb.ai/#setup">Set up an agent</Action>
-            <Action href="/docs#engine-quickstart">Use TreeDB in Go</Action>
+            <Action tone="primary" href="/#browser-demo">Try in your browser</Action>
+            <Action href="/engine#deployment">Run a server</Action>
           </Group>
         </Hero>
-        <Workbench variant="quickstart" title="Quickstart" label="Installation steps" prefix="example-"
-          tabs={[{ id: "install", label: "Install", code: installer }, { id: "sync", label: "Index", code: 'treedb-repo-mcp repo add "$(pwd)"\n' + syncRegistry }]} />
+        <Workbench variant="quickstart" title="Write a key in Go" label="Installation steps" prefix="example-" tabs={goQuickstart} />
       </Card>
       <Card variant="split">
         <Walkthrough title="A key and its value" steps={goPreview} />
@@ -113,12 +113,12 @@ import Workbench from "../patterns/Workbench.astro";
   </div>
   <div class="specimen" id="documentation-example">
     <Page template="documentation">
-      <Navigation slot="navigation" kind="contents" label="Setup guide" links={[["#studio-install","Install"],["#studio-check","Check the index"]]} />
+      <Navigation slot="navigation" kind="contents" label="Setup guide" links={[["#studio-install","Install"],["#studio-check","Check the version"]]} />
       <Card id="studio-install">
-        <h3>Install TreeDB</h3>
-        <CodeBlock title="Shell" code={installer} copy />
-        <Disclosure title="Check the index" id="studio-check">
-          <CodeBlock code="treedb-repo-mcp status" />
+        <h3>Add TreeDB to your Go module</h3>
+        <CodeBlock title="Shell" code={goAdd} copy />
+        <Disclosure title="Check the version" id="studio-check">
+          <CodeBlock code="go list -m github.com/snissn/gomap" />
         </Disclosure>
       </Card>
     </Page>
@@ -131,7 +131,7 @@ import Workbench from "../patterns/Workbench.astro";
       <Section id="studio-data" suite="sample-data">
         <ResultList title="Benchmark reports" items={[
           { href: "/benchmarks#core-engine", title: "Document inserts", summary: "Compare throughput before and after the final flush." },
-          { href: "/benchmarks#agent-results", title: "Agent tasks", summary: "Compare file matches and token usage on the same issues." },
+          { href: "/benchmarks#json-analytics", title: "JSON analytics", summary: "Compare cold and warm queries over the same events." },
         ]} />
         <Metrics items={[["1,000M", "Bluesky events"], ["5", "Queries", "/benchmarks#clickhouse"], ["2", "Cache states"]]} />
       </Section>

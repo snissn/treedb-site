@@ -1,5 +1,6 @@
+import { searchExample } from "../src/data/product.mjs";
 import { readFileSync } from "node:fs";
-import { benchmarkReport, jsonTimings } from "./benchmark-report.mjs";
+import { benchmarkReports, jsonTimings } from "./benchmark-report.mjs";
 import { layoutMarkdown } from "./markdown-table.mjs";
 import { agentExample, agentGuide, agentInstall, agentPrompts, codeTrial, databaseGuide, databaseIntro, databaseDemos, localDemo } from "./reader-guides.mjs";
 import {
@@ -20,8 +21,8 @@ import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip
 import { goApi, goPackage, goVersion } from "../src/data/go-package.ts";
 import { goAdd, goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, runKeyZip, scanProgram, scanOutput } from "../src/data/go.mjs";
 import { agentResults, evaluationSource, filePilot, intro, pylint, sessionCosts } from "../src/data/agents.mjs";
-import { cases, firstTask, starters } from "../src/data/use-cases.mjs";
-import { footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
+import { databaseCases, agentCases, firstTask, starters } from "../src/data/use-cases.mjs";
+import { eventFootprint, footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
 import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetOutput, exampleSource, sourceRequirements } from "../src/content/docs-examples.ts";
 import { servers, investigate, handoff, resume } from "../src/content/agent-examples.ts";
@@ -131,12 +132,11 @@ ${jsonStudy.summary} ${jsonStudy.counts} ${jsonStudy.hashes}
 
 - [Use cases](https://treedb.dev/use-cases.md) with example workloads and commands
 - [Storage engine](https://treedb.dev/engine.md) with a Go range scan and durability settings
-- [Object storage](https://treedb.dev/object-storage.md) with remote reads in a browser and CLI
+- [Object storage](https://treedb.dev/object-storage.md) with remote reads in a browser and Go
 - [JSON analytics](https://treedb.dev/analytics.md) comparing reads and disk use on ten million events
 - [Benchmarks](https://treedb.dev/benchmarks.md) with measurements, sources and test conditions
 - [ClickBench](https://treedb.dev/clickbench.md) with SQL and timings for all 43 queries
 - [Documentation](https://treedb.dev/docs.md) for the Go library and local servers
-- [TreeDB for Agents](https://treedb.ai/agents.md) for repository search and agent setup
 `;
 
   const serverGuide = `## Local server commands
@@ -154,7 +154,7 @@ ${code}
 
   const agentsMd = `# TreeDB for Agents (\`treedb-repo-mcp\`)
 
-> ${intro.benefit}
+> ${intro.benefit} ${intro.platform}.
 
 ${agentExample}
 
@@ -191,10 +191,12 @@ Coordinate parallel coding agents with human-legible live status on \`/dashboard
 3. Acquire a scoped heartbeat \`agent_lease\` on \`owned_paths\` (with TTL staleness checks and monotonic fence tokens).
 4. Broadcast structured \`register_turn\` updates (\`Goal | Repos | Owned Paths | Non-Overlap\`) visible at a glance on \`/dashboard\`.
 
-Full benchmarks and caveats: https://treedb.dev/benchmarks.md · MCP tool reference: https://treedb.ai/llms-full.txt
+[Agent benchmarks](https://treedb.ai/benchmarks.md) · [MCP tool reference](https://treedb.ai/llms-full.txt)
 `;
 
-  const guideLink = ([path, label]) => `[${label}](${new URL(path, "https://treedb.dev/use-cases")})`;
+  const guideLink = host => ([path, label]) => `[${label}](${new URL(path, `https://${host}/use-cases`)})`;
+  const databaseLink = guideLink("treedb.dev");
+  const agentLink = guideLink("treedb.ai");
   const shell = code => `\`\`\`sh\n${code}\n\`\`\``;
   const promptBlock = ({ label, code }) => `### ${label}\n\n> ${code}`;
   const extra = {
@@ -206,16 +208,14 @@ Full benchmarks and caveats: https://treedb.dev/benchmarks.md · MCP tool refere
     )].join("\n\n"),
     "llm-observability": shell(traceCommand) + "\n\nFor Antigravity transcripts, run `treedb-repo-mcp trace-tail` in another terminal.",
   };
-  const useCasesMd = `# TreeDB Use Cases
+  const caseGuide = (items, link) => items.map(({ id, title, summary, detail, finding, primary, links }) => [
+    `## ${title}`, summary, [primary, ...links].map(link).join(" · "),
+    detail, extra[id], finding,
+  ].filter(Boolean).join("\n\n")).join("\n\n");
 
-${firstTask}
+  const agentCasesMd = `# TreeDB for Agents examples
 
-${starters.map(guideLink).join(" · ")}
-
-${cases.map(({ id, title, summary, detail, finding, primary, links }) => [
-  `## ${title}`, summary, [primary, ...links].map(guideLink).join(" · "),
-  detail, extra[id], finding,
-].filter(Boolean).join("\n\n")).join("\n\n")}
+${caseGuide(agentCases, agentLink)}
 
 ${serverGuide}
 
@@ -224,7 +224,7 @@ ${serverGuide}
 | Workload | Dataset and measure | TreeDB | Comparison | Compared with |
 | --- | --- | ---: | ---: | --- |
 ${footprints.map(([label, scope, tree, other, system, path]) =>
-  `| ${label} | ${scope} | ${tree} | ${other} | ${guideLink([path, system])} |`
+  `| ${label} | ${scope} | ${tree} | ${other} | ${agentLink([path, system])} |`
 ).join("\n")}
 
 ${footprintNotes.scope}
@@ -232,7 +232,16 @@ ${footprintNotes.scope}
 - ${footprintNotes.load}
 - ${footprintNotes.compaction}
 
-[Full adapter results](https://treedb.dev/benchmarks#compat-adapters)
+[Full adapter results](https://treedb.ai/benchmarks#compat-adapters)
+`;
+
+  const useCasesMd = `# TreeDB database examples
+
+${firstTask}
+
+${starters.map(databaseLink).join(" · ")}
+
+${caseGuide(databaseCases, databaseLink)}
 
 ## Compare JSON queries on nearly a billion events
 
@@ -245,6 +254,8 @@ ${jsonStudy.modes} ${jsonStudy.timing}
 ${jsonTimings("postLoad")}
 
 ${jsonStudy.tradeoff}
+
+${eventFootprint}
 `;
 
   const engineMd = `# Inside TreeDB’s B+Tree
@@ -306,6 +317,12 @@ ${indexOutput}
 \`\`\`
 
 Change only the \`email :=\` line to look up \`grace@example.com\`. You’ll see Grace’s customer ID, \`u2\`. An unknown address prints \`No customer found\`. [Compare insert rates as you add indexes](https://treedb.dev/benchmarks#core-engine).
+
+## ${searchExample.title}
+
+${searchExample.text}
+
+${searchExample.hybrid} [SearchHybrid guide](${engineLinks.hybrid}) · [Vector benchmarks](https://treedb.dev/benchmarks#vector-quantized-codecs).
 
 ## Run TreeDB in your browser
 
@@ -391,32 +408,6 @@ ${atlasBuild}
 \`\`\`
 
 The [workflow](${atlasSources.build}) serves the web directory with the index under /release/. The [manifest](${atlasSources.manifest}) names the metadata and segments. On a fresh search, filter for .log in the Network panel. Hosts ignoring Range can send an entire segment. Full-pack mode downloads the archive.
-
-## Search a public index
-
-Run these commands in a terminal on macOS or Linux. Both indexes are public. You can skip the first step if you already have the CLI.
-
-\`\`\`sh
-${packInstall}
-\`\`\`
-
-${publicPacks.map(pack => `### ${pack.label}
-
-\`\`\`sh
-${pack.code}
-\`\`\`
-
-Look for [${pack.result}](${pack.href}) in the top hit.`).join("\n\n")}
-
-## Templates for your own pack
-
-Replace each example URL with the directory of a published pack. These two commands start MCP servers on standard input and output. The GitHub Actions step publishes a release and requires checkout and contents write access in a trusted job.
-
-${templates.map(tab => `### ${tab.label}
-
-\`\`\`${tab.id === "obj-gh-actions" ? "yaml" : "sh"}
-${tab.code}
-\`\`\``).join("\n\n")}
 
 ## Read a snapshot over HTTP in Go
 
@@ -572,7 +563,7 @@ ${layoutMarkdown(loadColumns, loadRows)}
 [TreeDB run and result checks](${matrixSource}) · [Original layout and ClickHouse tables](${comparisonSource}) · [Separate billion-event run](https://treedb.dev/benchmarks#json-analytics-1000m)
 `;
 
-  const benchmarksMd = benchmarkReport(pilot);
+  const { benchmarksMd, agentBenchmarksMd } = benchmarkReports(pilot);
 
   const clickbenchMd = `# ClickBench 43/43 (100%) — TreeDB on 100M rows
 
@@ -690,6 +681,15 @@ ${localDemo} The database stays in this browser profile until you clear it or th
 
 [Search for “quantum group” in Frontier Math Atlas](${atlasSearch}). The read-only app fetches blocks from [object storage](https://treedb.dev/object-storage#browser-demo) and caches them in your browser. [Compile the Atlas reader from Go to WebAssembly](https://treedb.dev/object-storage#wasm-build).
 
+## Connect to a local server
+
+Try [native TCP](https://treedb.dev/engine#eng-native) or the [MongoDB gateway](https://treedb.dev/engine#eng-mongo). The gateway implements a [subset of the MongoDB protocol](${engineLinks.gateway}). Both examples listen on localhost.
+
+[Full-text and vector search](https://treedb.dev/engine#search) · [Examples by workload](https://treedb.dev/use-cases.md)
+`;
+
+  const agentDocsMd = `# TreeDB for Agents MCP documentation
+
 ## Index a Git repository
 
 ${agentInstall}
@@ -734,7 +734,7 @@ In a new chat, send the same report and issue ID on the same repository and bran
 
 > ${resume.code}
 
-[Try Pylint #4603 on the original revision](https://treedb.ai/#try-pylint) or [inspect the recorded result](https://treedb.dev/benchmarks#agent-results).
+[Try Pylint #4603 on the original revision](https://treedb.ai/#try-pylint) or [inspect the recorded result](https://treedb.ai/benchmarks#agent-results).
 
 ## Connect the Pi extension
 
@@ -758,20 +758,49 @@ Set your MCP client to launch this command using absolute paths for both directo
 ${serveFolder}
 \`\`\`
 
-CLI v0.18.1 supports plain Markdown search and \`doc_graph(mode="summary")\`. The [source build](${okfSource}) adds \`doc_graph(mode="okf")\` and filters like \`okf:type=Metric okf:fresh revenue\`. Include deprecated concepts with \`okf:status=any\`. Also available are \`okf:tag=\`, \`okf:trust=\` and \`okf:bundle=.\` for the root. [Four-bundle evaluation](https://treedb.dev/benchmarks#okf-benchmarks) with a 4,500 B tool schema.
+CLI v0.18.1 supports plain Markdown search and \`doc_graph(mode="summary")\`. The [source build](${okfSource}) adds \`doc_graph(mode="okf")\` and filters like \`okf:type=Metric okf:fresh revenue\`. Include deprecated concepts with \`okf:status=any\`. Also available are \`okf:tag=\`, \`okf:trust=\` and \`okf:bundle=.\` for the root. [Four-bundle evaluation](https://treedb.ai/benchmarks#okf-benchmarks) with a 4,500 B tool schema.
+
+## Search a public index
+
+Run these commands in a terminal on macOS or Linux. Both indexes are public. You can skip the first step if you already have the CLI.
+
+\`\`\`sh
+${packInstall}
+\`\`\`
+
+${publicPacks.map(pack => `### ${pack.label}
+
+\`\`\`sh
+${pack.code}
+\`\`\`
+
+Look for [${pack.result}](${pack.href}) in the top hit.`).join("\n\n")}
+
+## Templates for your own pack
+
+Replace each example URL with the directory of a published pack. These two commands start MCP servers on standard input and output. The GitHub Actions step publishes a release and requires checkout and contents write access in a trusted job.
+
+${templates.map(tab => `### ${tab.label}
+
+\`\`\`${tab.id === "obj-gh-actions" ? "yaml" : "sh"}
+${tab.code}
+\`\`\``).join("\n\n")}
 
 ${serverGuide}
 `;
 
-  const llmsFull = [
-    "# TreeDB & TreeDB for Agents — Complete Machine Reference (llms-full.txt)",
-    "[Go library and benchmarks](https://treedb.dev/llms.txt) · [Agent setup](https://treedb.ai/llms.txt)",
+  const fullGuide = (name, pages) => [
+    `# ${name} — Complete Machine Reference (llms-full.txt)`,
     "For a single page, request its `.md` URL or send `Accept: text/markdown`.",
-    ...[
-      indexMd, agentsMd, readFileSync(new URL("../src/content/agent-tools.md", import.meta.url), "utf8"),
-      useCasesMd, engineMd, objectStorageMd, analyticsMd, benchmarksMd, clickbenchMd, docsMd,
-    ].map(page => "---\n\n" + page.trim()),
+    ...pages.map(page => "---\n\n" + page.trim()),
   ].join("\n\n") + "\n";
+  const llmsFull = fullGuide("TreeDB database engine", [
+    indexMd, useCasesMd, engineMd, objectStorageMd, analyticsMd, benchmarksMd, clickbenchMd, docsMd,
+  ]);
+  const agentLlmsFull = fullGuide("TreeDB for Agents", [
+    agentsMd, readFileSync(new URL("../src/content/agent-tools.md", import.meta.url), "utf8"),
+    agentCasesMd, agentBenchmarksMd, agentDocsMd,
+  ]);
 
   function paletteLine(role, [, name, light, dark], labels = ["", "bright ", "soft ", "tint "]) {
     const format = (scale) => scale.split(" ").map((hex, i) => labels[i] + "`" + hex + "`").join(" / ");
@@ -823,6 +852,10 @@ ${harmonyLine("Dark", 3)}
   return [
     ["index.md", indexMd],
     ["agents.md", agentsMd],
+    ["agent-docs.md", agentDocsMd],
+    ["agent-benchmarks.md", agentBenchmarksMd],
+    ["agent-use-cases.md", agentCasesMd],
+    ["agent-llms-full.txt", agentLlmsFull],
     ["use-cases.md", useCasesMd],
     ["engine.md", engineMd],
     ["object-storage.md", objectStorageMd],

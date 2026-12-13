@@ -1,8 +1,6 @@
 ---
 import Action from "../components/Action.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
-import CodeBlock from "../components/CodeBlock.astro";
-import DataTable from "../components/DataTable.astro";
 import Disclosure from "../components/Disclosure.astro";
 import Grid from "../components/Grid.astro";
 import Group from "../components/Group.astro";
@@ -13,15 +11,13 @@ import ResultList from "../components/ResultList.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
-import { demoCheckout, demos, demoSource, traceCommand } from "../content/use-cases-examples";
-import { footprintNotes, footprintTable } from "../content/use-cases-tables";
-import { servers, investigate, handoff, resume } from "../content/agent-examples";
+import { eventFootprint } from "../content/use-cases-tables";
 import { jsonStudy } from "../data/jsonbench.mjs";
-import { databaseCases, agentCases, firstTask, starters } from "../data/use-cases.mjs";
+import { databaseCases, firstTask, starters } from "../data/use-cases.mjs";
 
-const description = "Pick a TreeDB example for your application or agent. Try embedded storage, JSON analytics, code search, memory or local tracing and see the tradeoffs.";
+const description = "Try a database example for document indexes, text and vector search, ordered keys, JSON analytics, object storage or server access.";
 const metadata = {
-  title: "TreeDB use cases and examples for Go and coding agents",
+  title: "TreeDB database examples — Documents, search and analytics",
   description,
   canonicalPath: "/use-cases",
   markdownPath: "/use-cases.md",
@@ -32,29 +28,23 @@ const metadata = {
   },
 };
 const groups = [
-  { title: "In your application", items: databaseCases },
-  { title: "With a coding agent", items: agentCases },
+  { title: "Store and retrieve data", items: databaseCases.filter(item => ["embedded-kv", "document-db", "server"].includes(item.id)) },
+  { title: "Search and analyze data", items: databaseCases.filter(item => ["hybrid-search", "column-store", "remote-search"].includes(item.id)) },
 ];
-const [browser, go, agent] = starters;
-const adapters = [
-  [servers.memory, "examples/server-memory-bench", "Memory benchmark"],
-  [servers.mem0, "adapters/mem0", "Python adapter"],
-  [servers.es, "examples/es-compat-bench", "Elasticsearch API benchmark"],
-] as const;
+const [browser, go, server] = starters;
 ---
 <Site {...metadata}>
   <Page template="product">
-    <Hero slot="hero" kicker="Use cases" title="What you can build on TreeDB.">
+    <Hero slot="hero" kicker="Use cases" title="Build with the TreeDB engine.">
       <p>{firstTask}</p>
       <Group layout="row">
         <Action href={browser[0]} tone="primary">{browser[1]}</Action>
         <Action href={go[0]}>{go[1]}</Action>
-        <a href={agent[0]}>{agent[1]} ↗</a>
+        <a href={server[0]}>{server[1]} →</a>
       </Group>
     </Hero>
     <Navigation slot="navigation" kind="links" label="Integrations and measurements" links={[
-      ["#runnable-kits", "Local adapters ↓"],
-      ["#footprint-tco", "Memory and disk ↓"],
+      ["/benchmarks", "Database benchmarks →"],
       ["#json-results", "JSON query times ↓"],
     ]} />
     <Section id="workloads" variant="compact">
@@ -68,27 +58,6 @@ const adapters = [
                 <Group layout="row">
                   {links.map(([url, label]) => <a href={url}>{label} →</a>)}
                 </Group>
-                {id === "code-docs-mcp" && <CodeBlock title={investigate.label} code={investigate.code} copy />}
-                {id === "agent-memory" && [handoff, resume].map(({ label, code }) => <CodeBlock title={label} code={code} copy />)}
-                {id === "enterprise-rag-pr-bot" && (
-                  <Fragment>
-                    <CodeBlock title="Get both demos" code={demoCheckout} copy />
-                    {demos.map(demo => (
-                      <Group>
-                        <p>{demo.detail}</p>
-                        <CodeBlock title={demo.title} code={demo.code} copy />
-                        {demo.report && <p>{demo.result} <a href={demo.report}>Read the evaluation ↗</a></p>}
-                        <a href={demo.href}>Inspect the demo source ↗</a>
-                      </Group>
-                    ))}
-                  </Fragment>
-                )}
-                {id === "llm-observability" && (
-                  <Fragment>
-                    <CodeBlock title="Enable local tracing" code={traceCommand} copy />
-                    <p>For Antigravity transcripts, run <code>treedb-repo-mcp trace-tail</code> in another terminal.</p>
-                  </Fragment>
-                )}
                 {finding && <p>{finding}</p>}
               </Disclosure>
             ))}
@@ -97,29 +66,14 @@ const adapters = [
       </Grid>
     </Section>
     <Section>
-      <Kicker>Integrations and measurements</Kicker>
-      <Disclosure id="runnable-kits" title="Local demos and adapters">
-        <p><a href="#enterprise-rag-pr-bot">Run the customer lookup and PR review demos</a> or <a href="/docs#install">install the CLI</a> and connect an existing tool.</p>
-        {adapters.map(([item, path, label]) => (
-          <Group>
-            <CodeBlock title={item.label} code={item.code} copy />
-            <p>{item.detail} <a href={demoSource + "/tree/main/" + path}>{label} ↗</a></p>
-          </Group>
-        ))}
-        <a href="/benchmarks#compat-adapters">Compare the adapter benchmarks →</a>
-      </Disclosure>
-      <Disclosure id="footprint-tco" title="Compare memory and disk use">
-        <p>{footprintNotes.load}</p>
-        <DataTable table={footprintTable} />
-        <p>{footprintNotes.scope}</p>
-        <p>{footprintNotes.compaction}</p>
-      </Disclosure>
+      <Kicker>JSON analytics</Kicker>
       <Disclosure id="json-results" title="Compare JSON queries on nearly a billion events">
         <p>{jsonStudy.summary} <a href="/benchmarks#json-analytics-1000m">See the Bluesky workload →</a></p>
         <p>{jsonStudy.counts} {jsonStudy.hashes}</p>
         <p id="bench-production-note">{jsonStudy.modes} {jsonStudy.timing}</p>
         <BenchmarkTable mode="production" />
         <p>{jsonStudy.tradeoff}</p>
+        <p>{eventFootprint}</p>
       </Disclosure>
     </Section>
   </Page>

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "treedb.dev — Official website, benchmarks, documentation, installer, llms.txt, and Go vanity import edge Worker for TreeDB & TreeDB for Agents",
+  "description": "TreeDB database engine at treedb.dev and MCP server for coding agents at treedb.ai",
   "license": "MIT",
   "scripts": {
     "build": "astro build && node scripts/emit-assets.mjs",

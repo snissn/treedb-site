@@ -2,6 +2,12 @@
 
 Sunrise Mix is the visual foundation for every page on treedb.dev. Open [Palette Studio](https://treedb.dev/palette) to inspect the light and dark palettes, compare presets, and see them applied to live examples. The site colors in [public/styles.css](public/styles.css) are checked against the default collection in [public/palette-colors.js](public/palette-colors.js).
 
+## Product boundaries
+
+- **TreeDB.dev introduces the database engine.** Lead with the work people can do with their data. Follow documents, search and analytics with a concrete example, a way to try it and a benchmark that measures that workload. Present embedding in Go and running a server as deployment choices. State compatibility and release limits next to the relevant option.
+- **TreeDB.ai introduces the MCP server for coding agents.** Follow one issue through repository search, a handoff and a verified result. Keep the installer, tool reference, agent examples and evaluation methods on this host.
+- Keep the product consistent from the headline to the download. Navigation, guides, benchmark links, share images, Markdown and LLM references should match the current site. Label a link to the other product explicitly. Apply the same rule when adding pages.
+
 ## TreeDB.ai palette studio
 
 [The agent studio](https://treedb.ai/palette) has its own layout and starts in Cyber Neon dark.
@@ -18,12 +24,14 @@ Serve the [Fontsource](https://fontsource.org/) WOFF2 files locally with
 [their SIL Open Font License 1.1](public/agent-palette/font-licenses.txt).
 Use the system fallbacks in `--font-display`, `--font-body` and `--font-code` if a file is unavailable.
 
-## TreeDB.ai homepage
+## TreeDB.ai pages
 
-[AgentHome](src/agents/AgentHome.astro) owns the agent header, introduction,
-repository example and footer. Pair the TreeDB mark with a bright `.ai` suffix.
-Use lime for the main action and cyan for source links. Keep the branching index
-static and separate from the text. Give visitors separate paths to install TreeDB
+[AgentSite](src/agents/AgentSite.astro) owns the header, navigation, theme and
+footer for the homepage, Docs, Use Cases and Benchmarks. Pair the TreeDB mark
+with a bright `.ai` suffix. [AgentHome](src/agents/AgentHome.astro) introduces
+the MCP server and [AgentSections](src/content/AgentSections.astro) tells the
+repository story. Use lime for the main action and cyan for source links. Keep the branching index
+static and separate from the text. Give visitors separate paths to install the MCP server
 and to see a worked example without installing. Follow one real issue from the
 report through the agent’s actions to an answer a developer can check. Use that
 same issue in the benchmark. Show what the grader counted, what it missed and
@@ -36,7 +44,7 @@ Start in Cyber Neon dark on either system preference. Apply an explicit light or
 dark choice from `treedb-theme` before CSS paints. Keep the favicon, browser color,
 action label and icon in sync. Use `[data-agent-mode]` for this switch. Reserve
 `[data-theme-toggle]` for the system-aware database shell. The studio stores its
-own drafts. The homepage uses only published tokens. Keep switches and focus
+own drafts. Public pages use only published tokens. Keep switches and focus
 changes immediate, with no animation in either mode.
 
 ## TreeDB.dev palette
@@ -100,8 +108,8 @@ the exact title and path in the heading check in `test/catalog.test.mjs`.
 
 ## Content guardrails
 
-- Lead `treedb.dev` with embedded Go storage and `treedb.ai` with local code search and memory. Use Card.split, Hero.headline and Workbench for the database example. On the agent homepage, link to the real source lines and a reproducible public search. Link to shared evidence on `treedb.dev/benchmarks`.
-- Give a first-time visitor a concrete result and a direct way to try it. On the database homepage and in Docs, name the Go project download, show its Go version and expected output, and keep the instructions for an existing module separate from the downloaded project and the empty-folder tutorial.
+- Give visitors a concrete result and a direct way to try it. Use Card.split, Hero.headline and Workbench for the database example. Keep the browser demo, Go download and server instructions within reach on the homepage.
+- Name the Go version and expected output in the run guide. Separate the downloaded project, an existing module and an empty-folder tutorial. On the MCP site, link to real source lines and a reproducible public search.
 - Preserve benchmark comparison scope and caveats in HTML, Markdown and the corresponding LLM documents. Comparators include ClickHouse, MongoDB 9, SQLite, Milvus, Qdrant, pgvector, CodeGraph, CodeDB, XERJ and `git grep + read_file`.
 
 ## Query comparisons

@@ -1,15 +1,16 @@
 import { example } from "./agents.mjs";
 import { findings } from "./workloads.mjs";
-import { goKey, goResult } from "./go.mjs";
+import { goResult } from "./go.mjs";
+import { searchExample } from "./product.mjs";
 import { atlasSearch } from "./atlas.mjs";
 
 // The task list and the text-only guide use the same examples and destinations.
 export const starters = [
   ["/#browser-demo", "Try in browser"],
   ["/#quickstart", "Run in Go"],
-  ["https://treedb.ai/#trace-title", "Trace a bug with an agent"],
+  ["/engine#eng-native", "Run a server"],
 ];
-export const firstTask = `Save “${goResult}” under ${goKey}, then read it back. Use your browser or run the example with Go 1.26.`;
+export const firstTask = "Start with a key lookup, a text search or a count over JSON events. Open an example to see the code and the matching benchmark.";
 
 export const databaseCases = [
   {
@@ -30,8 +31,8 @@ export const databaseCases = [
     id: "remote-search", title: "Search a published index",
     summary: "Find “quantum group” in math papers and Lean code.",
     primary: [atlasSearch, "Search in your browser"],
-    detail: "The browser fetches index blocks from object storage as needed. Try a single 128 KiB read to see what the server returns. For a CLI example, look up If-Range in the HTTP standards index. The first hit points to RFC 9110, section 13.1.5.",
-    links: [["/object-storage#range-example", "Fetch one block"], ["/object-storage#quickstart", "Search HTTP standards"], ["/object-storage#go-snapshot", "Read a snapshot in Go"]],
+    detail: "The browser fetches index blocks from object storage as needed. Try a single 128 KiB read to see what the server returns.",
+    links: [["/object-storage#range-example", "Fetch one block"], ["/benchmarks#searchbench-1b-s3", "Compare log searches on S3"], ["/object-storage#go-snapshot", "Read a snapshot in Go"]],
   },
   {
     id: "document-db", title: "Index JSON or BSON documents",
@@ -40,6 +41,20 @@ export const databaseCases = [
     detail: "Your app knows Ada’s email. The index returns her customer ID, which you use to read her profile. Each new account also updates that index. Compare insert rates as you add more indexes.",
     finding: findings.engine + " Each database loaded one million documents with an age index.",
     links: [["/benchmarks#core-engine", "Compare insert rates"], ["/engine#eng-mongo", "Try the MongoDB gateway"]],
+  },
+  {
+    id: "hybrid-search", title: searchExample.title,
+    summary: "Match a support request with a relevant help article.",
+    primary: ["/engine#search", "Combine text and vector search"],
+    detail: searchExample.text,
+    links: [["/benchmarks#vector-quantized-codecs", "Compare vector indexes"]],
+  },
+  {
+    id: "server", title: "Connect an application to a server",
+    summary: "Try native TCP or test a MongoDB driver on localhost.",
+    primary: ["/engine#eng-native", "Run a local server"],
+    detail: "Use a TreeDB client for the native protocol. The MongoDB gateway supports a subset of commands. Check driver operations and write concerns before testing your application.",
+    links: [["/engine#eng-mongo", "Try the MongoDB gateway"], ["/benchmarks#document-operations", "Compare document operations"]],
   },
 ];
 
@@ -63,7 +78,7 @@ export const agentCases = [
     summary: "Match two aliases or flag outdated pricing code.",
     primary: ["/docs#install", "Install the CLI"],
     detail: "Install the agent CLI first. With Git and Python 3 available, clone the examples once. Run either script from the repository root.",
-    links: [["/object-storage#publish-pack", "Publish an index"]],
+    links: [["/docs#publish-pack", "Publish an index"]],
   },
   {
     id: "llm-observability", title: "Inspect agent traces",
@@ -74,4 +89,3 @@ export const agentCases = [
     links: [["/benchmarks#llm-observability", "Compare trace queries"]],
   },
 ];
-export const cases = [...databaseCases, ...agentCases];

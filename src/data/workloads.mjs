@@ -28,6 +28,12 @@ export const clickbench = {
   href: "/clickbench", title: "ClickBench",
   summary: "TreeDB passed all 43 queries on nearly 100 million rows in an internal run with 128 GiB of RAM.",
 };
+export const engineOperations = [
+  { href: "#raw-engine", title: "Keys and ranges", summary: "Compare point reads, writes, deletes and ordered scans." },
+  { href: "#document-operations", title: "Document queries", summary: "Compare throughput and p95 latency for ID lookups, filters and updates." },
+  { href: "#collection-inserts", title: "Embedded collections", summary: "Compare JSON and BSON inserts with SQLite across write policies." },
+  { href: "#vector-quantized-codecs", title: "Vector search", summary: "See how index precision affects memory, throughput and recall on 500,000 vectors." },
+];
 export const agents = [
   {
     href: "#agent-results", title: "Finding files for an issue", tab: "Agent tasks", key: "token-diet",
@@ -51,5 +57,4 @@ export const agents = [
   },
 ];
 
-export const workloads = [...database, ...agents];
-export const findings = Object.fromEntries(workloads.map(item => [item.key, item.summary]));
+export const findings = Object.fromEntries([...database, ...agents].map(item => [item.key, item.summary]));

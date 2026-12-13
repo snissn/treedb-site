@@ -1,0 +1,118 @@
+---
+import Action from "../components/Action.astro";
+import Group from "../components/Group.astro";
+import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import Hero from "../patterns/Hero.astro";
+import Kicker from "../components/Kicker.astro";
+import Navigation from "../patterns/Navigation.astro";
+import Page from "../layouts/Page.astro";
+import AgentSite from "../agents/AgentSite.astro";
+import Workbench from "../patterns/Workbench.astro";
+import Disclosure from "../components/Disclosure.astro";
+import { autoSetup, lightRegistration, piExtension, releaseUrl } from "../data/setup";
+import { investigate, handoff, resume } from "../content/agent-examples";
+import { addRepo, dashboards, indexFolder, serveFolder, okfSource } from "../content/docs-examples";
+
+import Section from "../patterns/Section.astro";
+import { packInstall, publicPacks, templates } from "../content/object-storage-examples";
+---
+<AgentSite path="/docs" title="MCP setup and reference — TreeDB for Agents" description="Connect an MCP client, index a Git repository, verify a commit and resume an investigation. Search remote indexes with the TreeDB CLI.">
+  <Page template="documentation">
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP docs" title="Connect your coding agent to a repository">
+      <p>Start with one project. Install the CLI, index the repository and let your agent follow a bug report to the code.</p>
+      <Group layout="row">
+        <Action href="/#setup" tone="primary">Set up one client</Action>
+        <a href="#install">Configure all clients ↓</a>
+        <a href="/#try-pylint">Try the Pylint example →</a>
+      </Group>
+    </Hero>
+    <Navigation slot="navigation" kind="contents" label="MCP documentation" links={[
+      ["#install", "Setup"], ["#local-only-setup", "Local indexing"], ["#multirepo", "More repositories"],
+      ["#dashboard", "Dashboard"], ["#commit-pinning", "Commit search"], ["#agent-memory", "Handoffs"],
+      ["#pi-extension", "Pi extension"], ["#okf-bundles", "Markdown and OKF"],
+      ["#quickstart", "Search a public index"], ["#publish-pack", "Publish an index"],
+    ]} />
+    <Card id="install">
+      <Kicker>Agent setup</Kicker>
+      <h2>Index a Git repository</h2>
+      <p>Start with <a href="https://treedb.ai/#setup">one client</a> or <a href="#pi-extension">install the Pi extension</a>. Use the commands below to configure <strong>all detected clients</strong> from the root of a Git repository on macOS or Linux (arm64 or amd64).</p>
+      <p>Setup edits settings and instructions. Sync indexes every registered repository and can fetch GitHub issues and pull requests. On Apple Silicon, a new registry can also trigger a local model download.</p>
+      <Disclosure title="Review local files and settings before setup">
+        <p>The <a href="https://treedb.ai/install.sh">installer</a> checks the release checksum and writes the CLI to <code>~/.local/bin</code>. These commands reuse an existing CLI. You can also <a href={releaseUrl}>download a binary</a>. The <code>PATH</code> line applies to this terminal. If your agent can’t find the CLI, add the install directory to its <code>PATH</code> or use the full path from <code>command -v treedb-repo-mcp</code> in its MCP settings.</p>
+        <p><code>setup</code> configures MCP and skills for detected clients among Claude Code, Codex, Cursor and Antigravity. With the CLI installed, run <code>treedb-repo-mcp setup --dry-run</code> to preview client changes.</p>
+        <p>To generate project instructions, run <code>treedb-repo-mcp setup --emit-templates "$(pwd)"</code> and review the files before committing.</p>
+      </Disclosure>
+      <Disclosure id="local-only-setup" title="Skip GitHub indexing and the automatic model download">
+        <p>Replace the <code>repo add</code> line with this command. It skips issues and pull requests for this repository. The lexical search option disables the automatic model download when creating a new registry. Existing registry settings stay in effect.</p>
+        <CodeBlock title="Register with lexical search" copy code={lightRegistration} />
+      </Disclosure>
+      <CodeBlock id="doc-install-cmd" title="Configure all detected clients and sync" copy code={autoSetup} />
+      <p>Look for green health and zero commit lag. Restart your agent and <a href="https://treedb.ai/#how-it-works">trace a bug across two sessions →</a></p>
+    </Card>
+    <h2>Manage repositories and sessions</h2>
+    <Disclosure id="multirepo" title="Add another repository">
+      <p>Run this from the second checkout. Both projects share a registry at <code>~/.config/treedb-mcp/repos.toml</code>. The <code>--no-github</code> flag skips GitHub issues and pull requests for this project.</p>
+      <CodeBlock id="doc-multirepo-cmd" title="Add and sync" copy code={addRepo} />
+      <p>Check that both projects appear in the status output. Ask your agent to list repositories, then name the one you want it to search.</p>
+    </Disclosure>
+    <Disclosure id="dashboard" title="Open a local dashboard">
+      <p>Inspect index health and active sessions, or run a separate memory server. Pick one command. If the daemon is already running, check its HTTP settings before starting a second instance.</p>
+      <Workbench id="doc-dash-cmd" title="Local dashboard" label="Dashboard mode" tabs={dashboards}>
+        <Fragment slot="dash-repos"><p>Open <code>{dashboards[0].url}</code> to check registered projects.</p></Fragment>
+        <Fragment slot="dash-memory"><p>Open <code>{dashboards[1].url}</code> to inspect standalone memories.</p></Fragment>
+        <p>Leave the terminal open while you use the dashboard. Press Ctrl+C to stop the server.</p>
+      </Workbench>
+    </Disclosure>
+    <Disclosure id="commit-pinning" title="Search a specific commit">
+      <p>Ask your agent to pass <code>ref="HEAD"</code> to <code>search_code</code>, <code>find_symbol</code> or <code>code_graph</code> to search the latest commit. Uncommitted edits are outside that snapshot. Use a full commit SHA to repeat the search later.</p>
+      <p>TreeDB checks the changed files against its index. An invalid reference or a change too large to apply returns an error. Check the ref and sync the repository before retrying.</p>
+      <CodeBlock title="Trace a bug at the current commit" copy code={investigate.code} />
+    </Disclosure>
+    <Disclosure id="agent-memory" title="Hand work to another session">
+      <p>Start with a <a href="#commit-pinning">bug report</a>. Save the findings in the first session. In a new chat, use the same repository, branch, issue ID and report to check the evidence at the latest commit.</p>
+      <CodeBlock title="Save the investigation" copy code={handoff.code} />
+      <CodeBlock title="Resume in a new chat" copy code={resume.code} />
+      <p><a href="https://treedb.ai/#trace-title">Follow the Pylint example →</a></p>
+      <p>Use <code>memory_retain</code> for lasting decisions and <code>memory_handoff</code> for work in progress. Leave secrets out of both. <a href="https://treedb.ai/#multi-agent-coordination">Coordinate multiple agents →</a></p>
+    </Disclosure>
+    <Disclosure id="pi-extension" title="Connect the Pi extension">
+      <p>Already indexed your repository and installed Pi? Add the extension, restart Pi and run <code>/treedb-stats</code>. For a fresh installation use the <a href="https://treedb.ai/#agents-pi">full Pi setup</a>.</p>
+      <CodeBlock id="doc-pi-cmd" title="Install the Pi extension" copy code={piExtension} />
+    </Disclosure>
+    <Disclosure id="okf-bundles" title="Search Markdown and OKF bundles">
+      <p>Replace <code>/path/to/okf-bundle</code> with your Markdown folder. Keep the index outside it. Use absolute paths for both directories in your MCP client.</p>
+      <CodeBlock id="doc-okf-cmd" title="Index the folder in a terminal" copy code={indexFolder} />
+      <CodeBlock title="Launch from your MCP client" copy code={serveFolder} />
+      <p>With CLI v0.18.1, try <code>search</code> for a term in your files or <code>doc_graph(mode="summary")</code> to inspect links.</p>
+      <p><strong>Build from source for OKF support.</strong> Open Knowledge Format (OKF v0.3) filters and <code>doc_graph(mode="okf")</code> need the <a href={okfSource}>OKF implementation</a>. They are unavailable in v0.18.1.</p>
+      <p>Try <code>okf:type=Metric okf:fresh revenue</code>. Add <code>okf:status=any</code> to include deprecated concepts. Filter by tag, trust or bundle with <code>okf:tag=</code>, <code>okf:trust=</code> or <code>okf:bundle=.</code> for the root.</p>
+      <a href="/benchmarks#okf-benchmarks">See the four-bundle evaluation →</a>
+    </Disclosure>
+    <Section id="quickstart">
+      <Card variant="split">
+        <Group>
+          <Kicker>Public demo · macOS and Linux</Kicker>
+          <h2>Look up an HTTP header or a paper</h2>
+          <p>These two indexes are public. You can search them without a GitHub token, a cloud account or a local clone.</p>
+          <CodeBlock title="1. Install the CLI" code={packInstall} copy />
+          <p>Already have <code>treedb-repo-mcp</code>? Skip to step 2. <a href="https://treedb.ai/install.sh">Inspect the installer →</a></p>
+        </Group>
+        <Workbench title="2. Run one query" label="Search a public pack" tabs={publicPacks}>
+          <Fragment slot="obj-gh-release"><p>Look for <a href={publicPacks[0].href}>{publicPacks[0].result}</a> in the top hit. This section explains when a server can send part of a file.</p></Fragment>
+          <Fragment slot="obj-papers"><p>The top hit points to <a href={publicPacks[1].href}>{publicPacks[1].result}</a>. Look for the section heading and page number in the JSON.</p></Fragment>
+          <p>Change the quoted search term to explore the same index.</p>
+        </Workbench>
+      </Card>
+      <Disclosure title="Connect your own pack or publish one with GitHub Actions" id="publish-pack">
+        <p>A pack is a published TreeDB snapshot with a manifest, metadata archive and data segments. The code and document templates start an MCP server over standard input and output. They wait for a connected client to issue queries.</p>
+        <Workbench title="Templates for your own repository" label="Your pack" tabs={templates}>
+          <Fragment slot="obj-bucket"><p>Replace the example URL with the public directory of a remote-range code pack on a server that supports HTTP byte ranges.</p></Fragment>
+          <Fragment slot="obj-docs"><p>Replace the example URL with the public directory of a remote-range document pack. The docs profile enables document tools.</p></Fragment>
+          <Fragment slot="obj-gh-actions"><p>Add this step after checkout in a trusted release job with <code>contents: write</code>. Publish only content you intend to share with everyone who can read the release.</p></Fragment>
+        </Workbench>
+        <p><a href="https://github.com/snissn/treedb-repo-mcp/blob/v0.18.1/action.yml">GitHub Action inputs ↗</a></p>
+      </Disclosure>
+    </Section>
+  </Page>
+</AgentSite>

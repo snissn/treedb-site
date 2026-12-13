@@ -1,3 +1,4 @@
+import { useWorker } from "./worker-preview.mjs";
 import assert from "node:assert/strict";
 import { clients, cliInstall, setupScope } from "../src/data/setup.ts";
 import { example, exercise, pylint, trial } from "../src/data/agents.mjs";
@@ -84,7 +85,7 @@ export async function checkFirstVisit(page, hero, trace) {
   assert.equal(new URL(page.url()).hash, "#agent-benchmarks");
   const pilot = page.locator("#agent-benchmarks");
   assert.ok(await pilot.locator(`a[href="${pylint.result}"]`).isVisible());
-  assert.ok(await pilot.locator('a[href="https://treedb.dev/benchmarks#agent-results"]').count());
+  assert.ok(await pilot.locator('a[href="/benchmarks#agent-results"]').count());
   await pilot.locator('a[href="#public-search"]').click();
   assert.equal(new URL(page.url()).hash, "#public-search");
 }
@@ -164,7 +165,6 @@ async function checkWorkbench(page, touch = false) {
 }
 
 export async function checkAgentHome(browser, url) {
-  const origin = new URL(url).origin;
   const errors = [];
   const open = async (options = {}) => {
     const page = await browser.newPage({
@@ -173,7 +173,7 @@ export async function checkAgentHome(browser, url) {
     page.setDefaultTimeout(6000);
     page.on("pageerror", error => errors.push(error.message));
     page.on("response", response => { if (response.status() >= 400) errors.push(response.url()); });
-    await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await useWorker(page);
     return page;
   };
   const mockClipboard = () => {
@@ -291,7 +291,7 @@ export async function checkAgentHome(browser, url) {
       assert.equal(await pre.textContent(), code);
     }
     assert.ok(await plain.locator('footer a[href="/agents.md"]').isVisible());
-    assert.ok(await plain.locator('#setup a[href="https://treedb.dev/docs#install"]').isVisible());
+    assert.ok(await plain.locator('#setup a[href="/docs#install"]').isVisible());
     assert.equal(await plain.locator("button:visible").count(), 0);
   } finally {
     await plain.close();

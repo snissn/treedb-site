@@ -1,0 +1,101 @@
+---
+import Action from "../components/Action.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import DataTable from "../components/DataTable.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Grid from "../components/Grid.astro";
+import Group from "../components/Group.astro";
+import Hero from "../patterns/Hero.astro";
+import Kicker from "../components/Kicker.astro";
+import Navigation from "../patterns/Navigation.astro";
+import ResultList from "../components/ResultList.astro";
+import Page from "../layouts/Page.astro";
+import Section from "../patterns/Section.astro";
+import AgentSite from "../agents/AgentSite.astro";
+import { demoCheckout, demos, demoSource, traceCommand } from "../content/use-cases-examples";
+import { footprintNotes, footprintTable } from "../content/use-cases-tables";
+import { servers, investigate, handoff, resume } from "../content/agent-examples";
+import { agentCases } from "../data/use-cases.mjs";
+
+const groups = [
+  { title: "Investigate an issue", items: agentCases.slice(0, 2) },
+  { title: "Review code and inspect runs", items: agentCases.slice(2) },
+];
+const adapters = [
+  [servers.memory, "examples/server-memory-bench", "Memory benchmark"],
+  [servers.mem0, "adapters/mem0", "Python adapter"],
+  [servers.es, "examples/es-compat-bench", "Elasticsearch API benchmark"],
+] as const;
+---
+<AgentSite path="/use-cases" title="MCP examples and integrations — TreeDB for Agents" description="Follow a Pylint issue from a false warning to a saved handoff. Try the MCP prompts, run code review demos or inspect a local trace.">
+  <Page template="product">
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP examples" title="Take a bug report into a second session">
+      <p>Find the code behind a Pylint warning. Save the evidence, start a new chat and check the result against the same revision.</p>
+      <Group layout="row">
+        <Action href="/#try-pylint" tone="primary">Run the Pylint example</Action>
+        <a href="/benchmarks#agent-results">Compare the four setups →</a>
+      </Group>
+    </Hero>
+    <Navigation slot="navigation" kind="links" label="Integrations and measurements" links={[
+      ["#runnable-kits", "Local adapters ↓"], ["#footprint-tco", "Memory and disk ↓"],
+    ]} />
+    <Section id="workloads" variant="compact">
+      <Grid columns="two">
+        {groups.map(group => (
+          <ResultList title={group.title}>
+            {group.items.map(({ id, title, summary, detail, finding, primary, links }) => (
+              <Disclosure id={id} title={title} description={summary}>
+                <Action small href={primary[0]} tone="primary">{primary[1]}</Action>
+                <p>{detail}</p>
+                <Group layout="row">
+                  {links.map(([url, label]) => <a href={url}>{label} →</a>)}
+                </Group>
+                {id === "code-docs-mcp" && <CodeBlock title={investigate.label} code={investigate.code} copy />}
+                {id === "agent-memory" && [handoff, resume].map(({ label, code }) => <CodeBlock title={label} code={code} copy />)}
+                {id === "enterprise-rag-pr-bot" && (
+                  <Fragment>
+                    <CodeBlock title="Get both demos" code={demoCheckout} copy />
+                    {demos.map(demo => (
+                      <Group>
+                        <p>{demo.detail}</p>
+                        <CodeBlock title={demo.title} code={demo.code} copy />
+                        {demo.report && <p>{demo.result} <a href={demo.report}>Read the evaluation ↗</a></p>}
+                        <a href={demo.href}>Inspect the demo source ↗</a>
+                      </Group>
+                    ))}
+                  </Fragment>
+                )}
+                {id === "llm-observability" && (
+                  <Fragment>
+                    <CodeBlock title="Enable local tracing" code={traceCommand} copy />
+                    <p>For Antigravity transcripts, run <code>treedb-repo-mcp trace-tail</code> in another terminal.</p>
+                  </Fragment>
+                )}
+                {finding && <p>{finding}</p>}
+              </Disclosure>
+            ))}
+          </ResultList>
+        ))}
+      </Grid>
+    </Section>
+    <Section>
+      <Kicker>Integrations and measurements</Kicker>
+      <Disclosure id="runnable-kits" title="Local demos and adapters">
+        <p><a href="#enterprise-rag-pr-bot">Run the customer lookup and PR review demos</a> or <a href="/docs#install">install the CLI</a> and connect an existing tool.</p>
+        {adapters.map(([item, path, label]) => (
+          <Group>
+            <CodeBlock title={item.label} code={item.code} copy />
+            <p>{item.detail} <a href={demoSource + "/tree/main/" + path}>{label} ↗</a></p>
+          </Group>
+        ))}
+        <a href="/benchmarks#compat-adapters">Compare the adapter benchmarks →</a>
+      </Disclosure>
+      <Disclosure id="footprint-tco" title="Compare memory and disk use">
+        <p>{footprintNotes.load}</p>
+        <DataTable table={footprintTable} />
+        <p>{footprintNotes.scope}</p>
+        <p>{footprintNotes.compaction}</p>
+      </Disclosure>
+    </Section>
+  </Page>
+</AgentSite>

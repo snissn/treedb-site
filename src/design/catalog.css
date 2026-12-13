@@ -96,6 +96,7 @@ main > .publication {
   .prompt-option { gap: .5rem; }
   .prompt-option .tactile-btn { padding-inline: .45rem; font-size: .93rem; }
   .workbench [role="tablist"]:has(> :nth-child(5)) [role="tab"] { flex-basis: 25%; padding-inline: .3rem; }
+  #parquet-ingest .workbench [role="tab"] { flex-basis: max-content; }
   #setup [role="tab"]:first-child { flex-basis: 41%; }
 }
 @media (max-width: 980px) {
@@ -103,10 +104,13 @@ main > .publication {
   :is(#quickstart, #engine-quickstart) .code-sample :is(.code-heading, pre) { padding-inline: .65rem; }
 }
 @media (max-width: 480px) {
-  .publication > [data-ui="Card.split"]:first-child:has(#go-download) {
+  .publication > [data-ui="Card.split"]:first-child:has(.browser-example) {
     padding-block: 1rem;
     gap: 1rem;
   }
+  .publication [data-ui="Hero.headline"] { --flow: .65rem; }
+  .publication [data-ui="Hero.headline"] > p:not(.eyebrow) { font-size: 1rem; line-height: 1.4; }
+  .publication [data-ui="Hero.headline"] .tactile-btn { min-height: 44px; }
 }
 details > [data-ui="Workbench.quickstart"] {
   padding: 0;
@@ -114,8 +118,9 @@ details > [data-ui="Workbench.quickstart"] {
   box-shadow: none;
 }
 #go-download .tactile-btn { min-height: 44px; }
+#workloads [data-ui="Group.stack"] { display: grid; justify-items: start; --flow: .5rem; }
 #go-download [data-ui="Group.row"] { gap: .45rem 1rem; }
-#go-download > * + * { margin-top: .8rem; }
+#go-download[data-ui="Group.stack"] > * + * { margin-top: .8rem; }
 [data-ui="Card.split"] > :is([id="add-to-project"], .browser-example) { margin: 0; }
 @media (min-width: 921px) {
   .reference [data-ui="Grid.three"] {
@@ -159,13 +164,10 @@ details > [data-ui="Workbench.quickstart"] {
 /* Keep the current workload and a direct return to the index in reach. */
 .workbench [role="tablist"] { display: flex; flex-wrap: wrap; gap: .5rem; }
 .directory[role="tablist"] {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: .4rem;
-  overflow-x: auto;
   padding: .55rem 0;
   background: var(--bg);
-  scrollbar-width: thin;
-  scroll-padding-inline: 6rem 1rem;
 }
 main > .publication > .directory[role="tablist"] {
   position: sticky;
@@ -175,7 +177,7 @@ main > .publication > .directory[role="tablist"] {
   border-bottom: 1px solid var(--rule-strong);
 }
 html:has(main > .publication > .directory[role="tablist"]) {
-  scroll-padding-top: calc(var(--header-height, 3.5rem) + 4.5rem);
+  scroll-padding-top: calc(var(--header-height, 3.5rem) + var(--suite-height, 4.5rem) + .5rem);
 }
 .directory[role="tablist"] [role="tab"] {
   flex: 1 0 auto;
@@ -184,12 +186,6 @@ html:has(main > .publication > .directory[role="tablist"]) {
   text-decoration: none;
   text-align: center;
   padding: .45rem .7rem;
-}
-.directory[role="tablist"] [role="tab"]:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  box-shadow: 0 0 0 .4rem var(--bg);
 }
 .directory[role="tablist"] [role="tab"]:focus-visible {
   outline-color: var(--inset-focus, var(--accent-secondary-text));
@@ -412,14 +408,12 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 
 .result-list > a strong { color: var(--accent-secondary-text); }
 .result-list > a > span[aria-hidden] { font-size: 1.18rem; font-weight: 700; line-height: 1; }
-.directory[role="tablist"]:has(> :nth-child(5)) {
-  mask-image: linear-gradient(to right, currentColor 0 calc(100% - var(--fade-tabs, 0rem)), transparent);
+@media (max-width: 780px) {
+  .directory[role="tablist"] [role="tab"] { min-height: 2.75rem; padding-inline: .55rem; }
 }
-@media (max-width: 1120px) {
-  .directory[role="tablist"]:has(> :nth-child(5)) {
-    --fade-tabs: 1rem;
-    padding-right: var(--fade-tabs);
-  }
+@media (max-height: 540px) {
+  main > .publication > .directory[role="tablist"] { position: static; }
+  html:has(main > .publication > .directory[role="tablist"]) { scroll-padding-top: var(--header-height, 3.5rem); }
 }
 
 /* A small, legible example with the outcome in the last row. */
@@ -524,6 +518,7 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   letter-spacing: -.042em;
   line-height: .99;
 }
+.share-preview[data-image="og-engine.png"] strong { font-size: 6cqw; line-height: 1.04; }
 .share-preview strong span { display: block; white-space: nowrap; }
 .share-preview > div > span:last-of-type { color: var(--accent-secondary-text); }
 .share-preview svg {

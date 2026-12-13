@@ -21,7 +21,7 @@ import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
-import { publicPacks, packInstall, templates, mirrorExample, parquetExample } from "../content/object-storage-examples";
+import { mirrorExample, parquetExample } from "../content/object-storage-examples";
 import TransferEstimate from "../components/TransferEstimate.astro";
 import { transferGuide } from "../data/transfer";
 import { storageReports, symbolSteps, transferIntro, transferSizes } from "../content/object-storage-tables";
@@ -60,7 +60,7 @@ const metadata = {
       </Group>
     </Card>
     <Navigation kind="links" label="Object storage topics" links={[
-      ["#quickstart", "Try the CLI"], ["#go-snapshot", "Go snapshot"], ["#live-measurement", "Transfer sizes"],
+      ["#go-snapshot", "Go snapshot"], ["#live-measurement", "Transfer sizes"],
       ["#three-tiers", "Deployment options"], ["#mirror", "Mirror to S3"], ["#landscape", "Estimate traffic"],
       ["#live-aws-s3", "S3 latency"],
       ["#s3-h2h-benchmark", "Database comparisons"], ["#parquet-column-split", "Parquet"],
@@ -90,31 +90,6 @@ const metadata = {
           <p>For deployment, serve <code>web/</code> as the site root with the index under <code>/release/</code> on a host that supports byte ranges. The <a href={atlasSources.build}>deployment workflow</a> assembles both.</p>
         </Group>
       </Card>
-    </Section>
-    <Section id="quickstart">
-      <Card variant="split">
-        <Group>
-          <Kicker>Public demo · macOS and Linux</Kicker>
-          <h2>Look up an HTTP header or a paper</h2>
-          <p>These two indexes are public. You can search them without a GitHub token, a cloud account or a local clone.</p>
-          <CodeBlock title="1. Install the CLI" code={packInstall} copy />
-          <p>Already have <code>treedb-repo-mcp</code>? Skip to step 2. <a href="https://treedb.ai/install.sh">Inspect the installer →</a></p>
-        </Group>
-        <Workbench title="2. Run one query" label="Search a public pack" tabs={publicPacks}>
-          <Fragment slot="obj-gh-release"><p>Look for <a href={publicPacks[0].href}>{publicPacks[0].result}</a> in the top hit. This section explains when a server can send part of a file.</p></Fragment>
-          <Fragment slot="obj-papers"><p>The top hit points to <a href={publicPacks[1].href}>{publicPacks[1].result}</a>. Look for the section heading and page number in the JSON.</p></Fragment>
-          <p>Change the quoted search term to explore the same index.</p>
-        </Workbench>
-      </Card>
-      <Disclosure title="Connect your own pack or publish one with GitHub Actions" id="publish-pack">
-        <p>A pack is a published TreeDB snapshot with a manifest, metadata archive and data segments. The code and document templates start an MCP server over standard input and output. They wait for a connected client to issue queries.</p>
-        <Workbench title="Templates for your own repository" label="Your pack" tabs={templates}>
-          <Fragment slot="obj-bucket"><p>Replace the example URL with the public directory of a remote-range code pack on a server that supports HTTP byte ranges.</p></Fragment>
-          <Fragment slot="obj-docs"><p>Replace the example URL with the public directory of a remote-range document pack. The docs profile enables document tools.</p></Fragment>
-          <Fragment slot="obj-gh-actions"><p>Add this step after checkout in a trusted release job with <code>contents: write</code>. Publish only content you intend to share with everyone who can read the release.</p></Fragment>
-        </Workbench>
-        <p><a href="https://github.com/snissn/treedb-repo-mcp/blob/v0.18.1/action.yml">GitHub Action inputs ↗</a></p>
-      </Disclosure>
     </Section>
     <Section id="go-snapshot">
       <Kicker>Go 1.26 · Localhost</Kicker>
