@@ -204,6 +204,8 @@ async function checkStaticGo(browser) {
 }
 
 async function checkGoEntry(page, route, guide) {
+  const entryURL = new URL(route, origin);
+  const guideURL = new URL(guide, entryURL).href;
   await open(page, route);
   await captureCopies(page);
   const intro = page.locator(".intro");
@@ -227,12 +229,12 @@ async function checkGoEntry(page, route, guide) {
   if (route === "/docs/") {
     await tabTo('#go-download a[href="#add-to-project"]');
     await page.keyboard.press("Enter");
-    assert.equal(new URL(page.url()).hash, "#add-to-project");
+    await page.waitForURL(new URL("#add-to-project", entryURL).href);
     await tabTo("#add-to-project [data-copy-text]");
   } else {
     await tabTo('.intro a[href="#quickstart"]');
     await page.keyboard.press("Enter");
-    assert.equal(new URL(page.url()).hash, guide);
+    await page.waitForURL(guideURL);
     await page.locator("#add-to-project [data-copy-text]").focus();
   }
   await page.keyboard.press("Enter");
@@ -247,8 +249,8 @@ async function checkGoEntry(page, route, guide) {
   }), "Keep the package and version together");
 
   await intro.locator(`a[href="${guide}"]`).press("Enter");
+  await page.waitForURL(guideURL);
   const section = page.locator(guide);
-  assert.equal(new URL(page.url()).hash, guide);
   assert.ok(await section.locator(`a[href="${keyZip}"]`).isVisible());
   const commands = section.locator("[data-copy-text]").first();
   await commands.press("Enter");
