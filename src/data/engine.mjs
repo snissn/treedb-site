@@ -119,7 +119,7 @@ const repeats = run.repeats;
 export const repeatSummary = repeats
   ? `We repeated the Durable load with two extra indexes ${repeats.count} times on this build. Including the final flush, TreeDB reached a median of ${count(repeats.tree.median)} docs/s (range ${count(repeats.tree.min)}–${count(repeats.tree.max)}). MongoDB reached a median of ${count(repeats.mongo.median)} docs/s (range ${count(repeats.mongo.min)}–${count(repeats.mongo.max)}).`
   : "";
-export const runConditions = "The full sweep ran each configuration once. The drive was 76% full at the start, down from 95–96% in the previous run. That change can affect sync times.";
+export const runConditions = "The full sweep ran each configuration once. The drive was 74–76% full at the start of the three runs, similar to 76% in the December 12 run. Sync latency still varies between SLC and TLC folding states on this drive.";
 export const engineSummary = `[${reportDate} report](${engineSource}) · build ${engineBuild}. One million documents on a Ryzen 7 9700X with NVMe.
 
 - **MongoDB 9.0.8, durable writes.** ${insertSetup} With two extra indexes and the final checkpoint or fsync, TreeDB wrote ${engineHighlights.tree} docs/s and MongoDB wrote ${engineHighlights.mongo} docs/s (${engineHighlights.ratio}). ${runConditions}${repeatSummary ? ` ${repeatSummary} [See all repeats](${repeatSource}).` : ""}
@@ -130,7 +130,7 @@ export function engineMarkdown() {
 
 [Download all three HTML reports (ZIP)](https://treedb.dev${reportZip}) or [inspect the insert timings (CSV)](${insertTimings}).
 
-Foreground ends with the last client acknowledgement. Settled includes TreeDB FlushAll() and Checkpoint() or MongoDB fsync:1. Fast disables the TreeDB write-ahead log, so durability differs. ${insertExample} [Compare with the December 11 run](${engineSource}#change-since-december-11).
+Foreground ends with the last client acknowledgement. Settled includes TreeDB FlushAll() and Checkpoint() or MongoDB fsync:1. Fast disables the TreeDB write-ahead log, so durability differs. ${insertExample} [Compare with the December 12 run](${engineSource}#change-since-december-12).
 
 ` +
     policies.map(p => `### [${p.label}](${p.report}) · ${p.profile} vs. MongoDB ${p.mongo}

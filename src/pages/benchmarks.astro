@@ -56,7 +56,7 @@ const metadata = {
       <p><a href={reportZip}>Download all three HTML reports (ZIP)</a> or <a href={insertTimings}>inspect the insert timings (CSV)</a>.</p>
       <Disclosure id="insert-method" title="Write policies, hardware and source data">
         <p>This is the load phase of the full index sweep. Both engines used <code>driver-command-raw</code>. The native client and the separate load-only matrix measure different paths.</p>
-        <p>TreeDB flushes indexes in the background. Some work can remain after the last reply. {insertExample} <a href={engineSource + "#change-since-december-11"}>Compare with the December 11 run</a>.</p>
+        <p>TreeDB flushes indexes in the background. Some work can remain after the last reply. {insertExample} <a href={engineSource + "#change-since-december-12"}>Compare with the December 12 run</a>.</p>
         <p>Durable pairs a synced command log with MongoDB journal acknowledgement. For Relaxed and Fast, the driver sends <code>w:1</code> and leaves the journal option unset. The HTML reports label this <code>j:false</code>. MongoDB still journals writes. Fast disables TreeDB’s write-ahead log, so the two systems provide different durability guarantees.</p>
         <p>We used TreeDB build <code>{engineBuild}</code>, MongoDB 9.0.8 in Docker and a Ryzen 7 9700X running Linux on a Samsung 990 EVO NVMe drive. {runConditions}</p>
         <p>Each HTML file includes the commands and interactive charts. Open the downloaded files in a browser or inspect the source on GitHub.</p>
@@ -79,7 +79,7 @@ const metadata = {
         <DataTable table={rawRates} />
       </Disclosure>
       <Disclosure id="engine-archive" title="Earlier runs · reads, updates, concurrency and vector search">
-        <p>These separate tests use different data, builds and client counts. See the <a href="https://github.com/snissn/gomap/blob/e61f4be01d72d1faeb855f0ebab8602bc2c8a314/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md">December 9 report</a> and the <a href="https://github.com/snissn/gomap/blob/7ff64ec04d88b8b98fff139831c12a6267900801/docs/benchmarks/s36_deep_bench_refresh_2026-12-11.md">December 11 report</a> for earlier insert sweeps.</p>
+        <p>These separate tests use different data, builds and client counts. See the <a href="https://github.com/snissn/gomap/blob/e61f4be01d72d1faeb855f0ebab8602bc2c8a314/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md">December 9 report</a>, the <a href="https://github.com/snissn/gomap/blob/7ff64ec04d88b8b98fff139831c12a6267900801/docs/benchmarks/s36_deep_bench_refresh_2026-12-11.md">December 11 report</a> and the <a href="https://github.com/snissn/gomap/blob/68740a55e23aa4aefeb43dd8929219908af6ff2f/docs/benchmarks/deep_bench_refresh_2026-12-12.md">December 12 report</a> for earlier insert sweeps.</p>
         <DataTable table={tables[17]} />
       </Disclosure>
       <h3>Other workloads</h3>

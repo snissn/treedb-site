@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { loadRows, queryColumns, queryResults } from "../src/content/analytics-tables.ts";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goAdd, goQuickstart, keyZip, rangeZip, runKeyZip, scanSteps } from "../src/data/go.mjs";
+import { goModule } from "../src/data/go-package.ts";
 import { examples as parquetExamples } from "../src/content/docs-examples.ts";
 import { mirrorExample, parquetExample } from "../src/content/object-storage-examples.ts";
 import { parquetZip, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs";
@@ -241,12 +242,12 @@ async function checkGoEntry(page, route, guide) {
   assert.equal(await page.evaluate(() => window.copiedCommand), goAdd);
   const command = page.locator("#add-to-project pre code");
   assert.equal(await command.textContent(), goAdd);
-  assert.ok(await command.evaluate(el => {
+  assert.ok(await command.evaluate((el, mod) => {
     const range = document.createRange();
     range.selectNodeContents(el);
-    range.setStart(el.firstChild, el.textContent.indexOf("github.com/"));
+    range.setStart(el.firstChild, el.textContent.indexOf(mod));
     return range.getClientRects().length === 1;
-  }), "Keep the package and version together");
+  }, goModule), "Keep the package and version together");
 
   await intro.locator(`a[href="${guide}"]`).press("Enter");
   await page.waitForURL(guideURL);
@@ -654,7 +655,7 @@ async function checkPublicPack(page) {
     assert.ok((await example.textContent()).includes(title));
     const command = await example.locator("pre").textContent();
     assert.ok(command.startsWith("treedb-repo-mcp query") && command.includes("--remote-range"));
-    assert.ok(command.includes("snissn/treedb-repo-mcp@treedb-pack-"));
+    assert.ok(command.includes("tree-db/treedb-repo-mcp@treedb-pack-"));
     await demo.locator("[data-copy-active]").press("Enter");
     assert.equal(await page.evaluate(() => window.copiedCommand), command.trim());
   }
