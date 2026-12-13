@@ -39,7 +39,7 @@ const AGENT_ASSETS = new Set([
   "/agent-home/site.css", "/agent-home/home.css", "/agent-home/reference.css", "/agent-home/share.png",
 ]);
 const GO_MODULE_NAME = "treedb.dev";
-const GO_VCS_REPO = "https://github.com/snissn/treedb";
+const GO_VCS_REPO = "https://github.com/tree-db/treedb";
 // The vanity path is reserved for a future module. Send people to the
 // published API, falling back to its package list for other paths.
 const PUBLISHED_GO_PATHS = new Set(["", "/db", "/collections", "/nativewire"]);

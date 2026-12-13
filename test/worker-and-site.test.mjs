@@ -1351,10 +1351,10 @@ test("Go vanity metadata stays reserved and redirects readers to published packa
   const rootRes = await worker.handleRequest(new Request("https://treedb.dev/?go-get=1"), env);
   assert.equal(rootRes.status, 200);
   const rootBody = await rootRes.text();
-  assert.match(rootBody, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/snissn\/treedb">/);
+  assert.match(rootBody, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/tree-db\/treedb">/);
   const published = `https://pkg.go.dev/github.com/snissn/gomap@${goVersion}/TreeDB`;
   assert.ok(rootBody.includes(`content="0; url=${published}"`));
-  const source = '<meta name="go-source" content="treedb.dev https://github.com/snissn/treedb ';
+  const source = '<meta name="go-source" content="treedb.dev https://github.com/tree-db/treedb ';
   assert.ok(rootBody.includes(source));
 
   for (const [route, suffix] of [
@@ -1364,7 +1364,7 @@ test("Go vanity metadata stays reserved and redirects readers to published packa
     const res = await worker.handleRequest(new Request(`https://treedb.dev${route}?go-get=1`), env);
     assert.equal(res.status, 200);
     const body = await res.text();
-    assert.match(body, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/snissn\/treedb">/);
+    assert.match(body, /<meta name="go-import" content="treedb\.dev git https:\/\/github\.com\/tree-db\/treedb">/);
     assert.ok(body.includes(source));
     assert.ok(body.includes(`content="0; url=${published}${suffix}"`), route);
     assert.ok(body.includes(`href="${published}${suffix}"`), route);
