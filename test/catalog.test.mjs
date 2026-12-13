@@ -401,7 +401,7 @@ test("ClickBench labels, SQL links and timings match the source rows", async () 
   const html = readFileSync("dist/clickbench/index.html", "utf8");
   const md = readFileSync("dist/clickbench.md", "utf8");
   assert.equal(queries.length, 43);
-  assert.equal(groupedPct, "31.4%");
+  assert.equal(groupedPct, "22.9%");
   for (const [i, q] of queries.entries()) {
     assert.equal(q.id, "Q" + String(i).padStart(2, "0"));
     assert.ok(q.label && q.best <= q.median && q.best <= q.first);

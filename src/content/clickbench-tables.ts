@@ -1,4 +1,4 @@
-import { best, median } from "../data/clickbench.mjs";
+import { best, first, median } from "../data/clickbench.mjs";
 import type { TableData } from "../data/table";
 
 const numeric = (content: string) => ({ content, align: "numeric" as const });
@@ -14,6 +14,18 @@ export const distribution = {
     ["Middle query", seconds(best.middle), seconds(median.middle)],
     ["p90 (interpolated)", seconds(best.interpolated), seconds(median.interpolated)],
     ["38th of 43", seconds(best.lower), seconds(median.lower)],
+  ],
+} satisfies TableData;
+
+export const calibration = {
+  variant: "numeric",
+  caption: "Same-host 100M calibration on AMD Ryzen 7 9700X (29 GiB RAM, NVMe)",
+  columns: ["Engine", numeric("Disk"), numeric("First run sum"), numeric("Best run sum"), numeric("Geomean (10 ms floor)")],
+  rows: [
+    ["TreeDB Stage F · 12 GiB cache", "9.63 GiB", first.sum.toFixed(2) + " s", best.sum.toFixed(2) + " s", "0.187 s"],
+    ["TreeDB Stage F · 4 GiB cache", "9.63 GiB", "27.87 s", "23.24 s", "0.215 s"],
+    ["ClickHouse 26.11.18.10", "8.83 GiB", "34.03 s", "9.14 s", "0.124 s"],
+    ["Rayforce v3.5.0", "19.55 GiB", "6.78 s", "4.32 s", "0.020 s"],
   ],
 } satisfies TableData;
 

@@ -26,7 +26,7 @@ export const database = [
 export const clickbench = {
   key: "clickbench",
   href: "/clickbench", title: "ClickBench",
-  summary: "TreeDB passed all 43 queries on nearly 100 million rows in an internal run with 128 GiB of RAM.",
+  summary: "On 100 million rows in 9.63 GiB on a 29 GiB host, TreeDB finished all 43 queries in 19.46 s hot and 23.47 s cold.",
 };
 export const engineOperations = [
   { href: "#raw-engine", title: "Keys and ranges", summary: "Compare point reads, writes, deletes and ordered scans." },
