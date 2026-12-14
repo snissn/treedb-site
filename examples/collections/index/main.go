@@ -7,7 +7,7 @@ import (
 	"os"
 
 	c "treedb.dev/collections"
-	"treedb.dev/db"
+	"treedb.dev/engine/db"
 )
 
 func check(err error) {

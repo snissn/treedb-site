@@ -266,7 +266,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     'href="https://treedb.ai/"',
     'href="/use-cases"',
     'role="tablist" aria-label="Go quickstart"',
-    "go get \\\n  treedb.dev@v0.1.0",
+    "go get \\\n  treedb.dev@v0.1.1",
     "ProfileCommandWALDurable",
     "go run .",
     'href="/benchmarks#clickhouse"',
@@ -1363,8 +1363,9 @@ test("Go vanity metadata stays reserved and redirects readers to published packa
 
   for (const [route, expectedUrl] of [
     ["/collections", `https://pkg.go.dev/treedb.dev/collections@${goVersion}`],
-    ["/nativewire/", `https://pkg.go.dev/treedb.dev/nativewire@${goVersion}`],
-    ["/TreeDB/db", `https://pkg.go.dev/treedb.dev/db@${goVersion}`],
+    ["/engine/db", `https://pkg.go.dev/treedb.dev/engine/db@${goVersion}`],
+    ["/nativewire/", `https://pkg.go.dev/treedb.dev/protocol/nativewire@${goVersion}`],
+    ["/TreeDB/db", `https://pkg.go.dev/treedb.dev/engine/db@${goVersion}`],
     ["/TreeDB/", published],
     ["/unknown", `${published}#section-directories`],
     ["/db//", `${published}#section-directories`],

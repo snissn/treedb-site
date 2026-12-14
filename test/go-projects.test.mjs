@@ -173,7 +173,7 @@ test("the HTTP snapshot project uses the same pinned source, commands and counts
       assert.ok(guide.includes(snapshotSetup), file);
       assert.ok(guide.includes(mirrorExample), file);
     }
-    for (const text of [snapshotPackage, snapshotZip, "v0.1.0", "treedb.dev/objstore", ...[...snapshotCopies, ...snapshotReads].map(step => step.code)]) {
+    for (const text of [snapshotPackage, snapshotZip, "v0.1.1", "treedb.dev/objstore", ...[...snapshotCopies, ...snapshotReads].map(step => step.code)]) {
       assert.ok(guide.includes(text), file + " " + text);
     }
   }

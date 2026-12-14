@@ -2,7 +2,7 @@ module example.com/demo
 
 go 1.26.0
 
-require treedb.dev v0.1.0
+require treedb.dev v0.1.1
 
 require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect

@@ -1,6 +1,6 @@
 export const snapshotZip = "/examples/treedb-snapshot.zip";
 export const parquetZip = "/examples/treedb-parquet.zip";
-export const snapshotRevision = "fe99c08e14bfdbfd0288ca47fa38dd5ed6eae0b6";
+export const snapshotRevision = "f7772ee3c129e240c77c9b823b5bae6045ca6ceb";
 export const snapshotPackage = `https://github.com/tree-db/treedb/tree/${snapshotRevision}/objstore`;
 export const snapshotRun = "go -C treedb run ../main.go";
 export const snapshotSetup = `sh checkout.sh &&

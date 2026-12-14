@@ -1,5 +1,5 @@
 // Keep the install command, imports and API links on the same published release.
-export const goVersion = "v0.1.0";
+export const goVersion = "v0.1.1";
 export const goModule = "treedb.dev";
 export const goPackage = goModule;
 export const goReference = `https://pkg.go.dev/${goModule}@${goVersion}`;
@@ -14,12 +14,12 @@ export const goExamples = {
     links: [["Open", "#Open"], ["Iterator", "#DB.Iterator"]],
   },
   index: {
-    imports: [goPackage + "/db", goPackage + "/collections"],
+    imports: [goPackage + "/engine/db", goPackage + "/collections"],
     links: [["IndexDefinition", "/collections#IndexDefinition"], ["FindByIndex", "/collections#Collection.FindByIndex"]],
   },
   events: {
-    imports: [goPackage + "/db", goPackage + "/collections"],
-    links: [["db.Open", "/db#Open"], ["ColumnStoreConfig", "/collections#ColumnStoreConfig"]],
+    imports: [goPackage + "/engine/db", goPackage + "/collections"],
+    links: [["db.Open", "/engine/db#Open"], ["ColumnStoreConfig", "/collections#ColumnStoreConfig"]],
   },
 };
 

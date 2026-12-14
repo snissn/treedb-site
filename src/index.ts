@@ -42,8 +42,25 @@ const GO_MODULE_NAME = "treedb.dev";
 const GO_VCS_REPO = "https://github.com/tree-db/treedb";
 // Known published subpackages for human browser redirects to pkg.go.dev.
 const PUBLISHED_GO_PATHS = new Set([
-  "", "/db", "/caching", "/collections", "/nativewire", "/sql", "/query", "/objstore", "/readonly", "/pgwire", "/mongo_gateway",
+  "",
+  "/engine/kv", "/engine/db", "/engine/caching", "/engine/mvcc", "/engine/batch", "/engine/iterator", "/engine/page",
+  "/collections", "/collections/vectorpartition",
+  "/protocol/nativewire", "/protocol/pgwire", "/protocol/mongo_gateway", "/protocol/documentservice",
+  "/sql", "/query", "/objstore", "/readonly", "/cmd/treedb",
 ]);
+const LEGACY_GO_PATH_ALIASES: Record<string, string> = {
+  "/db": "/engine/db",
+  "/caching": "/engine/caching",
+  "/mvcc": "/engine/mvcc",
+  "/batch": "/engine/batch",
+  "/iterator": "/engine/iterator",
+  "/page": "/engine/page",
+  "/pgwire": "/protocol/pgwire",
+  "/nativewire": "/protocol/nativewire",
+  "/mongo_gateway": "/protocol/mongo_gateway",
+  "/documentservice": "/protocol/documentservice",
+  "/vectorpartition": "/collections/vectorpartition",
+};
 
 const DATABASE_PAGES = {
   "/": "/index.md",
@@ -79,7 +96,8 @@ function wantsMarkdown(request: Request): boolean {
 }
 
 function renderGoImportHtml(pathname: string): string {
-  const path = pathname.replace(/^\/TreeDB(?=\/|$)/, "").replace(/\/$/, "");
+  const rawPath = pathname.replace(/^\/TreeDB(?=\/|$)/, "").replace(/\/$/, "");
+  const path = LEGACY_GO_PATH_ALIASES[rawPath] ?? rawPath;
   const pkgUrl = PUBLISHED_GO_PATHS.has(path) ? goPkgUrl(path) : goReference + "#section-directories";
   return `<!doctype html>
 <html lang="en">

@@ -10,7 +10,7 @@ import (
 
 	"github.com/parquet-go/parquet-go"
 	"treedb.dev/collections"
-	"treedb.dev/db"
+	"treedb.dev/engine/db"
 	tdsql "treedb.dev/sql"
 )
 

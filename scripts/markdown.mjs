@@ -413,7 +413,7 @@ The [workflow](${atlasSources.build}) serves the web directory with the index un
 
 [Download the snapshot example](https://treedb.dev${snapshotZip}). It publishes a record, mirrors the snapshot to a second folder and serves the copy on localhost. No cloud account or credentials are needed.
 
-Use Go 1.26, a recent Git and a POSIX shell. This example uses \`treedb.dev/objstore\` from [source at ${snapshotRevision.slice(0, 7)}](${snapshotPackage}) (\`v0.1.0\`). Unzip the project, review \`checkout.sh\` and \`main.go\`, and run these commands in \`treedb-snapshot\`. The first run downloads the source and dependencies.
+Use Go 1.26, a recent Git and a POSIX shell. This example uses \`treedb.dev/objstore\` from [source at ${snapshotRevision.slice(0, 7)}](${snapshotPackage}) (\`v0.1.1\`). Unzip the project, review \`checkout.sh\` and \`main.go\`, and run these commands in \`treedb-snapshot\`. The first run downloads the source and dependencies.
 
 \`\`\`sh
 ${snapshotSetup}

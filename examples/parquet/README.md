@@ -11,7 +11,7 @@ sh checkout.sh &&
   go -C treedb run ../main.go
 ```
 
-The script creates a new treedb directory at the pinned v0.1.0 revision. To repeat the example, run only the Go command.
+The script creates a new treedb directory at the pinned v0.1.1 revision. To repeat the example, run only the Go command.
 
 Expect three rows from each import.
 
