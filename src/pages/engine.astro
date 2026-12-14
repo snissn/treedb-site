@@ -1,5 +1,5 @@
 ---
-import { engineHighlights, engineSource } from "../data/engine.mjs";
+import { engineHighlights, enginePageTieredSummary, engineSource } from "../data/engine.mjs";
 import { rangeZip, scanOutput, scanPreview, scanSteps } from "../data/go.mjs";
 import { indexOutput, indexSteps, indexZip } from "../data/collections.mjs";
 import GoReference from "../content/GoReference.astro";
@@ -13,6 +13,7 @@ import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
 import Metrics from "../components/Metrics.astro";
 import Page from "../layouts/Page.astro";
+import RateComparison from "../components/RateComparison.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
@@ -150,28 +151,40 @@ const metadata = {
     <Section id="deployment">
       <Card variant="split">
         <Group>
-          <Kicker>Deployment</Kicker>
-          <h2>Embed TreeDB in Go or run a local server</h2>
-          <p>Embed TreeDB for direct calls from Go. To try a driver, run the MongoDB gateway or the native TCP server from the root of <a href={engineLinks.source}>this source checkout</a>. Both examples listen on localhost.</p>
-          <p>The gateway implements a subset of the MongoDB wire protocol. Use the native server with a TreeDB client. <a href={engineLinks.gateway}>Check your commands and write concerns ↗</a></p>
+          <Kicker>Deployment · Two-step migration</Kicker>
+          <h2>Start drop-in with MongoDB, then graduate to TreeDB Native</h2>
+          <p><strong>Step 1 — TreeDB Mongo Adapter (zero code changes):</strong> point your existing MongoDB driver at <code>treedb-mongo-gateway</code> for immediate insert, read and update gains ({engineHighlights.ratio} durable 2-index inserts) without rewriting application queries. <a href={engineLinks.gateway}>Check supported commands and write concerns ↗</a></p>
+          <p><strong>Step 2 — TreeDB Native Client (largest lift):</strong> move latency- and throughput-critical paths to <code>treedb-native-server</code> over TreeDB’s binary protocol (up to {engineHighlights.nativeBson2Ratio} durable BSON inserts and 7.6×–10.3× 32-reader ID lookups), or embed TreeDB directly in Go. <a href="/benchmarks#core-engine">Compare MongoDB, Mongo Adapter and TreeDB Native →</a></p>
         </Group>
-        <Workbench title="Connect to TreeDB" label="TreeDB engine deployment modes" tabs={examples}>
-          <Fragment slot="eng-go"><p>Add this dependency to a Go 1.26 module. <a href="/#quickstart">Write your first key →</a></p></Fragment>
-          <Fragment slot="eng-mongo"><p>Keep the server running and connect your MongoDB driver to <code>mongodb://127.0.0.1:27130/?directConnection=true</code>.</p></Fragment>
-          <Fragment slot="eng-native"><p>Run from the root of <a href={engineLinks.source}>this source checkout</a>. Connect with a <a href={engineLinks.native}>TreeDB native client</a> on <code>127.0.0.1:17130</code>. This port speaks TreeDB’s own protocol.</p></Fragment>
+        <Workbench title="Connect to TreeDB" label="TreeDB engine deployment modes" defaultTab="eng-mongo" tabs={examples}>
+          <Fragment slot="eng-go"><p>Embed TreeDB directly inside a Go 1.26 module for zero-network calls. <a href="/#quickstart">Write your first key →</a></p></Fragment>
+          <Fragment slot="eng-mongo"><p><strong>Step 1 (zero code changes):</strong> keep the gateway running and connect your existing MongoDB driver to <code>mongodb://127.0.0.1:27130/?directConnection=true</code>.</p></Fragment>
+          <Fragment slot="eng-native"><p><strong>Step 2 (largest lift):</strong> run from <a href={engineLinks.source}>this source checkout</a> and connect a <a href={engineLinks.native}>TreeDB native client</a> on <code>127.0.0.1:17130</code> (Go client available today; multi-language SDKs on the roadmap).</p></Fragment>
         </Workbench>
       </Card>
     </Section>
     <Section variant="compact">
-      <Kicker>Measured workload · Embedded JSON</Kicker>
-      <h2>Insert a million documents with two indexes</h2>
-      <Metrics label="Durable JSON inserts per second" items={[
-        [engineHighlights.treeJSON, "TreeDB · docs/s"],
-        [engineHighlights.sqliteJSON, "SQLite · docs/s"],
+      <Kicker>Measured workloads · MongoDB and SQLite</Kicker>
+      <h2>Insert a million durable documents with two indexes</h2>
+      <RateComparison
+        variant="tiered"
+        label="Durable two-index inserts · MongoDB vs. Adapter vs. Native"
+        dimension="Workload"
+        baseline="MongoDB 9.0.8"
+        adapter="TreeDB Mongo Adapter"
+        native="TreeDB Native BSON"
+        unit="docs/s"
+        controls={enginePageTieredSummary.controls}
+        panels={enginePageTieredSummary.panels}
+      />
+      <Metrics label="Durable embedded JSON inserts vs. SQLite WAL/FULL" items={[
+        [engineHighlights.sqliteJSON, "SQLite WAL/FULL · JSON docs/s"],
+        [engineHighlights.treeJSON, `TreeDB Embedded JSON · ${engineHighlights.jsonRatio} SQLite`],
       ]} />
-      <p>Both stored JSON in batches of 16,000 on the same Ryzen 7 9700X. TreeDB used the durable command log and SQLite used WAL with full synchronization. <a href={engineSource}>Read the report ↗</a></p>
+      <p>Both studies ran on the same Ryzen 7 9700X NVMe host with durable write-ahead logging (<code>command_wal_durable</code> vs. MongoDB <code>w:1, j:true</code> and SQLite WAL / <code>FULL</code>). <a href={engineSource}>Read the report ↗</a></p>
       <Group layout="row">
-        <a href="/benchmarks#collection-inserts">Compare insert rates →</a>
+        <a href="/benchmarks#core-engine">Compare MongoDB, Adapter &amp; Native →</a>
+        <a href="/benchmarks#collection-inserts">Compare embedded vs. SQLite →</a>
         <a href="/analytics">Choose a JSON layout →</a>
         <a href={engineLinks.hybrid}>Combine text and vector search ↗</a>
       </Group>

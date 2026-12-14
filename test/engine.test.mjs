@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import {
-  policies, mongoComparison, engineBuild, engineSource, engineHighlights, operationRates, rawRates,
+  policies, mongoComparison, mongoInsertTiered, operationMatrix, adoptionPath,
+  engineBuild, engineSource, engineHighlights, operationRates, rawRates,
   reportZip, insertTimings, insertExample, operationExample, repeatSource, repeatSummary, runConditions, count,
 } from "../src/data/engine.mjs";
 
@@ -31,6 +32,12 @@ test("The deep report pairs the same client path, index count and timing window"
   assert.deepEqual(policies[0].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [0, 1, 2, 4, 8, 16, 32]);
   assert.deepEqual(policies[1].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [0, 1, 2, 4, 8, 16, 32]);
   assert.deepEqual(policies[2].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [0, 1, 2, 4, 8, 16, 32]);
+  assert.equal(mongoInsertTiered.panels.length, 18);
+  assert.deepEqual(policies[0].nativeInserts[0].slice(0, 3), [0, 2107692, 1355991]);
+  assert.deepEqual(policies[0].nativeInserts[2].slice(0, 3), [2, 1814245, 1178648]);
+  assert.equal(operationMatrix.panels.length, 4);
+  assert.equal(operationMatrix.panels[0].groups.reduce((n, g) => n + g.rows.length, 0), 15);
+  assert.equal(adoptionPath.steps.length, 3);
   assert.equal(rawRates.rows.length, 16);
   assert.deepEqual(rawRates.rows.find(([name]) => name === "Batch Write"),
     ["Batch Write", "7,577,888", "6,973,938", "17,229,504", "18,479,818"]);
@@ -43,7 +50,7 @@ test("The deep report pairs the same client path, index count and timing window"
     ["OR with negation", "2,427", "1,460", "493", "968"]);
   assert.equal(repeatSource, engineSource + "#repeating-durable-inserts");
   assert.ok(repeatSummary.includes("Durable load with two extra indexes 6 times"));
-  assert.ok(repeatSummary.includes("TreeDB reached a median of 971,898 docs/s (range 932,674–1,009,598)"));
+  assert.ok(repeatSummary.includes("TreeDB Mongo Adapter reached a median of 971,898 docs/s (range 932,674–1,009,598)"));
   assert.ok(repeatSummary.includes("MongoDB reached a median of 324,819 docs/s (range 322,884–336,025)"));
 });
 
@@ -64,14 +71,25 @@ test("HTML and machine-readable results keep the same evidence and scope", () =>
   const read = file => readFileSync("dist/" + file, "utf-8");
   for (const file of ["benchmarks/index.html", "benchmarks.md", "llms-full.txt"]) {
     const content = read(file);
-    for (const { report, inserts, collections } of policies) {
+    for (const { report, inserts, nativeInserts, collections } of policies) {
       assert.ok(content.includes(report), file);
       for (const row of [...inserts, ...collections]) {
         for (const value of row.slice(1)) assert.ok(content.includes(count(value)), file + " " + value);
       }
+      for (const row of nativeInserts) {
+        // BSON foreground & settled plus Template V1 / JSON settled appear in both HTML and Markdown.
+        for (const value of [row[1], row[2], row[4], row[6]]) {
+          assert.ok(content.includes(count(value)), file + " native " + value);
+        }
+      }
     }
     assert.equal(operationRates.rows.length, 12);
-    for (const row of [...operationRates.rows, ...rawRates.rows]) {
+    for (const row of operationMatrix.panels[0].groups.flatMap(g => g.rows)) {
+      for (const value of [row.name, count(row.mongo.ops), count(row.adapter.ops), count(row.native.ops), count(row.mongo.p95), count(row.adapter.p95), count(row.native.p95)]) {
+        assert.ok(content.includes(value), file + " op " + value);
+      }
+    }
+    for (const row of rawRates.rows) {
       for (const value of row) assert.ok(content.includes(value), file + " " + value);
     }
     for (const token of [engineSource, engineBuild, reportZip, insertTimings, insertExample, operationExample, repeatSource, repeatSummary, runConditions, "age_1", "p95"]) {

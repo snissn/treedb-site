@@ -13,13 +13,13 @@ export const engineLinks = {
 export const examples = [
   { id: "eng-go", label: "Embedded Go", code: goAdd },
   {
-    id: "eng-mongo", label: "MongoDB gateway",
+    id: "eng-mongo", label: "1. Mongo Adapter",
     code: `GOWORK=off go run ./TreeDB/mongo_gateway/server.go \\
   -dir ./data-mongo -profile command_wal_durable \\
   -addr 127.0.0.1:27130 -document-format bson`,
   },
   {
-    id: "eng-native", label: "Native TCP",
+    id: "eng-native", label: "2. Native Client",
     code: `GOWORK=off go run ./cmd/treedb-native-server \\
   -dir ./data-native -profile command_wal_durable \\
   -addr 127.0.0.1:17130`,

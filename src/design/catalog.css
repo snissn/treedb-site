@@ -171,9 +171,9 @@ details > [data-ui="Workbench.quickstart"] {
 }
 main > .publication > .directory[role="tablist"] {
   position: sticky;
-  top: var(--header-height, 3.5rem);
+  top: calc(var(--header-height, 56px) - 1px);
   z-index: 5;
-  margin-top: .375rem;
+  margin-top: .2rem;
   border-bottom: 1px solid var(--rule-strong);
 }
 html:has(main > .publication > .directory[role="tablist"]) {
@@ -255,6 +255,11 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 .code-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
 .code-heading strong { flex: 1 1 6rem; overflow-wrap: break-word; }
 .code-heading .tactile-btn { flex: none; white-space: nowrap; }
+.workbench .code-heading .tactile-btn {
+  border-width: 1px;
+  border-color: var(--control-edge, var(--rule-strong));
+  box-shadow: none;
+}
 .code-sample .code-heading { padding: .65rem 1rem; border-bottom: 1px solid var(--rule); }
 .workbench > p + .code-heading { margin-top: 1rem; }
 .workbench [role="tablist"] { margin-block: 1rem; }
@@ -409,7 +414,21 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 .result-list > a strong { color: var(--accent-secondary-text); }
 .result-list > a > span[aria-hidden] { font-size: 1.18rem; font-weight: 700; line-height: 1; }
 @media (max-width: 780px) {
-  .directory[role="tablist"] [role="tab"] { min-height: 2.75rem; padding-inline: .55rem; }
+  .directory[role="tablist"] [role="tab"] { min-height: 2.75rem; padding-inline: .65rem; }
+}
+@media (max-width: 640px) {
+  .directory[role="tablist"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: .42rem 0;
+    scrollbar-width: thin;
+  }
+  .directory[role="tablist"] [role="tab"] {
+    flex: 0 0 auto;
+    min-height: 2.5rem;
+    padding: .4rem .75rem;
+    font-size: .9rem;
+  }
 }
 @media (max-height: 540px) {
   main > .publication > .directory[role="tablist"] { position: static; }
@@ -728,6 +747,146 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 [data-ui="RangeExample.atlas"] strong { display: block; }
 [data-ui="RangeExample.atlas"][data-state="success"] strong { color: var(--accent-text); }
 [data-ui="RangeExample.atlas"] button[aria-disabled] { cursor: progress; }
+
+/* Compact benchmarks hero so the adoption ladder fits above the fold. */
+[data-ui="Page.benchmarks"] > .intro {
+  padding-block: clamp(.9rem, 1.8vw, 1.45rem) .2rem;
+}
+[data-ui="Page.benchmarks"] > .intro h1 {
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+}
+[data-ui="Page.benchmarks"] #core-engine {
+  --flow: .85rem;
+  padding-top: .55rem;
+}
+[data-ui="Page.benchmarks"] #core-engine > h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+}
+
+/* Two-step adoption ladder (MongoDB -> Mongo Adapter -> TreeDB Native) */
+.adoption-path {
+  container-type: inline-size;
+  border: var(--frame-width) solid var(--border-hard);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--on-surface);
+  box-shadow: var(--frame-shadow);
+  overflow: hidden;
+}
+.adoption-head {
+  padding: .62rem 1.1rem;
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+  border-bottom: 1px solid var(--rule-strong);
+}
+.adoption-head h3 { font-size: 1.06rem; line-height: 1.2; }
+.adoption-head p { margin-top: .18rem; font-size: .88rem; line-height: 1.38; color: var(--text-body); max-width: 92ch; }
+:is(.publication, .catalog) .adoption-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto repeat(4, auto) auto;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+:is(.publication, .catalog) .adoption-step {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  margin: 0;
+  padding: 0;
+  border-top: 3px solid var(--rule-strong);
+  min-width: 0;
+}
+:is(.publication, .catalog) .adoption-step + .adoption-step {
+  border-left: 1px solid var(--rule-strong);
+}
+:is(.publication, .catalog) .adoption-step--adapter {
+  border-top-color: var(--accent-secondary);
+}
+:is(.publication, .catalog) .adoption-step--native {
+  border-top-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-tint) 60%, var(--surface));
+}
+.adoption-step-head {
+  padding: .62rem 1rem .5rem;
+}
+.adoption-kicker {
+  display: block;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.adoption-step--adapter .adoption-kicker { color: var(--accent-secondary-text); }
+.adoption-step--native .adoption-kicker { color: var(--accent-text); }
+.adoption-step-head h4 { margin-top: .12rem; font-size: 1.04rem; }
+.adoption-sub { margin-top: .14rem; font-size: .82rem; line-height: 1.32; color: var(--text-muted); }
+.adoption-row {
+  padding: .34rem 1rem;
+  border-top: 1px solid var(--rule);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.adoption-label {
+  display: block;
+  font-size: .75rem;
+  color: var(--text-muted);
+  line-height: 1.22;
+}
+.adoption-val {
+  margin-top: .08rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .08rem .42rem;
+}
+.adoption-val strong { font-size: .96rem; font-weight: 800; color: var(--text); white-space: nowrap; }
+.adoption-step--adapter .adoption-val strong { color: var(--accent-secondary-text); }
+.adoption-step--native .adoption-val strong { color: var(--accent-text); }
+.adoption-val span { font-size: .76rem; color: var(--text-muted); }
+.adoption-cta {
+  padding: .48rem 1rem .58rem;
+  border-top: 1px solid var(--rule);
+  font-size: .86rem;
+  font-weight: 700;
+}
+.adoption-cta > span { font-weight: 500; color: var(--text-muted); font-size: .8rem; }
+.adoption-footnote {
+  padding: .46rem 1.1rem;
+  border-top: 1px solid var(--rule);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: .8rem;
+  line-height: 1.36;
+}
+@container (max-width: 52rem) {
+  :is(.publication, .catalog) .adoption-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  :is(.publication, .catalog) .adoption-step {
+    grid-row: auto;
+    grid-template-rows: auto;
+  }
+  :is(.publication, .catalog) .adoption-step + .adoption-step {
+    border-left: 0;
+    border-top-width: 3px;
+  }
+}
+
+/* First-class subsection spacing and subordinate secondary disclosures inside #core-engine */
+#core-engine > h3 {
+  padding-top: 1.55rem;
+  margin-block-start: 1.85rem;
+  border-top: 1px solid var(--rule-strong);
+  font-size: clamp(1.32rem, 2.3vw, 1.65rem);
+}
+#core-engine > details[data-ui] {
+  border-width: 1px;
+  border-color: var(--rule-strong);
+  box-shadow: none;
+}
 
 .transfer-estimate { container-type: inline-size; }
 .transfer-estimate > * + * { margin-block-start: 1rem; }

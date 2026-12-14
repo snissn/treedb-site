@@ -2,10 +2,12 @@
 import ResultList from "../components/ResultList.astro";
 import { database, engineOperations, clickbench, findings } from "../data/workloads.mjs";
 import { jsonSources, jsonStudy } from "../data/jsonbench.mjs";
+import AdoptionPath from "../components/AdoptionPath.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Disclosure from "../components/Disclosure.astro";
+import OperationsComparison from "../components/OperationsComparison.astro";
 import RateComparison from "../components/RateComparison.astro";
-import { collectionRates, engineBuild, engineHighlights, engineSource, insertExample, insertSetup, insertTimings, mongoComparison, operationExample, operationRates, operationSetup, operationTiming, policies, rawRates, rawSetup, repeatSource, repeatSummary, reportDate, reportZip, runConditions } from "../data/engine.mjs";
+import { adoptionPath, collectionComparison, engineBuild, engineHighlights, engineSource, insertExample, insertSetup, insertTimings, mongoInsertTiered, operationExample, operationMatrix, operationSetup, operationTiming, policies, rawEngineComparison, rawSetup, repeatSource, repeatSummary, reportDate, reportZip, runConditions } from "../data/engine.mjs";
 import DataTable from "../components/DataTable.astro";
 import Grid from "../components/Grid.astro";
 import Hero from "../patterns/Hero.astro";
@@ -47,68 +49,105 @@ const metadata = {
       </Grid>
     </Section>
     <Section id="core-engine" suite="engine">
-      <Kicker>1 million documents · MongoDB 9.0.8</Kicker>
-      <h2>Insert speed across three index counts</h2>
+      <Kicker>1 million documents · MongoDB 9.0.8 · Adapter and Native</Kicker>
+      <h2>MongoDB, Mongo Adapter and TreeDB Native</h2>
       <p>{findings.engine}</p>
+      <Navigation kind="links" label="Document and engine sections" links={[
+        ["#document-inserts", "Document inserts"],
+        ["#document-operations", "Reads, updates & filters"],
+        ["#collection-inserts", "Embedded vs. SQLite"],
+        ["#raw-engine", "Key-value engine"],
+        ["#vector-quantized-codecs", "Vector search"],
+        ["#treedb-inside-gortex", "Gortex app"],
+      ]} />
+      <AdoptionPath
+        title={adoptionPath.title}
+        lead={adoptionPath.lead}
+        footnote={adoptionPath.footnote}
+        steps={adoptionPath.steps}
+      />
+      <h3 id="document-inserts">Document inserts across 0 to 32 extra indexes</h3>
       <p>{insertSetup} <a href={engineSource}>{reportDate} report</a></p>
-      <RateComparison label="BSON inserts" series={mongoComparison} dimension="Extra indexes" baseline="MongoDB" result="TreeDB" unit="docs/s" />
+      <RateComparison
+        variant="tiered"
+        label="BSON and native document inserts"
+        dimension="Extra indexes"
+        baseline="MongoDB 9.0.8"
+        adapter="TreeDB Mongo Adapter"
+        native="TreeDB Native"
+        unit="docs/s"
+        controls={mongoInsertTiered.controls}
+        panels={mongoInsertTiered.panels}
+      />
       {repeatSummary && <p>{repeatSummary} <a href={repeatSource}>See all repeats</a>.</p>}
-      <p><a href={reportZip}>Download all three HTML reports (ZIP)</a> or <a href={insertTimings}>inspect the insert timings (CSV)</a>.</p>
+      <p><a href={reportZip}>Download the three policy HTML reports (ZIP)</a> or <a href={insertTimings}>inspect the insert timings (CSV)</a>.</p>
       <Disclosure id="insert-method" title="Write policies, hardware and source data">
-        <p>This is the load phase of the full index sweep. Both engines used <code>driver-command-raw</code>. The native client and the separate load-only matrix measure different paths.</p>
+        <p>This is the load phase of the full index sweep. Step 1 (Mongo Adapter) and MongoDB both used the same Go driver path (<code>driver-command-raw</code>). Step 2 (TreeDB Native) used <code>native-wire-tcp</code> over loopback TCP with BSON, Template V1, or JSON encoding.</p>
         <p>TreeDB flushes indexes in the background. Some work can remain after the last reply. {insertExample} <a href={engineSource + "#change-since-december-12"}>Compare with the December 12 run</a>.</p>
         <p>Durable pairs a synced command log with MongoDB journal acknowledgement. For Relaxed and Fast, the driver sends <code>w:1</code> and leaves the journal option unset. The HTML reports label this <code>j:false</code>. MongoDB still journals writes. Fast disables TreeDB’s write-ahead log, so the two systems provide different durability guarantees.</p>
         <p>We used TreeDB build <code>{engineBuild}</code>, MongoDB 9.0.8 in Docker and a Ryzen 7 9700X running Linux on a Samsung 990 EVO NVMe drive. {runConditions}</p>
         <p>Each HTML file includes the commands and interactive charts. Open the downloaded files in a browser or inspect the source on GitHub.</p>
         <Navigation kind="links" label="Full index reports" links={policies.map(p => [p.report, p.label])} />
       </Disclosure>
-      <Disclosure id="document-operations" title="Durable reads, updates and filters · throughput and p95 latency">
-        <p>{operationExample}</p>
-        <p>{operationSetup}</p>
-        <DataTable table={operationRates} />
-        <p>{operationTiming}</p>
-      </Disclosure>
+      <h3 id="document-operations">Durable reads, updates and filters</h3>
+      <p>{operationExample}</p>
+      <p>{operationSetup}</p>
+      <OperationsComparison
+        label="Durable reads, updates and filters"
+        controls={operationMatrix.controls}
+        panels={operationMatrix.panels}
+      />
+      <p>{operationTiming}</p>
       <h3 id="collection-inserts">Embedded collections vs. SQLite</h3>
-      <p>With two indexes and durable writes, TreeDB inserted <strong>{engineHighlights.treeJSON} JSON documents/s</strong> and SQLite inserted <strong>{engineHighlights.sqliteJSON} documents/s</strong>. Both used batches of 16,000. The table separates JSON, BSON, template storage and native SQL columns.</p>
-      <Disclosure title="Insert rates by format and durability · documents per second">
-        <p>Each run loaded one million documents. SQLite used a write-ahead log throughout. The groups show its synchronous setting. Fast turns off TreeDB’s log and SQLite’s synchronous writes.</p>
-        <DataTable table={collectionRates} />
-      </Disclosure>
-      <Disclosure id="raw-engine" title="Key-value operations · reads, writes, deletes and scans">
-        <p>{rawSetup} These rates count operations on keys, separate from document inserts.</p>
-        <DataTable table={rawRates} />
-      </Disclosure>
+      <p>With two indexes and durable writes, TreeDB inserted <strong>{engineHighlights.treeJSON} JSON documents/s</strong> and SQLite inserted <strong>{engineHighlights.sqliteJSON} documents/s</strong> ({engineHighlights.jsonRatio}). Each run loaded one million documents in batches of 16,000; SQLite used WAL throughout, and Fast turns off TreeDB’s log and SQLite’s synchronous writes.</p>
+      <RateComparison
+        label="Embedded collection inserts vs. SQLite"
+        dimension="Indexes"
+        baseline="SQLite"
+        result="TreeDB"
+        unit="docs/s"
+        mobileStack
+        controlLabels={["Write policy", "Format"]}
+        series={collectionComparison}
+      />
+      <h3 id="raw-engine">Key-value operations · reads, writes, deletes and scans</h3>
+      <p>{rawSetup} These rates count operations on raw keys, separate from document inserts.</p>
+      <RateComparison
+        label="Raw TreeDB engine operations"
+        dimension="Operation"
+        baseline="WAL on"
+        result="Fast"
+        unit="ops/s"
+        scale="row"
+        controlLabels={["Checkpointing", "Dataset"]}
+        series={rawEngineComparison}
+      />
+      <h3 id="vector-quantized-codecs">Vector search · throughput, memory and recall</h3>
+      <p>On 500,000 Cohere Wikipedia 768D vectors on bare-metal <code>host111</code> (Ryzen 7 9700X Zen 5, AVX-512 VNNI, cosine, <code>topK=10</code>, <code>ef=128</code>, <code>rerank=40</code>), the 4-bit FWHT score plane shrinks memory 7.68× (<code>191 MiB</code> vs. <code>1.43 GiB</code>) while reaching <strong>28,033 QPS</strong> and <strong>0.9700 Recall@10</strong> reranked.</p>
+      <Metrics label="Quantized vector codec highlights" items={[
+        ["28,033 QPS", "8T Cohere 500k×768D (FWHT sq4; 27,033 QPS @ 0.9700 reranked, 4.08× vs. fp32)"],
+        ["44,502 QPS", "8T 1% ordinal-filtered 500k×768D (scalar_u8_alpha, 79 µs p50; 38,198 QPS @ 1.0000 reranked)"],
+        ["6.67–18.9s", "500k×768D binary bulk ingest (#6890, CommandWAL durable, 18×–50× vs. 5m36s JSON)"],
+        ["7.68×", "Smaller score plane (FWHT sq4: 191 MiB vs. 1.43 GiB @ 500k; 0.9700 Recall@10 reranked)"],
+      ]} />
+      <DataTable table={tables[18]} mobileHeadings />
+      <h4>Loopback HTTP Head-to-Head · TreeDB vs. Qdrant 1.20.3 (Cohere 500k×768D)</h4>
+      <DataTable table={tables[19]} mobileHeadings />
+      <h3 id="treedb-inside-gortex">Gortex · embedded Go application vs. SQLite</h3>
+      <p>Drop-in pure-Go <code>store.Store</code> backend (<a href="https://github.com/snissn/gortex/tree/203233beb" target="_blank" rel="noopener"><code>snissn/gortex@203233beb</code></a> + <code>snissn/gomap@2ac34f512</code>) passing <strong>100% of <code>storetest.RunConformance</code></strong>, delivering <strong>2–11.5× core-store speedups</strong> with zero <code>SQLITE_BUSY</code> stalls, and compacting to a <strong>3.46×–5.30× smaller DB</strong> than post-<code>VACUUM</code> SQLite on bare-metal Linux NVMe.</p>
+      <Metrics label="Gortex store_treedb highlights" items={[
+        ["3.46×–5.30×", "Smaller post-compacted DB (gin & nestjs)"],
+        ["11.5×", "Point GetNode"],
+        ["7.79×", "Unresolved edge scan"],
+        ["3.21×", "8R+1W concurrent writes"],
+      ]} />
+      <DataTable table={tables[20]} mobileHeadings />
+      <h4>End-to-End <code>bench/perf</code> Pre- vs. Post-Compacted Storage</h4>
+      <DataTable table={tables[21]} mobileHeadings />
+      <p><strong>Honest caveats:</strong> <code>CompactStorage</code> is <code>8.3×–15.7×</code> faster than our prior run, but still slower than SQLite <code>VACUUM</code> (<code>462.8 ms</code> vs. <code>41.8 ms</code> on <code>di/nestjs</code>, <code>1.65 s</code> vs. <code>394.8 ms</code> on <code>gin</code>, and <code>3.55 s</code> vs. <code>1.86 s</code> on <code>nestjs</code>). Tiny DBs like <code>di/nestjs</code> (<code>&lt;0.7 MB</code> live) keep <code>index.db</code> at <code>1.00 MB</code> plus one <code>~3.4 MB</code> CommandWAL segment.</p>
       <Disclosure id="engine-archive" title="Earlier runs · reads, updates, concurrency and vector search">
         <p>These separate tests use different data, builds and client counts. See the <a href="https://github.com/snissn/gomap/blob/e61f4be01d72d1faeb855f0ebab8602bc2c8a314/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md">December 9 report</a>, the <a href="https://github.com/snissn/gomap/blob/7ff64ec04d88b8b98fff139831c12a6267900801/docs/benchmarks/s36_deep_bench_refresh_2026-12-11.md">December 11 report</a> and the <a href="https://github.com/snissn/gomap/blob/68740a55e23aa4aefeb43dd8929219908af6ff2f/docs/benchmarks/deep_bench_refresh_2026-12-12.md">December 12 report</a> for earlier insert sweeps.</p>
-        <DataTable table={tables[17]} />
-      </Disclosure>
-      <h3>Other workloads</h3>
-      <p>On 500,000 Cohere vectors, the four-bit index used a 191 MiB score plane, down from 1.43 GiB at full precision. Reranking 40 candidates gave 0.9700 recall at 10.</p>
-      <Disclosure id="vector-quantized-codecs" title="Vector search · throughput, memory and recall">
-        <p>Persisted <code>column_graph</code> quantized score planes (<code>snissn/gomap</code> post-Wave 6: <code>#6890</code> direct-binary <code>BulkInsertFloat32Vectors</code>, <code>#6888</code> lock-free <code>PrepareVectorOrdinalFilter</code> ordinal-bitset filtered ANN, <code>#6889</code> DC-preserving exact-dimension FWHT-rotated <code>sq4</code>, plus Wave 4–5 AVX-512 16-wide FP32 FMA <code>#6685</code>, lock-free <code>q_only</code> 8T scaling <code>#6692</code>, and SIMD HNSW build <code>#6754</code>) measured on exclusive bare-metal <code>host111</code> (AMD Ryzen 7 9700X Zen 5, 8C/16T, AVX-512 VNNI, 29 GiB RAM, NVMe; real Cohere Wikipedia <code>500k×768D</code> embeddings, cosine, <code>topK=10</code>, <code>ef=128</code>, <code>rerank=40</code>, <code>M=16</code>, <code>efConst=100</code>).</p>
-        <Metrics label="Quantized vector codec highlights" items={[
-          ["28,033 QPS", "8T Cohere 500k×768D (FWHT sq4; 27,033 QPS @ 0.9700 reranked, 4.08× vs. fp32)"],
-          ["44,502 QPS", "8T 1% ordinal-filtered 500k×768D (scalar_u8_alpha, 79 µs p50; 38,198 QPS @ 1.0000 reranked)"],
-          ["6.67–18.9s", "500k×768D binary bulk ingest (#6890, CommandWAL durable, 18×–50× vs. 5m36s JSON)"],
-          ["7.68×", "Smaller score plane (FWHT sq4: 191 MiB vs. 1.43 GiB @ 500k; 0.9700 Recall@10 reranked)"],
-        ]} />
-        <DataTable table={tables[18]} />
-        <p><strong>Hardware SIMD, bulk ingest &amp; filtered ANN:</strong> Zen 5 runtime-dispatched AVX-512 VNNI (<code>#6628</code>) speeds up <code>DotSQ4Int8QueryBatch4</code> by <strong>5.61×</strong> @ <code>1536D</code> (<code>136.1 → 24.25 ns</code>); AVX-512 16-wide FP32 FMA (<code>#6685</code>) speeds up <code>DotFloat16Fast</code> (<strong>1.84×</strong>, <code>19.82 ns</code>), <code>DotBFloat16Fast/batch4</code> (<strong>1.88×</strong>, <code>65.77 ns</code>), and asymmetric <code>L2SQ4AsymFast/batch4</code> (<strong>1.88×</strong>, <code>174.2 ns</code>); Apple M3 ARM64 <code>SDOT</code> (<code>#6600</code>) delivers <strong>1.83×–2.63×</strong>. Wave 6 replaced JSON ASCII vector parsing with direct-binary <code>BulkInsertFloat32Vectors</code> (<code>#6890</code>; <code>500k×768D</code> CommandWAL-durable ingest dropped from <code>5m36s → 6.67–18.93s</code>, HNSW + 3 quantized planes rebuild in <code>1m40s</code>), added lock-free reusable <code>PrepareVectorOrdinalFilter</code> (<code>#6888</code>; <code>10%</code> filtered p50 dropped <code>3.34 → 1.23 ms</code> and <code>1%</code> filtered hit <code>79–88 µs</code> / <code>38k–44.5k</code> 8T QPS @ <code>1.0000</code> recall), and added exact-dimension FWHT rotation for <code>sq4</code> (<code>#6889</code>; <code>~2.8 µs</code> / <code>0 allocs</code> query rotation, lifting <code>sq4 (rerank40)</code> to <code>0.9700</code> Recall@10 on real Cohere <code>500k×768D</code> while preserving <code>7.68×</code> compression). Wave 7 wired both into SQL multi-row <code>INSERT</code> and <code>query.VectorOrdinalFilterCache</code> (<code>#6952</code>) and bumped <code>snissn/treedb-repo-mcp#388</code>.</p>
-        <h4>Loopback HTTP Head-to-Head: TreeDB (<code>gomap@f119384</code>, Wave 8) vs. Qdrant <code>1.20.3</code> (Real Cohere <code>500k×768D</code>, <code>host111</code> Zen 5, <code>M=16</code>, <code>efConst=100</code>, <code>efSearch=128</code>)</h4>
-        <DataTable table={tables[19]} />
-      </Disclosure>
-      <Disclosure id="treedb-inside-gortex" title="Gortex · a Go application using TreeDB and SQLite">
-        <p>Drop-in pure-Go <code>store.Store</code> backend (<a href="https://github.com/snissn/gortex/tree/203233beb" target="_blank" rel="noopener"><code>snissn/gortex@203233beb</code></a> + <code>snissn/gomap@2ac34f512</code>: key-elided v2 edge codec, pointer-only <code>prefEdgeKind</code>/<code>prefEdgeUnres</code>, <code>OptionsForEmbedded</code> + ZSTD block compression) passing <strong>100% of <code>storetest.RunConformance</code></strong>, delivering <strong>2–11.5× core-store speedups</strong> with zero <code>SQLITE_BUSY</code> stalls, and compacting to a <strong>3.46×–5.30× smaller post-compacted DB</strong> than post-<code>VACUUM</code> SQLite (<code>13.8</code> vs. <code>47.8 MB</code> on <code>gin</code>; <code>56.0</code> vs. <code>297.0 MB</code> on <code>nestjs</code>). Measured on bare-metal <code>host185</code> (12-core Linux x86_64, 31 GiB RAM, NVMe) via <code>bench/perf --backend sqlite|treedb</code> comparing SQLite WAL (<code>synchronous=NORMAL</code>) against TreeDB (<code>RelaxedSync</code>).</p>
-        <Metrics label="Gortex store_treedb highlights" items={[
-          ["3.46×–5.30×", "Smaller post-compacted DB (gin & nestjs)"],
-          ["11.5×", "Point GetNode"],
-          ["7.79×", "Unresolved edge scan"],
-          ["3.21×", "8R+1W concurrent writes"],
-        ]} />
-        <DataTable table={tables[20]} />
-        <h4>End-to-End <code>bench/perf</code> Pre- vs. Post-Compacted Storage (<code>host185</code> exclusive bare-metal, <code>snissn/gortex@203233beb</code> + <code>gomap@2ac34f512</code>)</h4>
-        <DataTable table={tables[21]} />
-        <p><strong>Honest caveats:</strong> <code>CompactStorage</code> is <code>8.3×–15.7×</code> faster than our prior run, but still slower than SQLite <code>VACUUM</code> (<code>462.8 ms</code> vs. <code>41.8 ms</code> on <code>di/nestjs</code>, <code>1.65 s</code> vs. <code>394.8 ms</code> on <code>gin</code>, and <code>3.55 s</code> vs. <code>1.86 s</code> on <code>nestjs</code>). Tiny DBs like <code>di/nestjs</code> (<code>&lt;0.7 MB</code> live) now keep <code>index.db</code> at <code>1.00 MB</code> (<code>gomap#6416</code>), with the remaining <code>~3.4 MB</code> in a single preallocated CommandWAL segment (shrinking the embedded WAL segment floor is in progress); on macOS (<code>darwin</code>), <code>leaf-generation-pack</code> skips packing until direct-in-destination creation lands (<code>snissn/gomap#6749</code>).</p>
+        <DataTable table={tables[17]} mobileHeadings />
       </Disclosure>
     </Section>
     <Section id="json-analytics" suite="clickhouse">

@@ -36,8 +36,7 @@ try {
       const all = [...doc.querySelectorAll("#mongo-full details")].find(el => el.querySelector("summary")?.textContent === "All raw full-sweep TSV rows");
       const [headers, ...data] = rows(all.querySelector("table"));
       const records = data.map(row => Object.fromEntries(headers.map((key, i) => [key, row[i]])))
-        .filter(r => r.phase === "load_insert_many" ||
-          (r["TreeDB config"] === "treedb_bson_driver_command_raw_range_index" && r.indexes === "2"));
+        .filter(r => r.phase === "load_insert_many" || r.indexes === "2");
       return { title: doc.title, sections: sections.slice(1), commands: commands.slice(1), charts, records };
     }, file.toString());
 
@@ -101,21 +100,48 @@ try {
       result.rawRows = matrix("ops/sec", "WAL On Fast / Checkpoint Between Tests|WAL On Fast / No Checkpoint Between Tests|Fast / Checkpoint Between Tests|Fast / No Checkpoint Between Tests");
       assert.equal(result.rawRows.length, 16);
       result.operations = {};
-      for (const phase of [
+      result.operationsTiered = {};
+      const parseIntCell = (row, key, ctx) => {
+        const value = Number(row[key].replaceAll(",", ""));
+        assert.ok(Number.isSafeInteger(value) && value > 0, ctx + " " + key);
+        return value;
+      };
+      const basePhases = [
         "concurrent_id_find_one_r1", "concurrent_id_find_one_r32",
         "concurrent_email_find_one_r1", "concurrent_email_find_one_r32",
         "concurrent_age_range_indexed_limit_10_r1", "concurrent_age_range_indexed_limit_10_r32",
         "concurrent_id_update_set_w1", "concurrent_id_update_set_w16",
         "tier2_regex_anchored", "tier2_elem_match", "tier2_type_size_all", "tier2_or_negation",
-      ]) {
-        const matched = records.filter(r => r.phase === phase && r.docs === "1000000" && r["range index"] === "true"
-          && r["Mongo config"] === "mongo_driver_command_raw_range_index");
-        assert.equal(matched.length, 1, phase);
-        result.operations[phase] = ["TreeDB ops/s", "Mongo ops/s", "TreeDB p95 us", "Mongo p95 us"].map(k => {
-          const value = Number(matched[0][k].replaceAll(",", ""));
-          assert.ok(Number.isSafeInteger(value) && value > 0, phase + " " + k);
-          return value;
-        });
+      ];
+      const allOpPhases = [
+        ...basePhases.slice(0, 8),
+        "tier1_estimated_count", "tier1_count_filtered", "tier1_distinct_indexed",
+        ...basePhases.slice(8),
+      ];
+      const configKeys = [
+        ["adapter", "treedb_bson_driver_command_raw_range_index"],
+        ["nativeBson", "treedb_bson_native_wire_tcp_range_index"],
+        ["nativeTemplateV1", "treedb_template_v1_native_wire_tcp_range_index"],
+        ["nativeJson", "treedb_json_native_wire_tcp_range_index"],
+      ];
+      for (const phase of allOpPhases) {
+        const byConfig = {};
+        let mongoPair = null;
+        for (const [alias, cfg] of configKeys) {
+          const matched = records.filter(r => r.phase === phase && r.docs === "1000000" && r["range index"] === "true"
+            && r["TreeDB config"] === cfg && r["Mongo config"] === "mongo_driver_command_raw_range_index");
+          assert.equal(matched.length, 1, phase + " " + cfg);
+          const row = matched[0];
+          const pair = [parseIntCell(row, "TreeDB ops/s", phase + " " + alias), parseIntCell(row, "TreeDB p95 us", phase + " " + alias)];
+          const mPair = [parseIntCell(row, "Mongo ops/s", phase + " mongo"), parseIntCell(row, "Mongo p95 us", phase + " mongo")];
+          if (mongoPair) assert.deepEqual(mPair, mongoPair, phase + " mongo mismatch");
+          else mongoPair = mPair;
+          byConfig[alias] = pair;
+        }
+        result.operationsTiered[phase] = { mongo: mongoPair, ...byConfig };
+        if (basePhases.includes(phase)) {
+          result.operations[phase] = [byConfig.adapter[0], mongoPair[0], byConfig.adapter[1], mongoPair[1]];
+        }
       }
     }
   }
@@ -139,8 +165,10 @@ function readTimings(name) {
 }
 const loads = readTimings(`deep_bench_inserts_${result.date}.csv`);
 assert.equal(loads.length, 105);
-for (const { label, inserts, profile, sha256 } of result.policies) {
+for (const policyObj of result.policies) {
+  const { label, inserts, profile, sha256 } = policyObj;
   assert.ok(note.includes(sha256), `Missing ${label} digest`);
+  policyObj.nativeInserts = [];
   for (const [extra, tree, mongo, treeSettled, mongoSettled] of inserts) {
     const group = loads.filter(r => r.tier === label.toLowerCase() && r.extra_indexes === String(extra));
     assert.deepEqual(group.map(r => [r.engine, r.client, r.format].join("/")).sort(), [
@@ -187,6 +215,12 @@ for (const { label, inserts, profile, sha256 } of result.policies) {
       const [r] = paired;
       assert.deepEqual([Number(r.foreground_docs_s), Number(r.settled_docs_s)], [reply, settled], `${label} ${extra} ${engine}`);
     }
+    const pickNative = format => {
+      const matched = group.filter(r => r.engine === "treedb" && r.client === "native-wire-tcp" && r.format === format);
+      assert.equal(matched.length, 1, `${label} ${extra} native ${format}`);
+      return [Number(matched[0].foreground_docs_s), Number(matched[0].settled_docs_s)];
+    };
+    policyObj.nativeInserts.push([extra, ...pickNative("bson"), ...pickNative("template-v1"), ...pickNative("json")]);
   }
 }
 

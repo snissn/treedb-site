@@ -342,11 +342,11 @@ The [Atlas reader](https://treedb.dev/object-storage#wasm-build) uses a separate
 
 [Architecture](${engineLinks.architecture}) · [Collection examples](${engineLinks.collections}) · [Text and vector search](${engineLinks.hybrid})
 
-## Local servers
+## Local servers · Two-step migration
 
-For both servers, run the command from the root of [this source checkout](${engineLinks.source}). Each binds to localhost. Use the embedded Go API above if you want calls inside your application.
+Start drop-in with the MongoDB adapter for immediate throughput and latency gains without changing application code, then graduate latency-critical paths to the TreeDB native server (or embed TreeDB directly in Go) for the largest lift. For both servers, run the command from the root of [this source checkout](${engineLinks.source}). [Compare MongoDB, Mongo Adapter and TreeDB Native](https://treedb.dev/benchmarks#core-engine).
 
-### MongoDB gateway
+### Step 1 · MongoDB adapter (zero code changes)
 
 The gateway speaks a [tested subset of MongoDB](${engineLinks.gateway}). Connect a compatible driver to \`mongodb://127.0.0.1:27130/?directConnection=true\`.
 
@@ -354,9 +354,9 @@ The gateway speaks a [tested subset of MongoDB](${engineLinks.gateway}). Connect
 ${engineExamples[1].code}
 \`\`\`
 
-### Native TCP
+### Step 2 · Native TCP (largest lift)
 
-Use the [TreeDB native protocol](${engineLinks.native}) on \`127.0.0.1:17130\`.
+Use the [TreeDB native protocol](${engineLinks.native}) on \`127.0.0.1:17130\` (Go native client available today; multi-language SDKs on the roadmap).
 
 \`\`\`sh
 ${engineExamples[2].code}

@@ -59,6 +59,16 @@ function spanTotal(cells: readonly NormalizedCell[]) {
   }, 0);
 }
 
+function plainHeading(content: TableContent): string {
+  if (typeof content === "string") return content;
+  return content.map(part => {
+    if (typeof part === "string") return part;
+    if (part[0] === "br") return " ";
+    if (part[0] === "link") return part[1];
+    return plainHeading(part[1] as TableContent);
+  }).join("").replace(/\s+/g, " ").trim();
+}
+
 const columns = table.columns.map(normalizeCell);
 const colCount = spanTotal(columns);
 if (comparison && columns.some(cell => typeof cell.content !== "string" || cell.span)) {
@@ -73,6 +83,7 @@ const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
     "table-wrap",
     "catalog-table-wrap",
     variant === "dashboard" && "catalog-table-wrap--dashboard",
+    mobileHeadings && "catalog-table-wrap--mobile-stack",
     table.spacing && `catalog-table-wrap--${table.spacing}`,
   ]}
   data-ui={sample("DataTable", variant)}
@@ -136,7 +147,7 @@ const groups: readonly TableGroup[] = table.groups ?? [{ rows: table.rows }];
                   );
                 }
                 return (
-                  <td colspan={cell.span} data-heading={ingest || comparison || mobileHeadings ? String(columns[index].content) : undefined} class:list={[
+                  <td colspan={cell.span} data-heading={ingest || comparison || mobileHeadings ? plainHeading(columns[index].content) : undefined} class:list={[
                     cellClass(cell),
                     ingest && cell.align === "center" && "ch-group-val",
                     ingest && index === cells.length - 1 && "ch-outcome-col",

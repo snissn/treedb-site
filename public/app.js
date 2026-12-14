@@ -271,10 +271,13 @@
   // Keep every measurement readable when scripting is unavailable.
   document.querySelectorAll("[data-comparison]").forEach(comparison => {
     const controls = comparison.querySelector(".rate-controls");
-    const [group, view] = controls.querySelectorAll("select");
+    const selects = Array.from(controls.querySelectorAll("select"));
     const readings = comparison.querySelectorAll("[data-readings]");
     const showRates = () => {
-      const index = group.selectedIndex * view.length + view.selectedIndex;
+      let index = 0;
+      for (const select of selects) {
+        index = index * select.options.length + select.selectedIndex;
+      }
       readings.forEach((panel, i) => { panel.hidden = index !== i; });
     };
     controls.addEventListener("change", showRates);

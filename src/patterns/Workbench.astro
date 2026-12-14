@@ -10,9 +10,10 @@ interface Props {
   intro?: string;
   copyAction?: string;
   label: string;
+  defaultTab?: string;
   tabs: readonly Tab[];
 }
-const { id, prefix = "", variant = "setup", title, intro, label, tabs } = Astro.props;
+const { id, prefix = "", variant = "setup", title, intro, label, defaultTab, tabs } = Astro.props;
 const quick = variant === "quickstart";
 const hasPrompts = tabs.every(tab => tab.prompt);
 const action = Astro.props.copyAction ?? (quick && !tabs.some(t => t.language) ? "Copy command" : "Copy");
@@ -22,22 +23,23 @@ if (!tabs.length || tabs.some(t => !t.label || !t.id || !t.code) || new Set(tabs
 const targets = tabs.map(t => ({
   ...t, target: prefix + t.id, trigger: t.buttonId ?? prefix + "tab-" + t.id,
 }));
+const defaultIndex = Math.max(0, defaultTab ? tabs.findIndex(t => t.id === defaultTab) : 0);
 ---
 <div class="workbench" data-ui={sample("Workbench", variant)} id={id} data-workbench data-no-hash={quick ? "" : undefined}>
   {intro && <p>{intro}</p>}
   <div class="code-heading">
     <strong>{title}</strong>
-    {!hasPrompts && <Action small copy="active" copyLabel={`${action} · ${label} · ${tabs[0].label}`}>{action}</Action>}
+    {!hasPrompts && <Action small copy="active" copyLabel={`${action} · ${label} · ${tabs[defaultIndex].label}`}>{action}</Action>}
   </div>
   <div role="tablist" aria-label={label}>
     {targets.map(({ label, target, trigger }, index) => (
-      <button type="button" role="tab" aria-selected={index === 0 ? "true" : "false"}
-        aria-controls={target} id={trigger} tabindex={index === 0 ? 0 : -1}>{label}</button>
+      <button type="button" role="tab" aria-selected={index === defaultIndex ? "true" : "false"}
+        aria-controls={target} id={trigger} tabindex={index === defaultIndex ? 0 : -1}>{label}</button>
     ))}
   </div>
   {targets.map(({ id, target, trigger, label, code, prompt, language }, index) => (
-    <div class:list={["tab-panel", index === 0 && "is-active"]} id={target}
-      role="tabpanel" aria-labelledby={trigger} hidden={index !== 0}>
+    <div class:list={["tab-panel", index === defaultIndex && "is-active"]} id={target}
+      role="tabpanel" aria-labelledby={trigger} hidden={index !== defaultIndex}>
       <noscript><strong>{label}</strong></noscript>
       {prompt && (
         <div class="prompt-option">
