@@ -1,0 +1,58 @@
+---
+import { sample } from "../design/catalog";
+
+interface Metric {
+  label: string;
+  value: string;
+  detail?: string;
+}
+
+interface Step {
+  id: string;
+  kicker: string;
+  title: string;
+  subtitle: string;
+  tone: "baseline" | "adapter" | "native";
+  cta?: { label: string; href: string };
+  metrics: readonly Metric[];
+}
+
+interface Props {
+  title: string;
+  lead: string;
+  footnote?: string;
+  steps: readonly Step[];
+}
+
+const { title, lead, footnote, steps } = Astro.props;
+---
+<div class="adoption-path" data-ui={sample("AdoptionPath", "steps")}>
+  <div class="adoption-head">
+    <h3>{title}</h3>
+    <p>{lead}</p>
+  </div>
+  <ol class="adoption-grid">
+    {steps.map(step => (
+      <li class={`adoption-step adoption-step--${step.tone}`}>
+        <div class="adoption-step-head">
+          <span class="adoption-kicker">{step.kicker}</span>
+          <h4>{step.title}</h4>
+          <p class="adoption-sub">{step.subtitle}</p>
+        </div>
+        {step.metrics.map(m => (
+          <div class="adoption-row">
+            <span class="adoption-label">{m.label}</span>
+            <div class="adoption-val">
+              <strong>{m.value}</strong>
+              {m.detail && <span>{m.detail}</span>}
+            </div>
+          </div>
+        ))}
+        <div class="adoption-cta">
+          {step.cta ? <a href={step.cta.href}>{step.cta.label} →</a> : <span>Reference baseline</span>}
+        </div>
+      </li>
+    ))}
+  </ol>
+  {footnote && <p class="adoption-footnote">{footnote}</p>}
+</div>

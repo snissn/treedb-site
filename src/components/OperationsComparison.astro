@@ -1,0 +1,124 @@
+---
+import { sample } from "../design/catalog";
+
+interface Reading { ops: number; p95: number }
+interface Row {
+  name: string;
+  meta: string;
+  mongo: Reading;
+  adapter: Reading;
+  native: Reading;
+}
+interface Group { title: string; rows: readonly Row[] }
+interface Panel {
+  metric: "throughput" | "latency";
+  formatLabel: string;
+  title: string;
+  description: string;
+  setup: string;
+  groups: readonly Group[];
+}
+interface Control { label: string; options: readonly string[] }
+
+interface Props {
+  label: string;
+  baseline?: string;
+  adapter?: string;
+  native?: string;
+  controls: readonly Control[];
+  panels: readonly Panel[];
+}
+
+const {
+  label,
+  baseline = "MongoDB 9.0.8",
+  adapter = "TreeDB Mongo Adapter",
+  native = "TreeDB Native",
+  controls,
+  panels,
+} = Astro.props;
+
+const number = new Intl.NumberFormat("en-US");
+const expectedPanels = controls.reduce((acc, c) => acc * c.options.length, 1);
+if (!controls.length || panels.length !== expectedPanels) {
+  throw new Error("OperationsComparison requires matching controls and panels");
+}
+
+const pct = (val: number, max: number) => `--rate:${Math.max(2, Math.min(100, val / max * 100)).toFixed(2)}%`;
+---
+<div class="rate-comparison ops-comparison" data-ui={sample("OperationsComparison", "matrix")} data-comparison>
+  <div class="rate-controls" hidden>
+    {controls.map(ctrl => (
+      <label>{ctrl.label}
+        <select>{ctrl.options.map(opt => <option>{opt}</option>)}</select>
+      </label>
+    ))}
+    <div class="tier-legend" aria-label="Series key">
+      <span class="tier-swatch tier-swatch--baseline">{baseline}</span>
+      <span class="tier-swatch tier-swatch--adapter">{adapter}</span>
+      <span class="tier-swatch tier-swatch--native">{native}</span>
+    </div>
+  </div>
+  {panels.map(panel => {
+    const isLatency = panel.metric === "latency";
+    const primaryUnit = isLatency ? "p95 (µs) · lower is better" : "ops/s · higher is better";
+    return (
+      <div data-readings>
+        <p role="status"><strong>{panel.title}</strong> {panel.description}</p>
+        <p>{panel.setup}</p>
+        <table aria-label={`${label} · ${panel.title}`} role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Operation<span>Concurrency</span></th>
+              <th scope="col" role="columnheader">{baseline}<span>{primaryUnit}</span></th>
+              <th scope="col" role="columnheader" class="col-adapter">{adapter}<span>Step 1 · {isLatency ? "p95 (µs) · speedup" : "ops/s · ratio"}</span></th>
+              <th scope="col" role="columnheader" class="col-native">{native}<span>Step 2 · {isLatency ? "p95 (µs) · speedup" : "ops/s · ratio"}</span></th>
+            </tr>
+          </thead>
+          {panel.groups.map(group => (
+            <tbody role="rowgroup">
+              <tr class="ops-group-row" role="row">
+                <th scope="colgroup" colspan="4" role="columnheader">{group.title}</th>
+              </tr>
+              {group.rows.map(row => {
+                const maxVal = isLatency
+                  ? Math.max(row.mongo.p95, row.adapter.p95, row.native.p95)
+                  : Math.max(row.mongo.ops, row.adapter.ops, row.native.ops);
+                const adaptRatio = isLatency ? row.mongo.p95 / row.adapter.p95 : row.adapter.ops / row.mongo.ops;
+                const natRatio = isLatency ? row.mongo.p95 / row.native.p95 : row.native.ops / row.mongo.ops;
+                return (
+                  <tr role="row">
+                    <th scope="row" role="rowheader">
+                      <span class="op-name">{row.name}</span>
+                      <span class="op-meta">{row.meta}</span>
+                    </th>
+                    <td class="rate rate--baseline" role="cell" data-engine={baseline} style={pct(isLatency ? row.mongo.p95 : row.mongo.ops, maxVal)}>
+                      <span class="rate-head">
+                        <span class="rate-num">{isLatency ? `${number.format(row.mongo.p95)}\u202fµs` : number.format(row.mongo.ops)}</span>
+                      </span>
+                      <span class="rate-sub">{isLatency ? `${number.format(row.mongo.ops)} ops/s` : `${number.format(row.mongo.p95)}\u202fµs p95`}</span>
+                    </td>
+                    <td class="rate rate--adapter" role="cell" data-engine={adapter} style={pct(isLatency ? row.adapter.p95 : row.adapter.ops, maxVal)}>
+                      <span class="rate-head">
+                        <span class="rate-num">{isLatency ? `${number.format(row.adapter.p95)}\u202fµs` : number.format(row.adapter.ops)}</span>
+                        <strong class:list={["rate-ratio", adaptRatio >= 1 ? "ahead-adapter" : "behind"]}>{adaptRatio.toFixed(2)}×</strong>
+                      </span>
+                      <span class="rate-sub">{isLatency ? `${number.format(row.adapter.ops)} ops/s` : `${number.format(row.adapter.p95)}\u202fµs p95`}</span>
+                    </td>
+                    <td class="rate rate--native" role="cell" data-engine={native} style={pct(isLatency ? row.native.p95 : row.native.ops, maxVal)}>
+                      <span class="rate-head">
+                        <span class="rate-num">{isLatency ? `${number.format(row.native.p95)}\u202fµs` : number.format(row.native.ops)}</span>
+                        <strong class:list={["rate-ratio", natRatio >= 1 ? "ahead" : "behind"]}>{natRatio.toFixed(2)}×</strong>
+                      </span>
+                      <span class="rate-sub">{isLatency ? `${number.format(row.native.ops)} ops/s` : `${number.format(row.native.p95)}\u202fµs p95`}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    );
+  })}
+</div>

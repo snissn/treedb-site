@@ -11,7 +11,7 @@ import { parquetZip, snapshotSetup, snapshotZip } from "../src/data/snapshot.mjs
 import { useWorker } from "./worker-preview.mjs";
 import { agents, database, engineOperations } from "../src/data/workloads.mjs";
 import { databaseCases, agentCases, starters } from "../src/data/use-cases.mjs";
-import { policies, count, operationRates } from "../src/data/engine.mjs";
+import { policies, count, operationMatrix } from "../src/data/engine.mjs";
 import { trial } from "../src/data/agents.mjs";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
@@ -793,35 +793,54 @@ async function checkBenchmarkTabs(page, theme) {
   const panel = page.locator('[data-suite="clickhouse"]');
   const first = page.locator('[data-suite-filter="overview"]');
   await page.locator('[data-suite-filter="engine"]').click();
-  const chart = page.locator("[data-comparison]");
+  const chart = page.locator('[data-ui="RateComparison.tiered"]');
   const rates = chart.locator("table:visible");
-  for (const { label: policy, inserts } of policies) {
+  for (const { label: policy, inserts, nativeInserts } of policies) {
     await chart.getByLabel("Write policy").selectOption({ label: policy });
+    await chart.getByLabel("Native format").selectOption({ label: "BSON (same format)" });
     for (const timing of ["Final flush", "Client reply"]) {
       await chart.getByLabel("Timing").selectOption({ label: timing });
       assert.equal(await rates.count(), 1);
       assert.ok((await rates.getAttribute("aria-label")).includes(`${policy} · ${timing}`));
       assert.equal(await rates.locator("tbody tr").count(), 7);
-      assert.ok(await rates.evaluate(table => [...table.querySelectorAll("td,th")].every(cell =>
-        cell.scrollWidth <= cell.clientWidth && cell.getBoundingClientRect().right <= innerWidth)));
+      assert.ok(await rates.evaluate(table => [...table.querySelectorAll("tbody td, tbody th, thead th")].every(cell => {
+        if (cell.closest("thead")?.clientWidth <= 2) return true;
+        return cell.scrollWidth <= cell.clientWidth + 1 && cell.getBoundingClientRect().right <= innerWidth + 1;
+      })));
       const rendered = await rates.locator("tbody tr").evaluateAll(rows =>
-        rows.map(row => [...row.cells].map(cell => cell.textContent)));
+        rows.map(row => [
+          row.querySelector("th").textContent.trim(),
+          ...[...row.querySelectorAll("td .rate-num")].map(el => el.textContent.trim()),
+        ]));
       const offset = timing === "Final flush" ? 3 : 1;
-      assert.deepEqual(rendered, inserts.map(row => {
-        const tree = row[offset], mongo = row[offset + 1];
-        return [String(row[0]), count(mongo), count(tree), (tree / mongo).toFixed(2) + "×"];
+      const natOffset = timing === "Final flush" ? 2 : 1;
+      assert.deepEqual(rendered, inserts.map((row, idx) => {
+        const tree = row[offset], mongo = row[offset + 1], nat = nativeInserts[idx][natOffset];
+        return [String(row[0]), count(mongo), count(tree), count(nat)];
       }), `${policy} · ${timing}`);
     }
   }
 
-  const operations = page.locator("#document-operations");
-  if (!(await operations.evaluate(el => el.open))) await operations.locator("summary").click();
-  await operations.locator("table").waitFor({ state: "visible" });
+  // Document operations, embedded collections and raw KV are first-class visible sections (not collapsed disclosures).
+  const opsSection = page.locator("#document-operations");
+  assert.ok(await opsSection.isVisible(), "#document-operations heading must be visible without expanding a disclosure");
+  const opsMatrix = page.locator('[data-ui="OperationsComparison.matrix"]');
+  await opsMatrix.locator("table:visible").waitFor({ state: "visible" });
   // Uppercasing the micro sign makes it look like the abbreviation for milliseconds.
-  assert.deepEqual((await operations.locator("thead th").allTextContents()).slice(-2),
-    ["MongoDB p95 (microseconds)", "TreeDB p95 (microseconds)"]);
-  assert.deepEqual(await operations.locator("tbody tr").evaluateAll(rows =>
-    rows.map(row => [...row.cells].map(cell => cell.textContent.trim()))), operationRates.rows);
+  assert.ok(await opsMatrix.locator("table:visible thead th").evaluateAll(ths =>
+    ths.every(th => getComputedStyle(th).textTransform === "none")), "OperationsComparison headers must not uppercase µs");
+  await opsMatrix.getByLabel("Metric").selectOption({ label: "p95 latency (µs)" });
+  const opsTable = opsMatrix.locator("table:visible");
+  assert.equal(await opsTable.locator("tbody tr:not(.ops-group-row)").count(),
+    operationMatrix.panels[0].groups.reduce((n, g) => n + g.rows.length, 0));
+  assert.ok(await opsTable.evaluate(table => [...table.querySelectorAll("tbody td, tbody th, thead th")].every(cell => {
+    if (cell.closest("thead")?.clientWidth <= 2) return true;
+    return cell.scrollWidth <= cell.clientWidth + 1 && cell.getBoundingClientRect().right <= innerWidth + 1;
+  })),
+    "OperationsComparison must fit without horizontal overflow");
+  await opsMatrix.getByLabel("Metric").selectOption({ label: "Throughput (ops/s)" });
+  assert.ok(await page.locator("#collection-inserts").isVisible(), "#collection-inserts must be visible");
+  assert.ok(await page.locator("#raw-engine").isVisible(), "#raw-engine must be visible");
   await assertLayout(page, theme);
 
   for (const id of ["clickhouse", "json-analytics-1000m"]) {

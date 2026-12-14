@@ -8,7 +8,7 @@ import { searchBenchEvidence as s3 } from "./searchbench.mjs";
 export const database = [
   {
     href: "#core-engine", title: "Document inserts", tab: "Documents", key: "engine",
-    summary: `In one durable load with two extra indexes, TreeDB wrote ${engineHighlights.tree} docs/s and MongoDB wrote ${engineHighlights.mongo} docs/s, including the final flush.`,
+    summary: `Durable 2-index inserts: MongoDB ${engineHighlights.mongo} docs/s, TreeDB Mongo Adapter ${engineHighlights.tree} docs/s (zero code changes), and TreeDB Native BSON ${engineHighlights.nativeBson2} docs/s after final flush.`,
   },
   {
     href: "#json-analytics", title: "JSON analytics", tab: "JSON", key: "clickhouse",
@@ -29,10 +29,10 @@ export const clickbench = {
   summary: "On 100 million rows in 9.63 GiB on a 29 GiB host, TreeDB finished all 43 queries in 19.46 s hot and 23.47 s cold.",
 };
 export const engineOperations = [
-  { href: "#raw-engine", title: "Keys and ranges", summary: "Compare point reads, writes, deletes and ordered scans." },
-  { href: "#document-operations", title: "Document queries", summary: "Compare throughput and p95 latency for ID lookups, filters and updates." },
-  { href: "#collection-inserts", title: "Embedded collections", summary: "Compare JSON and BSON inserts with SQLite across write policies." },
-  { href: "#vector-quantized-codecs", title: "Vector search", summary: "See how index precision affects memory, throughput and recall on 500,000 vectors." },
+  { href: "#document-operations", title: "Document queries", summary: "32-reader ID lookups reach 205,163 ops/s on the Mongo Adapter and 576,304 BSON / 773,470 Template V1 (106 µs p95) on TreeDB Native vs. 75,486 on MongoDB." },
+  { href: "#collection-inserts", title: "Embedded collections", summary: `Durable 2-index JSON inserts reach ${engineHighlights.treeJSON} docs/s in TreeDB vs. ${engineHighlights.sqliteJSON} docs/s in SQLite WAL/FULL (${engineHighlights.jsonRatio}).` },
+  { href: "#raw-engine", title: "Keys and ranges", summary: "7.58M–18.48M ops/s batch writes, 3.17M–5.40M parallel reads and 10.78M full scans across 800,000 keys." },
+  { href: "#vector-quantized-codecs", title: "Vector search", summary: "500k×768D Cohere hits 28,033 QPS (0.9700 recall reranked) in a 191 MiB 4-bit score plane." },
 ];
 export const agents = [
   {

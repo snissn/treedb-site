@@ -2,62 +2,174 @@
 import { sample } from "../design/catalog";
 
 interface Reading { label: string; baseline: number; result: number }
-interface View { label: string; setup: string; description: string; rows: Reading[] }
+interface View { label: string; setup: string; description: string; rows: readonly Reading[] }
+interface TieredReading { label: string; baseline: number; adapter: number; native: number }
+interface TieredPanel {
+  title: string;
+  setup: string;
+  description: string;
+  rows: readonly TieredReading[];
+}
+interface Control { label: string; options: readonly string[] }
+
 interface Props {
+  variant?: "paired" | "tiered";
   label: string;
   dimension: string;
   unit: string;
   baseline: string;
-  result: string;
-  series: { label: string; views: View[] }[];
+  result?: string;
+  adapter?: string;
+  native?: string;
+  scale?: "table" | "row";
+  mobileStack?: boolean;
+  controlLabels?: readonly [string, string];
+  series?: readonly { label: string; views: readonly View[] }[];
+  controls?: readonly Control[];
+  panels?: readonly TieredPanel[];
 }
-const { label, dimension, unit, baseline, result, series } = Astro.props;
-const views = series[0].views;
+
+const {
+  variant = "paired",
+  label,
+  dimension,
+  unit,
+  baseline,
+  result = "TreeDB",
+  adapter = "TreeDB Mongo Adapter",
+  native = "TreeDB Native",
+  scale = "table",
+  mobileStack = false,
+  controlLabels = ["Write policy", "Timing"],
+  series = [],
+  controls = [],
+  panels = [],
+} = Astro.props;
+
 const number = new Intl.NumberFormat("en-US");
-if (series.some(group => group.views.length !== views.length ||
-    group.views.some((view, i) => view.label !== views[i].label || !view.rows.length ||
-      view.rows.some(row => !(row.result > 0 && row.baseline > 0))))) {
-  throw new Error("Rate comparison requires matching views and positive rates");
+const views = variant === "paired" ? series[0]?.views ?? [] : [];
+const showSecondControl = variant === "paired" && views.length > 1;
+
+if (variant === "paired") {
+  if (!series.length || series.some(group => group.views.length !== views.length ||
+      group.views.some((view, i) => view.label !== views[i].label || !view.rows.length ||
+        view.rows.some(row => !(row.result > 0 && row.baseline > 0))))) {
+    throw new Error("Rate comparison requires matching views and positive rates");
+  }
+} else {
+  const expectedPanels = controls.reduce((acc, c) => acc * c.options.length, 1);
+  if (!controls.length || panels.length !== expectedPanels ||
+      panels.some(panel => !panel.rows.length || panel.rows.some(r => !(r.baseline > 0 && r.adapter > 0 && r.native > 0)))) {
+    throw new Error("Tiered rate comparison requires matching controls, panels and positive rates");
+  }
 }
+
+const pct = (rate: number, max: number) => `--rate:${Math.min(100, rate / max * 100).toFixed(2)}%`;
 ---
-<div class="rate-comparison" data-ui={sample("RateComparison", "paired")} data-comparison>
-  <div class="rate-controls" hidden>
-    <label>Write policy
-      <select>{series.map(group => <option>{group.label}</option>)}</select>
-    </label>
-    <label>Timing
-      <select>{views.map(view => <option>{view.label}</option>)}</select>
-    </label>
-  </div>
-  {series.map(group => group.views.map(view => {
-    // Both columns use one linear scale, including the rows where the baseline leads.
-    const max = Math.max(...view.rows.flatMap(row => [row.result, row.baseline]));
-    const bar = (rate: number) => `--rate:${rate / max * 100}%`;
-    return (
-      <div data-readings>
-        <p role="status"><strong>{group.label} · {view.label}</strong> {view.description}</p>
-        <p>{view.setup}</p>
-        <table aria-label={`${label} · ${group.label} · ${view.label} · ${unit}`}>
-          <thead>
-            <tr>
-              <th scope="col">{dimension}</th>
-              <th scope="col">{baseline}<span>{unit}</span></th>
-              <th scope="col">{result}<span>{unit}</span></th>
-              <th scope="col">Ratio<span>{result} / {baseline}</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {view.rows.map(({ label, baseline, result }) => (
-              <tr>
-                <th scope="row">{label}</th>
-                <td class="rate" style={bar(baseline)}>{number.format(baseline)}</td>
-                <td class="rate" style={bar(result)}>{number.format(result)}</td>
-                <td class:list={[result > baseline && "ahead"]}>{(result / baseline).toFixed(2)}×</td>
+{variant === "paired" ? (
+  <div class:list={["rate-comparison", (scale === "row" || mobileStack) && "rate-comparison--row-scale"]} data-ui={sample("RateComparison", "paired")} data-comparison>
+    <div class="rate-controls" hidden>
+      <label>{controlLabels[0]}
+        <select>{series.map(group => <option>{group.label}</option>)}</select>
+      </label>
+      {showSecondControl && (
+        <label>{controlLabels[1]}
+          <select>{views.map(view => <option>{view.label}</option>)}</select>
+        </label>
+      )}
+    </div>
+    {series.map(group => group.views.map(view => {
+      const tableMax = Math.max(...view.rows.flatMap(row => [row.result, row.baseline]));
+      return (
+        <div data-readings>
+          <p role="status"><strong>{group.label}{showSecondControl ? ` · ${view.label}` : ""}</strong> {view.description}</p>
+          <p>{view.setup}</p>
+          <table aria-label={`${label} · ${group.label} · ${view.label} · ${unit}`} role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">{dimension}</th>
+                <th scope="col" role="columnheader">{baseline}<span>{unit}</span></th>
+                <th scope="col" role="columnheader">{result}<span>{unit}</span></th>
+                <th scope="col" role="columnheader">Ratio<span>{result} / {baseline}</span></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody role="rowgroup">
+              {view.rows.map(({ label: rowLabel, baseline: baseVal, result: resVal }) => {
+                const max = scale === "row" ? Math.max(baseVal, resVal) : tableMax;
+                return (
+                  <tr role="row">
+                    <th scope="row" role="rowheader">{rowLabel}</th>
+                    <td class="rate" role="cell" data-engine={baseline} style={pct(baseVal, max)}>{number.format(baseVal)}</td>
+                    <td class="rate" role="cell" data-engine={result} style={pct(resVal, max)}>{number.format(resVal)}</td>
+                    <td class:list={[resVal > baseVal && "ahead"]} role="cell" data-engine="Ratio">{(resVal / baseVal).toFixed(2)}×</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      );
+    }))}
+  </div>
+) : (
+  <div class="rate-comparison rate-comparison--tiered" data-ui={sample("RateComparison", "tiered")} data-comparison>
+    <div class="rate-controls" hidden>
+      {controls.filter(ctrl => ctrl.options.length > 1).map(ctrl => (
+        <label>{ctrl.label}
+          <select>{ctrl.options.map(opt => <option>{opt}</option>)}</select>
+        </label>
+      ))}
+      <div class="tier-legend" aria-label="Series key">
+        <span class="tier-swatch tier-swatch--baseline">{baseline}</span>
+        <span class="tier-swatch tier-swatch--adapter">{adapter}</span>
+        <span class="tier-swatch tier-swatch--native">{native}</span>
       </div>
-    );
-  }))}
-</div>
+    </div>
+    {panels.map(panel => {
+      const tableMax = Math.max(...panel.rows.flatMap(r => [r.baseline, r.adapter, r.native]));
+      return (
+        <div data-readings>
+          <p role="status"><strong>{panel.title}</strong> {panel.description}</p>
+          <p>{panel.setup}</p>
+          <table aria-label={`${label} · ${panel.title} · ${unit}`} role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">{dimension}</th>
+                <th scope="col" role="columnheader">{baseline}<span>{unit}</span></th>
+                <th scope="col" role="columnheader" class="col-adapter">{adapter}<span>Step 1 · {unit}</span></th>
+                <th scope="col" role="columnheader" class="col-native">{native}<span>Step 2 · {unit}</span></th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {panel.rows.map(({ label: rowLabel, baseline: baseVal, adapter: adaptVal, native: natVal }) => {
+                const max = scale === "row" ? Math.max(baseVal, adaptVal, natVal) : tableMax;
+                const adaptRatio = adaptVal / baseVal;
+                const natRatio = natVal / baseVal;
+                return (
+                  <tr role="row">
+                    <th scope="row" role="rowheader">{rowLabel}</th>
+                    <td class="rate rate--baseline" role="cell" data-engine={baseline} style={pct(baseVal, max)}>
+                      <span class="rate-head"><span class="rate-num">{number.format(baseVal)}</span></span>
+                    </td>
+                    <td class="rate rate--adapter" role="cell" data-engine={adapter} style={pct(adaptVal, max)}>
+                      <span class="rate-head">
+                        <span class="rate-num">{number.format(adaptVal)}</span>
+                        <strong class:list={["rate-ratio", adaptRatio >= 1 && "ahead-adapter"]}>{adaptRatio.toFixed(2)}×</strong>
+                      </span>
+                    </td>
+                    <td class="rate rate--native" role="cell" data-engine={native} style={pct(natVal, max)}>
+                      <span class="rate-head">
+                        <span class="rate-num">{number.format(natVal)}</span>
+                        <strong class:list={["rate-ratio", natRatio >= 1 && "ahead"]}>{natRatio.toFixed(2)}×</strong>
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      );
+    })}
+  </div>
+)}

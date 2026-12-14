@@ -6,8 +6,10 @@ import Kicker from "../components/Kicker.astro";
 import QueryResults from "../components/QueryResults.astro";
 import { queries } from "../data/clickbench.mjs";
 import ResultList from "../components/ResultList.astro";
+import AdoptionPath from "../components/AdoptionPath.astro";
+import OperationsComparison from "../components/OperationsComparison.astro";
 import RateComparison from "../components/RateComparison.astro";
-import { mongoComparison } from "../data/engine.mjs";
+import { adoptionPath, mongoComparison, mongoInsertTiered, operationMatrix } from "../data/engine.mjs";
 import DataTable from "../components/DataTable.astro";
 import { queryTable } from "../content/analytics-tables";
 import Action from "../components/Action.astro";
@@ -136,7 +138,29 @@ import Workbench from "../patterns/Workbench.astro";
         <Metrics items={[["1,000M", "Bluesky events"], ["5", "Queries", "/benchmarks#clickhouse"], ["2", "Cache states"]]} />
       </Section>
       <Section id="studio-tables" suite="sample-tables">
+        <AdoptionPath
+          title={adoptionPath.title}
+          lead={adoptionPath.lead}
+          footnote={adoptionPath.footnote}
+          steps={adoptionPath.steps}
+        />
         <RateComparison label="BSON inserts" series={mongoComparison} dimension="Extra indexes" baseline="MongoDB" result="TreeDB" unit="docs/s" />
+        <RateComparison
+          variant="tiered"
+          label="Three-way BSON inserts"
+          dimension="Extra indexes"
+          baseline="MongoDB 9.0.8"
+          adapter="TreeDB Mongo Adapter"
+          native="TreeDB Native"
+          unit="docs/s"
+          controls={mongoInsertTiered.controls}
+          panels={mongoInsertTiered.panels}
+        />
+        <OperationsComparison
+          label="Durable document operations"
+          controls={operationMatrix.controls}
+          panels={operationMatrix.panels}
+        />
         <h3>ClickBench · 100M rows</h3>
         <QueryResults results={[queries[2], queries[32]]} prefix="sample-" base="/clickbench" />
         <p>Compare <a href="#table-specimens">query results</a>.</p>

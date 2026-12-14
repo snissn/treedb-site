@@ -279,6 +279,7 @@
 
 /* A shared axis for both rates. The numeric ratio remains available without color. */
 .rate-comparison {
+  --bar-track: var(--rule);
   container-type: inline-size;
   border: var(--frame-width) solid var(--border-hard);
   box-shadow: var(--frame-shadow);
@@ -286,58 +287,260 @@
   background: var(--surface);
   color: var(--on-surface);
 }
+:root[data-theme="dark"] .rate-comparison {
+  --bar-track: color-mix(in srgb, var(--text) 24%, transparent);
+}
 .rate-controls:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
-  gap: .75rem 1.5rem;
-  padding: 1rem 1.25rem 0;
+  align-items: center;
+  gap: .75rem 1.35rem;
+  padding: .95rem 1.25rem .85rem;
+  border-bottom: 1px solid var(--rule);
 }
-.rate-controls label { display: flex; align-items: center; gap: .6rem; font-weight: 700; }
+.rate-controls label { display: flex; align-items: center; gap: .55rem; font-weight: 700; font-size: .92rem; }
 .rate-controls select {
   font: inherit;
-  font-size: .95rem;
+  font-size: .92rem;
   background: var(--bg);
   color: var(--text);
-  padding: .4rem;
+  padding: .38rem .55rem;
   min-height: 2.5rem;
   border: 1px solid var(--control-edge, var(--border-hard));
   border-radius: 6px;
 }
-.rate-comparison [data-readings] { padding: 1rem 1.25rem .55rem; }
+.tier-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1rem;
+  margin-left: auto;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.tier-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  white-space: nowrap;
+}
+.tier-swatch::before {
+  content: "";
+  width: .78rem;
+  height: .38rem;
+  border-radius: 2px;
+  background: var(--text-muted);
+}
+.tier-swatch--adapter::before { background: var(--accent-secondary); }
+.tier-swatch--native::before { background: var(--accent); }
+.rate-comparison [data-readings] { padding: .95rem 1.25rem .55rem; }
 .rate-comparison [data-readings] + [data-readings] { margin: 0; }
-.rate-comparison p { font-size: .95rem; line-height: 1.5; }
-.rate-comparison p + p { color: var(--text-muted); font-size: .88rem; }
+.rate-comparison p { font-size: .94rem; line-height: 1.48; }
+.rate-comparison p + p { color: var(--text-muted); font-size: .86rem; margin-top: .2rem; }
 .rate-comparison strong { margin-right: .45rem; }
-.rate-comparison table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; margin-top: .85rem; }
-.rate-comparison :is(th,td) { text-align: right; padding: .55rem .9rem; line-height: 1.2; }
-.rate-comparison th:first-child { text-align: left; width: 15%; }
-.rate-comparison th:last-child { width: 20%; }
+.rate-comparison table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: lining-nums tabular-nums; margin-top: .85rem; }
+.rate-comparison :is(th,td) { text-align: right; padding: .58rem .85rem; line-height: 1.25; }
+.rate-comparison th:first-child { text-align: left; width: 18%; }
+.rate-comparison th:last-child { width: 18%; }
+.rate-comparison--row-scale th:first-child { width: 32%; }
+.rate-comparison--row-scale th:last-child { width: 14%; }
 .rate-comparison thead { background: var(--bg-secondary); color: var(--on-recessed); }
-.rate-comparison thead span { display: block; font-size: .8em; font-weight: 500; margin-top: .15rem; }
+.rate-comparison thead th { border-bottom: 1px solid var(--rule-strong); font-weight: 700; text-transform: none; letter-spacing: normal; }
+.rate-comparison thead span { display: block; font-size: .79em; font-weight: 500; margin-top: .15rem; color: var(--text-muted); }
 .rate-comparison tbody tr + tr { border-top: 1px solid var(--rule); }
 .rate-comparison tbody tr:hover { background: var(--accent-tint); }
 .rate-comparison .rate { white-space: nowrap; }
 .rate-comparison .rate::after {
   display: block;
   content: "";
-  height: .31rem;
-  margin-top: .23rem;
-  background: linear-gradient(to right, var(--accent-secondary) var(--rate), var(--rule) var(--rate));
+  height: .34rem;
+  margin-top: .28rem;
+  background: linear-gradient(to right, var(--accent-secondary) var(--rate), var(--bar-track) var(--rate));
   border-radius: 2px;
 }
-.rate-comparison .rate + td::after { background: linear-gradient(to right, var(--accent) var(--rate), var(--rule) var(--rate)); }
+.rate-comparison:not(.rate-comparison--tiered):not(.ops-comparison) .rate + td::after {
+  background: linear-gradient(to right, var(--accent) var(--rate), var(--bar-track) var(--rate));
+}
 .rate-comparison td:last-child { font-weight: 700; color: var(--accent-secondary-text); }
 .rate-comparison td.ahead { color: var(--accent-text); }
-@container (max-width: 40rem) {
-  .rate-controls:not([hidden]) { padding: .8rem .7rem 0; display: grid; grid-template-columns: .9fr 1.1fr; gap: .65rem; }
-  .rate-controls label { display: grid; gap: .25rem; min-width: 0; font-size: .85rem; }
+
+/* 3-way tiered rate comparison and operations matrix (MongoDB -> Adapter -> Native) */
+.rate-comparison--tiered th:first-child { width: 14%; }
+.rate-comparison--tiered th:last-child { width: auto; }
+.ops-comparison th:first-child { width: 27%; }
+.ops-comparison th:last-child { width: auto; }
+.rate-comparison--tiered thead th.col-adapter,
+.ops-comparison thead th.col-adapter {
+  border-bottom: 2px solid var(--accent-secondary);
+}
+.rate-comparison--tiered thead th.col-native,
+.ops-comparison thead th.col-native {
+  border-bottom: 2px solid var(--accent);
+}
+.rate-comparison--tiered td.rate--native,
+.ops-comparison td.rate--native {
+  background: color-mix(in srgb, var(--accent-tint) 55%, transparent);
+}
+.rate-comparison--tiered td:last-child,
+.ops-comparison td:last-child {
+  font-weight: 400;
+  color: inherit;
+}
+.rate-comparison--tiered .rate--baseline::after,
+.ops-comparison .rate--baseline::after {
+  background: linear-gradient(to right, var(--text-muted) var(--rate), var(--bar-track) var(--rate));
+}
+.rate-comparison--tiered .rate--adapter::after,
+.ops-comparison .rate--adapter::after {
+  background: linear-gradient(to right, var(--accent-secondary) var(--rate), var(--bar-track) var(--rate));
+}
+.rate-comparison--tiered .rate--native::after,
+.ops-comparison .rate--native::after {
+  background: linear-gradient(to right, var(--accent) var(--rate), var(--bar-track) var(--rate));
+}
+.rate-head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: .45rem;
+  white-space: nowrap;
+}
+.rate-num { font-weight: 700; color: var(--text); }
+.rate-ratio {
+  margin-right: 0;
+  font-size: .84rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.rate-ratio.ahead { color: var(--accent-text); }
+.rate-ratio.ahead-adapter { color: var(--accent-secondary-text); }
+.rate-ratio.behind { color: var(--text-muted); }
+.rate-sub {
+  display: block;
+  margin-top: .26rem;
+  font-size: .78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.ops-comparison tbody + tbody { border-top: 1px solid var(--rule-strong); }
+.ops-comparison tr.ops-group-row th {
+  text-align: left;
+  padding: .46rem .85rem;
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.ops-comparison tbody th[scope="row"] { vertical-align: middle; }
+.op-name { display: block; font-weight: 700; color: var(--text); line-height: 1.25; }
+.op-meta { display: block; margin-top: .12rem; font-size: .78rem; font-weight: 500; color: var(--text-muted); }
+
+@container (max-width: 48rem) {
+  .tier-legend { margin-left: 0; width: 100%; }
+}
+@container (max-width: 44rem) {
+  .rate-controls:not([hidden]) { padding: .75rem .8rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .6rem; }
+  .rate-controls label { display: grid; gap: .22rem; min-width: 0; font-size: .84rem; }
   .rate-controls select { min-width: 0; width: 100%; font-size: .88rem; }
-  .rate-comparison [data-readings] { padding: .7rem .7rem .25rem; }
-  .rate-comparison table { width: calc(100% + 1.4rem); margin-inline: -.7rem; font-size: clamp(.78rem, 4.25cqi, .95rem); }
-  .rate-comparison :is(th,td) { padding: .55rem .33rem; }
-  .rate-comparison th:first-child { width: 21%; }
-  .rate-comparison th:last-child { width: 21%; }
+  .tier-legend { grid-column: 1 / -1; padding-top: .25rem; }
+  .rate-comparison [data-readings] { padding: .75rem .8rem .5rem; }
   .rate-comparison p, .rate-comparison p + p { font-size: .86rem; }
+
+  /* Paired tables stay compact on phones, while wide 3-way and row-scale tables stack per row. */
+  .rate-comparison:not(.rate-comparison--tiered):not(.ops-comparison):not(.rate-comparison--row-scale) table {
+    width: calc(100% + 1.6rem);
+    margin-inline: -.8rem;
+    font-size: clamp(.78rem, 4.1cqi, .93rem);
+  }
+  .rate-comparison:not(.rate-comparison--tiered):not(.ops-comparison):not(.rate-comparison--row-scale) :is(th,td) { padding: .5rem .35rem; }
+  .rate-comparison:not(.rate-comparison--tiered):not(.ops-comparison):not(.rate-comparison--row-scale) th:first-child { width: 22%; }
+  .rate-comparison:not(.rate-comparison--tiered):not(.ops-comparison):not(.rate-comparison--row-scale) th:last-child { width: 20%; }
+
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) table,
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody {
+    display: block;
+    width: 100%;
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody tr:not(.ops-group-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .3rem;
+    padding: .68rem 0;
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody tr.ops-group-row {
+    display: block;
+    margin-top: .45rem;
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody tr.ops-group-row th {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody th[scope="row"] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .5rem;
+    width: 100%;
+    padding: .15rem 0 .25rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .rate-comparison--tiered tbody th[scope="row"]::before {
+    content: "Extra indexes";
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody td {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: .18rem .5rem;
+    padding: .22rem .45rem;
+    border-radius: 5px;
+    text-align: right;
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody td::before {
+    content: attr(data-engine);
+    grid-column: 1;
+    grid-row: 1;
+    text-align: left;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody td .rate-head {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  :is(.rate-comparison--tiered, .ops-comparison, .rate-comparison--row-scale) tbody td.rate::after {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: .16rem;
+  }
+  .ops-comparison tbody td .rate-sub {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    text-align: right;
+    margin-top: .08rem;
+  }
+  .rate-comparison--row-scale tbody td:last-child {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 /* Pin column labels on tall reports. The small-screen query table repeats
@@ -385,7 +588,7 @@
 /* Keep a measurement and all of its results together. The switch depends
    on the available space inside a card or disclosure.
    The real header stays in the accessibility tree when labels repeat. */
-.table-wrap:is([data-ui="DataTable.ingest"], [data-ui="DataTable.comparison"]),
+.table-wrap:is([data-ui="DataTable.ingest"], [data-ui="DataTable.comparison"], .catalog-table-wrap--mobile-stack),
 #multi-agent-coordination .catalog-table-wrap--dashboard {
   container: results / inline-size;
   max-height: none;
@@ -436,6 +639,11 @@
   .catalog-table-wrap--dashboard .catalog-table td[data-heading] {
     text-align: left;
     padding: .55rem .78rem;
+  }
+  .catalog-table-wrap--mobile-stack tr { grid-template-columns: minmax(0, 1fr); }
+  .catalog-table-wrap--mobile-stack .catalog-table td[data-heading] {
+    text-align: left;
+    padding: .45rem .78rem;
   }
   .catalog-table td::before {
     content: attr(data-heading);
