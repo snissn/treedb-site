@@ -2,7 +2,7 @@ import run from "./deep-reports.json" with { type: "json" };
 
 // The report commit is newer than the build that produced the measurements.
 export const engineBuild = run.build;
-const reports = `https://github.com/snissn/gomap/blob/${run.commit}/docs/benchmarks/`;
+const reports = `https://github.com/tree-db/treedb-bench/blob/${run.commit}/docs/benchmarks/`;
 export const reportDate = new Date(run.date).toLocaleDateString("en-US", { timeZone: "UTC", dateStyle: "long" });
 export const engineSource = reports + `deep_bench_refresh_${run.date}.md`;
 export const insertTimings = reports + `deep_bench_inserts_${run.date}.csv`;
@@ -119,7 +119,7 @@ const repeats = run.repeats;
 export const repeatSummary = repeats
   ? `We repeated the Durable load with two extra indexes ${repeats.count} times on this build. Including the final flush, TreeDB reached a median of ${count(repeats.tree.median)} docs/s (range ${count(repeats.tree.min)}–${count(repeats.tree.max)}). MongoDB reached a median of ${count(repeats.mongo.median)} docs/s (range ${count(repeats.mongo.min)}–${count(repeats.mongo.max)}).`
   : "";
-export const runConditions = "The full sweep ran each configuration once. The drive was 74–76% full at the start of the three runs, similar to 76% in the December 12 run. Sync latency still varies between SLC and TLC folding states on this drive.";
+export const runConditions = "The full sweep ran each configuration once with filesystem quiescing between cells. The NVMe drive was 83–84% full at the start of the three runs.";
 export const engineSummary = `[${reportDate} report](${engineSource}) · build ${engineBuild}. One million documents on a Ryzen 7 9700X with NVMe.
 
 - **MongoDB 9.0.8, durable writes.** ${insertSetup} With two extra indexes and the final checkpoint or fsync, TreeDB wrote ${engineHighlights.tree} docs/s and MongoDB wrote ${engineHighlights.mongo} docs/s (${engineHighlights.ratio}). ${runConditions}${repeatSummary ? ` ${repeatSummary} [See all repeats](${repeatSource}).` : ""}
