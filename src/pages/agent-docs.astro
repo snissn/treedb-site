@@ -12,25 +12,25 @@ import Workbench from "../patterns/Workbench.astro";
 import Disclosure from "../components/Disclosure.astro";
 import { autoSetup, lightRegistration, piExtension, releaseUrl } from "../data/setup";
 import { investigate, handoff, resume } from "../content/agent-examples";
-import { addRepo, dashboards, indexFolder, serveFolder, okfSource } from "../content/docs-examples";
-
+import { codeReviewConfig, codeReviewPrompt } from "../content/use-cases-examples";
+import { addRepo, dashboards, indexFolder, okfSource, serveFolder } from "../content/docs-examples";
 import Section from "../patterns/Section.astro";
 import { packInstall, publicPacks, templates } from "../content/object-storage-examples";
 ---
-<AgentSite path="/docs" title="MCP setup and reference — TreeDB for Agents" description="Connect an MCP client, index a Git repository, verify a commit and resume an investigation. Search remote indexes with the TreeDB CLI.">
+<AgentSite path="/docs" title="MCP setup & PR auto-review docs — TreeDB for Agents" description="Install treedb-repo-mcp v0.20.0, enable commit-exact PR code reviews across 7 CLI harnesses, pin searches to HEAD and run local dashboards.">
   <Page template="documentation">
-    <Hero slot="hero" kicker="TreeDB for Agents · MCP docs" title="Connect your coding agent to a repository">
-      <p>Start with one project. Install the CLI, index the repository and let your agent follow a bug report to the code.</p>
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP docs · v0.20.0" title="Set up TreeDB MCP and automated PR reviews">
+      <p>Install the CLI, index your repositories and enable commit-exact PR reviews in your IDE or automatically across your GitHub organization.</p>
       <Group layout="row">
         <Action href="/#setup" tone="primary">Set up one client</Action>
+        <a href="#code-review-setup">Configure PR auto-review ↓</a>
         <a href="#install">Configure all clients ↓</a>
-        <a href="/#try-pylint">Try the Pylint example →</a>
       </Group>
     </Hero>
     <Navigation slot="navigation" kind="contents" label="MCP documentation" links={[
-      ["#install", "Setup"], ["#local-only-setup", "Local indexing"], ["#multirepo", "More repositories"],
-      ["#dashboard", "Dashboard"], ["#commit-pinning", "Commit search"], ["#agent-memory", "Handoffs"],
-      ["#code-review-setup", "PR code review"], ["#pi-extension", "Pi extension"], ["#okf-bundles", "Markdown and OKF"],
+      ["#install", "Setup"], ["#code-review-setup", "PR code review"], ["#local-only-setup", "Local indexing"],
+      ["#multirepo", "More repositories"], ["#dashboard", "Dashboard"], ["#commit-pinning", "Commit search"],
+      ["#agent-memory", "Handoffs"], ["#pi-extension", "Pi extension"], ["#okf-bundles", "Markdown and OKF"],
       ["#quickstart", "Search a public index"], ["#publish-pack", "Publish an index"],
     ]} />
     <Card id="install">
@@ -39,8 +39,8 @@ import { packInstall, publicPacks, templates } from "../content/object-storage-e
       <p>Start with <a href="https://treedb.ai/#setup">one client</a> or <a href="#pi-extension">install the Pi extension</a>. Use the commands below to configure <strong>all detected clients</strong> from the root of a Git repository on macOS or Linux (arm64 or amd64).</p>
       <p>Setup edits settings and instructions. Sync indexes every registered repository and can fetch GitHub issues and pull requests. On Apple Silicon, a new registry can also trigger a local model download.</p>
       <Disclosure title="Review local files and settings before setup">
-        <p>The <a href="https://treedb.ai/install.sh">installer</a> checks the release checksum and writes the CLI to <code>~/.local/bin</code>. These commands reuse an existing CLI. You can also <a href={releaseUrl}>download a binary</a>. The <code>PATH</code> line applies to this terminal. If your agent can’t find the CLI, add the install directory to its <code>PATH</code> or use the full path from <code>command -v treedb-repo-mcp</code> in its MCP settings.</p>
-        <p><code>setup</code> configures MCP and skills for detected clients among Claude Code, Codex, Cursor and Antigravity. With the CLI installed, run <code>treedb-repo-mcp setup --dry-run</code> to preview client changes.</p>
+        <p>The <a href="https://treedb.ai/install.sh">installer</a> checks the release checksum and writes the CLI to <code>~/.local/bin</code>. These commands reuse an existing CLI. You can also <a href={releaseUrl}>download v0.20.0</a>. If your agent can’t find the CLI, add <code>~/.local/bin</code> to its <code>PATH</code> or use the full path from <code>command -v treedb-repo-mcp</code> in its MCP settings.</p>
+        <p><code>setup</code> configures MCP and skills for detected clients among Claude Code, Codex, Cursor and Antigravity. Run <code>treedb-repo-mcp setup --dry-run</code> to preview client changes.</p>
         <p>To generate project instructions, run <code>treedb-repo-mcp setup --emit-templates "$(pwd)"</code> and review the files before committing.</p>
       </Disclosure>
       <Disclosure id="local-only-setup" title="Skip GitHub indexing and the automatic model download">
@@ -48,18 +48,27 @@ import { packInstall, publicPacks, templates } from "../content/object-storage-e
         <CodeBlock title="Register with lexical search" copy code={lightRegistration} />
       </Disclosure>
       <CodeBlock id="doc-install-cmd" title="Configure all detected clients and sync" copy code={autoSetup} />
-      <p>Look for green health and zero commit lag. Restart your agent and <a href="https://treedb.ai/#how-it-works">trace a bug across two sessions →</a></p>
+      <p>Look for green health and zero commit lag. Restart your agent and <a href="#code-review-setup">enable PR code review ↓</a>.</p>
+    </Card>
+    <Card id="code-review-setup">
+      <Kicker>Automated PR code review · v0.20.0</Kicker>
+      <h2>Run commit-exact PR reviews with <code>review_context</code></h2>
+      <p>For interactive reviews in your IDE, connect any MCP client with <code>--profile=review</code> (<code>&lt;8.5 KB</code> single-repo schema) and send the review prompt below. For autonomous org-wide PR reviews alongside Codex and CodeRabbit, add <code>[auto_review]</code> to <code>~/.config/treedb-mcp/repos.toml</code> and start the daemon with HTTP enabled (<code>--http 127.0.0.1:7337</code> is required to start the auto-review loop).</p>
+      <p>Supported harnesses: <code>codex-alpha</code>, <code>codex</code>, <code>claude</code>, <code>gemini</code>, <code>opencode</code>, <code>agy</code>, and custom <code>command</code>. Start in <code>mode = "shadow"</code> (which suppresses GitHub publication while still executing the configured harness), inspect full JSON findings via <code>GET /api/auto-reviews</code> and run status on <code>/dashboard/operations</code>, then switch to <code>mode = "comment"</code>. Built-in harnesses default to read-only flags where supported; operators using <code>runner = "command"</code> must enforce their own read-only sandbox.</p>
+      <CodeBlock id="doc-code-review-cfg" title="Daemon [auto_review] configuration (repos.toml)" copy code={codeReviewConfig} />
+      <CodeBlock id="doc-code-review-prompt" title="Interactive --profile=review prompt" copy code={codeReviewPrompt} />
+      <p><a href="/benchmarks#code-review-bench">Compare review_context &amp; model ablation benchmarks →</a> · <a href="/use-cases#code-review">See code review workflows →</a></p>
     </Card>
     <h2>Manage repositories and sessions</h2>
     <Disclosure id="multirepo" title="Add another repository">
       <p>Run this from the second checkout. Both projects share a registry at <code>~/.config/treedb-mcp/repos.toml</code>. The <code>--no-github</code> flag skips GitHub issues and pull requests for this project.</p>
       <CodeBlock id="doc-multirepo-cmd" title="Add and sync" copy code={addRepo} />
-      <p>Check that both projects appear in the status output. Ask your agent to list repositories, then name the one you want it to search.</p>
+      <p>Check that both projects appear in the status output. Mounting sibling repositories unlocks cross-repo verification during PR reviews.</p>
     </Disclosure>
     <Disclosure id="dashboard" title="Open a local dashboard">
-      <p>Inspect index health and active sessions, or run a separate memory server. Pick one command. If the daemon is already running, check its HTTP settings before starting a second instance.</p>
+      <p>Inspect index health, active sessions and auto-review runs, or run a separate memory server. Pick one command. If the daemon is already running, check its HTTP settings before starting a second instance.</p>
       <Workbench id="doc-dash-cmd" title="Local dashboard" label="Dashboard mode" tabs={dashboards}>
-        <Fragment slot="dash-repos"><p>Open <code>{dashboards[0].url}</code> to check registered projects.</p></Fragment>
+        <Fragment slot="dash-repos"><p>Open <code>{dashboards[0].url}</code> to check registered projects and <code>/dashboard/operations</code> for auto-review status.</p></Fragment>
         <Fragment slot="dash-memory"><p>Open <code>{dashboards[1].url}</code> to inspect standalone memories.</p></Fragment>
         <p>Leave the terminal open while you use the dashboard. Press Ctrl+C to stop the server.</p>
       </Workbench>
@@ -70,15 +79,10 @@ import { packInstall, publicPacks, templates } from "../content/object-storage-e
       <CodeBlock title="Trace a bug at the current commit" copy code={investigate.code} />
     </Disclosure>
     <Disclosure id="agent-memory" title="Hand work to another session">
-      <p>Start with a <a href="#commit-pinning">bug report</a>. Save the findings in the first session. In a new chat, use the same repository, branch, issue ID and report to check the evidence at the latest commit.</p>
+      <p>Save verified findings in the first session with <code>memory_handoff</code>. In a new chat, use the same repository and branch with <code>memory_pack</code> to verify linked paths at <code>HEAD</code> and catch any <code>stale_code_warning</code>.</p>
       <CodeBlock title="Save the investigation" copy code={handoff.code} />
       <CodeBlock title="Resume in a new chat" copy code={resume.code} />
-      <p><a href="https://treedb.ai/#trace-title">Follow the Pylint example →</a></p>
-      <p>Use <code>memory_retain</code> for lasting decisions and <code>memory_handoff</code> for work in progress. Leave secrets out of both. <a href="https://treedb.ai/#multi-agent-coordination">Coordinate multiple agents →</a></p>
-    </Disclosure>
-    <Disclosure id="code-review-setup" title="Run automated pull request code reviews">
-      <p>Use <code>--profile=review</code> (or <code>?profile=review</code> on Streamable HTTP) to expose the compact review toolset centered on <code>review_context</code>. For continuous allowlisted PR reviews alongside Codex and CodeRabbit, add an <code>[auto_review]</code> block to <code>repos.toml</code> with <code>allowlist = ["github.com/your-org/*"]</code> and choose any built-in harness (<code>codex-alpha</code>, <code>codex</code>, <code>agy</code>, <code>claude</code>, <code>gemini</code>, <code>opencode</code> or <code>command</code>).</p>
-      <p>Start in <code>mode = "shadow"</code> to verify grounded JSON findings and token budgets on <code>/dashboard/operations</code> before switching to <code>mode = "comment"</code>. <a href="/use-cases#code-review">Copy the repos.toml configuration →</a> · <a href="/benchmarks#code-review-bench">Inspect benchmarks →</a></p>
+      <p>Use <code>memory_retain</code> for lasting invariants and <code>memory_handoff</code> for work in progress. Leave secrets out of both. <a href="https://treedb.ai/#multi-agent-coordination">Coordinate multiple agents →</a></p>
     </Disclosure>
     <Disclosure id="pi-extension" title="Connect the Pi extension">
       <p>Already indexed your repository and installed Pi? Add the extension, restart Pi and run <code>/treedb-stats</code>. For a fresh installation use the <a href="https://treedb.ai/#agents-pi">full Pi setup</a>.</p>
@@ -88,9 +92,7 @@ import { packInstall, publicPacks, templates } from "../content/object-storage-e
       <p>Replace <code>/path/to/okf-bundle</code> with your Markdown folder. Keep the index outside it. Use absolute paths for both directories in your MCP client.</p>
       <CodeBlock id="doc-okf-cmd" title="Index the folder in a terminal" copy code={indexFolder} />
       <CodeBlock title="Launch from your MCP client" copy code={serveFolder} />
-      <p>With CLI v0.18.1, try <code>search</code> for a term in your files or <code>doc_graph(mode="summary")</code> to inspect links.</p>
-      <p><strong>Build from source for OKF support.</strong> Open Knowledge Format (OKF v0.3) filters and <code>doc_graph(mode="okf")</code> need the <a href={okfSource}>OKF implementation</a>. They are unavailable in v0.18.1.</p>
-      <p>Try <code>okf:type=Metric okf:fresh revenue</code>. Add <code>okf:status=any</code> to include deprecated concepts. Filter by tag, trust or bundle with <code>okf:tag=</code>, <code>okf:trust=</code> or <code>okf:bundle=.</code> for the root.</p>
+      <p>CLI v0.20.0 ships plain Markdown search, <a href={okfSource}>Open Knowledge Format (OKF v0.3)</a> filters (<code>okf:type=</code>, <code>okf:tag=</code>, <code>okf:trust=</code>, <code>okf:status=any</code>, <code>okf:fresh</code>, <code>okf:bundle=.</code>) and <code>doc_graph(mode="okf")</code> lineage traversal.</p>
       <a href="/benchmarks#okf-benchmarks">See the four-bundle evaluation →</a>
     </Disclosure>
     <Section id="quickstart">

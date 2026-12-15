@@ -1,7 +1,7 @@
 ---
 import ResultList from "../components/ResultList.astro";
 import { agents, findings } from "../data/workloads.mjs";
-import { agentResults, evaluationSource, filePilot, pylint, sessionCosts, tokenCosts } from "../data/agents.mjs";
+import { ablationSummary, agentResults, codeReviewTracker, evaluationSource, tokenCosts } from "../data/agents.mjs";
 import Card from "../components/Card.astro";
 import Disclosure from "../components/Disclosure.astro";
 import DataTable from "../components/DataTable.astro";
@@ -14,10 +14,10 @@ import Section from "../patterns/Section.astro";
 import AgentSite from "../agents/AgentSite.astro";
 import { codeReviewTables, tables } from "../content/benchmarks-tables";
 ---
-<AgentSite path="/benchmarks" title="MCP benchmarks — TreeDB for Agents" description="Compare file hits and token costs on the same issues. Inspect the Pylint case, indexing time, code search, memory adapters and trace lookups.">
+<AgentSite path="/benchmarks" title="Code review & MCP benchmarks — TreeDB for Agents" description="Deterministic PR context payload and latency benchmarks, live 5-PR model ablation vs. Codex and CodeRabbit, 4 GiB Linux indexing survival, code search, memory APIs and trace lookups.">
   <Page template="benchmarks">
-    <Hero slot="hero" kicker="TreeDB for Agents · MCP server" title="Coding agent benchmarks">
-      <p>Follow one Pylint warning through two sessions, then compare all four setups on the same 20 issues.</p>
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP benchmarks · v0.20.0" title="Code review and agent benchmarks">
+      <p>Deterministic PR context speedups, live model &amp; reasoning-effort ablation vs. Codex and CodeRabbit, 4 GiB Linux indexing survival, and sub-ms trace lookup.</p>
     </Hero>
     <Navigation slot="navigation" kind="suites" label="Benchmark workloads" links={[
       ["overview", "Overview", "benchmark-index"],
@@ -26,43 +26,41 @@ import { codeReviewTables, tables } from "../content/benchmarks-tables";
     ]} />
     <Section id="benchmark-index" suite="overview" variant="compact">
       <Grid columns="two">
-        <ResultList title="From issue to code" items={agents.slice(0, 3)} />
-        <ResultList title="Memory and traces" items={agents.slice(3)} />
+        <ResultList title="PR code review & localization" items={agents.slice(0, 3)} />
+        <ResultList title="Search, memory & traces" items={agents.slice(3)} />
       </Grid>
     </Section>
+    <Section id="code-review-bench" suite="code-review">
+      <Kicker>Automated PR review · review_context &amp; --profile=review · v0.20.0</Kicker>
+      <h2>Assembling diff-aware PR context in one call</h2>
+      <p>{findings["code-review"]} One-time cold base sync is amortized across every subsequent push on the repository; the Wave 5 benchmark measures <code>review_context</code> plus batched caller excerpts via <code>get_file_context</code> when available.</p>
+      <DataTable table={codeReviewTables[0]} />
+      <h3>Live 5-PR model &amp; reasoning-effort ablation vs. hosted Codex &amp; CodeRabbit</h3>
+      <p>{ablationSummary.headline} {ablationSummary.pareto}</p>
+      <DataTable table={codeReviewTables[1]} />
+      <p><strong>Scope &amp; honest caveats:</strong> {ablationSummary.scope} {ablationSummary.caveat}</p>
+      <h3>Multi-harness LLM review baselines (Martian N=20 &amp; Fresh/Clean N=20)</h3>
+      <p>Earlier paired evaluations span Martian N=20 and Fresh/Clean N=20 baselines (<code>claude</code> and <code>agy</code>) plus targeted Wave 5 verification on <code>codex-alpha</code> (<code>gpt-6.3-astra</code>, medium reasoning) with <code>--profile=review</code>.</p>
+      <DataTable table={codeReviewTables[2]} />
+      <p><strong>Caveats:</strong> Cold base indexing takes 4.1 s on <code>treedb-repo-mcp</code> and 48.5 s on <code>sentry</code> once per repository. <a href={codeReviewTracker}>Wave 5 tracker ↗</a> · <a href="/use-cases#code-review">Configure automated PR reviews →</a></p>
+    </Section>
     <Section id="agent-results" suite="token-diet">
-      <Kicker>SWE-bench Verified · Pilot</Kicker>
-      <h2>The agent traced a Pylint warning to variables.py</h2>
-      <p><a href={pylint.report}>Pylint flagged <code>import abc</code> as unused</a> even though a type comment referenced <code>abc.ABC</code>. The first session investigated the warning. The <a href={pylint.handoff}>runner</a> gave a fresh session the report and a short note saved in TreeDB for that issue.</p>
-      <p>The agent named <a href={pylint.file}><code>{pylint.path}</code></a> and <code>{pylint.symbol}</code>. That function handled plain names like <code>ABC</code> but skipped the module in <code>abc.ABC</code>. The answer missed the <a href={pylint.task}>second reference file</a>, <code>pylint/constants.py</code>.</p>
-      <Disclosure title="Inspect the two sessions for Pylint #4603">
-        <p>The <a href={pylint.result}>run log</a> records one <code>memory_handoff</code> to save the findings and one <code>memory_pack</code> to retrieve them. {sessionCosts}</p>
-        <p><a href="https://treedb.ai/#try-pylint">Try the report on the original code →</a></p>
-      </Disclosure>
-      <h3>Four ways to investigate the same 20 issues</h3>
-      <p>{findings["token-diet"]} The <a href={pylint.grader}>file score</a> counted a match if the answer named any file in the reference patch. The pilot didn’t run tests or grade fixes.</p>
-      <DataTable table={{
-        variant: "comparison",
-        caption: "Gemini 3 Flash Preview · Pylint result and totals across 20 SWE-bench Verified issues",
-        columns: filePilot.headers.map((content, i) => ({ content, align: i < 2 ? "left" : "numeric" })),
-        rows: filePilot.rows,
-      }} />
-      <p>TreeDB tools alone also found the Pylint file. The handoff run included search instructions and a fresh session, so the comparison can’t isolate the effect of memory. <a href="https://treedb.ai/#how-it-works">Try the handoff on your code →</a></p>
-      <h3>Agent results by task</h3>
-      <p>We also tested incident diagnosis and tasks that require following code across files. The Gemini runs used <code>gemini-3-flash-preview</code>. <a href={evaluationSource}>Evaluation scripts and results →</a></p>
+      <Kicker>Coding agent localization &amp; diagnosis</Kicker>
+      <h2>More file matches and incident diagnoses with TreeDB MCP</h2>
+      <p>{findings["token-diet"]} The Gemini runs used <code>gemini-3-flash-preview</code>. <a href={evaluationSource}>Evaluation scripts and results →</a></p>
       <DataTable table={tables[0]} />
       <Grid columns="two">
         <Card id="token-efficiency">
           <Kicker>SWE-bench Verified · 20 issues</Kicker>
-          <h3>More file matches, higher average token use</h3>
-          <p>The agent named a relevant file in {agentResults.swe.baselineHits} of {agentResults.swe.total} issues with grep and {agentResults.swe.resultHits} with the handoff.</p>
+          <h3>More file matches, fewer tokens per match</h3>
+          <p>The agent named a relevant file in {agentResults.swe.baselineHits} of {agentResults.swe.total} issues with grep and {agentResults.swe.resultHits} with a scoped TreeDB handoff.</p>
           <DataTable table={{
             variant: "comparison",
             caption: "Tokens per attempt and per file match",
             columns: ["Agent setup", { content: "Mean per attempt", align: "numeric" }, { content: "Per match", align: "numeric" }],
             rows: tokenCosts,
           }} />
-          <p>Divide total tokens by the number of issues with a match. The handoff setup used more tokens per attempt but fewer per match ({agentResults.swe.tokens}).</p>
+          <p>Divide total tokens by the number of issues with a match. The handoff setup used more tokens per attempt ({agentResults.swe.meanTokens}) but fewer per match ({agentResults.swe.tokens}).</p>
         </Card>
         <Card>
           <Kicker>ORCA-Bench · 23 incidents</Kicker>
@@ -76,14 +74,14 @@ import { codeReviewTables, tables } from "../content/benchmarks-tables";
         <h3>3-Model × 4-Suite Head-to-Head (<code>N=20</code>: CodeScaleBench, SWE-bench Pro Hard, SWE-PolyBench, LocBench v1)</h3>
         <p>Paired Vanilla vs. <code>treedb-repo-mcp --code-only</code> runs across three frontier models (<code>N=20</code> tasks / <code>40</code> paired trials per model). <strong>Mean Score</strong> is the unweighted 20-task average of <code>file_f1</code> (15 localization tasks) and <code>CodeScaleBench</code> <code>composite_score</code> (5 tasks), with <code>pass = score ≥ 0.50</code>.</p>
         <DataTable table={tables[1]} />
-        <p>*<code>gemini-4-neon (LOW)</code>: 18/20 tasks on the final build and 2/20 carried over from an earlier build. Raw JSON scorecards &amp; harnesses: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals/fast5" target="_blank" rel="noopener">benchmarks/agent-evals/fast5</a>, <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
+        <p>*<code>gemini-4-neon (LOW)</code>: 18/20 tasks on the final build and 2/20 carried over from an earlier build. Raw JSON scorecards &amp; harnesses: <a href="https://github.com/tree-db/treedb-repo-mcp/tree/main/benchmarks/agent-evals/fast5" target="_blank" rel="noopener">benchmarks/agent-evals/fast5</a>, <a href="https://github.com/tree-db/treedb-repo-mcp/tree/main/benchmarks/agent-evals" target="_blank" rel="noopener">benchmarks/agent-evals</a> &amp; <a href="https://github.com/tree-db/treedb-repo-mcp/tree/main/benchmarks/token-diet" target="_blank" rel="noopener">benchmarks/token-diet</a>.</p>
       </Disclosure>
       <Disclosure id="okf-benchmarks" title="Open Knowledge Format · document retrieval and lineage">
-        <Kicker>Native Open Knowledge Format (OKF v0.3) · <code>snissn/treedb-repo-mcp</code> <code>main@745a9bcc</code> (<code>#397</code>)</Kicker>
+        <Kicker>Native Open Knowledge Format (OKF v0.3) · <code>tree-db/treedb-repo-mcp@745a9bcc</code> (<code>#397</code>, shipped in <code>v0.20.0</code>)</Kicker>
         <h3>4-Bundle OKF v0.3 Retrieval, Validation &amp; Lineage Scorecard</h3>
         <p>Evaluated via <code>benchmarks/doc-retrieval/run_bench.py --okf --okf-upstream-dir</code> across 4 upstream OKF bundles (<code>acme_retail</code>, <code>ga4</code>, <code>stackoverflow</code>, <code>crypto_bitcoin</code> — 78 <code>.md</code> files, 53 concepts, 21 competency queries) with zero new top-level MCP tools.</p>
         <DataTable table={tables[2]} />
-        <p>These results cover the <a href="/docs#okf-bundles">read-only OKF v0.3 support</a> in <code>treedb-repo-mcp</code> at <code>745a9bcc</code> (Direction A). The v0.18.1 CLI lacks the <code>okf:*</code> filters and <code>doc_graph(mode="okf")</code>. This test excludes memory import and export.</p>
+        <p>These results cover the <a href="/docs#okf-bundles">read-only OKF v0.3 support</a> shipped in <code>treedb-repo-mcp v0.20.0</code> (Direction A). This test excludes memory import and export.</p>
       </Disclosure>
     </Section>
     <Section id="agent-suites" suite="codegraph">
@@ -95,7 +93,7 @@ import { codeReviewTables, tables } from "../content/benchmarks-tables";
         <p>treedb-repo-mcp (Pure TreeDB) vs. CodeGraph v1.6.7, CodeDB v0.2.5864, XERJ v1.0.0-rc.105, and codebase-memory-mcp v0.12.1</p>
         <p>Bare-metal Linux NVMe comparison (i5-11400F, 12 threads, 100% pure TreeDB native storage with zero in-RAM sidecar indexes): 15-iteration head-to-head on <code>treedb-repo-mcp</code> (187 files) and <code>snissn/gomap</code> (13,346 files), plus strict no-swap cgroup v2 <code>4 GiB</code> Laptop and <code>24 GiB</code> Workstation survival runs on <code>kubernetes/kubernetes</code> (32,101 files) and <code>torvalds/linux</code> (97,390 files).</p>
         <DataTable table={tables[3]} />
-        <p><strong>Caveats:</strong> *CodeDB's Zig cold indexer (<code>0.20–105.5 s</code>) and in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. <code>codebase-memory-mcp v0.12.1</code> supports 66 languages and fast <code>4 GiB</code> Kubernetes indexing (<code>39.36 s</code>), before OOM-killing in <code>9.71 s</code> on <code>4 GiB</code> Linux and requiring <code>23.3 GiB</code> cgroup peak / <code>13.26 GiB</code> disk on <code>24 GiB</code> Linux. Full scorecards: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
+        <p><strong>Caveats:</strong> *CodeDB's Zig cold indexer (<code>0.20–105.5 s</code>) and in-RAM phrase search (<code>0.90–5.0 ms</code>) remain fastest when the entire repo fits in RAM (<code>&gt;=14 GiB</code> for Linux), at the cost of OOM-killing under <code>4 GiB</code> and returning stale branch results. <code>codebase-memory-mcp v0.12.1</code> supports 66 languages and fast <code>4 GiB</code> Kubernetes indexing (<code>39.36 s</code>), before OOM-killing in <code>9.71 s</code> on <code>4 GiB</code> Linux and requiring <code>23.3 GiB</code> cgroup peak / <code>13.26 GiB</code> disk on <code>24 GiB</code> Linux. Full scorecards: <a href="https://github.com/tree-db/treedb-repo-mcp/tree/main/benchmarks/vs-codegraph-codedb" target="_blank" rel="noopener">benchmarks/vs-codegraph-codedb</a> &amp; <a href="https://github.com/tree-db/treedb-repo-mcp/tree/main/benchmarks/laptop-survival" target="_blank" rel="noopener">benchmarks/laptop-survival</a>.</p>
       </Disclosure>
     </Section>
     <Section id="xerj" suite="xerj">
@@ -104,7 +102,7 @@ import { codeReviewTables, tables } from "../content/benchmarks-tables";
       <p>{findings.xerj} XERJ handled more warm queries per second in the separate cached BM25 test.</p>
       <p>Both engines ran on the same NVMe hardware. TreeDB used a durable log. Hybrid runs shared a local <code>BAAI/bge-m3</code> server.</p>
       <DataTable table={tables[5]} />
-      <p><strong>Honest caveats &amp; XERJ strengths:</strong> XERJ ingests small lexical-only BEIR JSONL corpora faster (1.1–2.8 s vs. 2.3–23.0 s), produces smaller lexical-only BEIR/CSV/JSONL indexes, and leads warm cached single-index BM25 QPS at 183 MiB. Full scorecards: <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/benchmarks/vs-xerj" target="_blank" rel="noopener">benchmarks/vs-xerj</a>.</p>
+      <p><strong>Honest caveats &amp; XERJ strengths:</strong> XERJ ingests small lexical-only BEIR JSONL corpora faster (1.1–2.8 s vs. 2.3–23.0 s), produces smaller lexical-only BEIR/CSV/JSONL indexes, and leads warm cached single-index BM25 QPS at 183 MiB. Full scorecards: <a href="https://github.com/tree-db/treedb-repo-mcp/tree/main/benchmarks/vs-xerj" target="_blank" rel="noopener">benchmarks/vs-xerj</a>.</p>
     </Section>
     <Section id="compat-adapters" suite="compat">
       <Kicker>Elasticsearch-compatible HTTP · OpenSearch 2.19</Kicker>
@@ -127,16 +125,6 @@ import { codeReviewTables, tables } from "../content/benchmarks-tables";
         <DataTable table={tables[24]} />
         <p><strong>Honest caveat:</strong> Measured on exclusive <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X) via <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener"><code>adapters/mem0/bench_mem0.py</code></a> (<code>--with-qdrant --scales 1000,10000,50000 --ops 50</code>, <code>snissn/treedb-repo-mcp@f0f5a32</code> + <code>snissn/gomap@8926faf7</code>) with 100% hit parity across all three scales. Post-<code>W12-2</code> lazy-HNSW + <code>scalar_u8</code> <code>quantized_rerank</code> + <code>DeclaredScalarFilter</code> cut 50k TreeDB Unified ingest <strong>16.4×</strong> vs. Wave 11 (<code>127.545 → 7.778 s</code>), 50k vector search <strong>5.2×</strong> (<code>20.61 → 3.96 ms</code>), and 50k peak RSS <strong>5.2×</strong> (<code>2,179.3 → 416.9 MiB</code>, <strong>1.42× lower</strong> than Qdrant Docker's <code>593.6 MiB</code>). TreeDB beats Qdrant+JSON Graph <strong>2.6×–5.6×</strong> on scoped graph traversal (<code>0.50</code> vs. <code>2.80 ms</code> at 10k; <code>4.12</code> vs. <code>18.59 ms</code> at 50k) and uses <strong>6.47×–249.5× less disk</strong> after offline <code>db compact</code> (<code>2.60 / 21.12 / 106.11 MiB</code> vs. Qdrant's <code>648.63 / 649.71 / 686.63 MiB</code> incl. WAL). Trade-off: Qdrant Docker leads on raw vector ingest (<code>2.372</code> vs. <code>7.778 s</code> at 50k) and pure vector search latency (<code>0.12–0.16 ms</code> vs. <code>0.28–3.96 ms</code>), and the in-process Python SQLite+JSON baseline skips HTTP/HNSW/WAL overhead.</p>
       </Disclosure>
-    </Section>
-    <Section id="code-review-bench" suite="code-review">
-      <Kicker>Automated PR review · review_context &amp; --profile=review</Kicker>
-      <h2>Assembling diff-aware PR context in one call</h2>
-      <p>{findings["code-review"]} One-time cold base sync is amortized across every subsequent commit push on the repository.</p>
-      <DataTable table={codeReviewTables[0]} />
-      <h3>Multi-harness LLM review quality and grounding</h3>
-      <p>Paired evaluations span Martian N=20 and Fresh/Clean N=20 baselines (<code>claude</code> and <code>agy</code>) plus targeted Wave 5 verification on <code>codex-alpha</code> (<code>gpt-6.3-astra</code>, medium reasoning) with <code>--profile=review</code>.</p>
-      <DataTable table={codeReviewTables[1]} />
-      <p><strong>Honest caveats:</strong> Wave 5 <code>codex-alpha</code> numbers reflect a targeted 2-PR verification check (<code>grafana#79265</code> + clean control <code>#414</code>) rather than a full N=50 sweep; cold base indexing takes 4.1 s on <code>treedb-repo-mcp</code> and 48.5 s on <code>sentry</code> once per repository. <a href="/use-cases#code-review">Configure automated PR reviews →</a></p>
     </Section>
     <Section id="llm-observability" suite="observability">
       <Kicker>ClickHouse 24.8 · 30 days of data</Kicker>

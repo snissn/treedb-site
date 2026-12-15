@@ -18,6 +18,34 @@
   --grid-rule: var(--line);
   --control-edge: var(--edge);
 }
+html { font-size: 16px; }
 .publication :is(h1, h2, h3, h4) { font-family: var(--font-display); }
 .publication :is(pre, code) { font-family: var(--font-code); }
 .topbar a[aria-current] { color: var(--accent-text); }
+.publication [data-ui="Grid.two"] > [data-ui="ResultList.tasks"] { align-self: stretch; }
+.publication .directory[data-ui="Navigation.contents"] a {
+  text-decoration: none;
+  padding-block: .18rem;
+}
+.publication .directory[data-ui="Navigation.contents"] a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.publication [data-ui="Action.copy"] {
+  padding-block: .72rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .publication .directory[data-ui="Navigation.contents"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-bottom: .35rem;
+  }
+}
+@media (max-width: 640px) {
+  .publication .directory[role="tablist"] {
+    mask-image: linear-gradient(to right, #000 88%, transparent);
+    padding-right: 1.5rem;
+  }
+}

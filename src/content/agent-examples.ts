@@ -1,3 +1,5 @@
+import { codeReviewConfig, codeReviewPrompt } from "./use-cases-examples.ts";
+
 export const servers = {
   memory: {
     id: "qs-memory", buttonId: "qs-tab-memory", label: "server-memory",
@@ -16,17 +18,25 @@ export const servers = {
   },
 };
 
-// Preserve published tab links while giving the prompts a single order across the site.
-export const investigate = {
-  id: "callers", label: "1. Trace",
-  code: "Use TreeDB to trace this bug report at HEAD. Ask for the issue ID and report if missing. Find the likely file and function. Cite the commit and lines, separate evidence from guesses and leave the code unchanged.",
+export const reviewPR = {
+  id: "review", label: "1. Review PR (MCP)",
+  code: codeReviewPrompt,
+};
+export const autoReviewDaemon = {
+  id: "daemon", label: "2. Auto-Review Daemon",
+  code: "# ~/.config/treedb-mcp/repos.toml\n" + codeReviewConfig + "\n\n# Start the daemon with HTTP enabled (required for [auto_review]):\ntreedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337",
 };
 export const handoff = {
-  id: "handoff", label: "2. Save",
-  code: "Save a short TreeDB memory_handoff for this repo and branch. Use the issue ID as the namespace. Include the commit, verified findings, linked paths and one open question. Leave out secrets. Confirm the saved issue ID.",
+  id: "handoff", label: "3. Session Handoff",
+  code: "Save a TreeDB memory_handoff for this repo and branch with the commit SHA, verified findings, linked paths and next step. In a new chat, call memory_pack and verify every cited line at HEAD before editing.",
+};
+export const investigate = {
+  id: "callers", label: "Trace at HEAD",
+  code: "Use TreeDB search_code, find_symbol and code_graph pinned to ref=\"HEAD\" to trace this issue. Cite exact commit and line numbers, separate verified code from guesses and leave files unchanged.",
 };
 export const resume = {
-  id: "review", label: "3. Resume",
-  code: "Ask for the issue ID and report if missing. Use TreeDB memory_pack for this repo and branch with the issue ID as the namespace. If no matching note exists, stop and tell me. Check the cited lines at HEAD. Name the file, function and next check. Flag anything that changed.",
+  id: "resume", label: "Resume with memory_pack",
+  code: "Call TreeDB memory_pack for this repo and branch. Check every linked_path at HEAD and flag any stale_code_warning before making changes.",
 };
-export const prompts = [investigate, handoff, resume];
+
+export const prompts = [reviewPR, autoReviewDaemon, handoff];

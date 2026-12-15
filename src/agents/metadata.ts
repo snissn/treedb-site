@@ -1,6 +1,6 @@
-const description = "Run an MCP server for local code search, call graphs and memory linked to your repository. Connect Claude Code, Codex, Cursor, Pi or Antigravity.";
+const description = "Commit-exact automated PR code review and local MCP server for coding agents. One review_context call for your IDE or autonomous org-wide PR reviews across 7 CLI harnesses.";
 export const metadata = {
-  title: "TreeDB for Agents — MCP server for local code search and memory",
+  title: "TreeDB for Agents — Commit-exact PR code review & local MCP server",
   description,
   markdownPath: "/agents.md",
   jsonLd: {

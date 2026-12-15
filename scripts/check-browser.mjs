@@ -12,7 +12,8 @@ import { useWorker } from "./worker-preview.mjs";
 import { agents, database, engineOperations } from "../src/data/workloads.mjs";
 import { databaseCases, agentCases, starters } from "../src/data/use-cases.mjs";
 import { policies, count, operationMatrix } from "../src/data/engine.mjs";
-import { trial } from "../src/data/agents.mjs";
+import { reviewSpecimen } from "../src/data/agents.mjs";
+import { prompts } from "../src/content/agent-examples.ts";
 import { cliInstall, setupScope } from "../src/data/setup.ts";
 import { previews as shareCards } from "../src/data/share.mjs";
 import { dist, launchBrowser, server } from "./preview-server.mjs";
@@ -355,12 +356,10 @@ async function checkQuickstart(page) {
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
     value: { writeText: async text => { window.copiedCommand = text; } },
   }));
-  const cli = page.locator("#public-search");
-  for (const [index, code] of [cliInstall, trial.query].entries()) {
-    await cli.locator("[data-copy-text]").nth(index).click();
-    assert.equal(await page.evaluate(() => window.copiedCommand), code);
-  }
-  assert.equal(await cli.getByText(trial.path, { exact: true }).getAttribute("href"), trial.href);
+  const review = page.locator("#how-it-works");
+  await review.locator("[data-copy-active]").click();
+  assert.equal(await page.evaluate(() => window.copiedCommand), prompts[0].code);
+  assert.equal(await page.locator(`#agent-benchmarks a[href="${reviewSpecimen.href}"]`).count(), 1);
 
   // A new document exercises initial focus and scrolling on a deep link.
   await open(page, agent + "/#agents-pi");

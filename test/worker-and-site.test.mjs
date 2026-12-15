@@ -305,26 +305,23 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const agentsHtml = fs.readFileSync(path.join(DIST, "agent-home/index.html"), "utf-8");
   assert.doesNotMatch(agentsHtml, /solve rate|per solved issue|go-import/);
   for (const snippet of [
-    "20 SWE-bench Verified issues",
-    "10/20 (50%)", "15/20 (75%)",
-    "53,762 with grep to 58,638 with the handoff",
-    'href="/benchmarks#agent-results"',
-    'href="/benchmarks#token-efficiency"',
-    "https://tree-db.github.io/treedb-repo-mcp/v1/registry.json",
+    "review_context",
+    "279×–6,988×", "14 (0 FP) vs. 4",
+    'href="/benchmarks#code-review-bench"',
+    'href="/docs#code-review-setup"',
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
-    "integrations/mem0-treedb",
     'id="multi-agent-coordination"',
     "agent_activity", "agent_message", "agent_lease", "register_turn",
-    "Copy install prompt", "Try a prompt", "ES-Compat", "mem0 Vector+Graph",
+    "Copy install prompt", "Copy a review workflow", "ES-Compat", "mem0 Vector+Graph",
   ]) {
     assert.ok(agentsHtml.includes(snippet), `missing ${snippet} on /agents`);
   }
 
   const llmsTxt = fs.readFileSync(path.join(DIST, "llms.txt"), "utf-8");
   const agentGuide = fs.readFileSync(path.join(DIST, "agents-llms.txt"), "utf-8");
-  assert.ok(agentGuide.includes("`v0.16.0`"), "missing v0.16.0 in the MCP guide");
-  assert.ok(agentGuide.includes("snissn/gomap@4baa97d4"), "missing snissn/gomap@4baa97d4 in the MCP guide");
+  assert.ok(agentGuide.includes("v0.20.0"), "missing v0.20.0 in the MCP guide");
+  assert.ok(agentGuide.includes("review_context"), "missing review_context in the MCP guide");
   assert.ok(!agentGuide.includes("v0.15.0"), "stale v0.15.0 found in the MCP guide");
   assert.ok(!agentGuide.includes("v0.14.0"), "stale v0.14.0 found in the MCP guide");
   assert.ok(!agentGuide.includes("v0.13.0"), "stale v0.13.0 found in the MCP guide");
@@ -1239,19 +1236,19 @@ test("the Cyber Neon homepage keeps agent links, setup instructions and evaluati
   const home = fs.readFileSync(path.join(DIST, "agent-home/index.html"), "utf8");
   const ids = [...home.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size);
-  for (const id of ["agent-benchmarks", "setup", "how-it-works", "try-pylint", "public-search",
-    "efficiency-vs-alternatives", "search-skill", "multi-agent-coordination", "document-corpora", "okf-knowledge-bundles"]) {
+  for (const id of ["agent-benchmarks", "how-it-works", "setup",
+    "efficiency-vs-alternatives", "search-skill", "multi-agent-coordination"]) {
     assert.ok(ids.includes(id), id);
   }
-  for (const href of ["/docs", "/benchmarks", "/use-cases", "#setup", "#trace-title", "#public-search", "#how-it-works"]) {
+  for (const href of ["/docs", "/benchmarks", "/use-cases", "#setup", "#trace-title", "#how-it-works"]) {
     assert.ok(home.includes('href="' + href + '"'), href);
   }
-  assert.match(home, /<h1>Local code search<br\s*\/?>\s*<span>and memory\.<\/span><\/h1>/);
-  assert.match(home, /class="trace".*id="trace-title".*id="setup".*id="how-it-works".*id="public-search"/s);
-  assert.match(home, /TreeDB for Agents · MCP server · Pre-alpha.*<h1>.*Local CLI and MCP server for macOS and Linux/s);
-  assert.match(home, /<h1>.*href="#setup"[^>]*>.*?Install TreeDB.*?href="#trace-title"[^>]*>See an example.*?id="trace-title"/s);
+  assert.match(home, /<h1>Commit-exact code review<br\s*\/?>\s*<span>for your AI agents\.<\/span><\/h1>/);
+  assert.match(home, /class="trace".*id="trace-title".*id="agent-benchmarks".*id="how-it-works".*id="setup"/s);
+  assert.match(home, /TreeDB for Agents · MCP Code Review · v0\.20\.0.*<h1>.*Self-hosted CLI and MCP server for macOS and Linux/s);
+  assert.match(home, /<h1>.*href="#setup"[^>]*>.*?Install &amp; enable review.*?href="#trace-title"[^>]*>See a live PR catch.*?id="trace-title"/s);
   assert.ok(home.includes('href="https://github.com/tree-db/treedb-repo-mcp/releases/latest"'));
-  assert.doesNotMatch(home, /VacuumIndexOnline|pull\/7287|vacuum_online/);
+  assert.doesNotMatch(home, /VacuumIndexOnline|pull\/7287|vacuum_online|Pylint|pylint-4603/);
   assert.match(home, /rel="alternate" type="text\/markdown" href="\/agents\.md"/);
   assert.match(home, /googletagmanager\.com\/gtm\.js\?id=GTM-K5V8HL2L/);
   assert.doesNotMatch(home, /name="go-import"|name="robots" content="noindex"/);
@@ -2018,8 +2015,8 @@ test("each host owns its pages, discovery and full reference", async () => {
     const full = await read("/llms-full.txt");
     assert.match(full.headers.get("content-type"), /text\/plain/);
     const guide = await full.text();
-    assert.match(guide, agent ? /Pylint/ : /treedb-key\.zip/);
-    assert.doesNotMatch(guide, agent ? /treedb-key\.zip/ : /treedb-repo-mcp (?:setup|sync|repo add|memory-serve)|MCP tool reference|Pylint/);
+    assert.match(guide, agent ? /review_context/ : /treedb-key\.zip/);
+    assert.doesNotMatch(guide, agent ? /treedb-key\.zip|Pylint/ : /treedb-repo-mcp (?:setup|sync|repo add|memory-serve)|MCP tool reference|Pylint/);
     const sitemap = await (await read("/sitemap.xml")).text();
     for (const route of ["/", "/docs", "/use-cases", "/benchmarks"]) {
       assert.ok(sitemap.includes("<loc>https://" + host + route + "</loc>"));

@@ -6,7 +6,7 @@ export const traceCommand = [
 ].join("\n");
 
 // Run each script from the repository root. Both use the installed CLI on PATH.
-export const demoSource = "https://github.com/snissn/treedb-repo-mcp";
+export const demoSource = "https://github.com/tree-db/treedb-repo-mcp";
 export const demoCheckout = `git clone ${demoSource}\ncd treedb-repo-mcp`;
 export const demos = [
   {
@@ -28,8 +28,8 @@ export const demos = [
 export const codeReviewConfig = [
   "[auto_review]",
   "enabled = true",
-  'mode = "shadow" # switch to "comment" after verifying in shadow mode',
-  'allowlist = ["github.com/tree-db/*"]',
+  'mode = "shadow" # switch to "comment" after verifying findings via GET /api/auto-reviews',
+  'allowlist = ["github.com/<your-org>/*"]',
   'poll_interval = "60s"',
   "max_concurrency = 1",
   'runner = "codex-alpha" # agy | claude | codex | codex-alpha | gemini | opencode | command',

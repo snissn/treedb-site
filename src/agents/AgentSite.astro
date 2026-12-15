@@ -30,7 +30,7 @@ const tree = readFileSync("public/treedb-logo-light.svg", "utf8")
   .replace("<svg ", '<svg id="studio-tree" ')
   .replaceAll("#2d9e2c", "var(--brand-green)").replaceAll("#1d6b1c", "var(--text)");
 const nav = [
-  [path ? "/#trace-title" : "#trace-title", "Example"],
+  [path ? "/#trace-title" : "#trace-title", "How it works"],
   ["/use-cases", "Use cases"], ["/benchmarks", "Benchmarks"], ["/docs", "Docs"],
   [path ? "/#setup" : "#setup", "Install"],
 ];
@@ -163,8 +163,8 @@ const styles = ":root[data-theme=dark]{color-scheme:dark;" + tokens(presets.cybe
     </div>
     <nav aria-label="Footer">
       {nav.map(([href, label]) => <a href={href} aria-current={path === href ? "page" : undefined}>{label}</a>)}
-      <a href={path ? "/#how-it-works" : "#how-it-works"}>Prompts</a>
-      <a href={path ? "/#public-search" : "#public-search"}>CLI</a>
+      <a href={path ? "/#how-it-works" : "#how-it-works"}>PR review</a>
+      <a href="/docs#code-review-setup">Auto-review</a>
       <a href={github}>GitHub ↗</a>
       <a href="https://treedb.dev/">TreeDB.dev database ↗</a>
       <a href="/palette">Palette Studio</a>

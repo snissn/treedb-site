@@ -23,10 +23,10 @@ try {
     .brand svg { width: 58px; height: 58px; }
     .topbar > :not(.brand), .intro > :not(.eyebrow, h1), main > :not(.hero), footer { display: none; }
     .hero .rail { height: 630px; margin: 0; padding: 184px 0 0 64px; }
-    .intro { width: 484px; }
-    .intro .eyebrow { font-size: 23px; gap: 18px; }
-    .intro .eyebrow::before { width: 36px; height: 24px; }
-    h1 { font-size: 92px; line-height: 1.02; margin: 24px 0 0; text-wrap: balance; }
+    .intro { width: 600px; }
+    .intro .eyebrow { font-size: 21px; gap: 16px; }
+    .intro .eyebrow::before { width: 34px; height: 22px; }
+    h1 { font-size: 68px; line-height: 1.04; margin: 24px 0 0; text-wrap: balance; }
     .field { width: 1060px; left: 858px; top: 334px; }
   ` });
   const loaded = await page.evaluate(async () => {
@@ -35,7 +35,7 @@ try {
   });
   for (const family of ["Space Grotesk", "IBM Plex Mono"]) assert.ok(loaded.includes(family), family);
   const title = page.locator(".intro h1");
-  assert.equal(await title.textContent(), "Local code search and memory.");
+  assert.equal(await title.textContent(), "Commit-exact code review for your AI agents.");
   const box = await title.boundingBox();
   assert.ok(box.height < 300 && box.y + box.height < viewport.height - 40, "Preview headline must fit");
   assert.ok(await page.locator(".tree-scene").isVisible());

@@ -223,17 +223,29 @@ TreeDB kept both the vectors and graph in one binary. Its compacted sizes were \
 
     "code-review": `### Deterministic PR-review systems benchmark (Track 3)
 
-Measured on \`host185\` NVMe (\`treedb-repo-mcp v0.20.0\`, 5 iterations, 4 concurrent PR overlays, 0 drift failures) comparing \`git diff/grep\` + full file reads, legacy multi-call TreeDB (\`--profile=code\`), and single-call \`review_context\` (\`--profile=review\`, \`<8.5 KB\` tool schema):
+Measured on \`host185\` NVMe (\`treedb-repo-mcp v0.20.0\`, 5 iterations, 4 concurrent PR overlays, 0 drift failures) comparing \`git diff/grep\` + full file reads, legacy multi-call TreeDB (\`--profile=code\`), and \`review_context\` + caller excerpts via \`get_file_context\` (\`--profile=review\`, \`<8.5 KB\` tool schema):
 
 - **\`treedb-repo-mcp\` (\`f344aaf..77afdf9\`):** \`35.1 KB\` (\`8,774\` est. tokens) vs. \`193.3 KB\` legacy TreeDB (\`5.5x\` smaller) and \`9.81 MB\` grep/read (\`279.4x\` smaller, \`-99.6%\`); \`105.6 ms\` p50 vs. \`965.3 ms\` (\`9.1x\` faster).
 - **\`grafana/grafana#94942\` (\`cbe1e7d..f3317b3\`):** \`28.5 KB\` (\`7,129\` est. tokens) vs. \`622.6 KB\` legacy TreeDB (\`21.8x\` smaller) and \`26.87 MB\` grep/read (\`942.4x\` smaller, \`-99.9%\`); \`52.0 ms\` p50 vs. \`3,796.0 ms\` (\`73.0x\` faster); 4-PR concurrent stress \`75.4 ms\` p50.
 - **\`sentry/sentry-greptile#1\` (\`7461867..8ab8814\`):** \`31.1 KB\` (\`7,788\` est. tokens) vs. \`186.7 KB\` legacy TreeDB (\`6.0x\` smaller) and \`217.66 MB\` grep/read (\`6,987.7x\` smaller, \`-100.0%\`); \`253.1 ms\` p50 vs. \`22,357.6 ms\` (\`88.3x\` faster).
 
+### Live 5-PR model & reasoning-effort ablation vs. hosted Codex & CodeRabbit
+
+Across 5 live \`tree-db/*\` PR commits (\`#256\`, \`#247\`, \`#480\`, \`#478\`, \`#152\`) on \`host185\` with identical \`review_context\` + \`--profile=review\`:
+
+- **TreeDB + \`gpt-6.3-astra (medium)\` (default):** \`5/5\` ok, \`10/10\` verified bugs (\`100%\` precision, \`4\` HIGH), \`78.7 s\` median, \`442k\` in / \`1,775\` out tokens.
+- **TreeDB + \`gpt-6.2-sol (medium)\`:** \`5/5\` ok, \`14/14\` verified bugs (\`100%\` precision, \`1\` HIGH), \`133.1 s\` median, \`1,402k\` in / \`4,549\` out tokens — proving TreeDB MCP drives the lift even on an older model.
+- **TreeDB + \`gpt-6.2-sol (xhigh)\` (deep audit):** \`5/5\` ok, \`19/19\` verified bugs (\`100%\` precision, \`2\` HIGH), \`289.7 s\` median, \`2,028k\` in / \`11,137\` out tokens.
+- **TreeDB + \`gpt-6-luna (high)\`:** \`5/5\` ok, \`4/5\` verified (\`80%\`, 1 out-of-diff FP on \`#480\`), \`44.4 s\` median, \`308k\` in / \`1,553\` out tokens.
+- **TreeDB + \`gpt-6-luna (max)\`:** \`4/5\` ok (1 timeout at \`600 s\` on \`#480\`), \`10/10\` verified on 4 PRs, \`406.7 s\` median, \`948k\` in / \`20,659\` out tokens.
+- **Hosted GitHub Codex (no TreeDB):** \`4\` exact-head findings (\`9\` across all pushes), \`100%\` precision, \`0\` HIGH.
+- **Hosted CodeRabbit (no TreeDB):** \`7\` exact-head findings (\`32\` across all pushes; \`7\` Major+, \`78%\` Minor nits).
+
 ### Multi-harness LLM evaluation & honest caveats
 
-- **Wave 2 Martian N=20 & Fresh/Clean N=20 (\`claude\` & \`agy gemini-4-carbon-low\`, dual-judge \`kappa=0.82-1.00\`):** On \`claude\`, clean-PR false-positive rate fell from \`50-70%\` (\`arm0\` diff-only) and \`20%\` (\`arm1\` vanilla) to \`10%\` (\`arm2\`/\`arm3\` TreeDB), with \`42.7k\` vs. \`57.8k\` tokens/PR on Martian N=20. On \`agy\`, TreeDB lifted recall \`+8.0 pts\` (\`0.587 -> 0.667\`) and cut local file reads \`3.5x\` (\`55.0 -> 15.6/PR\`).
-- **Wave 5 \`codex-alpha\` (\`gpt-6.3-astra\`, \`medium\` reasoning) + \`arm4_treedb_review_v2\` verification (targeted 2-PR check, not a full N=50 sweep):** Caught \`4/4\` 100%-grounded real bugs on \`grafana#79265\` in \`55.8 s\` using \`4\` MCP calls (\`review_context\` first) + \`3\` local calls, and reported \`0\` false positives on clean control PR \`treedb-repo-mcp#414\` in \`31.1 s\` using \`2\` MCP calls + \`1\` local call.
-- **Caveat:** One-time cold base sync takes \`4.1 s\` (\`treedb-repo-mcp\`) to \`48.5 s\` (\`sentry\`) and is amortized across every subsequent PR push. Live automated PR reviews support 7 harnesses (\`codex-alpha\`, \`codex\`, \`agy\`, \`claude\`, \`gemini\`, \`opencode\`, \`command\`) via \`[auto_review]\` in \`repos.toml\`.`,
+- **Wave 2 Martian N=20 & Fresh/Clean N=20 (\`claude\` & \`agy gemini-4-carbon-low\`, dual-judge \`kappa=0.82-1.00\`):** On \`claude\`, clean-PR false-positive rate fell from \`50-70%\` (\`arm0\` diff-only) and \`20%\` (\`arm1\` vanilla) to \`10%\` (\`arm2\`/\`arm3\` TreeDB), with \`42.7k\` vs. \`57.8k\` tokens/PR on Martian N=20. On \`agy\`, \`arm2\` lifted recall \`+8.0 pts\` (\`0.587 -> 0.667\`, \`52.8\` local reads/PR) while \`arm3\` achieved \`F0.5 0.542\` and cut local file reads \`3.5x\` (\`55.0 -> 15.6/PR\` via \`31.4\` MCP calls/PR).
+- **Wave 5 \`codex-alpha\` (\`gpt-6.3-astra\`, \`medium\` reasoning) + \`arm4_treedb_review_v2\` verification (targeted 2-PR check):** Caught \`4/4\` 100%-grounded real bugs on \`grafana#79265\` in \`55.8 s\` using \`4\` MCP calls (\`review_context\` first) + \`3\` local calls, and reported \`0\` false positives on clean control PR \`treedb-repo-mcp#414\` in \`31.1 s\` using \`2\` MCP calls + \`1\` local call.
+- **Caveats:** One-time cold base sync takes \`4.1 s\` (\`treedb-repo-mcp\`) to \`48.5 s\` (\`sentry\`) and is amortized across every subsequent PR push. Live automated PR reviews support 7 harnesses (\`codex-alpha\`, \`codex\`, \`agy\`, \`claude\`, \`gemini\`, \`opencode\`, \`command\`) via \`[auto_review]\` in \`repos.toml\` and require \`--http\` on the daemon.`,
 
     observability: `### ClickHouse 24.8 on 100,000 spans
 

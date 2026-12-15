@@ -20,11 +20,11 @@ import { examples as engineExamples, engineLinks } from "../src/content/engine-e
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goApi, goPackage, goVersion } from "../src/data/go-package.ts";
 import { goAdd, goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, runKeyZip, scanProgram, scanOutput } from "../src/data/go.mjs";
-import { agentResults, evaluationSource, filePilot, intro, pylint, sessionCosts } from "../src/data/agents.mjs";
+import { agentResults, evaluationSource, intro } from "../src/data/agents.mjs";
 import { databaseCases, agentCases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { eventFootprint, footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { codeReviewConfig, codeReviewPrompt, demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
-import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetOutput, exampleSource, sourceRequirements } from "../src/content/docs-examples.ts";
+import { addRepo, dashboards, indexFolder, okfSource, serveFolder, examples as parquetExamples, parquetOutput, exampleSource, sourceRequirements } from "../src/content/docs-examples.ts";
 import { servers, investigate, handoff, resume } from "../src/content/agent-examples.ts";
 import { piExtension } from "../src/data/setup.ts";
 import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers as ivoryScale, brandGreen, oklch, collections, defaultCollection } from "../public/palette-colors.js";
@@ -44,19 +44,9 @@ const reds = [studioDefault.red, ...lighterFirst(crimsonScale)];
 const papers = [studioDefault.paper, collections.Sunrise.paper, ...lighterFirst(ivoryScale)];
 
 function buildMarkdownPages() {
-  const pilot = `[Pylint flagged an import as unused](${pylint.report}) even though a type comment used \`abc.ABC\`. After an initial search, the [runner](${pylint.handoff}) supplied a fresh session with the report and the note saved in TreeDB for this issue. The agent named [\`${pylint.path}\`](${pylint.file}) and \`${pylint.symbol}\`. It missed [the second file](${pylint.task}), \`pylint/constants.py\`.
+  const pilot = `[Agent evaluation scripts and results](${evaluationSource}). Each comparison lists grep and file reads first. The Gemini runs used \`gemini-3-flash-preview\`.
 
-The [run log](${pylint.result}) records one \`memory_handoff\` to save the findings and one \`memory_pack\` to retrieve them. ${sessionCosts} [Try the report on the original code](https://treedb.ai/#try-pylint).
-
-The [file score](${pylint.grader}) counted a match on any filename in the reference patch. Each setup ran on the same 20 issues.
-
-${layoutMarkdown(filePilot.headers, filePilot.rows)}
-
-TreeDB tools alone also found the Pylint file. The handoff configuration included search instructions and a fresh session. This comparison can’t isolate the effect of memory. [Try the handoff](https://treedb.ai/#how-it-works).
-
-[Agent pilot and grading scripts](${evaluationSource}). Each comparison lists grep and file reads first. The Gemini runs used gemini-3-flash-preview.
-
-- **SWE-bench Verified (20 issues)**. The agent named a file from the reference patch in ${agentResults.swe.before} vs. ${agentResults.swe.after} with a scoped handoff. The grader recorded function names separately. It did not evaluate fixes. Mean tokens per attempt rose (${agentResults.swe.meanTokens}). Total tokens divided by file hits fell (${agentResults.swe.perHit}, ${agentResults.swe.tokens}).
+- **SWE-bench Verified (20 issues)**. The agent named a file from the reference patch in ${agentResults.swe.before} vs. ${agentResults.swe.after} with a scoped TreeDB handoff. Mean tokens per attempt rose (${agentResults.swe.meanTokens}), while tokens per file match fell (${agentResults.swe.perHit}, ${agentResults.swe.tokens}).
 - **ORCA-Bench (23 incidents)**. The agent identified the active fault in ${agentResults.orca.before} vs. ${agentResults.orca.after} with the search skill.
 - **Token-Diet v2 (8 multi-hop tasks, Gemini)**. ${agentResults.tokenDiet.before} vs. ${agentResults.tokenDiet.after} with the search skill.
 - **Token-Diet v2 (3 valid pairs, Claude Code CLI)**. ${agentResults.claude.before} vs. ${agentResults.claude.after} with the search skill.`;
@@ -743,7 +733,7 @@ In a new chat, send the same report and issue ID on the same repository and bran
 
 > ${resume.code}
 
-[Try Pylint #4603 on the original revision](https://treedb.ai/#try-pylint) or [inspect the recorded result](https://treedb.ai/benchmarks#agent-results).
+[Inspect code review benchmarks](https://treedb.ai/benchmarks#code-review-bench).
 
 ## Connect the Pi extension
 
@@ -767,7 +757,7 @@ Set your MCP client to launch this command using absolute paths for both directo
 ${serveFolder}
 \`\`\`
 
-CLI v0.18.1 supports plain Markdown search and \`doc_graph(mode="summary")\`. The [source build](${okfSource}) adds \`doc_graph(mode="okf")\` and filters like \`okf:type=Metric okf:fresh revenue\`. Include deprecated concepts with \`okf:status=any\`. Also available are \`okf:tag=\`, \`okf:trust=\` and \`okf:bundle=.\` for the root. [Four-bundle evaluation](https://treedb.ai/benchmarks#okf-benchmarks) with a 4,500 B tool schema.
+CLI v0.20.0 ships plain Markdown search, [Open Knowledge Format (OKF v0.3)](${okfSource}) \`doc_graph(mode="okf")\` and filters like \`okf:type=Metric okf:fresh revenue\`. Include deprecated concepts with \`okf:status=any\`. Also available are \`okf:tag=\`, \`okf:trust=\` and \`okf:bundle=.\` for the root. [Four-bundle evaluation](https://treedb.ai/benchmarks#okf-benchmarks) with a 4,500 B tool schema.
 
 ## Search a public index
 
@@ -797,7 +787,7 @@ ${tab.code}
 
 ## Automated PR code review
 
-Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` to \`repos.toml\`. Supported harnesses: \`agy\`, \`claude\`, \`codex\`, \`codex-alpha\`, \`gemini\`, \`opencode\`, and \`command\`. Start in \`shadow\` mode (which suppresses GitHub publication while still running the configured harness), inspect results on \`/dashboard/operations\` or \`GET /api/auto-reviews\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported; operators using \`runner = "command"\` must enforce their own read-only sandbox.
+Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` to \`repos.toml\` and starting the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` is required for \`StartAutoReview\`). Supported harnesses: \`agy\`, \`claude\`, \`codex\`, \`codex-alpha\`, \`gemini\`, \`opencode\`, and \`command\`. Start in \`shadow\` mode (which suppresses GitHub publication while still running the configured harness), inspect full JSON findings via \`GET /api/auto-reviews\` and run status on \`/dashboard/operations\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported; operators using \`runner = "command"\` must enforce their own read-only sandbox.
 
 \`\`\`toml
 ${codeReviewConfig}
