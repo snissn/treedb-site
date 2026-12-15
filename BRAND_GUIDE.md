@@ -5,7 +5,7 @@ Sunrise Mix is the visual foundation for every page on treedb.dev. Open [Palette
 ## Product boundaries
 
 - **TreeDB.dev introduces the database engine.** Lead with the work people can do with their data. Follow documents, search and analytics with a concrete example, a way to try it and a benchmark that measures that workload. Present embedding in Go and running a server as deployment choices. State compatibility and release limits next to the relevant option.
-- **TreeDB.ai introduces commit-exact PR code review and the MCP server for coding agents.** Lead with real grounded PR review catches, `review_context` payload/latency benchmarks, and the two ways to run it (interactive IDE `--profile=review` and autonomous org `[auto_review]` daemon across 7 CLI harnesses), backed by commit-exact search, self-healing memory and 4 GiB indexing survival. Keep the installer, tool reference, agent workflows and evaluation methods on this host.
+- **TreeDB.ai is the local MCP engine for coding agents.** Lead with the full breadth of the single self-hosted binary—commit-exact code search & 4 GiB indexing, self-healing memory & session handoffs, automated PR code review (IDE `--profile=review` and autonomous org `[auto_review]` across 7 CLI harnesses), sub-ms OTLP trace observability, docs/OKF bundles, and multi-agent coordination—anchored by real grounded catches and benchmarks. Keep the installer, tool reference, agent workflows and evaluation methods on this host.
 - Keep the product consistent from the headline to the download. Navigation, guides, benchmark links, share images, Markdown and LLM references should match the current site. Label a link to the other product explicitly. Apply the same rule when adding pages.
 
 ## TreeDB.ai palette studio

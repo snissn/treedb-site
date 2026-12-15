@@ -17,14 +17,14 @@ import { addRepo, dashboards, indexFolder, okfSource, serveFolder } from "../con
 import Section from "../patterns/Section.astro";
 import { packInstall, publicPacks, templates } from "../content/object-storage-examples";
 ---
-<AgentSite path="/docs" title="MCP setup & PR auto-review docs — TreeDB for Agents" description="Install treedb-repo-mcp v0.20.0, enable commit-exact PR code reviews across 7 CLI harnesses, pin searches to HEAD and run local dashboards.">
+<AgentSite path="/docs" title="MCP setup, memory, traces & PR review docs — TreeDB for Agents" description="Install treedb-repo-mcp v0.20.0 to run commit-exact code search, self-healing memory handoffs, local OTLP traces, OKF packs, dashboards and automated PR code reviews across 7 CLI harnesses.">
   <Page template="documentation">
-    <Hero slot="hero" kicker="TreeDB for Agents · MCP docs · v0.20.0" title="Set up TreeDB MCP and automated PR reviews">
-      <p>Install the CLI, index your repositories and enable commit-exact PR reviews in your IDE or automatically across your GitHub organization.</p>
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP docs · v0.20.0" title="Set up TreeDB MCP for search, memory, review & traces">
+      <p>Install the CLI, index your repositories and enable commit-exact search, drift-checked memory, local OTLP traces and automated PR reviews in your IDE or across your GitHub org.</p>
       <Group layout="row">
         <Action href="/#setup" tone="primary">Set up one client</Action>
-        <a href="#code-review-setup">Configure PR auto-review ↓</a>
-        <a href="#install">Configure all clients ↓</a>
+        <a href="#code-review-setup">PR auto-review ↓</a>
+        <a href="#dashboard">Dashboard &amp; traces ↓</a>
       </Group>
     </Hero>
     <Navigation slot="navigation" kind="contents" label="MCP documentation" links={[

@@ -14,10 +14,10 @@ import Section from "../patterns/Section.astro";
 import AgentSite from "../agents/AgentSite.astro";
 import { codeReviewTables, tables } from "../content/benchmarks-tables";
 ---
-<AgentSite path="/benchmarks" title="Code review & MCP benchmarks — TreeDB for Agents" description="Deterministic PR context payload and latency benchmarks, live 5-PR model ablation vs. Codex and CodeRabbit, 4 GiB Linux indexing survival, code search, memory APIs and trace lookups.">
+<AgentSite path="/benchmarks" title="Agent search, memory, review & trace benchmarks — TreeDB for Agents" description="Measured benchmarks across TreeDB for Agents: PR code review context and 5-PR model ablation vs. Codex and CodeRabbit, SWE-bench & ORCA-Bench memory handoffs, 4 GiB Linux indexing survival, code search vs. XERJ, memory APIs and 0.58 ms OTLP traces.">
   <Page template="benchmarks">
-    <Hero slot="hero" kicker="TreeDB for Agents · MCP benchmarks · v0.20.0" title="Code review and agent benchmarks">
-      <p>Deterministic PR context speedups, live model &amp; reasoning-effort ablation vs. Codex and CodeRabbit, 4 GiB Linux indexing survival, and sub-ms trace lookup.</p>
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP benchmarks · v0.20.0" title="Search, memory, review and trace benchmarks">
+      <p>4 GiB Linux indexing survival, SWE-bench &amp; ORCA-Bench memory handoffs, PR code review ablation vs. Codex and CodeRabbit, cold search vs. XERJ, and 0.58 ms OTLP trace lookup vs. ClickHouse.</p>
     </Hero>
     <Navigation slot="navigation" kind="suites" label="Benchmark workloads" links={[
       ["overview", "Overview", "benchmark-index"],

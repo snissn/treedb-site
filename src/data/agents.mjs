@@ -39,10 +39,41 @@ export const tokenCosts = [baseline, scoped].map(({ label, mean, perHit }) =>
   /** @type {const} */ ([label, mean, perHit]));
 
 export const intro = {
-  benefit: "One MCP call gives any coding agent touched symbols, untouched callers, tests and cross-repo invariants—in your IDE or automatically on every GitHub PR.",
+  benefit: "Commit-exact code search, self-healing memory, automated PR code review, sub-ms trace observability, docs/OKF and multi-agent coordination—in one self-hosted binary for your IDE and GitHub org.",
   platform: "Self-hosted CLI and MCP server for macOS and Linux · v0.20.0",
   clients: "Works with Codex, Claude Code, Cursor, Gemini, OpenCode, Pi and Antigravity",
 };
+
+export const pillars = [
+  {
+    kicker: "01 · Code search",
+    title: "Commit-exact search & 4 GiB index",
+    detail: "Fail-closed ref=\"HEAD\" overlays, AST call graphs and cross-repo routes. Only tool of 5 to finish indexing both Kubernetes (32k) and Linux (97k files) inside 4 GiB RAM (2.7 ms cold p50 vs. 167 ms XERJ).",
+    href: "/benchmarks#agent-suites",
+    linkLabel: "Compare 5 indexers →",
+  },
+  {
+    kicker: "02 · Agent memory",
+    title: "Self-healing memory & handoffs",
+    detail: "Link invariants and branch handoffs to linked_paths and linked_symbols with automatic stale_code_warning drift checks. Lifted SWE-bench file hits from 10/20 to 15/20 (-27.3% tokens/match) and ORCA-Bench from 12/23 to 20/23.",
+    href: "/use-cases#agent-memory",
+    linkLabel: "Memory & handoffs →",
+  },
+  {
+    kicker: "03 · PR code review",
+    title: "IDE & autonomous org PR review",
+    detail: "One review_context call (279×–6,988× smaller payload, 52–253 ms p50) in your IDE (--profile=review) or automatically across your GitHub org ([auto_review]) via 7 CLI harnesses alongside Codex and CodeRabbit.",
+    href: "#trace-title",
+    linkLabel: "See live PR catch ↓",
+  },
+  {
+    kicker: "04 · Traces, docs & fleet",
+    title: "0.58 ms OTLP traces, OKF & leases",
+    detail: "Local OTLP trace receiver (0.577 ms 50-span lookup vs. 6.742 ms ClickHouse), PDFs/Office/OKF v0.3 packs (0.9524 Recall@1, --remote-range), and multi-agent coordination (agent_activity, agent_lease) + /dashboard/operations.",
+    href: "/docs#dashboard",
+    linkLabel: "Dashboard & traces →",
+  },
+];
 
 // Real live PR catch on tree-db/treedb-site#152 verified cross-repo against tree-db/treedb-repo-mcp@88cb1c6.
 export const example = {
@@ -88,7 +119,9 @@ export const reviewSpecimen = {
 
 export const highlights = [
   /** @type {const} */ (["279×–6,988×", "Smaller PR context vs. grep/read (28.5–35.1 KB, 52–253 ms p50)"]),
+  /** @type {const} */ (["15/20 vs. 10/20", "SWE-bench file hits with memory handoff (-27.3% tokens/match)"]),
   /** @type {const} */ (["14 (0 FP) vs. 4", "Verified bugs on older gpt-6.2-sol (medium) vs. hosted Codex (5 PRs)"]),
+  /** @type {const} */ (["0.577 ms", "Local 50-span OTLP trace lookup vs. 6.742 ms ClickHouse (11.7×)"]),
 ];
 
 export const ablationSummary = {
