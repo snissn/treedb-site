@@ -797,7 +797,7 @@ ${tab.code}
 
 ## Automated PR code review
 
-Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` to \`repos.toml\`. Supported harnesses: \`agy\`, \`claude\`, \`codex\`, \`codex-alpha\`, \`gemini\`, \`opencode\`, and \`command\`. Start in \`shadow\` mode with the harness's default read-only sandbox, inspect results on \`/dashboard/operations\` or \`GET /api/auto-reviews\`, and switch to \`mode = "comment"\` when ready.
+Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` to \`repos.toml\`. Supported harnesses: \`agy\`, \`claude\`, \`codex\`, \`codex-alpha\`, \`gemini\`, \`opencode\`, and \`command\`. Start in \`shadow\` mode (which suppresses GitHub publication while still running the configured harness), inspect results on \`/dashboard/operations\` or \`GET /api/auto-reviews\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported; operators using \`runner = "command"\` must enforce their own read-only sandbox.
 
 \`\`\`toml
 ${codeReviewConfig}
