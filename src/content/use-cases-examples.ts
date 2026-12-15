@@ -40,7 +40,7 @@ export const codeReviewConfig = [
 ].join("\n");
 
 export const codeReviewPrompt = [
-  'Call review_context(base_ref="<BASE_SHA>", ref="<HEAD_SHA>", depth=2, include_tests=true, include_memory=true) first.',
-  "Inspect untouched callers and untouched test files via batched get_file_context at head_sha.",
+  'Call review_context(repo="<OWNER/REPO>", base_ref="<BASE_SHA>", ref="<HEAD_SHA>", depth=2, include_tests=true, include_memory=true) first.',
+  "Inspect untouched callers and untouched test files via batched get_file_context for the same repo at head_sha.",
   "Verify every stale_code_warning memory against head_sha before reporting.",
 ].join("\n");
