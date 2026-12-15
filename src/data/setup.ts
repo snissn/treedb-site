@@ -4,7 +4,8 @@ export const installer = `curl -fsSL${continuation}https://treedb.ai/install.sh 
 export const releaseUrl = "https://github.com/tree-db/treedb-repo-mcp/releases/latest";
 export const cliInstall = [
   'PATH="$HOME/.local/bin:$PATH"',
-  "if ! command -v treedb-repo-mcp >/dev/null; then",
+  "if ! command -v treedb-repo-mcp >/dev/null || \\",
+  "  ! treedb-repo-mcp setup --client pi --dry-run >/dev/null 2>/dev/null; then",
   "  " + installer.replace("\n", "\n  "),
   "fi",
 ].join("\n");
