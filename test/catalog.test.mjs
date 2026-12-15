@@ -440,7 +440,7 @@ test("the code review workflows stay in sync across HTML, Markdown and LLM guide
 
 test("agent client setup stays consistent and uses the verified installer", async () => {
   const { cliInstall, setupScope, clients, autoSetup } = await import("../src/data/setup.ts");
-  assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null \|\| \\\n  ! treedb-repo-mcp setup --client pi --dry-run >\/dev\/null 2>\/dev\/null; then\n\s+curl .*?\| sh\n  hash -r 2>\/dev\/null \|\| true\nfi$/s);
+  assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null \|\| \\\n  ! treedb-repo-mcp setup --client pi --dry-run >\/dev\/null 2>\/dev\/null; then\n  if curl .*?\| sh; then\n    hash -r 2>\/dev\/null \|\| true\n  else\n    false\n  fi\nfi$/s);
   assert.ok(autoSetup.startsWith(cliInstall));
   const site = readFileSync("dist/agent-home/index.html", "utf8");
   assert.match(site, /id="trace-title".*id="agent-benchmarks".*id="how-it-works".*id="setup"/s);
