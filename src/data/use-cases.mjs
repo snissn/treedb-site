@@ -74,6 +74,14 @@ export const agentCases = [
     links: [["#code-docs-mcp", "Start with a bug report"], ["https://treedb.ai/#multi-agent-coordination", "Coordinate several agents"]],
   },
   {
+    id: "code-review", title: "Review pull requests with review_context",
+    summary: "Assemble diff-aware callers, tests and drift-checked memories in one call.",
+    primary: ["/docs#code-review-setup", "Configure automated PR reviews"],
+    detail: "Connect your reviewer with --profile=review so the first tool call returns changed symbols, untouched callers, untouched test files and commit-checked memories pinned to head_sha. Enable [auto_review] in repos.toml to run allowlisted PR reviews automatically with codex-alpha, codex, agy, claude, gemini, opencode or a custom command.",
+    finding: findings["code-review"],
+    links: [["/benchmarks#code-review-bench", "Inspect code review benchmarks"], ["#enterprise-rag-pr-bot", "Run the local PR review demo"]],
+  },
+  {
     id: "enterprise-rag-pr-bot", title: "Look up a customer or review a PR",
     summary: "Match two aliases or flag outdated pricing code.",
     primary: ["/docs#install", "Install the CLI"],

@@ -515,3 +515,86 @@ export const tables = [
     ],
   },
 ] satisfies TableData[];
+
+export const codeReviewTables = [
+  {
+    caption: "Track 3 · Deterministic PR-Review Systems Benchmark (host185 NVMe, 5 iters, 4 concurrent PRs, 0 drift failures)",
+    stickyFirst: true,
+    columns: [
+      "Repository & PR Snapshot",
+      { content: "Grep/Read Baseline", align: "numeric" },
+      { content: "TreeDB Legacy Multi-Call", align: "numeric" },
+      { content: "TreeDB review_context (v0.20)", align: "numeric" },
+      "Payload & Latency Reduction",
+    ],
+    rows: [
+      {
+        cells: [
+          [["strong", "treedb-repo-mcp"], " (", ["code", "f344aaf..77afdf9"], ")"],
+          "9.81 MB · 965.3 ms p50",
+          "193.3 KB · 114.5 ms p50",
+          [["strong", "35.1 KB (8,774 tok)"], " · ", ["strong", "105.6 ms p50"]],
+          [["strong", "279.4× smaller"], " (-99.6%) · ", ["strong", "9.1× faster"], " vs. grep/read; 5.5× smaller vs. legacy TreeDB"],
+        ],
+        highlight: true,
+      },
+      {
+        cells: [
+          [["strong", "grafana/grafana#94942"], " (", ["code", "cbe1e7d..f3317b3"], ")"],
+          "26.87 MB · 3,796.0 ms p50",
+          "622.6 KB · 80.3 ms p50",
+          [["strong", "28.5 KB (7,129 tok)"], " · ", ["strong", "52.0 ms p50"]],
+          [["strong", "942.4× smaller"], " (-99.9%) · ", ["strong", "73.0× faster"], " vs. grep/read; 4-PR stress 75.4 ms p50"],
+        ],
+        highlight: true,
+      },
+      {
+        cells: [
+          [["strong", "sentry/sentry-greptile#1"], " (", ["code", "7461867..8ab8814"], ")"],
+          "217.66 MB · 22,357.6 ms p50",
+          "186.7 KB · 84.4 ms p50",
+          [["strong", "31.1 KB (7,788 tok)"], " · ", ["strong", "253.1 ms p50"]],
+          [["strong", "6,987.7× smaller"], " (-100.0%) · ", ["strong", "88.3× faster"], " vs. grep/read; 6.0× smaller vs. legacy TreeDB"],
+        ],
+        highlight: true,
+      },
+    ],
+  },
+  {
+    caption: "Multi-Harness LLM PR Code Review Evaluation (Martian N=20, Fresh/Clean N=20, and Wave 5 codex-alpha verification)",
+    stickyFirst: true,
+    columns: [
+      "Cohort & Harness",
+      "Setup / Arm",
+      { content: "Precision / Recall", align: "numeric" },
+      { content: "Clean-PR FP", align: "numeric" },
+      "Tool Efficiency & Grounding",
+    ],
+    rows: [
+      [
+        "Martian N=20 (Claude CLI)",
+        "arm0 Diff-only → arm2 TreeDB base",
+        "P 0.476 → 0.627 · R 0.595 → 0.500",
+        "50–70% → 10% (Fresh N=20)",
+        "42.7k vs. 57.8k tok (arm1 vanilla); κ=0.82–1.00 dual-judge",
+      ],
+      [
+        "Martian N=20 (agy gemini-4-carbon-low)",
+        "arm1 Vanilla → arm2/arm3 TreeDB",
+        "R 0.587 → 0.667 (+8.0 pts) · F0.5 0.542",
+        "—",
+        "31.4 MCP calls/PR cut local file reads 3.5× (55.0 → 15.6/PR)",
+      ],
+      {
+        cells: [
+          [["strong", "Wave 5 Verification"], " (", ["code", "codex-alpha"], " · ", ["code", "gpt-6.3-astra"], ")"],
+          [["code", "arm4_treedb_review_v2"], " (", ["code", "--profile=review"], ")"],
+          [["strong", "4/4 real bugs"], " on ", ["code", "grafana#79265"], " (55.8 s)"],
+          [["strong", "0%"], " (0 findings on clean PR #414, 31.1 s)"],
+          [["strong", "100% grounded citations"], "; 2–4 MCP calls (", ["code", "review_context"], " first) + 1–3 local calls"],
+        ],
+        highlight: true,
+      },
+    ],
+  },
+] satisfies TableData[];

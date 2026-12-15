@@ -24,3 +24,23 @@ export const demos = [
     detail: "The script creates a temporary Git repository. Check the report for callers of CalculatePricing and a stale-code warning about rounding prices.",
   },
 ];
+
+export const codeReviewConfig = [
+  "[auto_review]",
+  "enabled = true",
+  'mode = "comment" # or "shadow" / "dry_run"',
+  'allowlist = ["github.com/tree-db/*"]',
+  'poll_interval = "60s"',
+  "max_concurrency = 1",
+  'runner = "codex-alpha" # agy | claude | codex | codex-alpha | gemini | opencode | command',
+  'runner_model = "gpt-6.3-astra"',
+  'runner_args = ["--dangerously-bypass-approvals-and-sandbox", "-c", "model_reasoning_effort=\\"medium\\""]',
+  'mcp_profile = "review"',
+  "org_discovery = true",
+].join("\n");
+
+export const codeReviewPrompt = [
+  'Call review_context(base_ref="<BASE_SHA>", ref="<HEAD_SHA>", depth=2, include_tests=true, include_memory=true) first.',
+  "Inspect untouched callers and untouched test files via batched get_file_context at head_sha.",
+  "Verify every stale_code_warning memory against head_sha before reporting.",
+].join("\n");
