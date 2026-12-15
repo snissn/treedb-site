@@ -566,7 +566,7 @@ export const codeReviewTables = [
     columns: [
       "Reviewer & Model / Effort",
       { content: "Completed", align: "numeric" },
-      { content: "Verified Bugs", align: "numeric" },
+      { content: "Findings (Verified / Threads)", align: "numeric" },
       { content: "Precision", align: "numeric" },
       { content: "HIGH Bugs", align: "numeric" },
       { content: "Median Time", align: "numeric" },
@@ -630,7 +630,7 @@ export const codeReviewTables = [
       [
         "GitHub Codex (hosted, no TreeDB)",
         "5/5",
-        "4 exact-head (9 all pushes)",
+        "4 exact-head valid (9 all pushes)",
         "100%",
         "0",
         "~60–120 s",
@@ -639,7 +639,7 @@ export const codeReviewTables = [
       [
         "CodeRabbit (hosted, no TreeDB)",
         "5/5",
-        "7 exact-head (32 all; 78% Minor, 7 Major+)",
+        "7 exact-head threads (32 all; 78% Minor, 7 Major+)",
         "Not reported",
         "1 (7 Major+ all)",
         "~120–240 s",
