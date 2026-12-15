@@ -93,7 +93,7 @@ export const highlights = [
 
 export const ablationSummary = {
   scope: "5 live tree-db/* PR commits (#256, #247, #480, #478, #152) on host185 with identical review_context + --profile=review.",
-  headline: "TreeDB MCP drives the lift—not just the newest model. Across 5 live PRs, older gpt-6.2-sol (medium) found 14 verified bugs with 0 false positives (100% precision), versus hosted Codex’s 4 exact-head findings (9 across pushes) and CodeRabbit’s 7 exact-head threads (32 across pushes; 78% Minor nits).",
+  headline: "Stronger catches across model tiers—not just the newest model. Across 5 live PRs, TreeDB with older gpt-6.2-sol (medium) found 14 verified bugs with 0 false positives (100% precision), versus hosted Codex’s 4 exact-head findings (9 across pushes) and CodeRabbit’s 7 exact-head threads (32 across pushes; 78% Minor nits).",
   pareto: "gpt-6.3-astra (medium) is the fast always-on default (10 verified bugs, 0 FP, 4 HIGH bugs, 78.7 s median, 442k input tok). gpt-6.2-sol (xhigh) is the deepest audit mode (19 verified bugs, 0 FP, 289.7 s median).",
   caveat: "Sample size n=5 live org PRs. Counts reflect verified findings posted (precision, not a fixed ground-truth denominator). Hosted Codex and CodeRabbit report exact-head threads alongside all-push PR totals. gpt-6-luna (max) timed out at 600 s on #480; gpt-6-luna (high) emitted 1 out-of-diff FP on #480.",
 };

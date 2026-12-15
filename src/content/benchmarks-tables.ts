@@ -639,8 +639,8 @@ export const codeReviewTables = [
       [
         "CodeRabbit (hosted, no TreeDB)",
         "5/5",
-        "7 exact-head (32 all; 7 Major+)",
-        "78% Minor nits",
+        "7 exact-head (32 all; 78% Minor, 7 Major+)",
+        "Not reported",
         "1 (7 Major+ all)",
         "~120–240 s",
         "hosted",

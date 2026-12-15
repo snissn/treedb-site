@@ -24,11 +24,11 @@ export const reviewPR = {
 };
 export const autoReviewDaemon = {
   id: "daemon", label: "2. Auto-Review Daemon",
-  code: "# ~/.config/treedb-mcp/repos.toml\n" + codeReviewConfig + "\n\n# Start the daemon with HTTP enabled (required for [auto_review]):\ntreedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337",
+  code: "cat <<'EOF' >> ~/.config/treedb-mcp/repos.toml\n" + codeReviewConfig + "\nEOF\ntreedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337",
 };
 export const handoff = {
-  id: "handoff", label: "3. Session Handoff",
-  code: "Save a TreeDB memory_handoff for this repo and branch with the commit SHA, verified findings, linked paths and next step. In a new chat, call memory_pack and verify every cited line at HEAD before editing.",
+  id: "handoff", label: "3. Handoff (default profile)",
+  code: "Using the default MCP profile (memory_handoff is excluded from read-only --profile=review), save a TreeDB memory_handoff for this repo and branch with the commit SHA, verified findings, linked paths and next step. In a new chat, call memory_pack and verify every cited line at HEAD before editing.",
 };
 export const investigate = {
   id: "callers", label: "Trace at HEAD",

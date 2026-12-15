@@ -423,7 +423,7 @@ test("the code review workflows stay in sync across HTML, Markdown and LLM guide
   assert.match(prompts[1].code, /\[auto_review\]/);
   assert.match(prompts[2].code, /memory_handoff.*memory_pack/s);
   for (const file of ["agent-home/index.html", "agents.md", "agents-llms.txt", "agent-llms-full.txt"]) {
-    const text = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+    const text = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
     const [review, daemon, handoff] = prompts.map(p => text.indexOf(p.code));
     assert.ok(review >= 0 && review < daemon && daemon < handoff, file + " lost the code review workflow sequence");
     assert.ok(text.includes(reviewSpecimen.title) && text.includes(reviewSpecimen.href), file + " lost the live PR review specimen");

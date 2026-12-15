@@ -45,7 +45,7 @@ html { font-size: 16px; }
 }
 @media (max-width: 640px) {
   .publication .directory[role="tablist"] {
-    mask-image: linear-gradient(to right, #000 88%, transparent);
-    padding-right: 1.5rem;
+    scroll-padding-inline: 1rem;
+    padding-inline-end: 1.5rem;
   }
 }

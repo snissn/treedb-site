@@ -234,7 +234,7 @@ Measured on \`host185\` NVMe (\`treedb-repo-mcp v0.20.0\`, 5 iterations, 4 concu
 Across 5 live \`tree-db/*\` PR commits (\`#256\`, \`#247\`, \`#480\`, \`#478\`, \`#152\`) on \`host185\` with identical \`review_context\` + \`--profile=review\`:
 
 - **TreeDB + \`gpt-6.3-astra (medium)\` (default):** \`5/5\` ok, \`10/10\` verified bugs (\`100%\` precision, \`4\` HIGH), \`78.7 s\` median, \`442k\` in / \`1,775\` out tokens.
-- **TreeDB + \`gpt-6.2-sol (medium)\`:** \`5/5\` ok, \`14/14\` verified bugs (\`100%\` precision, \`1\` HIGH), \`133.1 s\` median, \`1,402k\` in / \`4,549\` out tokens — proving TreeDB MCP drives the lift even on an older model.
+- **TreeDB + \`gpt-6.2-sol (medium)\`:** \`5/5\` ok, \`14\` verified bugs (\`100%\` precision, \`1\` HIGH), \`133.1 s\` median, \`1,402k\` in / \`4,549\` out tokens.
 - **TreeDB + \`gpt-6.2-sol (xhigh)\` (deep audit):** \`5/5\` ok, \`19/19\` verified bugs (\`100%\` precision, \`2\` HIGH), \`289.7 s\` median, \`2,028k\` in / \`11,137\` out tokens.
 - **TreeDB + \`gpt-6-luna (high)\`:** \`5/5\` ok, \`4/5\` verified (\`80%\`, 1 out-of-diff FP on \`#480\`), \`44.4 s\` median, \`308k\` in / \`1,553\` out tokens.
 - **TreeDB + \`gpt-6-luna (max)\`:** \`4/5\` ok (1 timeout at \`600 s\` on \`#480\`), \`10/10\` verified on 4 PRs, \`406.7 s\` median, \`948k\` in / \`20,659\` out tokens.
