@@ -320,7 +320,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
 
   const llmsTxt = fs.readFileSync(path.join(DIST, "llms.txt"), "utf-8");
   const agentGuide = fs.readFileSync(path.join(DIST, "agents-llms.txt"), "utf-8");
-  assert.ok(agentGuide.includes("v0.20.0"), "missing v0.20.0 in the MCP guide");
+  assert.ok(agentGuide.includes("v0.21.0"), "missing v0.21.0 in the MCP guide");
   assert.ok(agentGuide.includes("review_context"), "missing review_context in the MCP guide");
   assert.ok(!agentGuide.includes("v0.15.0"), "stale v0.15.0 found in the MCP guide");
   assert.ok(!agentGuide.includes("v0.14.0"), "stale v0.14.0 found in the MCP guide");
@@ -1245,7 +1245,7 @@ test("the Cyber Neon homepage keeps agent links, setup instructions and evaluati
   }
   assert.match(home, /<h1>The local MCP engine<br\s*\/?>\s*<span>for coding agents\.<\/span><\/h1>/);
   assert.match(home, /class="trace".*id="trace-title".*id="agent-benchmarks".*id="how-it-works".*id="setup"/s);
-  assert.match(home, /TreeDB for Agents · Local MCP engine · v0\.20\.0.*<h1>.*Self-hosted CLI and MCP server for macOS and Linux/s);
+  assert.match(home, /TreeDB for Agents · Local MCP engine · v0\.21\.0.*<h1>.*Self-hosted CLI and MCP server for macOS and Linux/s);
   assert.match(home, /<h1>.*href="#setup"[^>]*>.*?Install TreeDB MCP.*?href="#trace-title"[^>]*>See a live catch.*?id="trace-title"/s);
   assert.ok(home.includes('href="https://github.com/tree-db/treedb-repo-mcp/releases/latest"'));
   assert.doesNotMatch(home, /VacuumIndexOnline|pull\/7287|vacuum_online|Pylint|pylint-4603/);

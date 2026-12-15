@@ -40,7 +40,7 @@ export const tokenCosts = [baseline, scoped].map(({ label, mean, perHit }) =>
 
 export const intro = {
   benefit: "Commit-exact code search, self-healing memory, automated PR code review, sub-ms trace observability, docs/OKF and multi-agent coordination—in one self-hosted binary for your IDE and GitHub org.",
-  platform: "Self-hosted CLI and MCP server for macOS and Linux · v0.20.0",
+  platform: "Self-hosted CLI and MCP server for macOS and Linux · v0.21.0",
   clients: "Works with Codex, Claude Code, Cursor, Gemini, OpenCode, Pi and Antigravity",
 };
 

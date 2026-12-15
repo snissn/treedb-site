@@ -8,7 +8,7 @@ export const cliInstall = [
   "  " + installer.replace("\n", "\n  "),
   "fi",
 ].join("\n");
-export const setupScope = "Run at your Git repo root. Setup edits settings and instructions. Pi uses an extension. Sync indexes all registered repos and may fetch GitHub data or a local model.";
+export const setupScope = "Run at your Git repo root. Setup edits client settings, skills and instructions. Sync indexes all registered repos and may fetch GitHub data or a local model.";
 export const lightRegistration = 'treedb-repo-mcp repo add --no-github --lexical-only "$(pwd)"';
 const registry = ["treedb-repo-mcp sync --config", "~/.config/treedb-mcp/repos.toml"];
 export const syncRegistry = registry.join(" ");
@@ -19,9 +19,10 @@ export const piExtension = "pi install npm:@snissn/pi-treedb";
 export const clients = [
   ["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["pi", "Pi"], ["agy", "Antigravity"],
 ].map(([id, label]) => {
+  const clientFlag = id === "agy" ? "antigravity" : id;
   const commands = id === "pi"
-    ? [...sync, piExtension]
-    : [`treedb-repo-mcp setup${continuation}--client ${id === "agy" ? "antigravity" : id}`, ...sync];
+    ? [`treedb-repo-mcp setup${continuation}--client pi`, ...sync, piExtension]
+    : [`treedb-repo-mcp setup${continuation}--client ${clientFlag}`, ...sync];
   const code = [cliInstall, ...commands].join("\n");
   const prompt = [
     `Set up TreeDB for ${label} in this Git repository. See https://treedb.ai/llms.txt for reference.`,

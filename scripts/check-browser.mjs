@@ -392,8 +392,8 @@ async function checkQuickstart(page) {
     assert.ok(command.includes("sync --config ~/.config/treedb-mcp/repos.toml\ntreedb-repo-mcp repos status"));
     assert.match(prompt, /treedb\.ai\/llms\.txt/);
     if (label === "Pi") {
+      assert.ok(command.includes("setup --client pi"));
       assert.ok(text.includes("pi install npm:@snissn/pi-treedb"));
-      assert.doesNotMatch(command, /setup --client/);
     } else {
       assert.ok(command.includes("setup --client " + label.split(" ")[0].toLowerCase()));
     }

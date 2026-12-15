@@ -389,7 +389,7 @@ test("docs share CLI examples and keep alternative imports separate", async () =
       : [exampleSource, ...examples.map(e => e.code)]) {
       assert.ok(page.includes(value), path + " " + value);
     }
-    if (mcp) assert.match(page, /v0\.20\.0/);
+    if (mcp) assert.match(page, /v0\.21\.0/);
     assert.doesNotMatch(page, /upcoming in the next tagged release/);
   }
 });
