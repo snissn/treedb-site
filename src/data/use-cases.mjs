@@ -1,4 +1,3 @@
-import { example } from "./agents.mjs";
 import { findings } from "./workloads.mjs";
 import { goResult } from "./go.mjs";
 import { searchExample } from "./product.mjs";
@@ -60,39 +59,39 @@ export const databaseCases = [
 
 export const agentCases = [
   {
-    id: "code-docs-mcp", title: "Trace a bug with a coding agent",
-    summary: "Follow a false warning in Pylint to the function in variables.py.",
-    primary: ["https://treedb.ai/#trace-title", "Follow the Pylint report"],
-    detail: example.answer + " Try the first step with your own issue ID and report.",
-    links: [["https://treedb.ai/#setup", "Connect your agent"], ["#agent-memory", "Save for the next session"], ["/benchmarks#agent-results", "See the Pylint result"]],
-  },
-  {
-    id: "agent-memory", title: "Resume the investigation",
-    summary: "Carry the evidence into a fresh chat.",
-    primary: ["https://treedb.ai/#how-it-works", "Try the three prompts"],
-    detail: "Save the findings in the first chat. Start a new chat in the same repo and branch, then send the same issue ID and report with the last prompt. Check the cited lines before you edit.",
-    links: [["#code-docs-mcp", "Start with a bug report"], ["https://treedb.ai/#multi-agent-coordination", "Coordinate several agents"]],
-  },
-  {
-    id: "code-review", title: "Review pull requests with review_context",
-    summary: "Assemble diff-aware callers, tests and drift-checked memories in one call.",
-    primary: ["/docs#code-review-setup", "Configure automated PR reviews"],
-    detail: "Connect your reviewer with --profile=review so the first tool call returns changed symbols, untouched callers, untouched test files and commit-checked memories pinned to head_sha. Enable [auto_review] in repos.toml to run allowlisted PR reviews automatically with codex-alpha, codex, agy, claude, gemini, opencode or a custom command.",
+    id: "code-review", title: "Automated PR code review",
+    summary: "Run commit-exact PR reviews in your IDE or across your GitHub org.",
+    primary: ["https://treedb.ai/#how-it-works", "Configure PR review"],
+    detail: "Call review_context(base_ref, ref) to assemble touched symbols, untouched callers, tests and drift-checked memories in one round trip (<8.5 KB --profile=review schema). Run interactively in any MCP client or enable [auto_review] in repos.toml across 7 CLI harnesses (codex-alpha, codex, claude, gemini, opencode, agy, command) alongside Codex and CodeRabbit.",
     finding: findings["code-review"],
-    links: [["/benchmarks#code-review-bench", "Inspect code review benchmarks"], ["#enterprise-rag-pr-bot", "Run the local PR review demo"]],
+    links: [["/benchmarks#code-review-bench", "See PR review benchmarks"], ["/docs#code-review-setup", "Daemon setup & shadow mode"]],
   },
   {
-    id: "enterprise-rag-pr-bot", title: "Look up a customer or review a PR",
-    summary: "Match two aliases or flag outdated pricing code.",
+    id: "code-docs-mcp", title: "Commit-exact code search and call graphs",
+    summary: "Search symbols, callers and blast radius pinned to ref=HEAD with zero drift.",
+    primary: ["https://treedb.ai/#setup", "Connect your agent"],
+    detail: "When a branch is ahead of the indexed base commit, TreeDB computes git diff-tree and overlays git cat-file blobs in memory so queries never return stale code. Includes O(1) depth-3 blast radius and pure-Go cross-repo HTTP route matching.",
+    links: [["/docs#commit-pinning", "Pin searches to HEAD"], ["/benchmarks#agent-suites", "See 4 GiB Linux survival"]],
+  },
+  {
+    id: "agent-memory", title: "Self-healing agent memory and handoffs",
+    summary: "Carry verified findings into a fresh session and auto-flag stale code.",
+    primary: ["https://treedb.ai/#how-it-works", "Copy the handoff prompt"],
+    detail: "Attach timeless architectural invariants to linked_paths and linked_symbols with memory_retain, or save branch progress with memory_handoff. When a linked file changes, recall emits stale_code_warning before an agent acts on outdated notes.",
+    links: [["/docs#agent-memory", "Memory & handoff guide"], ["https://treedb.ai/#multi-agent-coordination", "Coordinate several agents"]],
+  },
+  {
+    id: "enterprise-rag-pr-bot", title: "Runnable customer RAG and PR review demos",
+    summary: "Match aliased customer records or flag outdated pricing callers locally.",
     primary: ["/docs#install", "Install the CLI"],
-    detail: "Install the agent CLI first. With Git and Python 3 available, clone the examples once. Run either script from the repository root.",
+    detail: "Install the agent CLI first. With Git and Python 3 available, clone the examples once and run either self-contained script from the repository root.",
     links: [["/docs#publish-pack", "Publish an index"]],
   },
   {
-    id: "llm-observability", title: "Inspect agent traces",
-    summary: "Find the slowest step in a single request.",
+    id: "llm-observability", title: "Inspect local agent traces",
+    summary: "Find the slowest step in a 50-span agent request in 0.58 ms.",
     primary: ["/docs#dashboard", "Set up the dashboard"],
-    detail: "After registering a repository, configure local trace exporters and start the receiver. Restart the client, send a request and open the dashboard at http://127.0.0.1:7337/dashboard.",
+    detail: "After registering a repository, configure local OTLP trace exporters and start the receiver. Restart the client, send a request and open the dashboard at http://127.0.0.1:7337/dashboard.",
     finding: findings.observability + " ClickHouse was faster on full scans of seven or thirty days.",
     links: [["/benchmarks#llm-observability", "Compare trace queries"]],
   },

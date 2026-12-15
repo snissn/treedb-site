@@ -44,13 +44,11 @@ test("each homepage shares its examples and outcomes with the relevant reference
   const { goQuickstart } = await import("../src/data/go.mjs");
   const { clickhouseQueries } = await import("../src/data/queries.mjs");
   const agentGuide = readFileSync("dist/agents.md", "utf8");
-  const score = "https://github.com/tree-db/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/results.json#L6673-L6710";
   for (const file of ["agent-home/index.html", "agent-use-cases/index.html", "agents.md",
     "agent-use-cases.md", "agents-llms.txt", "agent-llms-full.txt", "agent-benchmarks/index.html", "agent-benchmarks.md"]) {
     const text = readFileSync("dist/" + file, "utf8");
-    assert.ok(text.includes("Pylint") && text.includes("variables.py"), file + " lost the Pylint example");
-    assert.doesNotMatch(text, /Find the test (that protects local edits|to run after a change)|git_pull_test\.go|TestPullRepoFastForward/);
-    if (!file.startsWith("agent-use-cases")) assert.ok(text.includes(score), file + " missing the recorded result");
+    assert.ok(text.includes("review_context"), file + " lost review_context");
+    assert.doesNotMatch(text, /Pylint|pylint-4603|#try-pylint|Find the test (that protects local edits|to run after a change)|git_pull_test\.go|TestPullRepoFastForward/);
   }
   for (const { code, href } of example.steps) {
     assert.ok(agents.includes(code) && agents.includes(href));
@@ -391,7 +389,7 @@ test("docs share CLI examples and keep alternative imports separate", async () =
       : [exampleSource, ...examples.map(e => e.code)]) {
       assert.ok(page.includes(value), path + " " + value);
     }
-    if (mcp) assert.match(page, /v0\.18\.1/);
+    if (mcp) assert.match(page, /v0\.20\.0/);
     assert.doesNotMatch(page, /upcoming in the next tagged release/);
   }
 });
@@ -417,70 +415,33 @@ test("ClickBench labels, SQL links and timings match the source rows", async () 
   }
 });
 
-test("the Pylint example leads to the same handoff prompts and four measured setups", async () => {
-  const { exercise, filePilot, pylint } = await import("../src/data/agents.mjs");
+test("the code review workflows stay in sync across HTML, Markdown and LLM guides", async () => {
+  const { ablationSummary, example, reviewSpecimen } = await import("../src/data/agents.mjs");
   const { prompts } = await import("../src/content/agent-examples.ts");
-  assert.deepEqual(prompts.map(p => p.id), ["callers", "handoff", "review"]);
-  assert.match(prompts[0].code, /bug report at HEAD/);
-  assert.match(prompts[1].code, /memory_handoff.*issue ID as the namespace/);
-  assert.match(prompts[2].code, /memory_pack.*issue ID as the namespace.*HEAD/);
-  for (const file of ["agent-home/index.html", "agent-docs/index.html", "agent-use-cases/index.html",
-    "agents.md", "agent-docs.md", "agent-use-cases.md", "agents-llms.txt", "agent-llms-full.txt"]) {
-    const text = readFileSync("dist/" + file, "utf8");
-    const [first, save, resume] = prompts.map(p => text.indexOf(p.code));
-    assert.ok(first >= 0 && first < save && save < resume, file + " lost the handoff sequence");
-  }
-  const revision = "1e55ae64624d28c5fe8b63ad7979880ee2e6ef3f";
-  assert.ok(exercise.checkout.includes(revision) && pylint.file.includes(revision));
-  assert.match(exercise.report, /4603.*import abc.*# type: abc\.ABC/s);
+  assert.deepEqual(prompts.map(p => p.id), ["review", "daemon", "handoff"]);
+  assert.match(prompts[0].code, /review_context/);
+  assert.match(prompts[1].code, /\[auto_review\]/);
+  assert.match(prompts[2].code, /memory_handoff.*memory_pack/s);
   for (const file of ["agent-home/index.html", "agents.md", "agents-llms.txt", "agent-llms-full.txt"]) {
-    const text = readFileSync("dist/" + file, "utf8").replaceAll("&amp;", "&");
-    assert.ok(text.includes(exercise.checkout) && text.includes(exercise.report), file + " lost the Pylint exercise");
+    const text = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+    const [review, daemon, handoff] = prompts.map(p => text.indexOf(p.code));
+    assert.ok(review >= 0 && review < daemon && daemon < handoff, file + " lost the code review workflow sequence");
+    assert.ok(text.includes(reviewSpecimen.title) && text.includes(reviewSpecimen.href), file + " lost the live PR review specimen");
+    assert.ok(text.includes(ablationSummary.headline), file + " lost the 5-PR ablation headline");
+    for (const step of example.steps) assert.ok(text.includes(step.href), file + " missing " + step.href);
   }
-  for (const file of ["agent-docs.md", "agents-llms.txt", "agent-benchmarks.md", "agents.md", "agent-llms-full.txt"]) {
+  for (const file of ["agent-docs.md", "agents-llms.txt", "agent-benchmarks.md", "agents.md", "agent-llms-full.txt", "agent-home/index.html", "agent-docs/index.html", "agent-use-cases/index.html", "agent-benchmarks/index.html"]) {
     const text = readFileSync("dist/" + file, "utf8");
-    assert.match(text, /Pylint/);
-    assert.doesNotMatch(text, /grader checked filenames only|graded file identification only/);
-  }
-  assert.deepEqual(filePilot.rows.map(row => row.slice(1)), [
-    ["No match", "10/20", "53,762"], ["variables.py", "10/20", "59,892"],
-    ["No match", "12/20", "85,653"], ["variables.py and function", "15/20", "58,638"],
-  ]);
-  for (const file of ["agent-benchmarks/index.html", "agent-benchmarks.md", "agents.md"]) {
-    const text = readFileSync("dist/" + file, "utf8");
-    for (const value of [...Object.values(pylint), ...filePilot.headers, ...filePilot.rows.flat(), "pylint/constants.py", "18,401", "21,224", "39,625", "https://treedb.ai/#try-pylint"]) {
-      assert.ok(text.includes(value), file + " missing " + value);
-    }
+    assert.doesNotMatch(text, /Pylint|pylint-4603|#try-pylint/);
   }
 });
 
-test("visitors can query a public code pack before registering a repository", async () => {
-  const { trial, example, pylint } = await import("../src/data/agents.mjs");
+test("agent client setup stays consistent and uses the verified installer", async () => {
   const { cliInstall, setupScope, clients, autoSetup } = await import("../src/data/setup.ts");
-  assert.equal(trial.query.replace(/\\\n\s*/g, ""),
-    "treedb-repo-mcp query --pack tree-db/treedb-repo-mcp --remote-range --top-k 1 --target symbol scoped_handoff");
-  const source = "https://github.com/tree-db/treedb-repo-mcp/blob/94bd6878e2353ad000dcf4ba42ad65e2489ab9a1/benchmarks/agent-evals/";
-  assert.deepEqual(example.steps.map(step => step.href), [
-    "https://github.com/pylint-dev/pylint/issues/4603",
-    source + "run_agent_evals.py#L742-L779",
-    "https://github.com/pylint-dev/pylint/blob/1e55ae64624d28c5fe8b63ad7979880ee2e6ef3f/pylint/checkers/variables.py#L1823-L1842",
-  ]);
-  assert.equal(trial.href, source + "run_agent_evals.py#L711-L810");
-  assert.equal(trial.path, "benchmarks/agent-evals/run_agent_evals.py");
-  assert.equal(trial.symbol, "run_gemini_scoped_handoff_agent");
-  assert.ok(pylint.handoff.startsWith(trial.href.split("#")[0] + "#"));
   assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null; then\n\s+curl .*?\| sh\nfi$/s);
   assert.ok(autoSetup.startsWith(cliInstall));
-  assert.doesNotMatch(cliInstall + trial.query, /\b(setup|sync|repo add|git clone)\b/);
-  for (const file of ["agent-home/index.html", "agents.md", "agents-llms.txt", "agent-llms-full.txt"]) {
-    const content = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"').replaceAll("&gt;", ">");
-    for (const value of [cliInstall, trial.query, trial.symbol, trial.path, trial.href, ...example.steps.map(step => step.href)]) {
-      assert.ok(content.includes(value), file + " missing " + value);
-    }
-  }
   const site = readFileSync("dist/agent-home/index.html", "utf8");
-  assert.ok(site.indexOf('href="#public-search"') >= 0);
-  assert.match(site, /id="trace-title".*id="setup".*id="how-it-works".*id="public-search"/s);
+  assert.match(site, /id="trace-title".*id="agent-benchmarks".*id="how-it-works".*id="setup"/s);
   const setup = site.split('id="setup"')[1].split("</section>")[0];
   assert.ok(setup.includes(setupScope) && setup.indexOf(setupScope) < setup.indexOf("data-copy-target"));
   for (const client of clients) {

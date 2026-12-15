@@ -36,8 +36,12 @@ export const engineOperations = [
 ];
 export const agents = [
   {
-    href: "#agent-results", title: "Finding files for an issue", tab: "Agent tasks", key: "token-diet",
-    summary: `The agent found a relevant file on ${agentResults.swe.resultHits}/${agentResults.swe.total} issues with a scoped TreeDB handoff and ${agentResults.swe.baselineHits}/${agentResults.swe.total} with grep and file reads. Mean token use rose.`,
+    href: "#code-review-bench", title: "Automated PR code review", tab: "Code review", key: "code-review",
+    summary: "review_context cut PR payloads 279×–6,988× vs. grep/read (28.5–35.1 KB in 52–253 ms p50) and found 14 verified bugs (0 FP) on gpt-6.2-sol (medium) vs. Codex’s 4 exact-head findings.",
+  },
+  {
+    href: "#agent-results", title: "Coding agent localization & diagnosis", tab: "Agent tasks", key: "token-diet",
+    summary: `Across 20 SWE-bench Verified issues, scoped TreeDB handoffs matched ${agentResults.swe.resultHits}/${agentResults.swe.total} vs. ${agentResults.swe.baselineHits}/${agentResults.swe.total} with grep (-27.3% tokens per match); on ORCA-Bench, active-fault diagnosis rose from 12/23 to 20/23.`,
   },
   {
     href: "#agent-suites", title: "Indexing large repositories", tab: "Indexing", key: "codegraph",
@@ -50,10 +54,6 @@ export const agents = [
   {
     href: "#compat-adapters", title: "Search and memory APIs", tab: "APIs", key: "compat",
     summary: "On a 10,000-document bulk load, OpenSearch ingested 40,149 docs/s and TreeDB’s compatibility API ingested 32,561 docs/s.",
-  },
-  {
-    href: "#code-review-bench", title: "Automated PR code review", tab: "Code review", key: "code-review",
-    summary: "Single-call review_context cut PR context payloads 279×–6,988× vs. grep/read baselines (28.5–35.1 KB) in 52–253 ms p50 with zero commit drift.",
   },
   {
     href: "#llm-observability", title: "LLM trace lookup", tab: "Traces", key: "observability",

@@ -5,7 +5,7 @@ Sunrise Mix is the visual foundation for every page on treedb.dev. Open [Palette
 ## Product boundaries
 
 - **TreeDB.dev introduces the database engine.** Lead with the work people can do with their data. Follow documents, search and analytics with a concrete example, a way to try it and a benchmark that measures that workload. Present embedding in Go and running a server as deployment choices. State compatibility and release limits next to the relevant option.
-- **TreeDB.ai introduces the MCP server for coding agents.** Follow one issue through repository search, a handoff and a verified result. Keep the installer, tool reference, agent examples and evaluation methods on this host.
+- **TreeDB.ai introduces commit-exact PR code review and the MCP server for coding agents.** Lead with real grounded PR review catches, `review_context` payload/latency benchmarks, and the two ways to run it (interactive IDE `--profile=review` and autonomous org `[auto_review]` daemon across 7 CLI harnesses), backed by commit-exact search, self-healing memory and 4 GiB indexing survival. Keep the installer, tool reference, agent workflows and evaluation methods on this host.
 - Keep the product consistent from the headline to the download. Navigation, guides, benchmark links, share images, Markdown and LLM references should match the current site. Label a link to the other product explicitly. Apply the same rule when adding pages.
 
 ## TreeDB.ai palette studio
@@ -29,15 +29,12 @@ Use the system fallbacks in `--font-display`, `--font-body` and `--font-code` if
 [AgentSite](src/agents/AgentSite.astro) owns the header, navigation, theme and
 footer for the homepage, Docs, Use Cases and Benchmarks. Pair the TreeDB mark
 with a bright `.ai` suffix. [AgentHome](src/agents/AgentHome.astro) introduces
-the MCP server and [AgentSections](src/content/AgentSections.astro) tells the
-repository story. Use lime for the main action and cyan for source links. Keep the branching index
-static and separate from the text. Give visitors separate paths to install the MCP server
-and to see a worked example without installing. Follow one real issue from the
-report through the agent’s actions to an answer a developer can check. Use that
-same issue in the benchmark. Show what the grader counted, what it missed and
-what the run cost. Link to the report, pinned code and recorded result. Give
-readers a way to try the workflow on their own code. Distinguish a public CLI
-lookup from running the evaluation. Keep the shared Workbench and DataTable
+TreeDB MCP Code Review and [AgentSections](src/content/AgentSections.astro) presents
+a live inline PR review catch, the 5-PR model ablation vs. Codex and CodeRabbit,
+the two review modes (interactive IDE and autonomous org daemon), client setup
+and the underlying MCP platform pillars. Use lime for the main action and cyan for source links. Keep the branching index
+static and separate from the text. Give visitors separate paths to install and enable review
+and to inspect a real live PR catch without installing. Keep the shared Workbench and DataTable
 semantics when adapting the layout for phones.
 
 Start in Cyber Neon dark on either system preference. Apply an explicit light or

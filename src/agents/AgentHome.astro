@@ -1,6 +1,8 @@
 ---
-import { example, intro } from "../data/agents.mjs";
+import { ablationSummary, codeReviewTracker, example, highlights, intro, reviewSpecimen } from "../data/agents.mjs";
 import Group from "../components/Group.astro";
+import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
 import Icon from "../studio/agents/Icon.astro";
 import TreeScene from "../studio/agents/TreeScene.astro";
 import AgentSite from "./AgentSite.astro";
@@ -9,13 +11,13 @@ import AgentSite from "./AgentSite.astro";
   <div class="hero">
     <div class="rail">
       <div class="intro">
-        <p class="eyebrow">TreeDB for Agents · MCP server · Pre-alpha</p>
-        <h1>Local code search<br /><span>and memory.</span></h1>
+        <p class="eyebrow">TreeDB for Agents · MCP Code Review · v0.20.0</p>
+        <h1>Commit-exact code review<br /><span>for your AI agents.</span></h1>
         <p class="benefit">{intro.benefit}</p>
         <p class="compatibility"><strong>{intro.platform}</strong><br />{intro.clients}</p>
         <div class="actions">
-          <a class="primary" href="#setup"><Icon name="terminal" size={20} /> Install TreeDB MCP</a>
-          <a href="#trace-title">See an example <Icon name="arrow" /></a>
+          <a class="primary" href="#setup"><Icon name="terminal" size={20} /> Install &amp; enable review</a>
+          <a href="#trace-title">See a live PR catch <Icon name="arrow" /></a>
         </div>
       </div>
       <div class="field"><TreeScene /></div>
@@ -26,8 +28,8 @@ import AgentSite from "./AgentSite.astro";
       <div class="trace-heading">
         <h2 id="trace-title">{example.title}</h2>
         <Group layout="row">
-          <a href="#how-it-works">Try the prompts <Icon name="arrow" size={16} /></a>
-          <a href="#agent-benchmarks">See the results <Icon name="arrow" size={16} /></a>
+          <a href="#how-it-works">Configure PR review <Icon name="arrow" size={16} /></a>
+          <a href="#agent-benchmarks">See the proof <Icon name="arrow" size={16} /></a>
         </Group>
         <p>{example.answer}</p>
       </div>
@@ -42,5 +44,43 @@ import AgentSite from "./AgentSite.astro";
       </ol>
     </div>
   </section>
-  <div class="rail guide"><slot /></div>
+  <div class="rail guide">
+    <section class="chapter" id="agent-benchmarks">
+      <div class="panel">
+        <div class="review-specimen" aria-label="Live TreeDB inline PR review catch">
+          <div class="specimen-bar">
+            <span class="specimen-repo">{reviewSpecimen.repo}</span>
+            <span class="specimen-file">{reviewSpecimen.file}</span>
+          </div>
+          <div class="specimen-diff">
+            {reviewSpecimen.diffLines.map(line => (
+              <div class={`diff-row diff-row--${line.kind}`}>
+                <span class="diff-num">{line.num}</span>
+                <code>{line.text}</code>
+              </div>
+            ))}
+          </div>
+          <div class="specimen-comment">
+            <p class="specimen-severity">{reviewSpecimen.severity}</p>
+            <h3>{reviewSpecimen.title}</h3>
+            <p>{reviewSpecimen.body}</p>
+            <p class="specimen-fix"><strong>Suggestion:</strong> {reviewSpecimen.suggestion}</p>
+            <p class="specimen-meta"><span>{reviewSpecimen.telemetry}</span> <a href={reviewSpecimen.href}>Inspect live GitHub review ↗</a></p>
+          </div>
+        </div>
+        <Group>
+          <Kicker>Measured proof · Tooling vs. model ablation</Kicker>
+          <h2>Stronger catches across model tiers, not just the newest model</h2>
+          <p>{ablationSummary.headline}</p>
+          <Metrics label="TreeDB PR code review benchmark highlights" items={highlights} />
+          <p>{ablationSummary.pareto}</p>
+          <Group layout="row">
+            <a href="/benchmarks#code-review-bench">Full Codex &amp; CodeRabbit comparison →</a>
+            <a href={codeReviewTracker}>Wave 5 tracker ↗</a>
+          </Group>
+        </Group>
+      </div>
+    </section>
+    <slot />
+  </div>
 </AgentSite>

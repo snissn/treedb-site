@@ -1,12 +1,12 @@
 import { engineIntro } from "../src/data/product.mjs";
-import { agentResults, evaluationSource, example, exercise, intro, pylint, trial } from "../src/data/agents.mjs";
+import { ablationSummary, agentResults, codeReviewRelease, codeReviewTracker, evaluationSource, example, intro, reviewSpecimen } from "../src/data/agents.mjs";
 import { atlasDataSize, atlasReads, atlasSearch } from "../src/data/atlas.mjs";
 import { best, first, median } from "../src/data/clickbench.mjs";
 import { searchBenchEvidence } from "../src/data/searchbench.mjs";
-import { autoSetup, clients, cliInstall, lightRegistration, piExtension, releaseUrl, syncRegistry } from "../src/data/setup.ts";
+import { autoSetup, clients, lightRegistration, piExtension, releaseUrl, syncRegistry } from "../src/data/setup.ts";
 import { prompts } from "../src/content/agent-examples.ts";
 import { parquetZip, snapshotZip } from "../src/data/snapshot.mjs";
-import { okfSource, sourceRequirements } from "../src/content/docs-examples.ts";
+import { sourceRequirements } from "../src/content/docs-examples.ts";
 
 const { indexed, noIndex, medianIngest, splitBuild, codecSpeed } = searchBenchEvidence;
 const { swe } = agentResults;
@@ -35,49 +35,31 @@ ${example.answer}
 
 ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). ${step.detail}`).join("\n")}
 
-[The run log](${pylint.result}) shows a match on one of the two files in the reference patch. [Compare the four setups](https://treedb.ai/benchmarks#agent-results).`;
+### Live inline PR review catch (\`${reviewSpecimen.repo}\` · \`${reviewSpecimen.file}\`)
 
-export const agentPrompts = `## Pick up a bug in a fresh session
+- **${reviewSpecimen.severity}:** ${reviewSpecimen.title}
+- ${reviewSpecimen.body}
+- **Suggestion:** ${reviewSpecimen.suggestion}
+- ${reviewSpecimen.telemetry} ([Inspect live GitHub review](${reviewSpecimen.href}))
 
-Give your connected agent a bug report and its issue ID. Run Trace and Save in the same chat. Start a new chat on the same repository and branch, then send the same ID and report with Resume.
+[Compare TreeDB vs. Codex and CodeRabbit](https://treedb.ai/benchmarks#code-review-bench) · [Wave 5 tracker](${codeReviewTracker})`;
 
-${prompts.map(({ label, code }) => `### ${label}\n\n> ${code}`).join("\n\n")}
+export const agentPrompts = `## Two ways to run TreeDB Code Review
 
-### Try the original Pylint report
+1. **Interactive IDE review (\`--profile=review\`):** Connect Claude Code, Codex, Cursor, Gemini, OpenCode, Pi or Antigravity (\`<8.5 KB\` schema) so your agent calls \`review_context\` first.
+2. **Autonomous org PR daemon (\`[auto_review]\`):** Run \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337\` on your own host, allowlist \`github.com/<your-org>/*\`, and post grounded inline PR reviews alongside Codex and CodeRabbit across 7 CLI harnesses.
 
-Download the [revision from the pilot](${pylint.task}) into a new folder. [Connect your agent](https://treedb.ai/#setup) inside \`pylint-4603\`.
+${prompts.map(({ label, code }) => `### ${label}\n\n\`\`\`text\n${code}\n\`\`\``).join("\n\n")}`;
 
-\`\`\`sh
-${exercise.checkout}
-\`\`\`
+export const codeTrial = `## Tooling vs. model ablation (5 live PRs)
 
-Send this report with Trace and again with Resume. Use Save between chats.
+${ablationSummary.headline}
 
-\`\`\`text
-${exercise.report}
-\`\`\`
+${ablationSummary.pareto}
 
-Compare your agent’s answer with [the original function](${pylint.file}). The pilot used [its own runner](${trial.href}).`;
+Scope & caveats: ${ablationSummary.scope} ${ablationSummary.caveat}`;
 
-export const codeTrial = `## ${trial.title}
-
-${trial.detail}
-
-[Run this lookup in a terminal](https://treedb.ai/#public-search) on macOS or Linux. Skip the [installer](https://treedb.ai/install.sh) if you have \`treedb-repo-mcp\`.
-
-\`\`\`sh
-${cliInstall}
-\`\`\`
-
-The CLI caches index blocks locally. No agent, GitHub token or repository registration required.
-
-\`\`\`sh
-${trial.query}
-\`\`\`
-
-Look for \`${trial.symbol}\` in [${trial.path}](${trial.href}). The line number and commit can change as the index updates.`;
-
-export const agentInstall = `[Choose one client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or [download a binary](${releaseUrl}) for macOS or Linux.
+export const agentInstall = `[Choose one client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or [download v0.20.0](${releaseUrl}) for macOS or Linux.
 
 The commands below reuse an installed CLI and configure **all detected clients**. Run them in your Git repository root. Review the [installer](https://treedb.ai/install.sh) first. Setup changes client settings and instructions. Sync indexes all registered repositories and may fetch GitHub issues, pull requests and a local model.
 
@@ -87,12 +69,12 @@ ${autoSetup}
 
 For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. To skip GitHub indexing and automatic model setup for a new registry, replace the registration line with \`${lightRegistration}\`. Existing registry defaults still apply. [Review setup options](https://treedb.ai/docs#install).
 
-Look for green health and zero commit lag. Restart your client and [investigate a bug](https://treedb.ai/#try-pylint). If the client can’t find the CLI, add the install directory to its \`PATH\` or use the full path from \`command -v treedb-repo-mcp\` in its MCP settings.`;
+Look for green health and zero commit lag. Restart your client and [configure PR code review](https://treedb.ai/#how-it-works). If the client can’t find the CLI, add the install directory to its \`PATH\` or use the full path from \`command -v treedb-repo-mcp\` in its MCP settings.`;
 
-const integrations = `- [Pack registry](https://tree-db.github.io/treedb-repo-mcp/v1/registry.json) for published indexes. The earlier \`v0.16.0\` release [used snissn/gomap@4baa97d4](https://github.com/tree-db/treedb-repo-mcp/blob/v0.16.0/go.mod).
-- [Agent examples](https://treedb.ai/use-cases.md) cover \`examples/pr-review-demo/\` and \`examples/customer-rag-demo/\`. Generate client templates with \`treedb-repo-mcp setup --emit-templates <dir>\`.
+const integrations = `- [Pack registry](https://tree-db.github.io/treedb-repo-mcp/v1/registry.json) for published indexes.
+- [Agent workflows](https://treedb.ai/use-cases.md) cover automated PR review (\`[auto_review]\`), \`examples/pr-review-demo/\` and \`examples/customer-rag-demo/\`. Generate client templates with \`treedb-repo-mcp setup --emit-templates <dir>\`.
 - [Memory integrations](https://treedb.ai/agents.md) include \`memory-serve --compat=server-memory\` with optional \`--auto-compact-interval\`. For Mem0 see \`--enable-mem0-api\`, \`adapters/mem0/\` and \`integrations/mem0-treedb/\`.
-- [OKF v0.3 source build at 745a9bcc](${okfSource}) supports \`doc_graph\` modes \`summary\`/\`citations\`/\`cited_by\`/\`path\`/\`okf\`. The \`okf\` mode is unavailable in v0.18.1. On a 21-query evaluation across four bundles, Recall@1 was 0.9524, MRR@10 was 0.9762 and TreeDB search p50 \`0.83 ms\`.`;
+- [OKF v0.3 support in v0.20.0 (745a9bcc)](${codeReviewRelease}) supports \`doc_graph\` modes \`summary\`/\`citations\`/\`cited_by\`/\`path\`/\`okf\` and \`okf:*\` filters (Recall@1 \`0.9524\`, MRR@10 \`0.9762\`, TreeDB search p50 \`0.83 ms\`).`;
 
 export function databaseGuide({ goGuide, moreGo, sourceGuide }) {
   return `${databaseIntro}
@@ -144,7 +126,7 @@ export const agentGuide = `# TreeDB for Agents
 
 > ${intro.benefit} ${intro.platform}.
 
-${preview} [Source and releases](https://github.com/snissn/treedb-repo-mcp).
+${preview} [Source and releases (v0.20.0)](https://github.com/tree-db/treedb-repo-mcp).
 
 ${agentExample}
 
@@ -154,11 +136,11 @@ ${agentInstall}
 
 ${agentPrompts}
 
-Check the cited lines against the same revision. For a specific commit, pass its SHA as \`ref\` to \`find_symbol\`, \`code_graph\` and \`get_file_context\`. Use \`ref="HEAD"\` for the current commit. Uncommitted edits are outside that snapshot.
+Check the cited lines against the same revision. For a specific commit, pass its SHA as \`ref\` to \`review_context\`, \`find_symbol\`, \`code_graph\` and \`get_file_context\`. Use \`ref="HEAD"\` for the current commit. Uncommitted edits are outside that snapshot.
 
-- [Pylint example and handoff prompts](https://treedb.ai/agents.md)
-- [Setup, repository configuration and document search](https://treedb.ai/docs.md)
-- [Agent pilot](${evaluationSource}). On ${swe.total} SWE-bench issues, the agent identified a file from the reference patch ${swe.resultHits} times with TreeDB and a scoped handoff versus ${swe.baselineHits} with grep and file reads. Mean tokens increased (${swe.meanTokens}). These scores count matching filenames. The pilot didn’t test fixes.
+- [Code review overview and prompts](https://treedb.ai/agents.md)
+- [Setup, auto-review daemon and document search](https://treedb.ai/docs.md)
+- [Agent evaluations](${evaluationSource}). On ${swe.total} SWE-bench issues, scoped TreeDB handoffs matched ${swe.resultHits}/${swe.total} vs. ${swe.baselineHits}/${swe.total} with grep (${swe.tokens} tokens per match).
 - [Benchmarks and methodology](https://treedb.ai/benchmarks.md)
 - [Full reference and tool arguments](https://treedb.ai/llms-full.txt)
 

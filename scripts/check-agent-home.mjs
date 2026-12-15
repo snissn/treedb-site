@@ -1,7 +1,7 @@
 import { useWorker } from "./worker-preview.mjs";
 import assert from "node:assert/strict";
-import { clients, cliInstall, setupScope } from "../src/data/setup.ts";
-import { example, exercise, pylint, trial } from "../src/data/agents.mjs";
+import { clients, setupScope } from "../src/data/setup.ts";
+import { example, reviewSpecimen } from "../src/data/agents.mjs";
 import { prompts, servers } from "../src/content/agent-examples.ts";
 import { presets, lightPresets } from "../public/agent-palette/theme.js";
 
@@ -84,10 +84,8 @@ export async function checkFirstVisit(page, hero, trace) {
   await page.locator(trace + ' a[href="#agent-benchmarks"]').click();
   assert.equal(new URL(page.url()).hash, "#agent-benchmarks");
   const pilot = page.locator("#agent-benchmarks");
-  assert.ok(await pilot.locator(`a[href="${pylint.result}"]`).isVisible());
-  assert.ok(await pilot.locator('a[href="/benchmarks#agent-results"]').count());
-  await pilot.locator('a[href="#public-search"]').click();
-  assert.equal(new URL(page.url()).hash, "#public-search");
+  assert.ok(await pilot.locator(`a[href="${reviewSpecimen.href}"]`).isVisible());
+  assert.ok(await pilot.locator('a[href="/benchmarks#code-review-bench"]').count());
 }
 
 async function checkWorkbench(page, touch = false) {
@@ -99,20 +97,6 @@ async function checkWorkbench(page, touch = false) {
     assert.equal(await button.innerText(), "Copied");
     assert.equal(await page.evaluate(() => window.copied), expected);
   };
-  const exercisePanel = el("#try-pylint");
-  await exercisePanel.locator("summary").press("Enter");
-  for (const [index, code] of [exercise.checkout, exercise.report].entries()) {
-    const sample = exercisePanel.locator(".code-sample").nth(index);
-    assert.equal(await sample.locator("pre").textContent(), code);
-    await copy(sample.getByRole("button"), code);
-  }
-  await exercisePanel.locator("summary").press("Enter");
-  const samples = el("#public-search .code-sample");
-  for (const [index, code] of [cliInstall, trial.query].entries()) {
-    assert.equal(await samples.nth(index).locator("pre").textContent(), code);
-    await copy(samples.nth(index).getByRole("button"), code);
-  }
-  assert.equal(await el("#public-search strong").last().innerText(), trial.symbol);
   assert.ok((await el("#setup").innerText()).includes(setupScope));
   await el("#agents-tab-claude").press("ArrowRight");
   await checkFocus(el("#agents-tab-codex"));
@@ -138,17 +122,7 @@ async function checkWorkbench(page, touch = false) {
     assert.equal(await el("#try-" + prompt.id + " pre").textContent(), prompt.code);
     await copy(el("#how-it-works [data-copy-active]"), prompt.code);
   }
-  await el('#setup a[href="#try-callers"]').click();
-  await el("#try-callers").waitFor({ state: "visible" });
-  await el('#how-it-works a[href="#try-handoff"]').click();
-  await el("#try-handoff").waitFor({ state: "visible" });
-  await page.goBack();
-  await el("#try-callers").waitFor({ state: "visible" });
-  await page.goForward();
-  await el("#try-handoff").waitFor({ state: "visible" });
-  await el('#how-it-works a[href="#try-review"]').press("Enter");
-  await el("#try-review").waitFor({ state: "visible" });
-  await el("#search-skill details").first().locator("summary").press("Enter");
+  await el("#search-skill details").nth(1).locator("summary").press("Enter");
   const before = page.url();
   await el("#qs-tab-memory").press("Enter");
   await copy(el("#search-skill [data-copy-active]"), servers.memory.code);
@@ -157,11 +131,10 @@ async function checkWorkbench(page, touch = false) {
     navigator.clipboard.writeText = async () => { throw Error("Blocked"); };
     document.execCommand = () => false;
   });
-  const failed = samples.first().getByRole("button");
+  const failed = el("#how-it-works [data-copy-active]");
   await failed.press("Enter");
   assert.equal(await failed.innerText(), "Copy failed");
   assert.ok(await failed.evaluate(node => node === document.activeElement));
-  assert.equal(await samples.first().locator("pre").textContent(), cliInstall);
 }
 
 export async function checkAgentHome(browser, url) {
@@ -207,8 +180,8 @@ export async function checkAgentHome(browser, url) {
     assert.equal(await page.evaluate(() => localStorage.getItem("treedb-theme")), "dark");
     await checkLayout(page, "dark");
     await page.evaluate(() => localStorage.setItem("treedb-theme", "broken"));
-    await page.goto(url + "#try-pylint");
-    await el("#try-pylint[open] pre").first().waitFor({ state: "visible" });
+    await page.goto(url + "#multi-agent-coordination");
+    await el("#multi-agent-coordination[open] table").first().waitFor({ state: "visible" });
     await page.goto(url + "#agents-pi");
     await page.reload();
     await checkLayout(page, "dark");
@@ -279,8 +252,7 @@ export async function checkAgentHome(browser, url) {
     await plain.locator('.actions a[href="#trace-title"]').click();
     assert.equal(await plain.locator(".trace li a:visible").count(), 3);
     assert.ok((await plain.locator(".trace").innerText()).includes(example.answer));
-    await plain.locator("#try-pylint summary").click();
-    for (const code of [exercise.checkout, exercise.report, ...prompts.map(p => p.code)]) {
+    for (const code of prompts.map(p => p.code)) {
       assert.ok((await plain.locator("#how-it-works").innerText()).includes(code), "Missing example without JS");
     }
     await plain.locator('.actions a[href="#setup"]').click();

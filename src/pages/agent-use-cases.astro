@@ -18,8 +18,8 @@ import { servers, investigate, handoff, resume } from "../content/agent-examples
 import { agentCases } from "../data/use-cases.mjs";
 
 const groups = [
-  { title: "Investigate an issue", items: agentCases.slice(0, 2) },
-  { title: "Review code and inspect runs", items: agentCases.slice(2) },
+  { title: "PR code review & verification", items: agentCases.slice(0, 2) },
+  { title: "Memory, runnable demos & traces", items: agentCases.slice(2) },
 ];
 const adapters = [
   [servers.memory, "examples/server-memory-bench", "Memory benchmark"],
@@ -27,17 +27,17 @@ const adapters = [
   [servers.es, "examples/es-compat-bench", "Elasticsearch API benchmark"],
 ] as const;
 ---
-<AgentSite path="/use-cases" title="MCP examples and integrations — TreeDB for Agents" description="Follow a Pylint issue from a false warning to a saved handoff. Try the MCP prompts, run code review demos or inspect a local trace.">
+<AgentSite path="/use-cases" title="Code review & MCP workflows — TreeDB for Agents" description="Run commit-exact automated PR code reviews across 7 CLI harnesses, pin searches to HEAD, hand off verified memory between sessions and inspect local agent traces.">
   <Page template="product">
-    <Hero slot="hero" kicker="TreeDB for Agents · MCP examples" title="Take a bug report into a second session">
-      <p>Find the code behind a Pylint warning. Save the evidence, start a new chat and check the result against the same revision.</p>
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP workflows" title="Ship grounded PR reviews and faster coding agents">
+      <p>Start with diff-aware <code>review_context</code> in your IDE or enable autonomous org-wide PR reviews on your own host—backed by commit-exact search, self-healing memory and sub-ms traces.</p>
       <Group layout="row">
-        <Action href="/#try-pylint" tone="primary">Run the Pylint example</Action>
-        <a href="/benchmarks#agent-results">Compare the four setups →</a>
+        <Action href="/#how-it-works" tone="primary">Configure PR review</Action>
+        <a href="/benchmarks#code-review-bench">See code review benchmarks →</a>
       </Group>
     </Hero>
     <Navigation slot="navigation" kind="links" label="Integrations and measurements" links={[
-      ["#runnable-kits", "Local adapters ↓"], ["#footprint-tco", "Memory and disk ↓"],
+      ["#code-review", "PR code review ↓"], ["#runnable-kits", "Local adapters ↓"], ["#footprint-tco", "Memory and disk ↓"],
     ]} />
     <Section id="workloads" variant="compact">
       <Grid columns="two">
@@ -50,14 +50,14 @@ const adapters = [
                 <Group layout="row">
                   {links.map(([url, label]) => <a href={url}>{label} →</a>)}
                 </Group>
-                {id === "code-docs-mcp" && <CodeBlock title={investigate.label} code={investigate.code} copy />}
-                {id === "agent-memory" && [handoff, resume].map(({ label, code }) => <CodeBlock title={label} code={code} copy />)}
                 {id === "code-review" && (
                   <Fragment>
-                    <CodeBlock title="Automated PR review in repos.toml" code={codeReviewConfig} copy />
-                    <CodeBlock title="Single-call review_context workflow" code={codeReviewPrompt} copy />
+                    <CodeBlock title="Daemon auto-review configuration (repos.toml)" code={codeReviewConfig} copy />
+                    <CodeBlock title="Commit-exact review prompt" code={codeReviewPrompt} copy />
                   </Fragment>
                 )}
+                {id === "code-docs-mcp" && <CodeBlock title={investigate.label} code={investigate.code} copy />}
+                {id === "agent-memory" && [handoff, resume].map(({ label, code }) => <CodeBlock title={label} code={code} copy />)}
                 {id === "enterprise-rag-pr-bot" && (
                   <Fragment>
                     <CodeBlock title="Get both demos" code={demoCheckout} copy />

@@ -1,70 +1,25 @@
 // @ts-check
-// Paired pilot. The selected TreeDB configuration depends on the task.
-// SWE-bench uses arm5_scoped. ORCA and Token-Diet use arm4.
 const repo = "https://github.com/tree-db/treedb-repo-mcp";
 const revision = "94bd6878e2353ad000dcf4ba42ad65e2489ab9a1";
 const directory = "benchmarks/agent-evals";
 export const evaluationSource = `${repo}/tree/${revision}/${directory}`;
-const source = `${repo}/blob/${revision}/${directory}/`;
+export const codeReviewRelease = `${repo}/releases/tag/v0.20.0`;
+export const codeReviewTracker = `${repo}/issues/428`;
 
-// The case is pylint-dev__pylint-4604 in the manifest. 4604 is the PR for issue 4603.
-const pylintCommit = "1e55ae64624d28c5fe8b63ad7979880ee2e6ef3f";
-export const pylint = {
-  report: "https://github.com/pylint-dev/pylint/issues/4603",
-  task: source + "swebench_n20_manifest.json#L150-L160",
-  handoff: source + "run_agent_evals.py#L742-L779",
-  result: source + "results.json#L6673-L6710",
-  grader: source + "run_agent_evals.py#L865-L880",
-  file: `https://github.com/pylint-dev/pylint/blob/${pylintCommit}/pylint/checkers/variables.py#L1823-L1842`,
-  path: "pylint/checkers/variables.py",
-  symbol: "_store_type_annotation_node",
-};
-
-// Token counts for this one run in results.json, not the 20-issue means.
-export const sessionCosts = "The first session used 18,401 tokens and the second used 21,224, for a total of 39,625.";
-
-// A reader exercise using the same revision and symptom as the pilot.
-export const exercise = {
-  checkout: String.raw`mkdir pylint-4603 &&
-cd pylint-4603 &&
-git init -q &&
-git fetch --depth=1 \
-  https://github.com/pylint-dev/pylint.git \
-  ${pylintCommit} &&
-git switch -c story FETCH_HEAD`,
-  report: `Pylint issue 4603. Pylint warns that the import of abc is unused, even though the type comment uses it. I expected no warning.
-
-import abc
-from abc import ABC
-
-X = ...  # type: abc.ABC
-Y = ...  # type: ABC`,
-};
-
-// results.json → suites.swebench, in order arm0, arm2, arm4, arm5_scoped.
-// The Pylint column reports one trial. The other columns cover all 20 issues.
+// Paired pilot summary retained for /benchmarks#agent-results (no Pylint narrative).
 const total = 20;
-const baseline = { label: "Grep and file reads", match: "No match", hits: 10, mean: "53,762", perHit: "107,524" };
-const scoped = { label: "TreeDB with issue handoff", match: "variables.py and function", hits: 15, mean: "58,638", perHit: "78,184" };
-export const filePilot = {
-  headers: ["Agent setup", "Pylint match", "Issues with a match", "Mean tokens per attempt"],
-  rows: [
-    baseline,
-    { label: "TreeDB tools alone", match: "variables.py", hits: 10, mean: "59,892" },
-    { label: "TreeDB with search skill", match: "No match", hits: 12, mean: "85,653" },
-    scoped,
-  ].map(({ label, match, hits, mean }) => [label, match, `${hits}/${total}`, mean]),
-};
+const baseline = { label: "Grep and file reads", hits: 10, mean: "53,762", perHit: "107,524" };
+const scoped = { label: "TreeDB with issue handoff", hits: 15, mean: "58,638", perHit: "78,184" };
 
-/** @param {number} before @param {number} after @param {number} total */
-function pairedResults(before, after, total) {
-  const baseline = 100 * before / total;
-  const result = 100 * after / total;
-  const gain = result - baseline;
+/** @param {number} before @param {number} after @param {number} count */
+function pairedResults(before, after, count) {
+  const basePct = 100 * before / count;
+  const resPct = 100 * after / count;
+  const gain = resPct - basePct;
   return {
-    baselineHits: before, resultHits: after, total,
-    before: `${before} / ${total} (${baseline.toFixed(1)}%)`,
-    after: `${after} / ${total} (${result.toFixed(1)}%)`,
+    baselineHits: before, resultHits: after, total: count,
+    before: `${before} / ${count} (${basePct.toFixed(1)}%)`,
+    after: `${after} / ${count} (${resPct.toFixed(1)}%)`,
     gain: gain === 0 ? "Tie" : `${gain > 0 ? "+" : ""}${gain.toFixed(1)} pp`,
   };
 }
@@ -80,50 +35,65 @@ export const agentResults = {
   claude: pairedResults(2, 2, 3),
 };
 
-export const highlights = [baseline, scoped].map(({ hits, label }) =>
-  /** @type {const} */ ([`${hits}/${total} (${Math.round(100 * hits / total)}%)`, label]));
 export const tokenCosts = [baseline, scoped].map(({ label, mean, perHit }) =>
   /** @type {const} */ ([label, mean, perHit]));
 
 export const intro = {
-  benefit: "Give your coding agent a bug report. TreeDB helps it search your repo and save what it finds so the next session knows where to look.",
-  platform: "Local CLI and MCP server for macOS and Linux",
-  clients: "Claude Code, Codex, Cursor, Pi and Antigravity",
+  benefit: "One MCP call gives any coding agent touched symbols, untouched callers, tests and cross-repo invariants—in your IDE or automatically on every GitHub PR.",
+  platform: "Self-hosted CLI and MCP server for macOS and Linux · v0.20.0",
+  clients: "Works with Codex, Claude Code, Cursor, Gemini, OpenCode, Pi and Antigravity",
 };
 
+// Real live PR catch on tree-db/treedb-site#152 verified cross-repo against tree-db/treedb-repo-mcp@88cb1c6.
 export const example = {
-  title: "Trace a false warning across two sessions",
-  answer: "Pylint flagged “import abc” as unused. A type comment still referred to “abc.ABC”.",
+  title: "Catch cross-repo bugs in one review_context call",
+  answer: "On treedb-site#152, TreeDB caught a HIGH sandbox-bypass bug that both hosted Codex and CodeRabbit missed—by verifying the PR against treedb-repo-mcp@88cb1c6 in a sibling repository.",
   steps: [
     {
-      label: "Trace",
-      code: "Pylint #4603",
-      href: pylint.report,
-      detail: "The agent searched Pylint for the unused import check.",
+      label: "1 · Context",
+      code: "review_context(base, head)",
+      href: codeReviewRelease,
+      detail: "One commit-exact MCP call returns touched symbols, untouched callers and tests in 52–253 ms (28.5–35.1 KB, zero drift).",
     },
     {
-      label: "Save",
-      code: "TreeDB handoff",
-      href: pylint.handoff,
-      detail: "TreeDB saved a short note for this issue.",
+      label: "2 · Verify",
+      code: "treedb-repo-mcp@88cb1c6",
+      href: `${repo}/blob/88cb1c6/internal/autoreview/harness.go#L190-L245`,
+      detail: "Checked codexHarness.BuildCommand across repos and proved the copyable flag disabled the default -s read-only sandbox.",
     },
     {
-      label: "Resume",
-      code: "variables.py",
-      href: pylint.file,
-      detail: "With the report and note, a fresh session identified the function that missed “abc”.",
+      label: "3 · Catch",
+      code: "treedb-site#152 · HIGH",
+      href: "https://github.com/tree-db/treedb-site/pull/152#pullrequestreview-6345886394",
+      detail: "Posted a grounded inline security review in 47.8 s—caught by all 5 TreeDB model/effort configs, missed by Codex & CodeRabbit.",
     },
   ],
 };
 
-export const trial = {
-  title: "Look up the code that runs the handoff",
-  detail: "Search TreeDB’s public index for the function that starts the second session. This lookup shows the runner’s source location without rerunning the benchmark.",
-  query: String.raw`treedb-repo-mcp query \
-  --pack tree-db/treedb-repo-mcp \
-  --remote-range --top-k 1 \
-  --target symbol scoped_handoff`,
-  symbol: "run_gemini_scoped_handoff_agent",
-  path: directory + "/run_agent_evals.py",
-  href: source + "run_agent_evals.py#L711-L810",
+export const reviewSpecimen = {
+  repo: "tree-db/treedb-site#152",
+  file: "src/content/use-cases-examples.ts:37",
+  severity: "HIGH · security",
+  title: "Preserve the read-only sandbox for automated PR reviews",
+  diffLines: [
+    { kind: "ctx", num: "35", text: '  runner = "codex-alpha"' },
+    { kind: "ctx", num: "36", text: '  runner_model = "gpt-6.3-astra"' },
+    { kind: "add", num: "37", text: '+ runner_args = ["--dangerously-bypass-approvals-and-sandbox", "-c", "model_reasoning_effort=\\"medium\\""]' },
+  ],
+  body: "codexHarness.BuildCommand in treedb-repo-mcp@88cb1c6 explicitly treats this flag as a sandbox override and omits -s read-only while reviewing untrusted PR content.",
+  suggestion: "Remove the bypass flag to retain the harness’s default read-only sandbox and start in shadow mode.",
+  telemetry: "47.8 s · 0 commit drift · verified across 2 repos · caught by 5/5 TreeDB configs",
+  href: "https://github.com/tree-db/treedb-site/pull/152#pullrequestreview-6345886394",
+};
+
+export const highlights = [
+  /** @type {const} */ (["279×–6,988×", "Smaller PR context vs. grep/read (28.5–35.1 KB, 52–253 ms p50)"]),
+  /** @type {const} */ (["14 (0 FP) vs. 4", "Verified bugs on older gpt-6.2-sol (medium) vs. hosted Codex (5 PRs)"]),
+];
+
+export const ablationSummary = {
+  scope: "5 live tree-db/* PR commits (#256, #247, #480, #478, #152) on host185 with identical review_context + --profile=review.",
+  headline: "Stronger catches across model tiers—not just the newest model. Across 5 live PRs, TreeDB with older gpt-6.2-sol (medium) found 14 verified bugs with 0 false positives (100% precision), versus hosted Codex’s 4 exact-head findings (9 across pushes) and CodeRabbit’s 7 exact-head threads (32 across pushes; 78% Minor nits).",
+  pareto: "gpt-6.3-astra (medium) is the fast always-on default (10 verified bugs, 0 FP, 4 HIGH bugs, 78.7 s median, 442k input tok). gpt-6.2-sol (xhigh) is the deepest audit mode (19 verified bugs, 0 FP, 289.7 s median).",
+  caveat: "Sample size n=5 live org PRs. Counts reflect verified findings posted (precision, not a fixed ground-truth denominator). Hosted Codex and CodeRabbit report exact-head threads alongside all-push PR totals. gpt-6-luna (max) timed out at 600 s on #480; gpt-6-luna (high) emitted 1 out-of-diff FP on #480.",
 };
