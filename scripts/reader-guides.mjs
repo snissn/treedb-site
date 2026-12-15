@@ -112,6 +112,7 @@ ${sourceGuide} ${sourceRequirements}
 - [Estimate S3 requests and downloads for repository search](https://treedb.dev/object-storage#landscape)
 - [Read and count JSON events in Go](https://treedb.dev/analytics.md) and compare row, column and hybrid layouts
 - [Workload comparisons and test conditions](https://treedb.dev/benchmarks.md)
+- [Formal verification and crash durability](https://treedb.dev/verification.md) — 61 Lean 4 theorems, live Go differential oracle, 13 mandatory (+ 4 companion) mutants (-race), 29 modeled power-loss crash witnesses, and explicit trust boundary
 - [Complete reference](https://treedb.dev/llms-full.txt)
 
 ## Measurements

@@ -9,12 +9,14 @@ import Grid from "../components/Grid.astro";
 import Group from "../components/Group.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import GoFirstRun from "../content/GoFirstRun.astro";
 import { jsonStudy } from "../data/jsonbench.mjs";
+import { compactMetrics } from "../data/verification.mjs";
 
 const { description } = engineIntro;
 const metadata = {
@@ -85,7 +87,7 @@ const metadata = {
     </Section>
     <Section id="quickstart">
       <GoFirstRun workbench="go-example" />
-      <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk. <a href="/docs#engine-quickstart">Go guide →</a></p>
+      <p>With the durable write-ahead log enabled, <code>SetSync</code> waits for the write to reach disk. <a href="/docs#engine-quickstart">Go guide →</a> · <a href="/verification">How durability is verified →</a></p>
     </Section>
     <Section id="query-example">
       <Kicker>JSON analytics · TreeDB vs. ClickHouse</Kicker>
@@ -107,6 +109,17 @@ const metadata = {
         <Action href={atlasSearch} tone="primary">Search “quantum group” ↗</Action>
         <a href="/object-storage#range-example">Fetch one 128 KiB block →</a>
         <a href="/object-storage#wasm-build">How Go becomes WebAssembly →</a>
+      </Group>
+    </Section>
+    <Section id="verification" variant="compact">
+      <Kicker>Formal verification · Continuous crash testing</Kicker>
+      <h2>Lean 4 protocol proofs checked against production Go</h2>
+      <p>Six pure Lean 4 modules prove core storage, WAL recovery, CRC-32, cache, and crash-cut invariants, checked continuously on every pull request with a live differential oracle, an adversarial mutation gate, and 29 modeled power-loss crash witnesses.</p>
+      <Metrics label="TreeDB verification summary" items={compactMetrics} />
+      <Group layout="row">
+        <a href="/verification#lean-proofs">61 Lean 4 theorems →</a>
+        <a href="/verification#power-loss">29 modeled crash witnesses →</a>
+        <a href="/verification#scope">Trust boundary and scope →</a>
       </Group>
     </Section>
     <Section id="under-the-hood">

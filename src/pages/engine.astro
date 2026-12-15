@@ -21,6 +21,7 @@ import GoSetup from "../content/GoSetup.astro";
 import Workbench from "../patterns/Workbench.astro";
 import { searchExample } from "../data/product.mjs";
 import { engineLinks, examples } from "../content/engine-examples";
+import { compactMetrics } from "../data/verification.mjs";
 
 const title = "TreeDB engine — Keys, indexes, search and deployment";
 const description = "Scan city keys in order or find a customer by email with a unique index. Combine text and vector search. Embed the engine in Go or run a local server.";
@@ -103,7 +104,10 @@ const metadata = {
         <Card>
           <h3>1. Record the change</h3>
           <p>With the durable profile, TreeDB records the write in a recovery log and buffers the new value in memory. Reads can see the update before the next flush.</p>
-          <a href="/docs#engine-quickstart">Choose a write policy →</a>
+          <Group>
+            <a href="/docs#engine-quickstart">Choose a write policy →</a>
+            <a href="/verification#power-loss">Inspect crash-recovery verification →</a>
+          </Group>
         </Card>
         <Card>
           <h3>2. Write new pages</h3>
@@ -147,6 +151,17 @@ const metadata = {
           <p><a href="/object-storage#wasm-build">See how Atlas reads from object storage →</a></p>
         </Card>
       </Card>
+    </Section>
+    <Section id="verification" variant="compact">
+      <Kicker>Formal verification · Crash durability</Kicker>
+      <h2>Verify recovery, COW frontiers, and crash cuts continuously</h2>
+      <p>TreeDB pairs 61 pure Lean 4 protocol theorems with a live Lean-vs-Go differential oracle, an adversarial mutation gate under <code>-race</code>, and 29 continuous modeled power-loss crash witnesses. Modeled crash cuts test persistence ordering without claiming bare-metal AC power pulls.</p>
+      <Metrics label="Engine verification summary" items={compactMetrics} />
+      <Group layout="row">
+        <a href="/verification">Full verification report →</a>
+        <a href="/verification#lean-proofs">Six Lean 4 modules →</a>
+        <a href="/verification#scope">Trust boundary →</a>
+      </Group>
     </Section>
     <Section id="deployment">
       <Card variant="split">

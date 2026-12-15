@@ -141,6 +141,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "analytics/index.html",
     "benchmarks/index.html",
     "clickbench/index.html",
+    "verification/index.html",
     "docs/index.html",
     "pallette/index.html",
     "palette/index.html",
@@ -153,6 +154,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "analytics.md",
     "benchmarks.md",
     "clickbench.md",
+    "verification.md",
     "docs.md",
     "pallette.md",
     "llms.txt",
@@ -169,6 +171,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "treedb-logo-dark.svg",
     "install.sh",
     "og-engine.png",
+    "og-verification.png",
     "og-agents.png",
     "fonts/SourceSansPro-Regular.otf",
     "fonts/SourceSansPro-Semibold.otf",
@@ -214,6 +217,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "analytics/index.html",
     "benchmarks/index.html",
     "clickbench/index.html",
+    "verification/index.html",
     "docs/index.html",
     "pallette/index.html",
     "404.html",
@@ -581,6 +585,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "object-storage/index.html",
     "analytics/index.html",
     "clickbench/index.html",
+    "verification/index.html",
     "docs/index.html",
     "index.md",
     "use-cases.md",
@@ -588,6 +593,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "object-storage.md",
     "benchmarks.md",
     "clickbench.md",
+    "verification.md",
     "llms.txt",
   ];
   for (const rel of semanticGuardFiles) {
@@ -1324,6 +1330,9 @@ test("domain aliases preserve links across the two sites", async () => {
     ["treedb.ai/agents", "treedb.ai/"],
     ["treedb.ai/engine?ref=pi", "treedb.dev/engine?ref=pi"],
     ["treedb.ai/analytics", "treedb.dev/analytics"],
+    ["treedb.ai/verification", "treedb.dev/verification"],
+    ["treedb.ai/verification.md", "treedb.dev/verification.md"],
+    ["treedb.ai/og-verification.png", "treedb.dev/og-verification.png"],
     ["treedb.ai/object-storage.md", "treedb.dev/object-storage.md"],
     ["treedb.ai/examples/file.zip?a=1", "treedb.dev/examples/file.zip?a=1"],
     ["treedb.dev/agents/index.html?old=1", "treedb.ai/mcp?old=1"],
@@ -1479,6 +1488,37 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
   assert.equal(cbMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
   assert.equal(cbMdNegRes.headers.get("Vary"), "Accept");
   assert.match(await cbMdNegRes.text(), /^# ClickBench 43\/43/);
+
+  const verRes = await worker.handleRequest(new Request("https://treedb.dev/verification"), env);
+  assert.equal(verRes.status, 200);
+  assert.equal(verRes.headers.get("X-Frame-Options"), "DENY");
+  assert.equal(verRes.headers.get("Vary"), "Accept");
+  assert.match(await verRes.text(), /Formal protocol proofs checked against production Go\./);
+
+  const verMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/verification.md"), env);
+  assert.equal(verMdDirectRes.status, 200);
+  assert.equal(verMdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.match(await verMdDirectRes.text(), /^# Formal verification and crash durability/);
+
+  const verMdNegRes = await worker.handleRequest(
+    new Request("https://treedb.dev/verification", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
+    env,
+  );
+  assert.equal(verMdNegRes.status, 200);
+  assert.equal(verMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(verMdNegRes.headers.get("Vary"), "Accept");
+  assert.match(await verMdNegRes.text(), /^# Formal verification and crash durability/);
+
+  for (const accept of ["text/html", "text/markdown"]) {
+    const verHeadRes = await worker.handleRequest(
+      new Request("https://treedb.dev/verification", { method: "HEAD", headers: { Accept: accept } }),
+      env,
+    );
+    assert.equal(verHeadRes.status, 200);
+    assert.equal(verHeadRes.headers.get("Vary"), "Accept");
+    assert.ok(verHeadRes.headers.get("Content-Type").startsWith(accept));
+    assert.equal(await verHeadRes.text(), "");
+  }
 
   const ucRes = await worker.handleRequest(new Request("https://treedb.dev/use-cases"), env);
   assert.equal(ucRes.status, 200);

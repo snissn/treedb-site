@@ -24,7 +24,7 @@ const AGENT_ROUTES = new Map([
 ]);
 const DATABASE_PREVIEWS = new Set([
   "/og-analytics.png", "/og-benchmarks.png", "/og-browser.png", "/og-btree.png", "/og-clickbench.png",
-  "/og-docs.png", "/og-engine.png", "/og-examples.png", "/og-palette.png",
+  "/og-docs.png", "/og-engine.png", "/og-examples.png", "/og-palette.png", "/og-verification.png",
 ]);
 const AGENT_ASSETS = new Set([
   "/fonts/SourceSansPro-Bold.otf", "/fonts/SourceSansPro-It.otf", "/fonts/SourceSansPro-Regular.otf",
@@ -70,6 +70,7 @@ const DATABASE_PAGES = {
   "/analytics": "/analytics.md",
   "/benchmarks": "/benchmarks.md",
   "/clickbench": "/clickbench.md",
+  "/verification": "/verification.md",
   "/docs": "/docs.md",
   "/pallette": "/pallette.md",
 };

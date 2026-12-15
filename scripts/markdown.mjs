@@ -31,6 +31,7 @@ import { blues as blueScale, greens as greenScale, reds as crimsonScale, papers 
 import { measureHarmony, patterns } from "../public/palette.js";
 import { jsonStudy } from "../src/data/jsonbench.mjs";
 import { searchBenchEvidence, searchBenchMarkdown } from "../src/data/searchbench.mjs";
+import { bugsCaught, leanModules, reproduceCommands, trustBoundary, verificationLinks, verificationMeta } from "../src/data/verification.mjs";
 
 // The first option in each group is the preview default.
 const lighterFirst = ([original, lighter, ...rest]) => [lighter, original, ...rest];
@@ -118,6 +119,10 @@ ${jsonStudy.summary} ${jsonStudy.counts} ${jsonStudy.hashes}
 - [Import Parquet logs](https://treedb.dev/docs#parquet-ingest) with SQL or a Go collection
 - [Share a read-only database](https://treedb.dev/object-storage#go-snapshot) over HTTP and check the local cache
 
+## Formal verification and crash durability
+
+TreeDB proves ${verificationMeta.exportedTheorems} protocol theorems in pure Lean 4 (\`${verificationMeta.toolchain}\`, zero \`Mathlib\`, \`0 sorry\`, \`0 admit\`, \`0\` custom axioms) and checks production Go continuously with \`treedb-lean-oracle\`, ${verificationMeta.mandatoryMutants} mandatory (+ ${verificationMeta.companionMutants} companion) adversarial mutants under \`-race\`, and ${verificationMeta.powerLossWitnesses} continuous modeled power-loss crash witnesses (${verificationMeta.bugsFound} real bugs caught and fixed). [61 Lean 4 theorems](https://treedb.dev/verification#lean-proofs) · [29 modeled crash witnesses](https://treedb.dev/verification#power-loss) · [Trust boundary](https://treedb.dev/verification#scope).
+
 ## Explore TreeDB
 
 - [Use cases](https://treedb.dev/use-cases.md) with example workloads and commands
@@ -126,6 +131,7 @@ ${jsonStudy.summary} ${jsonStudy.counts} ${jsonStudy.hashes}
 - [JSON analytics](https://treedb.dev/analytics.md) comparing reads and disk use on ten million events
 - [Benchmarks](https://treedb.dev/benchmarks.md) with measurements, sources and test conditions
 - [ClickBench](https://treedb.dev/clickbench.md) with SQL and timings for all 43 queries
+- [Verification](https://treedb.dev/verification.md) with 61 Lean 4 theorems, live differential oracle, and 29 modeled crash witnesses
 - [Documentation](https://treedb.dev/docs.md) for the Go library and local servers
 `;
 
@@ -336,7 +342,11 @@ The [Atlas reader](https://treedb.dev/object-storage#wasm-build) uses a separate
 2. TreeDB groups writes and creates new pages for the affected paths. It can compress leaf pages and keep large values in a separate value log.
 3. TreeDB publishes a new root. Readers holding older snapshots can finish using the previous pages.
 
-[Architecture](${engineLinks.architecture}) · [Collection examples](${engineLinks.collections}) · [Text and vector search](${engineLinks.hybrid})
+[Architecture](${engineLinks.architecture}) · [Collection examples](${engineLinks.collections}) · [Text and vector search](${engineLinks.hybrid}) · [Crash-recovery verification](https://treedb.dev/verification#power-loss)
+
+## Formal verification and crash durability
+
+TreeDB checks production Go recovery, COW accepted-prefix frontiers, CRC-32 shifting, route-cache swizzling, and modeled crash cuts continuously against ${verificationMeta.exportedTheorems} pure Lean 4 theorems (\`${verificationMeta.toolchain}\`, \`0 sorry\`, \`0 admit\`, \`0\` custom axioms), ${verificationMeta.mandatoryMutants} mandatory (+ ${verificationMeta.companionMutants} companion) adversarial mutants (\`-race\`), and ${verificationMeta.powerLossWitnesses} continuous modeled power-loss witnesses. Modeled crash cuts test persistence ordering without claiming bare-metal AC power pulls. [Full verification report](https://treedb.dev/verification.md) · [Trust boundary](https://treedb.dev/verification#scope).
 
 ## Local servers · Two-step migration
 
@@ -622,7 +632,7 @@ These projects use the same ${goVersion} release as the key example. Unzip a pro
 
 ${goGuide}
 
-Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed\` can lose recent writes in a crash. Reserve \`ProfileNoWALFast\` for data you can rebuild. [Compare the profiles](https://treedb.dev/benchmarks#core-engine).
+Start with \`ProfileCommandWALDurable\` for recovery. \`ProfileCommandWALRelaxed\` can lose recent writes in a crash. Reserve \`ProfileNoWALFast\` for data you can rebuild. [Compare the profiles](https://treedb.dev/benchmarks#core-engine) · [How recovery and crash cuts are verified](https://treedb.dev/verification).
 
 ${moreGo}
 
@@ -684,7 +694,7 @@ ${localDemo} The database stays in this browser profile until you clear it or th
 
 Try [native TCP](https://treedb.dev/engine#eng-native) or the [MongoDB gateway](https://treedb.dev/engine#eng-mongo). The gateway implements a [subset of the MongoDB protocol](${engineLinks.gateway}). Both examples listen on localhost.
 
-[Full-text and vector search](https://treedb.dev/engine#search) · [Examples by workload](https://treedb.dev/use-cases.md)
+[Full-text and vector search](https://treedb.dev/engine#search) · [Examples by workload](https://treedb.dev/use-cases.md) · [Verification and durability](https://treedb.dev/verification.md)
 `;
 
   const agentDocsMd = `# TreeDB for Agents MCP documentation
@@ -800,13 +810,86 @@ ${codeReviewConfig}
 ${serverGuide}
 `;
 
+  const verificationMd = `# Formal verification and crash durability — TreeDB
+
+TreeDB proves ${verificationMeta.exportedTheorems} exported user theorems (${verificationMeta.elaboratedConstants} elaborated theorem constants) across ${verificationMeta.protocolModules} protocol modules in pure Lean 4 core (\`${verificationMeta.toolchain}\`, zero \`Mathlib\`, zero Go build/runtime dependency, \`0 sorry\`, \`0 admit\`, \`0\` custom axioms — \`${verificationMeta.axioms}\` only) and continuously checks production Go against those models on every PR and nightly schedule.
+
+- **Lean 4 proofs:** ${verificationMeta.exportedTheorems} exported theorems / ${verificationMeta.elaboratedConstants} elaborated theorem constants across ${verificationMeta.protocolModules} modules (\`0 sorry\`, \`0 admit\`, \`0\` custom axioms)
+- **Live differential oracle:** \`treedb-lean-oracle\` NDJSON process checked against production Go across ${verificationMeta.protocolModules} domains / ${verificationMeta.goPackages} Go packages on every PR (\`-race\`, \`TREEDB_REQUIRE_LEAN_ORACLE=1\`) and ${verificationMeta.deepInputs} deep inputs nightly (\`TREEDB_LEAN_DEEP=1\`)
+- **Adversarial mutation gate:** ${verificationMeta.mandatoryMutants} mandatory (+ ${verificationMeta.companionMutants} companion) injected defect classes deterministically killed + ${verificationMeta.metaControls} meta-controls passing under \`-race\`
+- **Modeled crash durability:** ${verificationMeta.powerLossWitnesses} continuous modeled power-loss crash witnesses (\`0\` skips, zero release-tarball ceremony) cross-checked against live Lean \`CrashProtocol\`, plus nightly \`internal/storagefuzz\`, \`FuzzStorageKV\` (45s), and \`FuzzStorageCollections\` (30s)
+- **Observed bugs caught:** ${verificationMeta.bugsFound} genuine production and oracle bugs found and fixed
+
+## Lean 4 protocol proofs
+
+| Domain | Lean module | Theorems | Proved invariants | Go packages |
+| --- | --- | ---: | --- | --- |
+${leanModules.map(item => `| ${item.domain} | [\`${item.module}\`](${item.href}) | ${item.theorems} | ${item.scope} | \`${item.goPackages}\` |`).join("\n")}
+
+[Browse Lean modules](${verificationLinks.leanModules}) · [Proofs README and trust matrix](${verificationLinks.proofsReadme})
+
+## Live Lean-vs-Go differential oracle
+
+\`treedb-lean-oracle\` runs as a persistent stdin/stdout NDJSON oracle verified side-by-side against production Go across ${verificationMeta.protocolModules} domains and ${verificationMeta.goPackages} Go packages on every PR (\`-race\`, \`TREEDB_REQUIRE_LEAN_ORACLE=1\`) and ${verificationMeta.deepInputs} deep inputs nightly (\`TREEDB_LEAN_DEEP=1\`). \`TestProofContracts\` enforces AST symbol-contract drift guards, and committed golden vectors (\`${verificationMeta.goldenVectorMaxSize}\` each) provide zero-Lean fallback verification.
+
+[PR CI workflow](${verificationLinks.ci}) · [Nightly formal and durability workflow](${verificationLinks.nightly})
+
+## Adversarial mutation gate
+
+TreeDB runs an adversarial mutation gate under \`-race\` that injects ${verificationMeta.mandatoryMutants} mandatory (+ ${verificationMeta.companionMutants} companion) defect classes and verifies each is deterministically killed while the clean baseline matches the oracle. ${verificationMeta.metaControls} meta-controls verify that passing a clean evaluator as a mutant, breaking the clean baseline, or returning an execution error all fail the gate loudly.
+
+## Continuous modeled power-loss verification
+
+TreeDB runs ${verificationMeta.powerLossWitnesses} continuous modeled power-loss crash witnesses (\`0\` skips, zero release-tarball ceremony) using \`durabilitycut\` filesystem and directory-sync cut models, cross-checked against live Lean \`CrashProtocol\`. Nightly workflows add \`internal/storagefuzz\`, \`FuzzStorageKV\` (45s), and \`FuzzStorageCollections\` (30s). [Stable namespace model README](${verificationLinks.powerlossReadme}).
+
+## Five genuine bugs found and fixed
+
+| File | Fix | Defect caught by Lean-to-Go verification |
+| --- | --- | --- |
+${bugsCaught.map(bug => `| \`${bug.file}\` | [${bug.pr}](${bug.href}) | ${bug.summary} |`).join("\n")}
+
+## Honest claim and trust boundary
+
+| Layer | Assurance | Scope and explicit limits |
+| --- | --- | --- |
+${trustBoundary.map(row => `| **${row.tier}** | ${row.status} | ${row.detail} |`).join("\n")}
+
+## Reproduce locally
+
+Run the Lean 4 proof and axiom verifier:
+
+\`\`\`sh
+${reproduceCommands.leanVerify}
+\`\`\`
+
+Run zero-Lean golden-vector fallback verification (requires only Go):
+
+\`\`\`sh
+${reproduceCommands.zeroLean}
+\`\`\`
+
+Run live Lean-vs-Go differential suites (\`-race\`):
+
+\`\`\`sh
+${reproduceCommands.liveDiff}
+\`\`\`
+
+Run all 29 continuous modeled power-loss witnesses against Lean \`CrashProtocol\`:
+
+\`\`\`sh
+${reproduceCommands.powerLoss}
+\`\`\`
+
+[Verification doc](${verificationLinks.docs}) · [Proofs README](${verificationLinks.proofsReadme}) · [Power-loss oracle README](${verificationLinks.powerlossReadme}) · [PR CI](${verificationLinks.ci}) · [Nightly workflow](${verificationLinks.nightly}) · [Storage engine](https://treedb.dev/engine.md) · [Documentation](https://treedb.dev/docs.md)
+`;
+
   const fullGuide = (name, pages) => [
     `# ${name} — Complete Machine Reference (llms-full.txt)`,
     "For a single page, request its `.md` URL or send `Accept: text/markdown`.",
     ...pages.map(page => "---\n\n" + page.trim()),
   ].join("\n\n") + "\n";
   const llmsFull = fullGuide("TreeDB database engine", [
-    indexMd, useCasesMd, engineMd, objectStorageMd, analyticsMd, benchmarksMd, clickbenchMd, docsMd,
+    indexMd, useCasesMd, engineMd, objectStorageMd, analyticsMd, benchmarksMd, clickbenchMd, verificationMd, docsMd,
   ]);
   const agentLlmsFull = fullGuide("TreeDB for Agents", [
     agentsMd, readFileSync(new URL("../src/content/agent-tools.md", import.meta.url), "utf8"),
@@ -873,6 +956,7 @@ ${harmonyLine("Dark", 3)}
     ["analytics.md", analyticsMd],
     ["benchmarks.md", benchmarksMd],
     ["clickbench.md", clickbenchMd],
+    ["verification.md", verificationMd],
     ["docs.md", docsMd],
     ["pallette.md", palletteMd],
     ["llms.txt", databaseGuide({ goGuide, moreGo, sourceGuide })],

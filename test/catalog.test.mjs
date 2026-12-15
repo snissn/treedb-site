@@ -256,6 +256,7 @@ test("homepage examples and measured results lead to the same guides in HTML and
   for (const url of [
     "/analytics#json-example", "/benchmarks#clickhouse", "/object-storage#browser-demo",
     "/object-storage#range-example", "/engine#index-example", "/docs#parquet-ingest", "/object-storage#go-snapshot",
+    "/verification#lean-proofs", "/verification#power-loss", "/verification#scope",
   ]) {
     assert.ok(html.includes(`href="${url}"`), url);
     assert.ok(guide.includes(`](https://treedb.dev${url})`), url);
