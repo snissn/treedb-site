@@ -23,7 +23,7 @@ const quickstart = [
           <Kicker>Two modes · one engine</Kicker>
           <h2>Review in your IDE or across every PR</h2>
           <p><strong>Interactive IDE:</strong> connect any MCP client with <code>--profile=review</code> (<code>&lt;8.5 KB</code> schema).</p>
-          <p><strong>Org daemon:</strong> run <code>daemon --http</code> with <code>[auto_review]</code> across 7 CLI harnesses.</p>
+          <p><strong>Org daemon:</strong> run <code>treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337</code> with <code>[auto_review]</code> across 7 harnesses.</p>
           <Group layout="row">
             <a href="/docs#code-review-setup">Daemon guide →</a>
             <a href="/use-cases#code-review">Review workflows →</a>
@@ -47,7 +47,7 @@ const quickstart = [
         <Workbench title="Choose your agent" label="Coding agent setup" prefix="agents-" intro={setupScope} tabs={clients} />
         <Group>
           <h3>Verify sync &amp; enable PR review</h3>
-          <p>Confirm <strong>green</strong> health and <strong>0</strong> commit lag, then point any MCP client (including Gemini &amp; OpenCode) at <code>treedb-repo-mcp --profile=review</code> or add <code>[auto_review]</code> (<code>mode = "shadow"</code>) and run <code>daemon --http</code> — <a href="#how-it-works">copy the review workflow ↑</a> or <a href="/docs#code-review-setup">open the daemon guide →</a>.</p>
+          <p>Confirm <strong>green</strong> health and <strong>0</strong> commit lag, then point any MCP client (including Gemini &amp; OpenCode) at <code>treedb-repo-mcp mcp --config ~/.config/treedb-mcp/repos.toml --profile=review</code> or add <code>[auto_review]</code> (<code>mode = "shadow"</code>) and run <code>treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337</code> — <a href="#how-it-works">copy the review workflow ↑</a> or <a href="/docs#code-review-setup">open the daemon guide →</a>.</p>
           <p>If your agent cannot find the binary, add <code>~/.local/bin</code> to its <code>PATH</code> and restart it.</p>
         </Group>
       </Card>

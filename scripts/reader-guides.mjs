@@ -47,7 +47,7 @@ ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). $
 export const agentPrompts = `## Two ways to run TreeDB Code Review
 
 1. **Interactive IDE review (\`--profile=review\`):** Connect Claude Code, Codex, Cursor, Gemini, OpenCode, Pi or Antigravity (\`<8.5 KB\` schema) so your agent calls \`review_context\` first.
-2. **Autonomous org PR daemon (\`[auto_review]\`):** Run \`treedb-repo-mcp daemon --http\` on your own host, allowlist \`github.com/<your-org>/*\`, and post grounded inline PR reviews alongside Codex and CodeRabbit across 7 CLI harnesses.
+2. **Autonomous org PR daemon (\`[auto_review]\`):** Run \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337\` on your own host, allowlist \`github.com/<your-org>/*\`, and post grounded inline PR reviews alongside Codex and CodeRabbit across 7 CLI harnesses.
 
 ${prompts.map(({ label, code }) => `### ${label}\n\n\`\`\`text\n${code}\n\`\`\``).join("\n\n")}`;
 
