@@ -47,7 +47,7 @@ const quickstart = [
         <Workbench title="Choose your agent" label="Coding agent setup" prefix="agents-" intro={setupScope} tabs={clients} />
         <Group>
           <h3>Verify sync &amp; enable PR review</h3>
-          <p>Confirm <strong>green</strong> health and <strong>0</strong> commit lag, then use <code>--profile=review</code> in your IDE (configure MCP manually for Gemini &amp; OpenCode) or run <code>daemon --http</code> with <code>mode = "shadow"</code> in <code>[auto_review]</code> — <a href="#how-it-works">copy the review workflow ↑</a> or <a href="/docs#code-review-setup">open the daemon guide →</a>.</p>
+          <p>Confirm <strong>green</strong> health and <strong>0</strong> commit lag, then point any MCP client (including Gemini &amp; OpenCode) at <code>treedb-repo-mcp --profile=review</code> or add <code>[auto_review]</code> (<code>mode = "shadow"</code>) and run <code>daemon --http</code> — <a href="#how-it-works">copy the review workflow ↑</a> or <a href="/docs#code-review-setup">open the daemon guide →</a>.</p>
           <p>If your agent cannot find the binary, add <code>~/.local/bin</code> to its <code>PATH</code> and restart it.</p>
         </Group>
       </Card>

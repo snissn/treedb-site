@@ -23,8 +23,8 @@ export const reviewPR = {
   code: codeReviewPrompt,
 };
 export const autoReviewDaemon = {
-  id: "daemon", label: "2. Auto-Review Daemon",
-  code: "grep -q '^\\[auto_review\\]' ~/.config/treedb-mcp/repos.toml || cat <<'EOF' >> ~/.config/treedb-mcp/repos.toml\n" + codeReviewConfig + "\nEOF\ntreedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337",
+  id: "daemon", label: "2. Auto-Review Config",
+  code: codeReviewConfig,
 };
 export const handoff = {
   id: "handoff", label: "3. Handoff (default profile)",
