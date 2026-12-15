@@ -28,13 +28,13 @@ export const demos = [
 export const codeReviewConfig = [
   "[auto_review]",
   "enabled = true",
-  'mode = "comment" # or "shadow" / "dry_run"',
+  'mode = "shadow" # switch to "comment" after verifying in shadow mode',
   'allowlist = ["github.com/tree-db/*"]',
   'poll_interval = "60s"',
   "max_concurrency = 1",
   'runner = "codex-alpha" # agy | claude | codex | codex-alpha | gemini | opencode | command',
   'runner_model = "gpt-6.3-astra"',
-  'runner_args = ["--dangerously-bypass-approvals-and-sandbox", "-c", "model_reasoning_effort=\\"medium\\""]',
+  'runner_args = ["-c", "model_reasoning_effort=\\"medium\\""]',
   'mcp_profile = "review"',
   "org_discovery = true",
 ].join("\n");

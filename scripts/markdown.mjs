@@ -23,7 +23,7 @@ import { goAdd, goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, runKeyZ
 import { agentResults, evaluationSource, filePilot, intro, pylint, sessionCosts } from "../src/data/agents.mjs";
 import { databaseCases, agentCases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { eventFootprint, footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
-import { demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
+import { codeReviewConfig, codeReviewPrompt, demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
 import { addRepo, dashboards, indexFolder, serveFolder, okfSource, examples as parquetExamples, parquetOutput, exampleSource, sourceRequirements } from "../src/content/docs-examples.ts";
 import { servers, investigate, handoff, resume } from "../src/content/agent-examples.ts";
 import { piExtension } from "../src/data/setup.ts";
@@ -200,6 +200,12 @@ Coordinate parallel coding agents with human-legible live status on \`/dashboard
   const shell = code => `\`\`\`sh\n${code}\n\`\`\``;
   const promptBlock = ({ label, code }) => `### ${label}\n\n> ${code}`;
   const extra = {
+    "code-review": [
+      "### Daemon auto-review configuration (`repos.toml`)",
+      "```toml\n" + codeReviewConfig + "\n```",
+      "### Commit-exact review prompt",
+      "> " + codeReviewPrompt.split("\n").join("\n> "),
+    ].join("\n\n"),
     "code-docs-mcp": promptBlock(investigate),
     "agent-memory": [handoff, resume].map(promptBlock).join("\n\n"),
     "enterprise-rag-pr-bot": [shell(demoCheckout), ...demos.map(demo =>
@@ -788,6 +794,18 @@ ${templates.map(tab => `### ${tab.label}
 \`\`\`${tab.id === "obj-gh-actions" ? "yaml" : "sh"}
 ${tab.code}
 \`\`\``).join("\n\n")}
+
+## Automated PR code review
+
+Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` to \`repos.toml\`. Supported harnesses: \`agy\`, \`claude\`, \`codex\`, \`codex-alpha\`, \`gemini\`, \`opencode\`, and \`command\`. Start in \`shadow\` mode with the harness's default read-only sandbox, inspect results on \`/dashboard/operations\` or \`GET /api/auto-reviews\`, and switch to \`mode = "comment"\` when ready.
+
+\`\`\`toml
+${codeReviewConfig}
+\`\`\`
+
+### Review prompt
+
+> ${codeReviewPrompt.split("\n").join("\n> ")}
 
 ${serverGuide}
 `;
