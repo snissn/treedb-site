@@ -1,6 +1,6 @@
-const description = "Commit-exact automated PR code review and local MCP server for coding agents. One review_context call for your IDE or autonomous org-wide PR reviews across 7 CLI harnesses.";
+const description = "Self-hosted local MCP engine for coding agents: commit-exact code search, self-healing memory, automated PR code review, sub-ms OTLP trace observability, docs/OKF and multi-agent coordination.";
 export const metadata = {
-  title: "TreeDB for Agents — Commit-exact PR code review & local MCP server",
+  title: "TreeDB for Agents — Local MCP engine for code search, memory, PR review & traces",
   description,
   markdownPath: "/agents.md",
   jsonLd: {

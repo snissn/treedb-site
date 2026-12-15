@@ -35,7 +35,7 @@ try {
   });
   for (const family of ["Space Grotesk", "IBM Plex Mono"]) assert.ok(loaded.includes(family), family);
   const title = page.locator(".intro h1");
-  assert.equal(await title.textContent(), "Commit-exact code review for your AI agents.");
+  assert.equal(await title.textContent(), "The local MCP engine for coding agents.");
   const box = await title.boundingBox();
   assert.ok(box.height < 300 && box.y + box.height < viewport.height - 40, "Preview headline must fit");
   assert.ok(await page.locator(".tree-scene").isVisible());

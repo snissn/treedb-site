@@ -306,14 +306,14 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   assert.doesNotMatch(agentsHtml, /solve rate|per solved issue|go-import/);
   for (const snippet of [
     "review_context",
-    "279×–6,988×", "14 (0 FP) vs. 4",
+    "279×–6,988×", "15/20 vs. 10/20", "14 (0 FP) vs. 4", "0.577 ms",
     'href="/benchmarks#code-review-bench"',
     'href="/docs#code-review-setup"',
     "setup --emit-templates",
     "memory-serve --compat=server-memory",
     'id="multi-agent-coordination"',
     "agent_activity", "agent_message", "agent_lease", "register_turn",
-    "Copy install prompt", "Copy a review workflow", "ES-Compat", "mem0 Vector+Graph",
+    "Copy install prompt", "Copy a workflow", "ES-Compat", "mem0 Vector+Graph",
   ]) {
     assert.ok(agentsHtml.includes(snippet), `missing ${snippet} on /agents`);
   }
@@ -1243,10 +1243,10 @@ test("the Cyber Neon homepage keeps agent links, setup instructions and evaluati
   for (const href of ["/docs", "/benchmarks", "/use-cases", "#setup", "#trace-title", "#how-it-works"]) {
     assert.ok(home.includes('href="' + href + '"'), href);
   }
-  assert.match(home, /<h1>Commit-exact code review<br\s*\/?>\s*<span>for your AI agents\.<\/span><\/h1>/);
+  assert.match(home, /<h1>The local MCP engine<br\s*\/?>\s*<span>for coding agents\.<\/span><\/h1>/);
   assert.match(home, /class="trace".*id="trace-title".*id="agent-benchmarks".*id="how-it-works".*id="setup"/s);
-  assert.match(home, /TreeDB for Agents · MCP Code Review · v0\.20\.0.*<h1>.*Self-hosted CLI and MCP server for macOS and Linux/s);
-  assert.match(home, /<h1>.*href="#setup"[^>]*>.*?Install &amp; enable review.*?href="#trace-title"[^>]*>See a live PR catch.*?id="trace-title"/s);
+  assert.match(home, /TreeDB for Agents · Local MCP engine · v0\.20\.0.*<h1>.*Self-hosted CLI and MCP server for macOS and Linux/s);
+  assert.match(home, /<h1>.*href="#setup"[^>]*>.*?Install TreeDB MCP.*?href="#trace-title"[^>]*>See a live catch.*?id="trace-title"/s);
   assert.ok(home.includes('href="https://github.com/tree-db/treedb-repo-mcp/releases/latest"'));
   assert.doesNotMatch(home, /VacuumIndexOnline|pull\/7287|vacuum_online|Pylint|pylint-4603/);
   assert.match(home, /rel="alternate" type="text\/markdown" href="\/agents\.md"/);

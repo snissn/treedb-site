@@ -1,4 +1,4 @@
-import { codeReviewConfig, codeReviewPrompt } from "./use-cases-examples.ts";
+import { codeReviewConfig, codeReviewPrompt, traceCommand } from "./use-cases-examples.ts";
 
 export const servers = {
   memory: {
@@ -18,25 +18,29 @@ export const servers = {
   },
 };
 
+export const investigate = {
+  id: "search", label: "Search",
+  code: 'Use TreeDB search_code, find_symbol and code_graph pinned to ref="HEAD" to trace this issue. Cite exact commit and line numbers, separate verified code from guesses and leave files unchanged.',
+};
+export const handoff = {
+  id: "handoff", label: "Memory",
+  code: "Using the default MCP profile (memory_handoff is excluded from read-only --profile=review), save a TreeDB memory_handoff for this repo and branch with the commit SHA, verified findings, linked paths and next step. In a new chat, call memory_pack and verify every cited line at HEAD before editing.",
+};
 export const reviewPR = {
-  id: "review", label: "1. Review PR (MCP)",
+  id: "review", label: "PR Review",
   code: codeReviewPrompt,
 };
 export const autoReviewDaemon = {
-  id: "daemon", label: "2. Auto-Review Config",
+  id: "daemon", label: "Auto-Review",
   code: codeReviewConfig,
 };
-export const handoff = {
-  id: "handoff", label: "3. Handoff (default profile)",
-  code: "Using the default MCP profile (memory_handoff is excluded from read-only --profile=review), save a TreeDB memory_handoff for this repo and branch with the commit SHA, verified findings, linked paths and next step. In a new chat, call memory_pack and verify every cited line at HEAD before editing.",
-};
-export const investigate = {
-  id: "callers", label: "Trace at HEAD",
-  code: "Use TreeDB search_code, find_symbol and code_graph pinned to ref=\"HEAD\" to trace this issue. Cite exact commit and line numbers, separate verified code from guesses and leave files unchanged.",
+export const traceWorkflow = {
+  id: "traces", label: "Traces",
+  code: traceCommand + "\n# Then ask your agent to call search_traces / get_trace for the slowest span.",
 };
 export const resume = {
   id: "resume", label: "Resume with memory_pack",
   code: "Call TreeDB memory_pack for this repo and branch. Check every linked_path at HEAD and flag any stale_code_warning before making changes.",
 };
 
-export const prompts = [reviewPR, autoReviewDaemon, handoff];
+export const prompts = [investigate, handoff, reviewPR, autoReviewDaemon, traceWorkflow];

@@ -27,17 +27,17 @@ const adapters = [
   [servers.es, "examples/es-compat-bench", "Elasticsearch API benchmark"],
 ] as const;
 ---
-<AgentSite path="/use-cases" title="Code review & MCP workflows — TreeDB for Agents" description="Run commit-exact automated PR code reviews across 7 CLI harnesses, pin searches to HEAD, hand off verified memory between sessions and inspect local agent traces.">
+<AgentSite path="/use-cases" title="Agent workflows & integrations — TreeDB for Agents" description="Use one self-hosted MCP engine for commit-exact code search, self-healing memory handoffs, automated PR code reviews across 7 CLI harnesses, local OTLP traces and compatibility adapters.">
   <Page template="product">
-    <Hero slot="hero" kicker="TreeDB for Agents · MCP workflows" title="Ship grounded PR reviews and faster coding agents">
-      <p>Start with diff-aware <code>review_context</code> in your IDE or enable autonomous org-wide PR reviews on your own host—backed by commit-exact search, self-healing memory and sub-ms traces.</p>
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP workflows" title="Search, memory, PR review and traces in one engine">
+      <p>Run commit-exact code search, drift-checked memory handoffs, diff-aware PR code reviews (IDE or org daemon) and sub-ms OTLP trace lookups from one local binary.</p>
       <Group layout="row">
-        <Action href="/#how-it-works" tone="primary">Configure PR review</Action>
-        <a href="/benchmarks#code-review-bench">See code review benchmarks →</a>
+        <Action href="/#how-it-works" tone="primary">Copy a workflow</Action>
+        <a href="/benchmarks">See agent benchmarks →</a>
       </Group>
     </Hero>
     <Navigation slot="navigation" kind="links" label="Integrations and measurements" links={[
-      ["#code-review", "PR code review ↓"], ["#runnable-kits", "Local adapters ↓"], ["#footprint-tco", "Memory and disk ↓"],
+      ["#code-review", "PR code review ↓"], ["#agent-memory", "Memory ↓"], ["#runnable-kits", "Local adapters ↓"], ["#footprint-tco", "Memory and disk ↓"],
     ]} />
     <Section id="workloads" variant="compact">
       <Grid columns="two">

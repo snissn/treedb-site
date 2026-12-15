@@ -44,10 +44,10 @@ ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). $
 
 [Compare TreeDB vs. Codex and CodeRabbit](https://treedb.ai/benchmarks#code-review-bench) · [Wave 5 tracker](${codeReviewTracker})`;
 
-export const agentPrompts = `## Two ways to run TreeDB Code Review
+export const agentPrompts = `## One local engine · five workflows
 
-1. **Interactive IDE review (\`--profile=review\`):** Connect Claude Code, Codex, Cursor, Gemini, OpenCode, Pi or Antigravity (\`<8.5 KB\` schema) so your agent calls \`review_context\` first.
-2. **Autonomous org PR daemon (\`[auto_review]\`):** Run \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337\` on your own host, allowlist \`github.com/<your-org>/*\`, and post grounded inline PR reviews alongside Codex and CodeRabbit across 7 CLI harnesses.
+1. **In your IDE (local MCP):** Run commit-exact code search (\`ref="HEAD"\`), self-healing memory handoffs (\`memory_handoff\` / \`memory_pack\`), focused PR reviews (\`--profile=review\`, \`<8.5 KB\` schema), and OTLP trace inspection (\`search_traces\` / \`get_trace\`).
+2. **Across your org (daemon):** Run \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337\` on your own host for 7-harness \`[auto_review]\`, local OTLP trace ingestion, and \`/dashboard/operations\`.
 
 ${prompts.map(({ label, code }) => `### ${label}\n\n\`\`\`text\n${code}\n\`\`\``).join("\n\n")}`;
 

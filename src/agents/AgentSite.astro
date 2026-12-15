@@ -163,8 +163,9 @@ const styles = ":root[data-theme=dark]{color-scheme:dark;" + tokens(presets.cybe
     </div>
     <nav aria-label="Footer">
       {nav.map(([href, label]) => <a href={href} aria-current={path === href ? "page" : undefined}>{label}</a>)}
-      <a href={path ? "/#how-it-works" : "#how-it-works"}>PR review</a>
-      <a href="/docs#code-review-setup">Auto-review</a>
+      <a href="/use-cases#agent-memory">Memory</a>
+      <a href="/docs#code-review-setup">PR review</a>
+      <a href="/benchmarks#llm-observability">Traces</a>
       <a href={github}>GitHub ↗</a>
       <a href="https://treedb.dev/">TreeDB.dev database ↗</a>
       <a href="/palette">Palette Studio</a>

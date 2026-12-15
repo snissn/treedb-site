@@ -418,14 +418,16 @@ test("ClickBench labels, SQL links and timings match the source rows", async () 
 test("the code review workflows stay in sync across HTML, Markdown and LLM guides", async () => {
   const { ablationSummary, example, reviewSpecimen } = await import("../src/data/agents.mjs");
   const { prompts } = await import("../src/content/agent-examples.ts");
-  assert.deepEqual(prompts.map(p => p.id), ["review", "daemon", "handoff"]);
-  assert.match(prompts[0].code, /review_context/);
-  assert.match(prompts[1].code, /\[auto_review\]/);
-  assert.match(prompts[2].code, /memory_handoff.*memory_pack/s);
+  assert.deepEqual(prompts.map(p => p.id), ["search", "handoff", "review", "daemon", "traces"]);
+  assert.match(prompts[0].code, /search_code/);
+  assert.match(prompts[1].code, /memory_handoff.*memory_pack/s);
+  assert.match(prompts[2].code, /review_context/);
+  assert.match(prompts[3].code, /\[auto_review\]/);
+  assert.match(prompts[4].code, /--otlp-http/);
   for (const file of ["agent-home/index.html", "agents.md", "agents-llms.txt", "agent-llms-full.txt"]) {
     const text = readFileSync("dist/" + file, "utf8").replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-    const [review, daemon, handoff] = prompts.map(p => text.indexOf(p.code));
-    assert.ok(review >= 0 && review < daemon && daemon < handoff, file + " lost the code review workflow sequence");
+    const indices = prompts.map(p => text.indexOf(p.code));
+    assert.ok(indices.every((idx, i) => idx >= 0 && (i === 0 || indices[i - 1] < idx)), file + " lost the workflow sequence");
     assert.ok(text.includes(reviewSpecimen.title) && text.includes(reviewSpecimen.href), file + " lost the live PR review specimen");
     assert.ok(text.includes(ablationSummary.headline), file + " lost the 5-PR ablation headline");
     for (const step of example.steps) assert.ok(text.includes(step.href), file + " missing " + step.href);

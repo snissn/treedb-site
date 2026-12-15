@@ -1,5 +1,5 @@
 ---
-import { ablationSummary, codeReviewTracker, example, highlights, intro, reviewSpecimen } from "../data/agents.mjs";
+import { ablationSummary, codeReviewTracker, example, highlights, intro, pillars, reviewSpecimen } from "../data/agents.mjs";
 import Group from "../components/Group.astro";
 import Kicker from "../components/Kicker.astro";
 import Metrics from "../components/Metrics.astro";
@@ -11,24 +11,38 @@ import AgentSite from "./AgentSite.astro";
   <div class="hero">
     <div class="rail">
       <div class="intro">
-        <p class="eyebrow">TreeDB for Agents · MCP Code Review · v0.20.0</p>
-        <h1>Commit-exact code review<br /><span>for your AI agents.</span></h1>
+        <p class="eyebrow">TreeDB for Agents · Local MCP engine · v0.20.0</p>
+        <h1>The local MCP engine<br /><span>for coding agents.</span></h1>
         <p class="benefit">{intro.benefit}</p>
         <p class="compatibility"><strong>{intro.platform}</strong><br />{intro.clients}</p>
         <div class="actions">
-          <a class="primary" href="#setup"><Icon name="terminal" size={20} /> Install &amp; enable review</a>
-          <a href="#trace-title">See a live PR catch <Icon name="arrow" /></a>
+          <a class="primary" href="#setup"><Icon name="terminal" size={20} /> Install TreeDB MCP</a>
+          <a href="#trace-title">See a live catch <Icon name="arrow" /></a>
         </div>
       </div>
       <div class="field"><TreeScene /></div>
     </div>
   </div>
+  <section class="pillars" id="efficiency-vs-alternatives" aria-label="Core TreeDB MCP capabilities">
+    <div class="rail">
+      <div class="pillar-grid">
+        {pillars.map(pillar => (
+          <article class="pillar-card">
+            <p class="eyebrow">{pillar.kicker}</p>
+            <h2>{pillar.title}</h2>
+            <p>{pillar.detail}</p>
+            <a href={pillar.href}>{pillar.linkLabel}</a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
   <section class="trace" aria-labelledby="trace-title">
     <div class="rail">
       <div class="trace-heading">
         <h2 id="trace-title">{example.title}</h2>
         <Group layout="row">
-          <a href="#how-it-works">Configure PR review <Icon name="arrow" size={16} /></a>
+          <a href="#how-it-works">Try all 5 workflows <Icon name="arrow" size={16} /></a>
           <a href="#agent-benchmarks">See the proof <Icon name="arrow" size={16} /></a>
         </Group>
         <p>{example.answer}</p>
@@ -69,13 +83,14 @@ import AgentSite from "./AgentSite.astro";
           </div>
         </div>
         <Group>
-          <Kicker>Measured proof · Tooling vs. model ablation</Kicker>
-          <h2>Stronger catches across model tiers, not just the newest model</h2>
+          <Kicker>Measured proof · Search, memory, review &amp; traces</Kicker>
+          <h2>Proven across real repos, sessions, PRs and traces</h2>
           <p>{ablationSummary.headline}</p>
-          <Metrics label="TreeDB PR code review benchmark highlights" items={highlights} />
+          <Metrics label="TreeDB for Agents benchmark highlights" items={highlights} />
           <p>{ablationSummary.pareto}</p>
           <Group layout="row">
             <a href="/benchmarks#code-review-bench">Full Codex &amp; CodeRabbit comparison →</a>
+            <a href="/benchmarks">All agent benchmarks →</a>
             <a href={codeReviewTracker}>Wave 5 tracker ↗</a>
           </Group>
         </Group>
