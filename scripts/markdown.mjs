@@ -737,7 +737,7 @@ In a new chat, send the same report and issue ID on the same repository and bran
 
 ## Connect the Pi extension
 
-Run \`treedb-repo-mcp setup --client pi\` (add \`--url http://127.0.0.1:7337/mcp\` for a shared daemon) to wire \`~/.pi/agent/mcp.json\`, bundled skills, and \`~/.pi/agent/AGENTS.md\`. Install the companion extension for automatic \`HEAD\` commit pinning, live SSE push wakeups, first-turn \`memory_pack\`, and \`/treedb-stats\`, \`/treedb-status\`, \`/treedb-inbox\`, and \`/treedb-peers\`. After installing the extension, run \`/reload\` in Pi or restart Pi, then run \`/treedb-stats\`. [Full Pi setup](https://treedb.ai/#agents-pi).
+Requires \`treedb-repo-mcp v0.21.0\` or later ([install or upgrade](https://treedb.ai/docs#install)). Run \`treedb-repo-mcp setup --client pi\` (add \`--url http://127.0.0.1:7337/mcp\` for a shared daemon) to wire \`~/.pi/agent/mcp.json\`, bundled skills, and \`~/.pi/agent/AGENTS.md\`. Install the companion extension for automatic \`HEAD\` commit pinning, live SSE push wakeups, first-turn \`memory_pack\`, and \`/treedb-stats\`, \`/treedb-status\`, \`/treedb-inbox\`, and \`/treedb-peers\`. After installing the extension, run \`/reload\` in Pi or restart Pi, then run \`/treedb-stats\`. [Full Pi setup](https://treedb.ai/#agents-pi).
 
 \`\`\`sh
 ${piExtension}

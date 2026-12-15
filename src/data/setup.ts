@@ -7,6 +7,7 @@ export const cliInstall = [
   "if ! command -v treedb-repo-mcp >/dev/null || \\",
   "  ! treedb-repo-mcp setup --client pi --dry-run >/dev/null 2>/dev/null; then",
   "  " + installer.replace("\n", "\n  "),
+  "  hash -r 2>/dev/null || true",
   "fi",
 ].join("\n");
 export const setupScope = "Run at your Git repo root. Setup edits client settings, skills and instructions. Sync indexes all registered repos and may fetch GitHub data or a local model.";
