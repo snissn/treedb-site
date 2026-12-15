@@ -52,6 +52,10 @@ export const agents = [
     summary: "On a 10,000-document bulk load, OpenSearch ingested 40,149 docs/s and TreeDB’s compatibility API ingested 32,561 docs/s.",
   },
   {
+    href: "#code-review-bench", title: "Automated PR code review", tab: "Code review", key: "code-review",
+    summary: "Single-call review_context cut PR context payloads 279×–6,988× vs. grep/read baselines (28.5–35.1 KB) in 52–253 ms p50 with zero commit drift.",
+  },
+  {
     href: "#llm-observability", title: "LLM trace lookup", tab: "Traces", key: "observability",
     summary: "Fetching one 50-span trace from 100,000 spans took a median 0.577 ms with TreeDB and 6.742 ms with ClickHouse.",
   },

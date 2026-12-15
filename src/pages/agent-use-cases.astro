@@ -12,7 +12,7 @@ import ResultList from "../components/ResultList.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import AgentSite from "../agents/AgentSite.astro";
-import { demoCheckout, demos, demoSource, traceCommand } from "../content/use-cases-examples";
+import { codeReviewConfig, codeReviewPrompt, demoCheckout, demos, demoSource, traceCommand } from "../content/use-cases-examples";
 import { footprintNotes, footprintTable } from "../content/use-cases-tables";
 import { servers, investigate, handoff, resume } from "../content/agent-examples";
 import { agentCases } from "../data/use-cases.mjs";
@@ -52,6 +52,12 @@ const adapters = [
                 </Group>
                 {id === "code-docs-mcp" && <CodeBlock title={investigate.label} code={investigate.code} copy />}
                 {id === "agent-memory" && [handoff, resume].map(({ label, code }) => <CodeBlock title={label} code={code} copy />)}
+                {id === "code-review" && (
+                  <Fragment>
+                    <CodeBlock title="Automated PR review in repos.toml" code={codeReviewConfig} copy />
+                    <CodeBlock title="Single-call review_context workflow" code={codeReviewPrompt} copy />
+                  </Fragment>
+                )}
                 {id === "enterprise-rag-pr-bot" && (
                   <Fragment>
                     <CodeBlock title="Get both demos" code={demoCheckout} copy />

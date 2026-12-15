@@ -12,7 +12,7 @@ import Navigation from "../patterns/Navigation.astro";
 import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import AgentSite from "../agents/AgentSite.astro";
-import { tables } from "../content/benchmarks-tables";
+import { codeReviewTables, tables } from "../content/benchmarks-tables";
 ---
 <AgentSite path="/benchmarks" title="MCP benchmarks — TreeDB for Agents" description="Compare file hits and token costs on the same issues. Inspect the Pylint case, indexing time, code search, memory adapters and trace lookups.">
   <Page template="benchmarks">
@@ -127,6 +127,16 @@ import { tables } from "../content/benchmarks-tables";
         <DataTable table={tables[24]} />
         <p><strong>Honest caveat:</strong> Measured on exclusive <code>host111</code> (<code>linux/amd64</code>, AMD Ryzen 7 9700X) via <a href="https://github.com/snissn/treedb-repo-mcp/tree/main/adapters/mem0" target="_blank" rel="noopener"><code>adapters/mem0/bench_mem0.py</code></a> (<code>--with-qdrant --scales 1000,10000,50000 --ops 50</code>, <code>snissn/treedb-repo-mcp@f0f5a32</code> + <code>snissn/gomap@8926faf7</code>) with 100% hit parity across all three scales. Post-<code>W12-2</code> lazy-HNSW + <code>scalar_u8</code> <code>quantized_rerank</code> + <code>DeclaredScalarFilter</code> cut 50k TreeDB Unified ingest <strong>16.4×</strong> vs. Wave 11 (<code>127.545 → 7.778 s</code>), 50k vector search <strong>5.2×</strong> (<code>20.61 → 3.96 ms</code>), and 50k peak RSS <strong>5.2×</strong> (<code>2,179.3 → 416.9 MiB</code>, <strong>1.42× lower</strong> than Qdrant Docker's <code>593.6 MiB</code>). TreeDB beats Qdrant+JSON Graph <strong>2.6×–5.6×</strong> on scoped graph traversal (<code>0.50</code> vs. <code>2.80 ms</code> at 10k; <code>4.12</code> vs. <code>18.59 ms</code> at 50k) and uses <strong>6.47×–249.5× less disk</strong> after offline <code>db compact</code> (<code>2.60 / 21.12 / 106.11 MiB</code> vs. Qdrant's <code>648.63 / 649.71 / 686.63 MiB</code> incl. WAL). Trade-off: Qdrant Docker leads on raw vector ingest (<code>2.372</code> vs. <code>7.778 s</code> at 50k) and pure vector search latency (<code>0.12–0.16 ms</code> vs. <code>0.28–3.96 ms</code>), and the in-process Python SQLite+JSON baseline skips HTTP/HNSW/WAL overhead.</p>
       </Disclosure>
+    </Section>
+    <Section id="code-review-bench" suite="code-review">
+      <Kicker>Automated PR review · review_context &amp; --profile=review</Kicker>
+      <h2>Assembling diff-aware PR context in one call</h2>
+      <p>{findings["code-review"]} One-time cold base sync is amortized across every subsequent commit push on the repository.</p>
+      <DataTable table={codeReviewTables[0]} />
+      <h3>Multi-harness LLM review quality and grounding</h3>
+      <p>Paired evaluations span Martian N=20 and Fresh/Clean N=20 baselines (<code>claude</code> and <code>agy</code>) plus targeted Wave 5 verification on <code>codex-alpha</code> (<code>gpt-6.3-astra</code>, medium reasoning) with <code>--profile=review</code>.</p>
+      <DataTable table={codeReviewTables[1]} />
+      <p><strong>Honest caveats:</strong> Wave 5 <code>codex-alpha</code> numbers reflect a targeted 2-PR verification check (<code>grafana#79265</code> + clean control <code>#414</code>) rather than a full N=50 sweep; cold base indexing takes 4.1 s on <code>treedb-repo-mcp</code> and 48.5 s on <code>sentry</code> once per repository. <a href="/use-cases#code-review">Configure automated PR reviews →</a></p>
     </Section>
     <Section id="llm-observability" suite="observability">
       <Kicker>ClickHouse 24.8 · 30 days of data</Kicker>

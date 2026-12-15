@@ -118,6 +118,10 @@ const quickstart = [
       <Disclosure id="document-corpora" title="PDFs, Office documents and citation graphs">
         <p>Point <code>treedb-repo-mcp sync --dir</code> at a folder of documents. Use <code>--profile=docs</code> for document search and <code>doc_graph</code> to follow citations. You can also read published collections in the <a href="https://tree-db.github.io/treedb-repo-mcp/v1/registry.json">pack catalog</a>.</p>
       </Disclosure>
+      <Disclosure id="automated-code-review" title="Grounded pull request code review">
+        <p>Start a reviewer with <code>--profile=review</code> (compact tool surface) and call <code>review_context</code> to assemble changed symbols, untouched callers, untouched tests and drift-checked memories in one call (28.5–35.1 KB vs. 9.8–217.7 MB grep/read baselines). Enable <code>[auto_review]</code> in <code>repos.toml</code> to run allowlisted PR reviews across <code>codex-alpha</code>, <code>codex</code>, <code>agy</code>, <code>claude</code>, <code>gemini</code>, <code>opencode</code> or custom commands.</p>
+        <p><a href="/use-cases#code-review">Auto-review configuration →</a> · <a href="/benchmarks#code-review-bench">Code review benchmarks →</a></p>
+      </Disclosure>
       <Disclosure id="okf-knowledge-bundles" title="Open Knowledge Format bundles">
         <p>The <a href="/docs#okf-bundles">OKF source build</a> adds two features missing in v0.18.1. Search OKF v0.3 Markdown by concept type with <code>okf:type=</code> or trace lineage with <code>doc_graph(mode="okf")</code>. The four-bundle test measured 0.9524 Recall@1 and 0.9762 MRR@10 with a 4,500 B tool schema.</p>
         <p><a href="/docs#okf-bundles">Setup and qualifiers →</a> · <a href="/benchmarks#okf-benchmarks">Test conditions →</a></p>

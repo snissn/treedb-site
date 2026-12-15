@@ -30,7 +30,7 @@ import { packInstall, publicPacks, templates } from "../content/object-storage-e
     <Navigation slot="navigation" kind="contents" label="MCP documentation" links={[
       ["#install", "Setup"], ["#local-only-setup", "Local indexing"], ["#multirepo", "More repositories"],
       ["#dashboard", "Dashboard"], ["#commit-pinning", "Commit search"], ["#agent-memory", "Handoffs"],
-      ["#pi-extension", "Pi extension"], ["#okf-bundles", "Markdown and OKF"],
+      ["#code-review-setup", "PR code review"], ["#pi-extension", "Pi extension"], ["#okf-bundles", "Markdown and OKF"],
       ["#quickstart", "Search a public index"], ["#publish-pack", "Publish an index"],
     ]} />
     <Card id="install">
@@ -75,6 +75,10 @@ import { packInstall, publicPacks, templates } from "../content/object-storage-e
       <CodeBlock title="Resume in a new chat" copy code={resume.code} />
       <p><a href="https://treedb.ai/#trace-title">Follow the Pylint example →</a></p>
       <p>Use <code>memory_retain</code> for lasting decisions and <code>memory_handoff</code> for work in progress. Leave secrets out of both. <a href="https://treedb.ai/#multi-agent-coordination">Coordinate multiple agents →</a></p>
+    </Disclosure>
+    <Disclosure id="code-review-setup" title="Run automated pull request code reviews">
+      <p>Use <code>--profile=review</code> (or <code>?profile=review</code> on Streamable HTTP) to expose the compact review toolset centered on <code>review_context</code>. For continuous allowlisted PR reviews alongside Codex and CodeRabbit, add an <code>[auto_review]</code> block to <code>repos.toml</code> with <code>allowlist = ["github.com/your-org/*"]</code> and choose any built-in harness (<code>codex-alpha</code>, <code>codex</code>, <code>agy</code>, <code>claude</code>, <code>gemini</code>, <code>opencode</code> or <code>command</code>).</p>
+      <p>Start in <code>mode = "shadow"</code> to verify grounded JSON findings and token budgets on <code>/dashboard/operations</code> before switching to <code>mode = "comment"</code>. <a href="/use-cases#code-review">Copy the repos.toml configuration →</a> · <a href="/benchmarks#code-review-bench">Inspect benchmarks →</a></p>
     </Disclosure>
     <Disclosure id="pi-extension" title="Connect the Pi extension">
       <p>Already indexed your repository and installed Pi? Add the extension, restart Pi and run <code>/treedb-stats</code>. For a fresh installation use the <a href="https://treedb.ai/#agents-pi">full Pi setup</a>.</p>

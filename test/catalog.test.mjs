@@ -99,7 +99,7 @@ test("published guides use the shared navigation, disclosures and query measurem
   const agentHtml = readFileSync("dist/agent-use-cases/index.html", "utf8");
   const agentMd = readFileSync("dist/agent-use-cases.md", "utf8");
   const cases = [...databaseCases, ...agentCases];
-  assert.equal(cases.length, 10);
+  assert.equal(cases.length, 11);
   assert.equal(new Set(cases.map(item => item.id)).size, cases.length);
   assert.ok(guide.includes(firstTask) && markdown.includes(firstTask));
   for (const [href] of starters) {
@@ -228,7 +228,7 @@ test("query measurements stay in shared data, outside the templates", async () =
 
 test("the workload index links to each published report and cites its results", async () => {
   const { database, agents, clickbench } = await import("../src/data/workloads.mjs");
-  assert.equal(database.length + agents.length, 9);
+  assert.equal(database.length + agents.length, 10);
   for (const [prefix, workloads] of [["", database], ["agent-", agents]]) {
     const body = readFileSync("dist/" + prefix + "benchmarks/index.html", "utf8");
     const index = body.split('id="benchmark-index"')[1].split(prefix ? 'id="agent-results"' : 'id="core-engine"')[0];
