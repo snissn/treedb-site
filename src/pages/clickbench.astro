@@ -1,5 +1,5 @@
 ---
-import { best, first, grouped, groupedPct, queries } from "../data/clickbench.mjs";
+import { best, first, grouped, groupedPct, median, queries } from "../data/clickbench.mjs";
 import Card from "../components/Card.astro";
 import Action from "../components/Action.astro";
 import DataTable from "../components/DataTable.astro";
@@ -14,7 +14,7 @@ import Site from "../layouts/Site.astro";
 import { distribution, calibration, baselines } from "../content/clickbench-tables";
 
 const title = "ClickBench in Go · 43 SQL queries on 100M rows — TreeDB";
-const description = "Explore the SQL and timings for all 43 ClickBench queries in embedded Go on a 29 GiB bare-metal host, alongside same-host ClickHouse and Rayforce references.";
+const description = "Explore the SQL and timings for all 43 ClickBench 100M-row queries in embedded pure Go on official AWS EC2 c6a.4xlarge (5.64 s hot, 10.35 s cold, 9.28 GiB), alongside same-host ClickHouse and Rayforce bare-metal references.";
 const metadata = {
   title, description,
   canonicalPath: "/clickbench",
@@ -32,20 +32,20 @@ const metadata = {
 <Site {...metadata}>
   <Page template="benchmarks">
     <Card slot="hero" variant="split">
-      <Hero kicker="ClickBench · 100M rows · 9.63 GiB" title="TreeDB ran all 43 ClickBench queries in 19.46 s">
-        <p>TreeDB’s pure-Go <code>database/sql</code> driver queried 99,997,497 web events across all 105 columns in <strong>9.63&nbsp;GiB</strong> on disk (excluding the write-ahead log). On their best runs, {queries.filter(q => q.best < 1).length} queries finished in under one second and all 43 finished under three seconds.</p>
-        <p>We ran on a bare-metal AMD Ryzen 7 9700X with 29&nbsp;GiB of RAM (less than ClickBench’s 32&nbsp;GiB <code>c6a.4xlarge</code> reference). These are internal same-host measurements, not an official leaderboard submission.</p>
+      <Hero kicker="ClickBench · EC2 c6a.4xlarge · 100M rows · 9.28 GiB" title="TreeDB ran all 43 ClickBench queries in 5.64 s">
+        <p>TreeDB’s pure-Go (<code>CGO_ENABLED=0</code>) <code>database/sql</code> driver queried 99,997,497 web events across all 105 columns on official ClickBench AWS EC2 <code>c6a.4xlarge</code> hardware (32&nbsp;GiB RAM, 500&nbsp;GiB <code>gp2</code> EBS) in <strong>9.28&nbsp;GiB</strong> on disk (excluding the write-ahead log). After a real Linux OS page-cache drop (<code>echo 3 &gt; /proc/sys/vm/drop_caches</code>), all 43 queries finished in <strong>{first.sum.toFixed(2)}&nbsp;s cold</strong> (every query &le;&nbsp;1.023&nbsp;s) and <strong>{best.sum.toFixed(2)}&nbsp;s hot</strong> (every query &lt;&nbsp;0.81&nbsp;s) with zero swaps.</p>
+        <p>On bare-metal AMD Ryzen 7 9700X same-host calibration, TreeDB reached <strong>3.79&nbsp;s hot</strong> and <strong>7.20&nbsp;s cold</strong>—sweeping ClickHouse 26.11.18.10 <strong>43/43 on hot queries</strong> (2.43&times; faster hot, 4.73&times; faster cold) and outpacing Rayforce v3.5.0 on hot total (3.79&nbsp;s vs. 4.32&nbsp;s) in less than half the disk (9.13&nbsp;GiB vs. 19.55&nbsp;GiB).</p>
         <Group layout="row">
           <Action href="#clickbench-all-43" tone="primary">See all 43 queries</Action>
           <Action href="#clickbench-summary">Test conditions</Action>
         </Group>
       </Hero>
       <Group id="clickbench-highlights">
-        <Kicker>Where the time went</Kicker>
-        <h2>{groupedPct} in two queries</h2>
-        <p>Q00 answers from stored column metadata in {queries[0].best.toFixed(3)} s. Q28 (regex domain extraction) and Q32 (grouping ~100 million watch-ID and IP pairs) took {grouped.toFixed(2)} s of the {best.sum.toFixed(2)} s total across best runs.</p>
-        <QueryResults results={[queries[0], queries[28], queries[32]]} prefix="highlight-" />
-        <p>On first-attempt (cold) runs, TreeDB totaled <strong>{first.sum.toFixed(2)}&nbsp;s</strong> versus <strong>34.03&nbsp;s</strong> for ClickHouse 26.11.18.10 on the same machine. ClickHouse and Rayforce remain faster on warm repeats.</p>
+        <Kicker>Where the time went (EC2 c6a.4xlarge)</Kicker>
+        <h2>{groupedPct} in two high-cardinality groupings</h2>
+        <p>Q00 answers from stored column metadata in {queries[0].best.toFixed(3)} s. Q18 (grouping by user, minute and search phrase) and Q32 (grouping ~100 million watch-ID and IP pairs) took {grouped.toFixed(2)} s of the {best.sum.toFixed(2)} s total across hot runs.</p>
+        <QueryResults results={[queries[0], queries[18], queries[32]]} prefix="highlight-" />
+        <p>On cold runs after dropping the Linux page cache on <code>500 GiB gp2</code> EBS, TreeDB totaled <strong>{first.sum.toFixed(2)}&nbsp;s</strong> (Q01 cold: {queries[1].first.toFixed(3)}&nbsp;s via section-scoped demand-paged reads; Q28 cold: {queries[28].first.toFixed(3)}&nbsp;s).</p>
       </Group>
     </Card>
     <Section id="clickbench-all-43">
@@ -54,8 +54,9 @@ const metadata = {
       <p>Open a row for its SQL, execution plan and smaller row-store runs. Each query ran three times back to back; the first attempt counts toward both best and median times.</p>
       <Group layout="row">
         <a href="#Q00">Fastest · Q00</a>
+        <a href="#Q18">Slowest · Q18</a>
         <a href="#Q23">Full rows · Q23</a>
-        <a href="#Q28">Slowest · Q28</a>
+        <a href="#Q28">Regex domains · Q28</a>
         <a href="#Q32">100M groups · Q32</a>
         <a href="#Q42">Last query · Q42</a>
       </Group>
@@ -65,22 +66,22 @@ const metadata = {
     <Section id="clickbench-summary">
       <Kicker>Test conditions</Kicker>
       <h2>How we ran ClickBench</h2>
-      <p>TreeDB’s pure-Go <code>database/sql</code> driver completed all 43 queries without an error or timeout. With a 12&nbsp;GiB uncompressed column-block cache, first attempts totaled {first.sum.toFixed(2)} s, best runs totaled {best.sum.toFixed(2)} s and medians totaled 20.00 s.</p>
+      <p>TreeDB’s pure-Go <code>database/sql</code> driver completed all 43 queries without an error, timeout, or swap activity on AWS EC2 <code>c6a.4xlarge</code> (32&nbsp;GiB RAM, 500&nbsp;GiB <code>gp2</code> EBS). With a 12&nbsp;GiB uncompressed column-block cache after a full OS page-cache drop, cold runs totaled {first.sum.toFixed(2)} s, best hot runs totaled {best.sum.toFixed(2)} s and medians totaled {median.sum.toFixed(2)} s (geomean 0.051 s unclamped / 0.059 s with 10 ms floor).</p>
       <DataTable table={distribution} />
-      <p>We sorted each column independently. The 90th percentile falls 80% of the way from the 38th to the 39th value. The ClickBench leaderboard computes geometric mean with a 10&nbsp;ms floor per query; both figures appear below.</p>
+      <p>We sorted each column independently. The 90th percentile falls 80% of the way from the 38th to the 39th value. The ClickBench leaderboard computes geometric mean with a 10&nbsp;ms floor per query; both EC2 <code>c6a.4xlarge</code> and same-host bare-metal calibration figures appear below.</p>
       <DataTable table={calibration} />
-      <p>On the same host, TreeDB beat ClickHouse 26.11.18.10 on 10 of 43 hot queries (Q00, Q02, Q03, Q06, Q12, Q19, Q20, Q29, Q33 and Q34) and finished cold runs 1.45× faster (23.47 s vs. 34.03 s). ClickHouse still led hot sum (9.14 s) and geomean (0.124 s), and Rayforce v3.5.0 led both cold (6.78 s) and hot (4.32 s) using 2.03× more disk (19.55 GiB).</p>
+      <p>On the same bare-metal Ryzen 7 9700X host, TreeDB swept ClickHouse 26.11.18.10 on <strong>43 of 43 hot queries</strong> (3.79 s vs. 9.20 s, 2.43&times; faster) and finished cold runs <strong>4.73&times; faster</strong> (7.20 s vs. 34.03 s), while outpacing Rayforce v3.5.0 on hot total (3.79 s vs. 4.32 s) in 2.14&times; less disk (9.13 GiB vs. 19.55 GiB). Under <code>AutoCodecBalanced</code>, TreeDB compressed the 100M dataset to <strong>8.47 GiB</strong>—smaller than ClickHouse (8.83 GiB).</p>
       <Disclosure title="Hardware, Go build and verification">
-        <p>Bare-metal Linux x86_64 host with an AMD Ryzen 7 9700X (8 cores, 16 threads), 29 GiB RAM and a Samsung 990 EVO 2 TB NVMe SSD. The ClickBench reference <code>c6a.4xlarge</code> has 16 vCPUs and 32 GiB RAM.</p>
-        <p>We built <a href="https://github.com/snissn/gomap/tree/157589defaf811a0a6ae8cd672d83523b53c2306/cmd/clickbench_treedb">the Go harness at 157589def</a> with Go 1.26 and <code>CGO_ENABLED=0</code>. We used pure columnar storage (<code>-engine column -omit-pk-index -profile durable -compression minlz -tries 3</code>) ordered by <code>(CounterID, EventDate, UserID)</code>, and verified both 4 GiB and 12 GiB column-block cache caps. <a href="https://github.com/snissn/gomap/issues/7440#issuecomment-7672482075">Read the Stage F scorecard →</a></p>
+        <p><strong>Official ClickBench hardware:</strong> AWS EC2 <code>c6a.4xlarge</code> (16 vCPUs AMD EPYC 7R13, 32 GiB RAM / 30 GiB usable, 0 swap, 500 GiB <code>gp2</code> EBS, Ubuntu 24.04 LTS). <strong>Same-host bare-metal calibration:</strong> AMD Ryzen 7 9700X (8 cores / 16 threads), 29 GiB RAM, Samsung 990 EVO 2 TB NVMe SSD.</p>
+        <p>We built <a href="https://github.com/tree-db/treedb-bench/tree/main/cmd/clickbench_treedb">the canonical Go harness</a> against <a href="https://github.com/tree-db/treedb/commit/abab02f0e373e8d701fc71851a83f0b423d8f894"><code>tree-db/treedb@abab02f0</code></a> with Go 1.26.0 and <code>CGO_ENABLED=0</code> (pure Go plus standalone <code>avo</code>-generated AVX2 kernels with runtime CPUID dispatch and pure-Go fallbacks). Pure columnar storage (<code>-engine column -omit-pk-index -profile durable -compression minlz -compact -tries 3</code>) ordered by <code>(CounterID, EventDate, UserID)</code>, verified at both 4 GiB and 12 GiB column-block cache caps. <a href="https://github.com/tree-db/treedb/issues/34">Read the full optimization tracker &rarr;</a></p>
       </Disclosure>
       <Disclosure title="Compare stored aggregates, zone pruning and late materialization">
-        <p><a href="#Q00">Q00</a>, <a href="#Q02">Q02</a>, <a href="#Q03">Q03</a>, <a href="#Q06">Q06</a> and <a href="#Q29">Q29</a> finish in 0.5–1.6&nbsp;ms by aggregating per-part column metadata without decoding rows.</p>
-        <p>Selective filters zone-prune parts before dictionary decode and cache parsed headers on persistent mmap segments. <a href="#Q23">Q23</a> finds the ten earliest matching rows on two columns first, then fetches all 105 columns via 2-phase <code>late_materialized_topn</code> in {queries[23].best.toFixed(3)}&nbsp;s.</p>
+        <p><a href="#Q00">Q00</a>, <a href="#Q02">Q02</a>, <a href="#Q03">Q03</a>, <a href="#Q06">Q06</a> and <a href="#Q29">Q29</a> finish in 1–4&nbsp;ms on EC2 <code>c6a.4xlarge</code> by aggregating per-part column metadata without decoding rows.</p>
+        <p>Section-scoped demand-paged reads and layout-contract CRC verification avoid reading untouched columns on cold <code>gp2</code> EBS (<a href="#Q01">Q01</a> cold: {queries[1].first.toFixed(3)}&nbsp;s). <a href="#Q23">Q23</a> finds the ten earliest matching rows on two columns first, then fetches all 105 columns via 2-phase <code>late_materialized_topn</code> in {queries[23].best.toFixed(3)}&nbsp;s.</p>
       </Disclosure>
       <Disclosure title="Storage, compaction and reopen">
-        <p>The pure columnar layout stores all 105 columns in compressed per-column dictionary and value parts (<code>TypedStorageOwnerColumnPart</code>) with no duplicate row copy. Disk use excluding the write-ahead log was <strong>9.63&nbsp;GiB</strong> (10,339,562,276 bytes; down from 63.95 GiB in the earlier hybrid run).</p>
-        <p>Global sort-merged compaction with per-column v2 dictionaries took <strong>5.73 minutes</strong> (343.92&nbsp;s). Reopening the 100M database took <strong>4.885&nbsp;s</strong> (9.592&nbsp;s in the 4 GiB cache run).</p>
+        <p>The pure columnar layout stores all 105 columns in compressed per-column dictionary and value parts (<code>TypedStorageOwnerColumnPart</code>) with no duplicate row copy. Disk use excluding the write-ahead log on EC2 <code>c6a.4xlarge</code> was <strong>9.28&nbsp;GiB</strong> (9,960,085,157 bytes; 9.40 GiB total including WAL). Under <code>AutoCodecBalanced</code>, the same 100M dataset compacts to <strong>8.47&nbsp;GiB</strong>.</p>
+        <p>On EC2 <code>c6a.4xlarge</code> (500 GiB <code>gp2</code> EBS), parallel single-file durable loading of all 99,997,497 rows from <code>hits.tsv</code> took 28.71 minutes (1,722.4 s), checkpoint took 0.18 s, and global sort-merged compaction (969 &rarr; 227 parts) took 21.89 minutes (1,313.7 s) with 0 swaps. Reopening the 100M database on bare-metal NVMe takes ~1.0–4.9 s.</p>
       </Disclosure>
       <Disclosure title="Separate runs on 1M and 100k rows">
         <p>These earlier runs changed the storage layout and durability settings. The timings can’t isolate the effect of dataset size.</p>
