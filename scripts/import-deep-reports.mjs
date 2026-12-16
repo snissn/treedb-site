@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { zipSync } from "fflate";
 import { launchBrowser } from "./preview-server.mjs";
 
@@ -245,6 +245,15 @@ if (note.includes(`](${repeatFile})`)) {
 }
 
 // One row per line keeps changes reviewable. Freeze ZIP timestamps for reproducibility.
+try {
+  const existing = JSON.parse(readFileSync("src/data/deep-reports.json", "utf8"));
+  if (existing?.rawMeta?.date && result.date && existing.rawMeta.date > result.date && Array.isArray(existing.rawRows) && existing.rawRows.length === 16) {
+    result.rawMeta = existing.rawMeta;
+    result.rawRows = existing.rawRows;
+  }
+} catch (err) {
+  if (err?.code !== "ENOENT") throw err;
+}
 const json = JSON.stringify(result, null, 2).replace(/\[\n[^\[\]]+?\n +\]/g, row =>
   "[" + JSON.parse(row).map(value => JSON.stringify(value)).join(", ") + "]");
 assert.deepEqual(JSON.parse(json), result);

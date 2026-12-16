@@ -40,7 +40,7 @@ test("The deep report pairs the same client path, index count and timing window"
   assert.equal(adoptionPath.steps.length, 3);
   assert.equal(rawRates.rows.length, 16);
   assert.deepEqual(rawRates.rows.find(([name]) => name === "Batch Write"),
-    ["Batch Write", "7,924,791", "7,506,376", "17,289,795", "17,999,382"]);
+    ["Batch Write", "10,621,949", "9,882,401", "17,634,219", "17,298,475"]);
   assert.deepEqual([engineHighlights.treeJSON, engineHighlights.sqliteJSON], ["1,439,056", "474,383"]);
   assert.deepEqual(operationRates.rows[1],
     ["ID lookup · 32 readers", "75,765", "203,338", "748", "327"]);

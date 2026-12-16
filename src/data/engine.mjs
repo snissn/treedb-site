@@ -23,7 +23,24 @@ const ratioText = (a, b) => (a / b).toFixed(2) + "×";
 // unified-bench uses a different pair of profiles from the collection sweep.
 // Each pair of columns varies checkpointing *between* tests.
 const rawHeaders = ["Operation", "WAL on · checkpoint", "WAL on · no checkpoint", "Fast · checkpoint", "Fast · no checkpoint"];
-export const rawSetup = "This separate test in the durable report used 800,000 mixed-length keys and 128-byte values. Its profiles were wal_on_fast and fast. Checkpoints run between tests in the marked columns.";
+const rawMeta = "rawMeta" in run ? run.rawMeta : null;
+const rawMetaDate = rawMeta
+  ? new Date(rawMeta.date).toLocaleDateString("en-US", { timeZone: "UTC", dateStyle: "long" })
+  : null;
+export const rawSetup = rawMeta
+  ? `Refreshed ${rawMetaDate} on treedb@${rawMeta.engineBuild} (treedb-bench@${rawMeta.benchCommit}) using 800,000 mixed-length keys and 128-byte values on the same Ryzen 7 9700X NVMe host. Profiles are wal_on_fast and fast; checkpoints run between tests in the marked columns.`
+  : "This separate test in the durable report used 800,000 mixed-length keys and 128-byte values. Its profiles were wal_on_fast and fast. Checkpoints run between tests in the marked columns.";
+
+/** @param {string} op */
+function rawRowRangeM(op) {
+  const row = run.rawRows.find(([name]) => name === op);
+  if (!row) throw new Error(`Missing rawRows entry: ${op}`);
+  const vals = row.slice(1).map(Number);
+  const lo = (Math.min(...vals) / 1e6).toFixed(2);
+  const hi = (Math.max(...vals) / 1e6).toFixed(2);
+  return `${lo}M–${hi}M`;
+}
+export const rawSummary = `${rawRowRangeM("Batch Write")} ops/s batch writes, ${rawRowRangeM("Random Read Parallel")} parallel reads and ${rawRowRangeM("Full Scan")} full scans across 800,000 keys.`;
 
 /** @param {string[]} headers */
 function numericColumns([first, ...rates]) {
