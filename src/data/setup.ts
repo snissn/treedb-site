@@ -26,7 +26,7 @@ export const piCliInstall = [
 ].join("\n");
 const gateCommands = (guard: string, commands: string[]) => [
   `if ${guard}; then`,
-  ...commands.map((cmd) => cmd.split("\n").map((line) => `  ${line}`).join("\n")),
+  ...commands,
   "fi",
 ].join("\n");
 export const setupScope = "Run at your Git repo root. Setup edits client settings, skills and instructions. Sync indexes all registered repos and may fetch GitHub data or a local model.";
