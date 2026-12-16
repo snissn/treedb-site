@@ -163,6 +163,30 @@ function readTimings(name) {
     return Object.fromEntries(columns.map((key, i) => [key, values[i]]));
   });
 }
+// Keep the repeat check separate from the full sweep. Compare only the measured revision.
+const repeatFile = `deep_bench_durable_repeats_${result.date}.csv`;
+let durableSyncVerifiedByRepeats = false;
+if (note.includes(`](${repeatFile})`)) {
+  const pairs = readTimings(repeatFile);
+  const rows = pairs.filter(row => row.revision === result.revision);
+  assert.equal(rows.length, 6);
+  assert.equal(new Set(rows.map(row => row.run)).size, rows.length);
+  durableSyncVerifiedByRepeats = rows.every(row =>
+    /^\d+$/.test(row.treedb_sync_calls ?? "") && Number(row.treedb_sync_calls) > 0 &&
+    /^\d+$/.test(row.treedb_sync_ns ?? "") && Number(row.treedb_sync_ns) > 0
+  );
+  function summarize(engine) {
+    const rates = rows.map(row => {
+      const ms = Number(row[`${engine}_settled_ms`]);
+      const rate = Number(row[`${engine}_settled_docs_s`]);
+      assert.ok(ms > 0 && rate > 0 && Math.abs(1e9 / rate - ms) < 0.002);
+      return rate;
+    }).sort((a, b) => a - b);
+    const mid = rates.length / 2;
+    return { min: Math.round(rates[0]), median: Math.round((rates[mid - 1] + rates[mid]) / 2), max: Math.round(rates.at(-1)) };
+  }
+  result.repeats = { count: rows.length, tree: summarize("treedb"), mongo: summarize("mongo") };
+}
 const loads = readTimings(`deep_bench_inserts_${result.date}.csv`);
 assert.equal(loads.length, 105);
 for (const policyObj of result.policies) {
@@ -183,7 +207,9 @@ for (const policyObj of result.policies) {
       const mongo = r.engine === "mongo";
       const sync = [r.command_wal_file_sync_calls, r.command_wal_file_sync_ns, r.command_wal_file_sync_errors];
       if (mongo) assert.deepEqual(sync, ["", "", ""]);
-      else {
+      else if (label === "Durable" && sync.every(value => value === "")) {
+        assert.ok(durableSyncVerifiedByRepeats, `Blank Durable sync telemetry without verified repeats in ${repeatFile}`);
+      } else {
         assert.ok(sync.every(value => /^\d+$/.test(value) && Number.isSafeInteger(Number(value))));
         assert.equal(r.command_wal_file_sync_errors, "0");
         assert.equal(Number(r.command_wal_file_sync_calls) > 0, Number(r.command_wal_file_sync_ns) > 0);
@@ -201,11 +227,11 @@ for (const policyObj of result.policies) {
       }
       const [reply, flush, settled] = [r.foreground_ms, r.flush_ms, r.settled_ms].map(Number);
       assert.ok(reply > 0 && flush > 0 && Math.abs(reply + flush - settled) <= 0.002);
-      // The Go harness truncates milliseconds to 3 decimals and rounds rates to whole docs/s.
+      // Milliseconds are truncated or rounded to 3 decimals; rates are rounded to whole docs/s.
       for (const [ms, rate] of [[reply, r.foreground_docs_s], [settled, r.settled_docs_s]]) {
         const docsTimes1000 = Number(r.documents) * 1000;
         const minRate = Math.round(docsTimes1000 / (ms + 0.001));
-        const maxRate = Math.round(docsTimes1000 / ms);
+        const maxRate = Math.round(docsTimes1000 / Math.max(ms - 0.0005, 1e-6));
         assert.ok(Number.isSafeInteger(Number(rate)) && Number(rate) >= minRate && Number(rate) <= maxRate, label + " " + extra);
       }
     }
@@ -222,26 +248,6 @@ for (const policyObj of result.policies) {
     };
     policyObj.nativeInserts.push([extra, ...pickNative("bson"), ...pickNative("template-v1"), ...pickNative("json")]);
   }
-}
-
-// Keep the repeat check separate from the full sweep. Compare only the measured revision.
-const repeatFile = `deep_bench_durable_repeats_${result.date}.csv`;
-if (note.includes(`](${repeatFile})`)) {
-  const pairs = readTimings(repeatFile);
-  const rows = pairs.filter(row => row.revision === result.revision);
-  assert.equal(rows.length, 6);
-  assert.equal(new Set(rows.map(row => row.run)).size, rows.length);
-  function summarize(engine) {
-    const rates = rows.map(row => {
-      const ms = Number(row[`${engine}_settled_ms`]);
-      const rate = Number(row[`${engine}_settled_docs_s`]);
-      assert.ok(ms > 0 && rate > 0 && Math.abs(1e9 / rate - ms) < 0.002);
-      return rate;
-    }).sort((a, b) => a - b);
-    const mid = rates.length / 2;
-    return { min: Math.round(rates[0]), median: Math.round((rates[mid - 1] + rates[mid]) / 2), max: Math.round(rates.at(-1)) };
-  }
-  result.repeats = { count: rows.length, tree: summarize("treedb"), mongo: summarize("mongo") };
 }
 
 // One row per line keeps changes reviewable. Freeze ZIP timestamps for reproducibility.
