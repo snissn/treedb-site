@@ -46,17 +46,24 @@ const metadata = {
 <Site {...metadata}>
   <Page template="documentation">
     <Hero slot="hero" kicker="TreeDB documentation" title="Start with the database engine">
-      <p>Try a <a href="/#browser-demo">key lookup in your browser</a>, embed TreeDB in Go, read guides synced from <code>tree-db/treedb</code>, or browse the <a href="/docs/pkg">Go package API reference</a>.</p>
+      <p>Try a <a href="/#browser-demo">key lookup in your browser</a>, embed TreeDB in Go, or read guides and Go package docs.</p>
       <GoDownload instructions="#engine-quickstart" />
     </Hero>
     <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
+      ["#engine-quickstart", "Write a key"],
+      ["/engine#range-scan", "Scan a range"],
+      ["/engine#index-example", "Index an email"],
+      ["/analytics#json-example", "Query JSON"],
+      ["/#browser-demo", "Try in your browser"],
+      ["/object-storage#browser-demo", "Object storage"],
       ["#search-docs", "Search docs"],
-      ["#engine-quickstart", "Quickstart (Go)"],
       ["#concepts", "Concepts & architecture"],
       ["#guides", "Developer guides"],
       ["#packages", "Go package reference"],
-      ["/docs/pkg", "All 21 Go packages"],
+      ["/docs/pkg", "All Go packages"],
+      ["/object-storage#go-snapshot", "Go snapshot"],
       ["#parquet-ingest", "Parquet import"],
+      ["/engine#search", "Text and vector search"],
       ["/engine#eng-native", "Server setup"],
       ["/verification", "Verification & durability"],
     ]} />
@@ -107,7 +114,7 @@ const metadata = {
       </Grid>
       <Group layout="row">
         <Action href="/docs/pkg" tone="primary">Browse all {docsPackages.length} Go packages</Action>
-        <a href={`https://pkg.go.dev/${docsMeta.module}@${goVersion}`} target="_blank" rel="noopener">View on pkg.go.dev ↗</a>
+        <a href={`https://pkg.go.dev/${docsMeta.module}@${docsMeta.version}`} target="_blank" rel="noopener">View on pkg.go.dev ↗</a>
       </Group>
     </Group>
 

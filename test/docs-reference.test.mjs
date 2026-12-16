@@ -33,6 +33,7 @@ test("Go-style documentation hub, guides, and package API reference serve HTML a
   // 3. Individual Go package pages render overview, Index, symbols, and runnable Examples
   for (const [slug, symbol, expectedOutput] of [
     ["treedb", "example-Open", "Honolulu"],
+    ["engine/kv", "example-Open", "v"],
     ["collections", "CollectionManager", "Found Ada (u1)"],
     ["sql", "OpenDB", "top dept=eng cnt=1 total=120"],
   ]) {
@@ -43,6 +44,14 @@ test("Go-style documentation hub, guides, and package API reference serve HTML a
     assert.ok(html.includes(symbol), `${slug} missing ${symbol}`);
     assert.ok(html.includes(expectedOutput), `${slug} missing example output ${expectedOutput}`);
   }
+
+  // 3b. Search index includes all exported functions and type constructors, and pkg Markdown preserves type-attached APIs
+  assert.ok(hubHtml.includes("treedb.ParseProfile"), "search index missing treedb.ParseProfile");
+  assert.ok(hubHtml.includes("pgwire.New"), "search index missing pgwire.New");
+  const pgwireMdRes = await get("https://treedb.dev/docs/pkg/protocol/pgwire", { Accept: "text/markdown" });
+  assert.equal(pgwireMdRes.status, 200);
+  const pgwireMd = await pgwireMdRes.text();
+  assert.match(pgwireMd, /#### func New/);
 
   // 4. Synced guides serve prose + Markdown alternate
   const guideRes = await get("https://treedb.dev/docs/guides/sql-quickstart");

@@ -963,22 +963,57 @@ ${harmonyLine("Dark", 3)}
       `\`import "${p.importPath}"\` · ${syncedApi.version} · [HTML reference](https://treedb.dev/docs/pkg/${p.slug}) · [pkg.go.dev](${p.pkgGoDevUrl}) · [GitHub](${p.githubUrl})`,
       "",
     ];
+    const appendExamples = (exs) => {
+      for (const ex of exs ?? []) {
+        sections.push(`#### Example${ex.suffix ? ` (${ex.suffix})` : ""}`, "", "```go", ex.code, "```", "");
+        if (ex.output) {
+          sections.push("Output:", "", "```text", ex.output, "```", "");
+        }
+      }
+    };
     if (p.doc) {
       sections.push("## Overview", "", p.doc, "");
+    }
+    appendExamples(p.examples);
+    if (p.consts?.length) {
+      sections.push("## Constants", "");
+      for (const c of p.consts) {
+        sections.push("```go", c.decl, "```", "");
+        if (c.doc) sections.push(c.doc, "");
+      }
+    }
+    if (p.vars?.length) {
+      sections.push("## Variables", "");
+      for (const v of p.vars) {
+        sections.push("```go", v.decl, "```", "");
+        if (v.doc) sections.push(v.doc, "");
+      }
     }
     if (p.funcs?.length) {
       sections.push("## Functions", "");
       for (const fn of p.funcs) {
-        sections.push(`- \`${fn.decl}\`${fn.doc ? " — " + fn.doc.split("\n")[0] : ""}`);
+        sections.push(`### func ${fn.name}`, "", "```go", fn.decl, "```", "");
+        if (fn.doc) sections.push(fn.doc, "");
+        appendExamples(fn.examples);
       }
-      sections.push("");
     }
     if (p.types?.length) {
       sections.push("## Types", "");
       for (const t of p.types) {
-        sections.push(`- \`type ${t.name}\`${t.doc ? " — " + t.doc.split("\n")[0] : ""}`);
+        sections.push(`### type ${t.name}`, "", "```go", t.decl, "```", "");
+        if (t.doc) sections.push(t.doc, "");
+        appendExamples(t.examples);
+        for (const fn of t.funcs ?? []) {
+          sections.push(`#### func ${fn.name}`, "", "```go", fn.decl, "```", "");
+          if (fn.doc) sections.push(fn.doc, "");
+          appendExamples(fn.examples);
+        }
+        for (const m of t.methods ?? []) {
+          sections.push(`#### func (${m.recv}) ${m.name}`, "", "```go", m.decl, "```", "");
+          if (m.doc) sections.push(m.doc, "");
+          appendExamples(m.examples);
+        }
       }
-      sections.push("");
     }
     docMarkdownPages.push([`docs/pkg/${p.slug}.md`, sections.join("\n")]);
   }

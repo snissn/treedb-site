@@ -34,6 +34,11 @@ for (const t of types) {
   for (const ex of t.examples ?? []) {
     allExamples.push({ label: t.name + (ex.suffix ? ` (${ex.suffix})` : ""), anchor: uid(`example-${ex.name}`) });
   }
+  for (const fn of t.funcs ?? []) {
+    for (const ex of fn.examples ?? []) {
+      allExamples.push({ label: fn.name + (ex.suffix ? ` (${ex.suffix})` : ""), anchor: uid(`example-${ex.name}`) });
+    }
+  }
   for (const m of t.methods ?? []) {
     for (const ex of m.examples ?? []) {
       allExamples.push({ label: `${t.name}.${m.name}` + (ex.suffix ? ` (${ex.suffix})` : ""), anchor: uid(`example-${ex.name}`) });
@@ -226,6 +231,19 @@ for (const t of types) {
               </div>
               <pre class="godoc-decl"><code>{fn.decl}</code></pre>
               {fn.doc && <div class="godoc-comment" set:html={renderGoDocComment(fn.doc)} />}
+              {(fn.examples ?? []).map((ex) => (
+                <details class="godoc-example" id={uid(`example-${ex.name}`)}>
+                  <summary>{exampleLabel(ex)}</summary>
+                  {ex.doc && <p>{ex.doc}</p>}
+                  <pre class="godoc-pre"><code>{ex.code}</code></pre>
+                  {ex.output && (
+                    <div class="godoc-output">
+                      <div class="godoc-output-label">Output</div>
+                      <pre><code>{ex.output}</code></pre>
+                    </div>
+                  )}
+                </details>
+              ))}
             </div>
           ))}
 

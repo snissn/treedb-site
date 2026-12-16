@@ -341,8 +341,8 @@ func main() {
 	for _, spec := range publicPackages {
 		pkgDoc, err := extractPackage(absRepo, module, *version, ghRepo, spec)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "warning: skip %s: %v\n", spec.RelDir, err)
-			continue
+			fmt.Fprintf(os.Stderr, "error: extract %s: %v\n", spec.RelDir, err)
+			os.Exit(1)
 		}
 		res.Packages = append(res.Packages, *pkgDoc)
 	}

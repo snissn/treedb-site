@@ -145,23 +145,32 @@ export function buildSearchEntries(): SearchEntry[] {
       href: pkgRoute(pkg.slug),
       keywords: `${pkg.name} ${pkg.group} ${pkg.synopsis}`,
     });
-    for (const fn of (pkg.funcs ?? []).slice(0, 20)) {
+    for (const fn of pkg.funcs ?? []) {
       items.push({
         kind: "symbol",
         title: `${pkg.name}.${fn.name}`,
         subtitle: pkg.importPath,
         href: `${pkgRoute(pkg.slug)}#${fn.name}`,
-        keywords: `${fn.decl} ${fn.doc ?? ""}`.slice(0, 140),
+        keywords: `${fn.name} ${fn.doc ?? ""}`.slice(0, 100),
       });
     }
-    for (const t of (pkg.types ?? []).slice(0, 25)) {
+    for (const t of pkg.types ?? []) {
       items.push({
         kind: "symbol",
         title: `${pkg.name}.${t.name}`,
         subtitle: `type · ${pkg.importPath}`,
         href: `${pkgRoute(pkg.slug)}#${t.name}`,
-        keywords: `${t.doc ?? ""}`.slice(0, 120),
+        keywords: `${t.name} ${t.doc ?? ""}`.slice(0, 90),
       });
+      for (const fn of t.funcs ?? []) {
+        items.push({
+          kind: "symbol",
+          title: `${pkg.name}.${fn.name}`,
+          subtitle: `func · ${pkg.importPath}`,
+          href: `${pkgRoute(pkg.slug)}#${fn.name}`,
+          keywords: `${t.name} ${fn.name} ${fn.doc ?? ""}`.slice(0, 90),
+        });
+      }
     }
   }
   return items;
@@ -322,7 +331,12 @@ export function renderMarkdownToHtml(markdown: string): string {
       while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
         let itemText = lines[i].trim().replace(/^\d+\.\s+/, "");
         i++;
-        while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*\d+\.\s+/.test(lines[i])) {
+        while (
+          i < lines.length &&
+          /^\s{2,}\S/.test(lines[i]) &&
+          !/^\s*\d+\.\s+/.test(lines[i]) &&
+          !lines[i].trim().startsWith("```")
+        ) {
           itemText += " " + lines[i].trim();
           i++;
         }
