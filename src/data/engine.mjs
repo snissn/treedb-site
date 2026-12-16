@@ -23,7 +23,7 @@ const ratioText = (a, b) => (a / b).toFixed(2) + "×";
 // unified-bench uses a different pair of profiles from the collection sweep.
 // Each pair of columns varies checkpointing *between* tests.
 const rawHeaders = ["Operation", "WAL on · checkpoint", "WAL on · no checkpoint", "Fast · checkpoint", "Fast · no checkpoint"];
-export const rawSetup = "This separate test in the durable report used 800,000 mixed-length keys and 128-byte values. Its profiles were wal_on_fast and fast. Checkpoints run between tests in the marked columns.";
+export const rawSetup = "Refreshed December 16, 2026 on treedb@f6827fd3 (treedb-bench@a3104a5) using 800,000 mixed-length keys and 128-byte values on the same Ryzen 7 9700X NVMe host. Profiles are wal_on_fast and fast; checkpoints run between tests in the marked columns.";
 
 /** @param {string[]} headers */
 function numericColumns([first, ...rates]) {
