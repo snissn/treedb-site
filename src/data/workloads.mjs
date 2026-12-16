@@ -1,6 +1,6 @@
 import { jsonStudy } from "./jsonbench.mjs";
 import { agentResults } from "./agents.mjs";
-import { engineHighlights } from "./engine.mjs";
+import { engineHighlights, rawSummary } from "./engine.mjs";
 import { searchBenchEvidence as s3 } from "./searchbench.mjs";
 
 // The overview and the opening of each report share a scoped observation.
@@ -31,7 +31,7 @@ export const clickbench = {
 export const engineOperations = [
   { href: "#document-operations", title: "Document queries", summary: "32-reader ID lookups reach 203,338 ops/s on the Mongo Adapter and 572,884 BSON / 717,735 Template V1 (115 µs p95) on TreeDB Native vs. 75,765 on MongoDB." },
   { href: "#collection-inserts", title: "Embedded collections", summary: `Durable 2-index JSON inserts reach ${engineHighlights.treeJSON} docs/s in TreeDB vs. ${engineHighlights.sqliteJSON} docs/s in SQLite WAL/FULL (${engineHighlights.jsonRatio}).` },
-  { href: "#raw-engine", title: "Keys and ranges", summary: "7.51M–18.00M ops/s batch writes, 3.33M–5.40M parallel reads and 9.96M–11.29M full scans across 800,000 keys." },
+  { href: "#raw-engine", title: "Keys and ranges", summary: rawSummary },
   { href: "#vector-quantized-codecs", title: "Vector search", summary: "500k×768D Cohere hits 28,033 QPS (0.9700 recall reranked) in a 191 MiB 4-bit score plane." },
 ];
 export const agents = [

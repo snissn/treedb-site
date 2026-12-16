@@ -95,6 +95,11 @@
   "revision": "9d139df16524987aa5e63ccba4e7164379fd98c1",
   "build": "9d139df16",
   "date": "2026-12-15",
+  "rawMeta": {
+    "date": "2026-12-16",
+    "engineBuild": "f6827fd3",
+    "benchCommit": "a3104a5"
+  },
   "rawRows": [
     ["Sequential Write", 1685480, 1681840, 4472041, 4420641],
     ["Random Write", 1399523, 1386773, 3125655, 2833674],
