@@ -415,6 +415,7 @@ export const enginePageTieredSummary = {
   ],
 };
 
+export const documentQueriesSummary = `32-reader ID lookups reach ${count(id32.adapter[0])} ops/s on the Mongo Adapter and ${count(id32.nativeBson[0])} BSON / ${count(id32.nativeTemplateV1[0])} Template V1 (${count(id32.nativeTemplateV1[1])} µs p95) on TreeDB Native vs. ${count(id32.mongo[0])} on MongoDB.`;
 export const operationSetup = `All three paths ran against one million documents indexed by ID, age, email and city. Range queries returned up to ten documents. In Durable 16-writer updates, the Mongo adapter coalescer currently leads native-wire-tcp (${count(upd16.adapter[0])} vs. ${count(upd16.nativeBson[0])} ops/s); MongoDB still leads single-client anchored regex, array element match and OR-with-negation filters.`;
 const [treeReads, mongoReads] = ops.concurrent_id_find_one_r32;
 const [treeFilter, mongoFilter] = ops.tier2_or_negation;
@@ -428,7 +429,7 @@ const repeats = run.repeats;
 export const repeatSummary = repeats
   ? `We repeated the Durable load with two extra indexes ${repeats.count} times on this build. Including the final flush, TreeDB Mongo Adapter reached a median of ${count(repeats.tree.median)} docs/s (range ${count(repeats.tree.min)}–${count(repeats.tree.max)}). MongoDB reached a median of ${count(repeats.mongo.median)} docs/s (range ${count(repeats.mongo.min)}–${count(repeats.mongo.max)}).`
   : "";
-export const runConditions = "The full sweep ran each configuration once with filesystem quiescing between cells. The NVMe drive was 36–37% full after fstrim at the start of the three runs.";
+export const runConditions = "The full sweep ran each configuration once with filesystem quiescing between cells. The NVMe drive was 46–47% full after fstrim at the start of the three runs.";
 export const engineSummary = `[${reportDate} report](${engineSource}) · build ${engineBuild}. One million documents on a Ryzen 7 9700X with NVMe.
 
 - **MongoDB 9.0.8 vs. TreeDB Mongo Adapter vs. TreeDB Native (durable writes).** ${insertSetup} With two extra indexes and the final checkpoint or fsync, MongoDB wrote ${engineHighlights.mongo} docs/s, TreeDB Mongo Adapter wrote ${engineHighlights.tree} docs/s (${engineHighlights.ratio}, zero application code changes), and TreeDB Native BSON wrote ${engineHighlights.nativeBson2} docs/s (${engineHighlights.nativeBson2Ratio}). ${runConditions}${repeatSummary ? ` ${repeatSummary} [See all repeats](${repeatSource}).` : ""}
@@ -455,7 +456,7 @@ export function engineMarkdown() {
 1. **Step 1 · TreeDB Mongo Adapter (zero code changes):** Point existing MongoDB drivers at \`treedb-mongo-gateway\` for ${ratioText(durableAdapter0, durableMongo0)}–${ratioText(durableAdapter32, durableMongo32)} durable inserts, ${count(id32.adapter[0])} ops/s 32-reader ID lookups (${count(id32.adapter[1])} µs p95 vs. ${count(id32.mongo[1])} µs), and ${count(upd16.adapter[0])} ops/s 16-writer durable updates (${count(upd16.adapter[1])} µs vs. ${count(upd16.mongo[1])} µs p95).
 2. **Step 2 · TreeDB Native Client (largest lift):** Graduate hot paths to \`treedb-native-server\` (\`native-wire-tcp\`) for ${count(nativeBsonSettled0)} docs/s durable BSON inserts at 0 extra indexes (${count(nativeBsonSettled2)} at 2 extra indexes, ${count(fastNativeBson0)} fast settled), ${count(id32.nativeBson[0])} BSON / ${count(id32.nativeTemplateV1[0])} Template V1 32-reader ID lookups (${count(id32.nativeTemplateV1[1])} µs p95), and ${count(age32.nativeBson[0])} ops/s 32-reader age ranges (${count(age32.nativeBson[1])} µs p95).
 
-Foreground ends with the last client acknowledgement. Settled includes TreeDB FlushAll() and Checkpoint() or MongoDB fsync:1. Fast disables the TreeDB write-ahead log, so durability differs. ${insertExample} [Compare with the December 14 run](${engineSource}#change-since-december-14).
+Foreground ends with the last client acknowledgement. Settled includes TreeDB FlushAll() and Checkpoint() or MongoDB fsync:1. Fast disables the TreeDB write-ahead log, so durability differs. ${insertExample} [Compare with the December 15 run](${engineSource}#change-since-december-15-treedbc5ffc939).
 
 ` +
     policies.map(p => `### [${p.label}](${p.report}) · ${p.profile} vs. MongoDB ${p.mongo}

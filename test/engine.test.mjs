@@ -10,8 +10,8 @@ import {
 } from "../src/data/engine.mjs";
 
 test("The deep report pairs the same client path, index count and timing window", () => {
-  assert.equal(engineBuild, "9d139df16");
-  assert.match(engineSource, /https:\/\/github\.com\/tree-db\/treedb-bench\/blob\/0a7cbfa03a331b7ad09094ff31cde695729c22e3\/docs\/benchmarks\/deep_bench_refresh_2026-12-15\.md$/);
+  assert.equal(engineBuild, "bb26ca748");
+  assert.match(engineSource, /https:\/\/github\.com\/tree-db\/treedb-bench\/blob\/bacd850de1e0394996ef30e6cb9db56f748e857c\/docs\/benchmarks\/deep_bench_refresh_2026-12-16\.md$/);
   assert.deepEqual(policies.map(p => [p.profile, p.mongo, p.sqlite]), [
     ["command_wal_durable", "w:1, j:true", "FULL"],
     ["command_wal_relaxed", "w:1", "NORMAL"],
@@ -26,32 +26,32 @@ test("The deep report pairs the same client path, index count and timing window"
       assert.deepEqual(settled.rows[j], { label: String(n), result: treeSettled, baseline: mongoSettled });
     }
   }
-  assert.deepEqual(policies[0].inserts[2], [2, 1424177, 408998, 1001038, 326367]);
-  assert.deepEqual(policies[1].inserts[2], [2, 1694493, 407822, 1093986, 321430]);
-  assert.deepEqual(policies[2].inserts[2], [2, 1819691, 421738, 1452190, 326881]);
+  assert.deepEqual(policies[0].inserts[2], [2, 1350347, 387544, 1033671, 325822]);
+  assert.deepEqual(policies[1].inserts[2], [2, 1784222, 420405, 1240877, 329574]);
+  assert.deepEqual(policies[2].inserts[2], [2, 1804214, 428460, 1537776, 325671]);
   assert.deepEqual(policies[0].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [0, 1, 2, 4, 8, 16, 32]);
   assert.deepEqual(policies[1].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [0, 1, 2, 4, 8, 16, 32]);
   assert.deepEqual(policies[2].inserts.filter(([, , , a, b]) => a > b).map(([n]) => n), [0, 1, 2, 4, 8, 16, 32]);
   assert.equal(mongoInsertTiered.panels.length, 18);
-  assert.deepEqual(policies[0].nativeInserts[0].slice(0, 3), [0, 2173163, 1402301]);
-  assert.deepEqual(policies[0].nativeInserts[2].slice(0, 3), [2, 1790862, 1157558]);
+  assert.deepEqual(policies[0].nativeInserts[0].slice(0, 3), [0, 2109525, 1478487]);
+  assert.deepEqual(policies[0].nativeInserts[2].slice(0, 3), [2, 1749053, 1249190]);
   assert.equal(operationMatrix.panels.length, 4);
   assert.equal(operationMatrix.panels[0].groups.reduce((n, g) => n + g.rows.length, 0), 15);
   assert.equal(adoptionPath.steps.length, 3);
   assert.equal(rawRates.rows.length, 16);
   assert.deepEqual(rawRates.rows.find(([name]) => name === "Batch Write"),
-    ["Batch Write", "10,621,949", "9,882,401", "17,634,219", "17,298,475"]);
-  assert.deepEqual([engineHighlights.treeJSON, engineHighlights.sqliteJSON], ["1,439,056", "474,383"]);
+    ["Batch Write", "10,762,205", "10,463,799", "17,394,394", "17,325,111"]);
+  assert.deepEqual([engineHighlights.treeJSON, engineHighlights.sqliteJSON], ["1,546,790", "477,327"]);
   assert.deepEqual(operationRates.rows[1],
-    ["ID lookup · 32 readers", "75,765", "203,338", "748", "327"]);
+    ["ID lookup · 32 readers", "78,156", "198,334", "708", "356"]);
   assert.deepEqual(operationRates.rows[7],
-    ["Update by ID · 16 writers", "5,277", "18,450", "4,584", "910"]);
+    ["Update by ID · 16 writers", "5,392", "18,312", "4,584", "915"]);
   assert.deepEqual(operationRates.rows[11],
-    ["OR with negation", "2,551", "1,488", "430", "892"]);
+    ["OR with negation", "2,492", "1,483", "440", "1,079"]);
   assert.equal(repeatSource, engineSource + "#repeating-durable-inserts");
   assert.ok(repeatSummary.includes("Durable load with two extra indexes 6 times"));
-  assert.ok(repeatSummary.includes("TreeDB Mongo Adapter reached a median of 984,564 docs/s (range 975,827–993,067)"));
-  assert.ok(repeatSummary.includes("MongoDB reached a median of 310,027 docs/s (range 301,694–324,651)"));
+  assert.ok(repeatSummary.includes("TreeDB Mongo Adapter reached a median of 1,013,636 docs/s (range 995,881–1,057,814)"));
+  assert.ok(repeatSummary.includes("MongoDB reached a median of 324,774 docs/s (range 315,836–327,881)"));
 });
 
 test("download includes the exact three reports for the measured build", () => {
