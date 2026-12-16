@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { zipSync } from "fflate";
 import { launchBrowser } from "./preview-server.mjs";
 
@@ -251,7 +251,9 @@ try {
     result.rawMeta = existing.rawMeta;
     result.rawRows = existing.rawRows;
   }
-} catch {}
+} catch (err) {
+  if (err?.code !== "ENOENT") throw err;
+}
 const json = JSON.stringify(result, null, 2).replace(/\[\n[^\[\]]+?\n +\]/g, row =>
   "[" + JSON.parse(row).map(value => JSON.stringify(value)).join(", ") + "]");
 assert.deepEqual(JSON.parse(json), result);
