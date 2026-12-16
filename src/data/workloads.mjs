@@ -26,7 +26,7 @@ export const database = [
 export const clickbench = {
   key: "clickbench",
   href: "/clickbench", title: "ClickBench",
-  summary: "On AWS EC2 c6a.4xlarge (32 GiB RAM, 500 GiB gp2 EBS), TreeDB finished all 43 100M-row SQL queries in 5.64 s hot and 10.35 s cold (9.28 GiB WAL-excl disk); on bare-metal Ryzen 9700X it hit 3.79 s hot (43/43 faster than ClickHouse, 1.14× faster than Rayforce).",
+  summary: "On AWS EC2 c6a.4xlarge (32 GiB RAM, 500 GiB gp2 EBS), TreeDB finished all 43 100M-row SQL queries in 5.64 s hot and 10.49 s cold in 8.42 GiB WAL-excl disk (489.8 s durable load + 741.4 s compact); on bare-metal Ryzen 9700X it hit 3.79 s hot (43/43 faster than ClickHouse, 1.14× faster than Rayforce).",
 };
 export const engineOperations = [
   { href: "#document-operations", title: "Document queries", summary: "32-reader ID lookups reach 203,338 ops/s on the Mongo Adapter and 572,884 BSON / 717,735 Template V1 (115 µs p95) on TreeDB Native vs. 75,765 on MongoDB." },

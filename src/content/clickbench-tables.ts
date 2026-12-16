@@ -22,8 +22,8 @@ export const calibration = {
   caption: "Official EC2 c6a.4xlarge and same-host bare-metal 100M calibration (Ryzen 7 9700X, 29 GiB RAM, NVMe)",
   columns: ["Engine & host", numeric("Disk"), numeric("Cold sum"), numeric("Hot sum"), numeric("Hot geomean (10 ms floor)")],
   rows: [
-    ["TreeDB · EC2 c6a.4xlarge · 12 GiB cache", "9.28 GiB", first.sum.toFixed(2) + " s", best.sum.toFixed(2) + " s", "0.059 s"],
-    ["TreeDB · EC2 c6a.4xlarge · 4 GiB cache", "9.28 GiB", "13.42 s", "8.10 s", "0.071 s"],
+    ["TreeDB · EC2 c6a.4xlarge · 12 GiB cache (Balanced)", "8.42 GiB", first.sum.toFixed(2) + " s", best.sum.toFixed(2) + " s", "0.059 s"],
+    ["TreeDB · EC2 c6a.4xlarge · 4 GiB cache (Balanced)", "8.42 GiB", "13.70 s", "8.04 s", "0.071 s"],
     ["TreeDB · Ryzen 9700X · 12 GiB cache (MinLZ)", "9.13 GiB", "7.20 s", "3.79 s", "0.040 s"],
     ["TreeDB · Ryzen 9700X · 12 GiB cache (Balanced)", "8.47 GiB", "9.44 s", "4.33 s", "0.043 s"],
     ["TreeDB · Ryzen 9700X · 4 GiB cache (MinLZ)", "9.13 GiB", "10.54 s", "6.58 s", "0.050 s"],

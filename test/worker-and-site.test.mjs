@@ -451,20 +451,20 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   for (const snippet of [
     "TreeDB ran all 43 ClickBench queries in 5.64 s",
     "99,997,497",
-    "abab02f0",
+    "85fa8987",
     "5.64 s",
-    "10.35 s",
+    "10.49 s",
     "0.051 s",
     "0.059 s",
-    "9.28",
+    "8.42",
     "3.79 s",
     "7.20 s",
     "8.47 GiB",
     "0.001 s",
-    "0.014 s",
-    "0.411 s",
-    "0.806 s",
-    "0.685 s",
+    "0.015 s",
+    "0.407 s",
+    "0.817 s",
+    "0.703 s",
     "ClickHouse 26.11.18.10",
     "Rayforce v3.5.0",
     "TypedStorageOwnerColumnPart",
@@ -491,16 +491,16 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   for (const snippet of [
     "43 / 43 (100%)",
     "99,997,497",
-    "abab02f0",
+    "85fa8987",
     "5.64 s",
-    "10.35 s",
+    "10.49 s",
     "0.051 s",
-    "9.28 GiB",
+    "8.42 GiB",
     "3.79 s",
     "7.20 s",
     "8.47 GiB",
-    "0.806 s",
-    "0.685 s",
+    "0.817 s",
+    "0.703 s",
     "ClickHouse 26.11.18.10",
     "Rayforce v3.5.0",
     "c6a.4xlarge",
@@ -513,7 +513,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     !clickbenchMd.includes("Full 100M columnar ClickBench on `hits` is the next milestone"),
     "stale 'next milestone' text must be removed from clickbench.md",
   );
-  for (const snippet of ["abab02f0", "99,997,497", "5.64 s", "10.35 s", "0.051 s", "9.28 GiB", "3.79 s", "7.20 s", "8.47 GiB"]) {
+  for (const snippet of ["85fa8987", "99,997,497", "5.64 s", "10.49 s", "0.051 s", "8.42 GiB", "3.79 s", "7.20 s", "489.8 s"]) {
     assert.ok(benchMd.includes(snippet), `missing ClickBench 100M ${snippet} in benchmarks.md`);
     assert.ok(llmsTxt.includes(snippet), `missing ClickBench 100M ${snippet} in llms.txt`);
   }
