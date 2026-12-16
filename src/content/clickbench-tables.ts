@@ -21,13 +21,13 @@ export const loadAndTotals = {
         {
           cells: [
             [
-              ["title", "Durable bulk load · EC2 c6a.4xlarge"],
+              ["title", "Durable bulk load · parallel single-file hits.tsv"],
               " ",
               ["sql", [["keyword", "COPY"], " hits ", ["keyword", "FROM"], " '/data/hits.tsv'\n", ["keyword", "WITH"], " (", ["keyword", "FORMAT"], " tsv);"]],
             ],
-            { content: [["strong", "9m 06s"], ["sub", "546 s"]] },
-            { content: [["strong", "3m 43s"], ["sub", "223 s"]] },
-            { content: [["strong", "8m 10s"], ["sub", "489.8 s (+12m 21s compact)"]] },
+            { content: [["strong", "9m 06s"], ["sub", "546 s (ref.)"]] },
+            { content: [["strong", "3m 43s"], ["sub", "223 s (ref.)"]] },
+            { content: [["strong", "8m 10s"], ["sub", "489.8 s EC2 (+12m 21s compact)"]] },
             { content: [["strong", "1.11× vs. CH"]] },
           ],
           kind: "parallel-load",
@@ -37,11 +37,11 @@ export const loadAndTotals = {
     {
       rows: [
         [
-          [["title", "Disk · excludes TreeDB’s write-ahead log"], ["sub", "AutoCodecBalanced · 105 columns · EC2 c6a.4xlarge"]],
-          { content: [["strong", "8.83 GiB"]] },
-          { content: [["strong", "19.55 GiB"]] },
-          { content: [["strong", "8.42 GiB"], ["sub", "8.53 GiB post-reopen"]] },
-          { content: [["strong", "1.05× vs. CH"], ["sub", "2.32× vs. RF"]] },
+          [["title", "Disk · excludes TreeDB’s write-ahead log"], ["sub", "AutoCodecBalanced · 105 cols · same-host Ryzen (8.42 GiB on EC2)"]],
+          { content: [["strong", "8.83 GiB"], ["sub", "Ryzen 9700X"]] },
+          { content: [["strong", "19.55 GiB"], ["sub", "Ryzen 9700X"]] },
+          { content: [["strong", "8.47 GiB"], ["sub", "8.42 GiB EC2 (8.53 reopen)"]] },
+          { content: [["strong", "1.04× vs. CH"], ["sub", "2.31× vs. RF"]] },
         ],
         [
           [["title", "All 43 queries · Official EC2 c6a.4xlarge"], ["sub", "12 GiB cache · real drop_caches · 0 swaps"]],
