@@ -333,7 +333,7 @@ test("registry setup and local adapter commands match the released CLI", async (
   const { traceCommand } = await import("../src/content/use-cases-examples.ts");
   const { autoSetup, syncRegistry } = await import("../src/data/setup.ts");
   const unwrapped = code => code.replace(/\\\n\s*/g, "");
-  assert.match(unwrapped(autoSetup), /sync --config ~\/.config\/treedb-mcp\/repos.toml\ntreedb-repo-mcp repos status/);
+  assert.match(unwrapped(autoSetup), /sync --config ~\/.config\/treedb-mcp\/repos.toml\n\s*treedb-repo-mcp repos status/);
   assert.match(servers.memory.code, /memory-serve --compat=server-memory --data-dir /);
   assert.match(servers.mem0.code, /memory-serve --enable-mem0-api --data-dir .* --http 127\.0\.0\.1:7338/);
   assert.match(servers.es.code, /daemon --repo "\$\(pwd\)" --no-github --enable-es-compat --http 127\.0\.0\.1:7339/);
@@ -389,7 +389,7 @@ test("docs share CLI examples and keep alternative imports separate", async () =
       : [exampleSource, ...examples.map(e => e.code)]) {
       assert.ok(page.includes(value), path + " " + value);
     }
-    if (mcp) assert.match(page, /v0\.20\.0/);
+    if (mcp) assert.match(page, /v0\.22\.0/);
     assert.doesNotMatch(page, /upcoming in the next tagged release/);
   }
 });
@@ -439,8 +439,10 @@ test("the code review workflows stay in sync across HTML, Markdown and LLM guide
 });
 
 test("agent client setup stays consistent and uses the verified installer", async () => {
-  const { cliInstall, setupScope, clients, autoSetup } = await import("../src/data/setup.ts");
-  assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null; then\n\s+curl .*?\| sh\nfi$/s);
+  const { cliInstall, piCliInstall, setupScope, clients, autoSetup } = await import("../src/data/setup.ts");
+  assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null 2>\/dev\/null; then\n  if _tdb_inst="\$\(mktemp\)"; then\n    if curl -fsSL https:\/\/treedb\.ai\/install\.sh -o "\$_tdb_inst"; then\n      if sh "\$_tdb_inst"; then\n        rm -f "\$_tdb_inst"\n        hash -r 2>\/dev\/null \|\| true\n      else\n        rm -f "\$_tdb_inst"\n        false\n      fi\n    else\n      rm -f "\$_tdb_inst"\n      false\n    fi\n  else\n    false\n  fi\nfi$/s);
+  assert.ok(!cliInstall.includes("--client pi"), "shared cliInstall must not require Pi CLI support for non-Pi clients");
+  assert.match(piCliInstall, /if ! treedb-repo-mcp setup --client pi --dry-run >\/dev\/null 2>\/dev\/null; then/);
   assert.ok(autoSetup.startsWith(cliInstall));
   const site = readFileSync("dist/agent-home/index.html", "utf8");
   assert.match(site, /id="trace-title".*id="agent-benchmarks".*id="how-it-works".*id="setup"/s);
@@ -449,7 +451,7 @@ test("agent client setup stays consistent and uses the verified installer", asyn
   for (const client of clients) {
     assert.ok(setup.includes('id="agents-tab-' + client.id + '"'));
     assert.ok(setup.indexOf('id="agents-tab-' + client.id + '"') < setup.indexOf("data-copy-target"));
-    assert.ok(client.code.startsWith(cliInstall));
+    assert.ok(client.code.startsWith(client.id === "pi" ? piCliInstall : cliInstall));
     assert.ok(client.prompt.includes(setupScope) && client.prompt.includes(client.code));
   }
 });

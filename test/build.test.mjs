@@ -81,7 +81,7 @@ test("production routes and shared content compose registered UI", async () => {
     } else if (agentHome) {
       assert.match(html, /href="\/agent-home\/home\.css"/);
       assert.match(html, /href="\/agent-palette\/fonts\.css"/);
-      assert.match(html, /id="how-it-works".*?id="setup".*?v0\.20\.0/s);
+      assert.match(html, /id="how-it-works".*?id="setup".*?v0\.22\.0/s);
       assert.match(html, /src="\/app\.js"/);
       assert.doesNotMatch(html, /data-theme-toggle|\/styles\.css|studio\.js|treedb\.ai\.palette/);
     } else if (file.startsWith("agent-")) {

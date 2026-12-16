@@ -59,7 +59,7 @@ ${ablationSummary.pareto}
 
 Scope & caveats: ${ablationSummary.scope} ${ablationSummary.caveat}`;
 
-export const agentInstall = `[Choose one client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or [download v0.20.0](${releaseUrl}) for macOS or Linux.
+export const agentInstall = `[Choose one client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or [download v0.22.0](${releaseUrl}) for macOS or Linux.
 
 The commands below reuse an installed CLI and configure **all detected clients**. Run them in your Git repository root. Review the [installer](https://treedb.ai/install.sh) first. Setup changes client settings and instructions. Sync indexes all registered repositories and may fetch GitHub issues, pull requests and a local model.
 
@@ -67,7 +67,7 @@ The commands below reuse an installed CLI and configure **all detected clients**
 ${autoSetup}
 \`\`\`
 
-For Pi, replace \`treedb-repo-mcp setup\` with \`${piExtension}\`. To skip GitHub indexing and automatic model setup for a new registry, replace the registration line with \`${lightRegistration}\`. Existing registry defaults still apply. [Review setup options](https://treedb.ai/docs#install).
+For Pi, \`treedb-repo-mcp setup --client pi\` configures \`~/.pi/agent/mcp.json\` (hybrid \`codemode\` + direct hot tools), skills and \`AGENTS.md\`, and \`${piExtension}\` adds auto-\`HEAD\` commit pinning, live SSE push coordination wakeups, and \`/treedb-*\` slash commands. To skip GitHub indexing and automatic model setup for a new registry, replace the registration line with \`${lightRegistration}\`. Existing registry defaults still apply. [Review setup options](https://treedb.ai/docs#install).
 
 Look for green health and zero commit lag. Restart your client and [configure PR code review](https://treedb.ai/#how-it-works). If the client can’t find the CLI, add the install directory to its \`PATH\` or use the full path from \`command -v treedb-repo-mcp\` in its MCP settings.`;
 
@@ -126,7 +126,7 @@ export const agentGuide = `# TreeDB for Agents
 
 > ${intro.benefit} ${intro.platform}.
 
-${preview} [Source and releases (v0.20.0)](https://github.com/tree-db/treedb-repo-mcp).
+${preview} [Source and releases (v0.22.0)](https://github.com/tree-db/treedb-repo-mcp).
 
 ${agentExample}
 
