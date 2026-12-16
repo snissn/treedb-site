@@ -6,26 +6,29 @@ const seconds = (time: number) => time.toFixed(3) + " s";
 
 export const distribution = {
   variant: "numeric",
-  caption: "Distribution of 43 query times on 100M rows",
-  columns: ["Statistic", numeric("Best"), numeric("Median")],
+  caption: "Distribution of 43 query times on AWS EC2 c6a.4xlarge (100M rows, 12 GiB cache)",
+  columns: ["Statistic", numeric("Best (hot)"), numeric("Median"), numeric("First (cold)")],
   rows: [
-    ["Sum", best.sum.toFixed(2) + " s", median.sum.toFixed(2) + " s"],
-    ["Geometric mean", seconds(best.geometric), seconds(median.geometric)],
-    ["Middle query", seconds(best.middle), seconds(median.middle)],
-    ["p90 (interpolated)", seconds(best.interpolated), seconds(median.interpolated)],
-    ["38th of 43", seconds(best.lower), seconds(median.lower)],
+    ["Sum", best.sum.toFixed(2) + " s", median.sum.toFixed(2) + " s", first.sum.toFixed(2) + " s"],
+    ["Geometric mean", seconds(best.geometric), seconds(median.geometric), seconds(first.geometric)],
+    ["Middle query", seconds(best.middle), seconds(median.middle), seconds(first.middle)],
+    ["p90 (interpolated)", seconds(best.interpolated), seconds(median.interpolated), seconds(first.interpolated)],
+    ["38th of 43", seconds(best.lower), seconds(median.lower), seconds(first.lower)],
   ],
 } satisfies TableData;
 
 export const calibration = {
   variant: "numeric",
-  caption: "Same-host 100M calibration on AMD Ryzen 7 9700X (29 GiB RAM, NVMe)",
-  columns: ["Engine", numeric("Disk"), numeric("First run sum"), numeric("Best run sum"), numeric("Geomean (10 ms floor)")],
+  caption: "Official EC2 c6a.4xlarge and same-host bare-metal 100M calibration (Ryzen 7 9700X, 29 GiB RAM, NVMe)",
+  columns: ["Engine & host", numeric("Disk"), numeric("Cold sum"), numeric("Hot sum"), numeric("Hot geomean (10 ms floor)")],
   rows: [
-    ["TreeDB Stage F · 12 GiB cache", "9.63 GiB", first.sum.toFixed(2) + " s", best.sum.toFixed(2) + " s", "0.187 s"],
-    ["TreeDB Stage F · 4 GiB cache", "9.63 GiB", "27.87 s", "23.24 s", "0.215 s"],
-    ["ClickHouse 26.11.18.10", "8.83 GiB", "34.03 s", "9.14 s", "0.124 s"],
-    ["Rayforce v3.5.0", "19.55 GiB", "6.78 s", "4.32 s", "0.020 s"],
+    ["TreeDB · EC2 c6a.4xlarge · 12 GiB cache", "9.28 GiB", first.sum.toFixed(2) + " s", best.sum.toFixed(2) + " s", "0.059 s"],
+    ["TreeDB · EC2 c6a.4xlarge · 4 GiB cache", "9.28 GiB", "13.42 s", "8.10 s", "0.071 s"],
+    ["TreeDB · Ryzen 9700X · 12 GiB cache (MinLZ)", "9.13 GiB", "7.20 s", "3.79 s", "0.040 s"],
+    ["TreeDB · Ryzen 9700X · 12 GiB cache (Balanced)", "8.47 GiB", "9.44 s", "4.33 s", "0.043 s"],
+    ["TreeDB · Ryzen 9700X · 4 GiB cache (MinLZ)", "9.13 GiB", "10.54 s", "6.58 s", "0.050 s"],
+    ["ClickHouse 26.11.18.10 (Ryzen 9700X)", "8.83 GiB", "34.03 s", "9.20 s", "0.124 s"],
+    ["Rayforce v3.5.0 (Ryzen 9700X)", "19.55 GiB", "6.78 s", "4.32 s", "0.040 s"],
   ],
 } satisfies TableData;
 

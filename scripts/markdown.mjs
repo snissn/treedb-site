@@ -15,7 +15,7 @@ import { browserBuild, browserSource } from "../src/data/browser.mjs";
 import { atlasBlockCommand, atlasBuild, atlasPipeline, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSearch, atlasSources } from "../src/data/atlas.mjs";
 import { engineSummary } from "../src/data/engine.mjs";
 import { baselines, calibration, distribution } from "../src/content/clickbench-tables.ts";
-import { best as bestTimes, first, grouped, groupedPct, queries } from "../src/data/clickbench.mjs";
+import { best as bestTimes, first, grouped, groupedPct, median, queries } from "../src/data/clickbench.mjs";
 import { examples as engineExamples, engineLinks } from "../src/content/engine-examples.ts";
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goApi, goPackage, goVersion } from "../src/data/go-package.ts";
@@ -573,18 +573,18 @@ ${layoutMarkdown(loadColumns, loadRows)}
 
   const clickbenchMd = `# ClickBench 43/43 (100%) — TreeDB on 100M rows
 
-TreeDB's pure-Go \`database/sql\` driver completed all 43 queries on 99,997,497 web events (105 columns) in **9.63 GiB** on disk (excluding the write-ahead log). **This was an internal bare-metal run on an AMD Ryzen 7 9700X with 29 GiB of RAM** (less memory than ClickBench's 32 GiB \`c6a.4xlarge\` reference). These times aren't an official leaderboard submission.
+TreeDB's pure-Go (\`CGO_ENABLED=0\`) \`database/sql\` driver completed all 43 queries on 99,997,497 web events (105 columns) on official ClickBench AWS EC2 \`c6a.4xlarge\` hardware (32 GiB RAM, 500 GiB \`gp2\` EBS) in **9.28 GiB** on disk (excluding the write-ahead log), finishing in **${bestTimes.sum.toFixed(2)} s hot** and **${first.sum.toFixed(2)} s cold** after a real Linux OS page-cache drop (\`echo 3 > /proc/sys/vm/drop_caches\`) with 0 swaps.
 
 ## Where the time went
 
-- Q00 answers from stored column metadata in ${queries[0].best.toFixed(3)} s. On their best attempts (12 GiB column-block cache), ${queries.filter(q => q.best < 1).length} queries finished in under one second, ${queries.filter(q => q.best < 2).length} under two seconds and all ${queries.filter(q => q.best < 5).length} under three seconds.
-- Q28 runs regex domain extraction over \`Referer\` and Q32 groups nearly 100 million distinct pairs of watch IDs and IP addresses.
-- Together, Q28 and Q32 took ${grouped.toFixed(2)} s, or ${groupedPct} of the ${bestTimes.sum.toFixed(2)} s sum of best times.
-- On the same host, TreeDB finished first-attempt (cold) runs in ${first.sum.toFixed(2)} s versus 34.03 s for ClickHouse 26.11.18.10 (1.45× faster) and beat ClickHouse on 10 of 43 hot queries (Q00, Q02, Q03, Q06, Q12, Q19, Q20, Q29, Q33 and Q34). ClickHouse (9.14 s hot) and Rayforce v3.5.0 (4.32 s hot, 19.55 GiB disk) remain faster on warm repeats.
+- Q00 answers from stored column metadata in ${queries[0].best.toFixed(3)} s. On hot runs (12 GiB column-block cache on EC2 \`c6a.4xlarge\`), all ${queries.filter(q => q.best < 1).length} of 43 queries finished in under one second (max: Q18 at ${queries[18].best.toFixed(3)} s). On cold \`gp2\` EBS runs after \`drop_caches\`, every query finished in <= 1.023 s (Q01 cold: ${queries[1].first.toFixed(3)} s via section-scoped demand-paged reads).
+- Q18 groups by user, minute and search phrase and Q32 groups nearly 100 million distinct pairs of watch IDs and IP addresses.
+- Together, Q18 and Q32 took ${grouped.toFixed(2)} s, or ${groupedPct} of the ${bestTimes.sum.toFixed(2)} s sum of hot times.
+- On same-host bare-metal AMD Ryzen 7 9700X calibration, TreeDB reached **3.79 s hot** and **7.20 s cold**—sweeping ClickHouse 26.11.18.10 **43 of 43 hot queries** (2.43× faster hot vs. 9.20 s; 4.73× faster cold vs. 34.03 s) and outpacing Rayforce v3.5.0 on hot total (3.79 s vs. 4.32 s) in 2.14× less disk (9.13 GiB vs. 19.55 GiB). Under \`AutoCodecBalanced\`, TreeDB compacted the 100M dataset to **8.47 GiB** (smaller than ClickHouse's 8.83 GiB).
 
 ## All 43 queries
 
-Each query ran three times back to back with a 12 GiB column-block cache. The first attempt counts toward both the best and median times. Query IDs link to SQL in the tested harness.
+Each query ran three times back to back with a 12 GiB column-block cache on EC2 \`c6a.4xlarge\` following \`echo 3 > /proc/sys/vm/drop_caches\`. Query IDs link to SQL in the canonical \`tree-db/treedb-bench\` harness.
 
 | SQL | Query | Best | Median | First run | Plan | Rows |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
@@ -592,18 +592,18 @@ ${queries.map(q => `| [${q.id}](${q.href}) | ${q.label} | ${q.best.toFixed(3)} s
 
 ## Timings and test conditions
 
-All 43 / 43 (100%) completed without errors or timeouts. The first attempts totaled ${first.sum.toFixed(2)} s. For each column we sorted the 43 times independently. The interpolated 90th percentile lies 80% of the way from the 38th to the 39th time.
+All 43 / 43 (100%) completed without errors, timeouts, or swaps. The cold first attempts totaled ${first.sum.toFixed(2)} s, best hot runs totaled ${bestTimes.sum.toFixed(2)} s, and medians totaled ${median.sum.toFixed(2)} s. For each column we sorted the 43 times independently. The interpolated 90th percentile lies 80% of the way from the 38th to the 39th time.
 
 ${layoutMarkdown(distribution.columns.map(c => c.content ?? c), distribution.rows)}
 
-### Same-host calibration
+### EC2 c6a.4xlarge & same-host calibration
 
 ${layoutMarkdown(calibration.columns.map(c => c.content ?? c), calibration.rows)}
 
-- **Build** — [Go harness at 157589def](https://github.com/snissn/gomap/tree/157589defaf811a0a6ae8cd672d83523b53c2306/cmd/clickbench_treedb), Go 1.26, \`CGO_ENABLED=0\`, \`TreeDB/sql\` and \`TreeDB/query\`. We used pure columnar storage (\`-engine column -omit-pk-index -profile durable -compression minlz -tries 3\`) ordered by \`(CounterID, EventDate, UserID)\`, verified with both 4 GiB and 12 GiB column-block caches. [Stage F scorecard](https://github.com/snissn/gomap/issues/7440#issuecomment-7672482075).
-- **Hardware** — Bare-metal Linux x86_64 host with an AMD Ryzen 7 9700X (8 cores, 16 threads), 29 GiB RAM and a Samsung 990 EVO 2 TB NVMe SSD.
-- **Storage, compaction and reopen** — 9.63 GiB WAL-excluded disk (10,339,562,276 bytes) across all 105 columns in compressed per-column dictionary and value parts (\`TypedStorageOwnerColumnPart\`), 6.64× smaller than the earlier 63.95 GiB hybrid run and 2.03× smaller than Rayforce (19.55 GiB). Global sort-merged compaction took 5.73 minutes (343.92 s). Reopening took 4.885 s (9.592 s in the 4 GiB cache run).
-- **Execution** — Q00, Q02, Q03, Q06 and Q29 answer from stored part-header aggregates in 0.5–1.6 ms. Selective filters zone-prune parts before dictionary decode on persistent mmap segments. Q23 selects the ten earliest matching rows on two columns before fetching all 105 columns via 2-phase \`late_materialized_topn\` (${queries[23].best.toFixed(3)} s).
+- **Build** — [Canonical Go harness](https://github.com/tree-db/treedb-bench/tree/main/cmd/clickbench_treedb) against [\`tree-db/treedb@abab02f0\`](https://github.com/tree-db/treedb/commit/abab02f0e373e8d701fc71851a83f0b423d8f894), Go 1.26.0, \`CGO_ENABLED=0\`, \`treedb.dev/sql\` and \`treedb.dev/query\` (plus standalone \`avo\`-generated AVX2 kernels with runtime CPUID dispatch and pure-Go fallbacks). Pure columnar storage (\`-engine column -omit-pk-index -profile durable -compression minlz -compact -tries 3\`) ordered by \`(CounterID, EventDate, UserID)\`, verified with both 4 GiB and 12 GiB column-block caches. [ClickBench tracker #34](https://github.com/tree-db/treedb/issues/34).
+- **Hardware** — Official ClickBench AWS EC2 \`c6a.4xlarge\` (16 vCPU AMD EPYC 7R13, 32 GiB RAM / 30 GiB usable, 0 swap, 500 GiB \`gp2\` EBS, Ubuntu 24.04 LTS); same-host bare-metal calibration on AMD Ryzen 7 9700X (8c/16t), 29 GiB RAM, Samsung 990 EVO 2 TB NVMe SSD.
+- **Storage, load and compaction** — 9.28 GiB WAL-excluded disk (9,960,085,157 bytes; 9.40 GiB total including WAL) on EC2 \`c6a.4xlarge\` across all 105 columns in compressed per-column dictionary and value parts (\`TypedStorageOwnerColumnPart\`), or 8.47 GiB under \`AutoCodecBalanced\`. Parallel single-file durable load from \`hits.tsv\` took 28.71 minutes (1,722.4 s), checkpoint took 0.18 s, and global sort-merged compaction (969 → 227 parts) took 21.89 minutes (1,313.7 s) with 0 swaps.
+- **Execution** — Q00, Q02, Q03, Q06 and Q29 answer from stored part-header aggregates in 1–4 ms. Section-scoped demand-paged reads and layout-contract CRC avoid touching unread columns on cold \`gp2\` EBS (Q01 cold: ${queries[1].first.toFixed(3)} s). Q23 selects the ten earliest matching rows on two columns before fetching all 105 columns via 2-phase \`late_materialized_topn\` (${queries[23].best.toFixed(3)} s).
 
 ## Separate row-store runs
 
