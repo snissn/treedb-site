@@ -1,0 +1,157 @@
+---
+import Action from "../components/Action.astro";
+import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import DataTable from "../components/DataTable.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Grid from "../components/Grid.astro";
+import Group from "../components/Group.astro";
+import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
+import Notice from "../components/Notice.astro";
+import Walkthrough from "../components/Walkthrough.astro";
+import Page from "../layouts/Page.astro";
+import Site from "../layouts/Site.astro";
+import Hero from "../patterns/Hero.astro";
+import Navigation from "../patterns/Navigation.astro";
+import Section from "../patterns/Section.astro";
+import {
+  headlineMetrics,
+  reproduceCommands,
+  verificationLinks,
+  verificationMeta,
+  verificationWalkthrough,
+} from "../data/verification.mjs";
+import {
+  bugsCaughtTable,
+  leanModulesTable,
+  trustBoundaryTable,
+} from "../content/verification-tables";
+
+const title = "Formal verification and crash durability — TreeDB";
+const description = "61 Lean 4 protocol theorems checked continuously against production Go via live differential testing, a 13-mutant adversarial gate, and 29 modeled power-loss crash witnesses.";
+const metadata = {
+  title,
+  description,
+  canonicalPath: "/verification",
+  markdownPath: "/verification.md",
+  currentNav: "verification",
+  jsonLd: {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: "Formal proofs and continuous crash verification for TreeDB",
+    url: "https://treedb.dev/verification",
+    description,
+  },
+};
+---
+<Site {...metadata}>
+  <Page template="product">
+    <Card slot="hero" variant="split">
+      <Hero variant="headline" kicker="Formal verification · Crash durability" title="Formal protocol proofs checked against production Go.">
+        <p>TreeDB models its core storage, recovery, checksum, cache, and crash-cut invariants in pure Lean 4, then checks production Go against those models on every pull request and nightly run.</p>
+        <Group layout="row">
+          <Action href="#reproduce" tone="primary">Run the verifiers locally</Action>
+          <a href="#scope">Trust boundary ↓</a>
+          <a href={verificationLinks.docs} target="_blank" rel="noopener">Verification doc ↗</a>
+        </Group>
+      </Hero>
+      <Walkthrough title="Four continuous verification gates" steps={verificationWalkthrough} />
+    </Card>
+    <Navigation kind="links" label="Verification topics" links={[
+      ["#lean-proofs", "Lean 4 proofs"],
+      ["#differential", "Live oracle"],
+      ["#mutation", "Mutation gate"],
+      ["#power-loss", "Crash witnesses"],
+      ["#bugs-found", "Bugs caught"],
+      ["#scope", "Trust boundary"],
+      ["#reproduce", "Reproduce locally"],
+    ]} />
+    <Section variant="compact">
+      <Metrics label="TreeDB formal verification and durability summary" items={headlineMetrics} />
+    </Section>
+    <Section id="lean-proofs">
+      <Kicker>Pure Lean 4 core · {verificationMeta.toolchain}</Kicker>
+      <h2>61 exported theorems across six protocol modules</h2>
+      <p>The Lean package builds with pure Lean 4 core (pinned <code>{verificationMeta.toolchain}</code>, zero <code>Mathlib</code>, and zero Go build or runtime dependency). Every build audits all <strong>{verificationMeta.exportedTheorems}</strong> exported user theorems and <strong>{verificationMeta.elaboratedConstants}</strong> elaborated theorem constants for <code>0 sorry</code>, <code>0 admit</code>, and <code>0</code> custom axioms (<code>{verificationMeta.axioms}</code> only).</p>
+      <DataTable table={leanModulesTable} mobileHeadings />
+      <Group layout="row">
+        <a href={verificationLinks.leanModules} target="_blank" rel="noopener">Browse Lean modules ↗</a>
+        <a href={verificationLinks.proofsReadme} target="_blank" rel="noopener">Proofs README and trust matrix ↗</a>
+      </Group>
+    </Section>
+    <Section id="differential">
+      <Kicker>Live conformance · PR CI and nightly</Kicker>
+      <h2>Check production Go against a live Lean oracle</h2>
+      <Grid columns="two">
+        <Card>
+          <h3>Persistent NDJSON differential oracle</h3>
+          <p><code>treedb-lean-oracle</code> runs as a persistent stdin/stdout NDJSON process alongside production Go across <strong>{verificationMeta.protocolModules} domains</strong> and <strong>{verificationMeta.goPackages} Go packages</strong>. Pull requests enforce live conformance with <code>-race</code> and <code>TREEDB_REQUIRE_LEAN_ORACLE=1</code>; nightly runs expand to <strong>{verificationMeta.deepInputs}</strong> deep inputs under <code>TREEDB_LEAN_DEEP=1</code>.</p>
+        </Card>
+        <Card>
+          <h3>AST drift guards and zero-Lean fallback</h3>
+          <p><code>TestProofContracts</code> parses Go AST symbols, Lean theorem signatures, and runnable Go test names to fail builds if contracts drift. Committed golden vectors (<code>{verificationMeta.goldenVectorMaxSize}</code> each) verify conformance when Lean is not installed on a developer workstation.</p>
+        </Card>
+      </Grid>
+      <Group layout="row">
+        <a href={verificationLinks.ci} target="_blank" rel="noopener">PR CI workflow ↗</a>
+        <a href={verificationLinks.nightly} target="_blank" rel="noopener">Nightly formal and durability workflow ↗</a>
+      </Group>
+    </Section>
+    <Section id="mutation">
+      <Kicker>Adversarial mutation gate · -race</Kicker>
+      <h2>Prove the differential suites catch injected storage bugs</h2>
+      <p>Passing differential tests can still hide weak assertions if an oracle check is tautological. TreeDB runs an adversarial mutation suite under <code>-race</code> that injects <strong>{verificationMeta.mandatoryMutants} mandatory</strong> (plus <strong>{verificationMeta.companionMutants} companion</strong>) defect classes across capsule selection, Command WAL V2 recovery, CRC-32 shifting, StoreID admission, COW prefix retirement, swizzle eviction, snapshot boundary retention, and crash-cut ordering.</p>
+      <p>Every mutant must fail deterministically against the oracle while the clean evaluator matches. <strong>{verificationMeta.metaControls} meta-controls</strong> verify that passing an unmutated evaluator as a mutant, breaking the clean baseline, or returning an execution error all fail the gate loudly.</p>
+    </Section>
+    <Section id="power-loss">
+      <Kicker>Modeled power-loss verification · Zero skips</Kicker>
+      <h2>29 continuous modeled crash witnesses checked against Lean</h2>
+      <Grid columns="two">
+        <Card>
+          <h3>Continuous modeled crash cuts</h3>
+          <p>TreeDB executes <strong>{verificationMeta.powerLossWitnesses} continuous modeled power-loss crash witnesses</strong> (<code>0</code> skips, zero release-tarball ceremony) using <code>durabilitycut</code> filesystem and directory-sync cut models, cross-checked against live Lean <code>CrashProtocol</code>.</p>
+          <a href={verificationLinks.powerlossReadme} target="_blank" rel="noopener">Read the stable namespace model ↗</a>
+        </Card>
+        <Card>
+          <h3>Nightly differential storage fuzzing</h3>
+          <p>Scheduled nightly jobs pair the deep Lean runs with randomized storage fuzzing across <code>internal/storagefuzz</code>, <code>FuzzStorageKV</code> (45s), and <code>FuzzStorageCollections</code> (30s) to stress recovery and collection invariants beyond fixed scenarios.</p>
+          <a href={verificationLinks.nightly} target="_blank" rel="noopener">Inspect nightly workflow ↗</a>
+        </Card>
+      </Grid>
+    </Section>
+    <Section id="bugs-found">
+      <Kicker>Observed impact · Production and oracle fixes</Kicker>
+      <h2>Five genuine bugs found and fixed by Lean-to-Go verification</h2>
+      <p>Live Lean-vs-Go differential testing caught five real boundary and ordering bugs before release. Each fix is locked in by regression tests and PR CI.</p>
+      <DataTable table={bugsCaughtTable} mobileHeadings />
+    </Section>
+    <Section id="scope">
+      <Kicker>Honest claim and trust boundary</Kicker>
+      <h2>Separate formal proofs from runtime and hardware assumptions</h2>
+      <Notice tone="blue" title="What is formally proved and what remains in the trusted computing base">
+        <p>Lean 4 formally proves protocol and algebraic invariants of the six abstract models, and live differential, mutation, and modeled crash-cut gates continuously check production Go against those models. Modeled <code>durabilitycut</code> crash witnesses are <strong>not</strong> bare-metal AC power pulls or <code>dm-flakey</code> block-layer fault injection, and TreeDB does not have a machine-checked Level-5 Go-to-Lean compiler refinement proof.</p>
+      </Notice>
+      <DataTable table={trustBoundaryTable} mobileHeadings />
+    </Section>
+    <Section id="reproduce">
+      <Kicker>Local verification commands</Kicker>
+      <h2>Run the Lean proof audit, live oracle, and crash witnesses</h2>
+      <p>Run these commands from a checkout of <a href={verificationLinks.docs} target="_blank" rel="noopener"><code>tree-db/treedb</code></a>. The zero-Lean golden-vector check requires only Go.</p>
+      <Grid columns="two">
+        <CodeBlock title="Lean 4 proof and axiom audit" code={reproduceCommands.leanVerify} copy />
+        <CodeBlock title="Zero-Lean golden-vector fallback" code={reproduceCommands.zeroLean} copy />
+      </Grid>
+      <Disclosure id="reproduce-live" title="Live Lean differential and 29 crash witnesses">
+        <p>After <code>./internal/proofs/verify.sh</code> builds <code>treedb-lean-oracle</code>, run the live <code>-race</code> differential suites across all 7 Go packages and the 29 continuous modeled power-loss witnesses.</p>
+        <CodeBlock title="Live Lean-vs-Go differential suites" code={reproduceCommands.liveDiff} copy />
+        <CodeBlock title="29 continuous modeled power-loss witnesses" code={reproduceCommands.powerLoss} copy />
+      </Disclosure>
+      <Group layout="row">
+        <a href={verificationLinks.docs} target="_blank" rel="noopener">Full verification documentation ↗</a>
+        <a href="/engine">Inside TreeDB’s B+Tree →</a>
+        <a href="/docs#engine-quickstart">Write-ahead log policies →</a>
+      </Group>
+    </Section>
+  </Page>
+</Site>

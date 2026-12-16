@@ -53,12 +53,16 @@ const metadata = {
       ["#parquet-ingest", "Parquet import"],
       ["/engine#search", "Text and vector search"],
       ["/engine#eng-native", "Server setup"],
+      ["/verification", "Verification & durability"],
     ]} />
     <Group id="engine-quickstart">
       <GoFirstRun workbench="doc-go-cmd" />
       <Disclosure title="Start with durable writes">
         <p>Start with <code>ProfileCommandWALDurable</code>. It keeps a write-ahead log for recovery. <code>ProfileCommandWALRelaxed</code> can lose recent writes in a crash. Use <code>ProfileNoWALFast</code> only for data you can rebuild.</p>
-        <a href="/benchmarks#core-engine">Compare the three profiles →</a>
+        <Group layout="row">
+          <a href="/benchmarks#core-engine">Compare the three profiles →</a>
+          <a href="/verification">How recovery and crash cuts are verified →</a>
+        </Group>
       </Disclosure>
     </Group>
     <Group>
