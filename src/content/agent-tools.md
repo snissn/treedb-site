@@ -1,4 +1,4 @@
-## MCP tools in treedb-repo-mcp v0.21.0
+## MCP tools in treedb-repo-mcp v0.22.0
 
 The full profile exposes the following tools. The `code`, `review` (`--profile=review`, `<8.5 KB` single-repo schema), and `docs` profiles expose smaller sets. Use the installed server’s `tools/list` response for the complete schema.
 

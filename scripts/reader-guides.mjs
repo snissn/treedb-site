@@ -59,7 +59,7 @@ ${ablationSummary.pareto}
 
 Scope & caveats: ${ablationSummary.scope} ${ablationSummary.caveat}`;
 
-export const agentInstall = `[Choose one client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or [download v0.21.0](${releaseUrl}) for macOS or Linux.
+export const agentInstall = `[Choose one client](https://treedb.ai/#setup) (${clients.map(c => c.label).join(", ")}) or [download v0.22.0](${releaseUrl}) for macOS or Linux.
 
 The commands below reuse an installed CLI and configure **all detected clients**. Run them in your Git repository root. Review the [installer](https://treedb.ai/install.sh) first. Setup changes client settings and instructions. Sync indexes all registered repositories and may fetch GitHub issues, pull requests and a local model.
 
@@ -126,7 +126,7 @@ export const agentGuide = `# TreeDB for Agents
 
 > ${intro.benefit} ${intro.platform}.
 
-${preview} [Source and releases (v0.21.0)](https://github.com/tree-db/treedb-repo-mcp).
+${preview} [Source and releases (v0.22.0)](https://github.com/tree-db/treedb-repo-mcp).
 
 ${agentExample}
 
