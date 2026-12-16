@@ -440,7 +440,7 @@ test("the code review workflows stay in sync across HTML, Markdown and LLM guide
 
 test("agent client setup stays consistent and uses the verified installer", async () => {
   const { cliInstall, piCliInstall, setupScope, clients, autoSetup } = await import("../src/data/setup.ts");
-  assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null 2>\/dev\/null; then\n  if _tdb_inst="\$\(mktemp\)"; then\n    if curl -fsSL https:\/\/treedb\.ai\/install\.sh -o "\$_tdb_inst"; then\n      sh "\$_tdb_inst"\n    fi\n    rm -f "\$_tdb_inst"\n  fi\n  hash -r 2>\/dev\/null \|\| true\nfi$/s);
+  assert.match(cliInstall, /^PATH="\$HOME\/\.local\/bin:\$PATH"\nif ! command -v treedb-repo-mcp >\/dev\/null 2>\/dev\/null; then\n  if _tdb_inst="\$\(mktemp\)"; then\n    if curl -fsSL https:\/\/treedb\.ai\/install\.sh -o "\$_tdb_inst"; then\n      if sh "\$_tdb_inst"; then\n        rm -f "\$_tdb_inst"\n        hash -r 2>\/dev\/null \|\| true\n      else\n        rm -f "\$_tdb_inst"\n        false\n      fi\n    else\n      rm -f "\$_tdb_inst"\n      false\n    fi\n  else\n    false\n  fi\nfi$/s);
   assert.ok(!cliInstall.includes("--client pi"), "shared cliInstall must not require Pi CLI support for non-Pi clients");
   assert.match(piCliInstall, /if ! treedb-repo-mcp setup --client pi --dry-run >\/dev\/null 2>\/dev\/null; then/);
   assert.ok(autoSetup.startsWith(cliInstall));

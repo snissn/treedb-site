@@ -6,11 +6,20 @@ export const releaseUrl = "https://github.com/tree-db/treedb-repo-mcp/releases/l
 const runVerifiedInstaller = [
   '  if _tdb_inst="$(mktemp)"; then',
   `    if curl -fsSL ${installerUrl} -o "$_tdb_inst"; then`,
-  '      sh "$_tdb_inst"',
+  '      if sh "$_tdb_inst"; then',
+  '        rm -f "$_tdb_inst"',
+  "        hash -r 2>/dev/null || true",
+  "      else",
+  '        rm -f "$_tdb_inst"',
+  "        false",
+  "      fi",
+  "    else",
+  '      rm -f "$_tdb_inst"',
+  "      false",
   "    fi",
-  '    rm -f "$_tdb_inst"',
+  "  else",
+  "    false",
   "  fi",
-  "  hash -r 2>/dev/null || true",
 ];
 export const cliInstall = [
   'PATH="$HOME/.local/bin:$PATH"',
