@@ -1,25 +1,49 @@
 ---
 import { sample } from "../design/catalog";
 import { cacheModes, clickhouseQueries, studioQueries } from "../data/queries.mjs";
+import { clickbenchSpotlight } from "../data/clickbench.mjs";
 
 interface Props {
-  mode: "studio" | "production" | "example" | "compacted";
+  mode: "studio" | "production" | "example" | "compacted" | "clickbench";
 }
 
 const { mode } = Astro.props;
 const studio = mode === "studio";
 const compacted = mode === "compacted";
-const queries = studio ? studioQueries : mode === "example" ? clickhouseQueries.slice(0, 1) : clickhouseQueries;
-const prefix = studio ? "bench" : compacted ? "bench-compacted" : "bench-production";
+const clickbench = mode === "clickbench";
+const queries = clickbench
+  ? clickbenchSpotlight.map((q) => ({
+      id: q.id,
+      title: q.title,
+      sql: q.sql,
+      shortSql: q.shortSql,
+      warm: {
+        clickhouse: q.warm.clickhouse,
+        postLoad: { scan: { ms: q.warm.ec2, ratio: null }, auto: q.warm.ryzen },
+        compacted: { scan: { ms: q.warm.ec2, ratio: null }, auto: q.warm.ryzen },
+      },
+      cold: {
+        clickhouse: q.cold.clickhouse,
+        postLoad: { scan: { ms: q.cold.ec2, ratio: null }, auto: q.cold.ryzen },
+        compacted: { scan: { ms: q.cold.ec2, ratio: null }, auto: q.cold.ryzen },
+      },
+    }))
+  : studio ? studioQueries : mode === "example" ? clickhouseQueries.slice(0, 1) : clickhouseQueries;
+const prefix = studio ? "bench" : compacted ? "bench-compacted" : clickbench ? "cb-spotlight" : "bench-production";
 const sqlId = (id: string) => `${prefix}-${id.toLowerCase()}-sql`;
 const disclosures = !compacted && queries.filter(({ shortSql }) => shortSql).map(({ id }) => sqlId(id)).join(" ");
-const methods = [
-  { key: "scan", label: "TreeDB JSONBench", subtitle: "Column scan" },
-  { key: "auto", label: "TreeDB Auto", subtitle: "Default · Aggregate metadata" },
-] as const;
-const sqlKeyword = /^(?:SELECT|AS|FROM|WHERE|AND|IN|GROUP BY|ORDER BY|DESC|ASC|LIMIT|DISTINCT)$/;
+const methods = clickbench
+  ? ([
+      { key: "scan", label: "TreeDB · EC2 c6a.4xlarge", subtitle: "Official · 12 GiB · Balanced" },
+      { key: "auto", label: "TreeDB · Ryzen 9700X", subtitle: "Same-host vs. ClickHouse" },
+    ] as const)
+  : ([
+      { key: "scan", label: "TreeDB JSONBench", subtitle: "Column scan" },
+      { key: "auto", label: "TreeDB Auto", subtitle: "Default · Aggregate metadata" },
+    ] as const);
+const sqlKeyword = /^(?:SELECT|AS|FROM|WHERE|AND|IN|LIKE|GROUP BY|HAVING|ORDER BY|DESC|ASC|LIMIT|DISTINCT)$/;
 const sqlTokens = (sql: string) =>
-  sql.split(/('(?:[^']|'')*'|\b(?:SELECT|AS|FROM|WHERE|AND|IN|GROUP BY|ORDER BY|DESC|ASC|LIMIT|DISTINCT)\b|…)/);
+  sql.split(/('(?:[^']|'')*'|\b(?:SELECT|AS|FROM|WHERE|AND|IN|LIKE|GROUP BY|HAVING|ORDER BY|DESC|ASC|LIMIT|DISTINCT)\b|…)/);
 
 // Each quarter of the bar is one decade, from 1× through 10,000×.
 function gain(ratio: string) {
@@ -27,9 +51,9 @@ function gain(ratio: string) {
   return `--gain:${width.toFixed(2)}%`;
 }
 ---
-<div class:list={["table-wrap", "benchmark-table-wrap", !studio && "benchmark-table-wrap--production"]}
+<div class:list={["table-wrap", "benchmark-table-wrap", !studio && "benchmark-table-wrap--production", clickbench && "benchmark-table-wrap--full"]}
   data-layout={studio ? undefined : "stacked"} role="region"
-  aria-label={compacted ? "Warm and cold queries after ZSTD compaction" : "Warm and cold queries on the Bluesky dataset"} tabindex="0">
+  aria-label={clickbench ? "Warm and cold ClickBench spotlight queries on 100M rows" : compacted ? "Warm and cold queries after ZSTD compaction" : "Warm and cold queries on the Bluesky dataset"} tabindex="0">
 <table
   class="data-table ch-bench-table table--no-sticky-col benchmark-query-table"
   data-ui={sample("BenchmarkTable", "stacked")}
@@ -68,7 +92,7 @@ function gain(ratio: string) {
         </span>
       </th>
       <th scope="col" class="ch-cache-col">Cache</th>
-      <th scope="col" class="num">ClickHouse <small>Baseline</small></th>
+      <th scope="col" class="num">{clickbench ? <>ClickHouse 26.11 <small>Ryzen 9700X baseline</small></> : <>ClickHouse <small>Baseline</small></>}</th>
       {methods.map(({ key, label, subtitle }) => (
         <th scope="col" class={`bench-${key}`}>{label} <small>{subtitle}</small></th>
       ))}
@@ -143,7 +167,9 @@ function gain(ratio: string) {
                   <td class={`num bench-${key}`}>
                     {warm && (
                       <span class="bench-mobile" aria-hidden="true">
-                        {key === "scan" ? <>TreeDB<br />JSONBench</> : <>TreeDB Auto<br />Default</>}
+                        {clickbench
+                          ? (key === "scan" ? <>TreeDB<br />EC2 c6a.4xl</> : <>TreeDB<br />Ryzen 9700X</>)
+                          : (key === "scan" ? <>TreeDB<br />JSONBench</> : <>TreeDB Auto<br />Default</>)}
                       </span>
                     )}
                     {reading ? (
@@ -151,7 +177,7 @@ function gain(ratio: string) {
                         <span class="bench-time">{reading.ms}<span class="ch-unit"> ms</span></span>
                         {reading.ratio
                           ? <strong class="bench-speed">{reading.ratio}×</strong>
-                          : <span class="bench-speed"><span aria-hidden="true">—</span><span class="bench-cell-status">Not comparable</span></span>}
+                          : !clickbench && <span class="bench-speed"><span aria-hidden="true">—</span><span class="bench-cell-status">Not comparable</span></span>}
                       </span>
                     ) : <span class="bench-time"><span aria-hidden="true">—</span><span class="bench-cell-status">Unavailable</span></span>}
                   </td>

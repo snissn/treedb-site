@@ -572,6 +572,7 @@
 }
 @media (min-width: 921px) {
   .table-wrap.benchmark-table-wrap { max-height: 76svh; }
+  .table-wrap.benchmark-table-wrap.benchmark-table-wrap--full { max-height: none; }
   .benchmark-query-table thead { position: sticky; top: 0; z-index: 2; }
 }
 @media (max-width: 640px) {
