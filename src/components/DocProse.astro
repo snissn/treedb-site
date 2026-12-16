@@ -1,0 +1,35 @@
+---
+import { sample } from "../design/catalog";
+import { renderMarkdownToHtml, type DocGuide } from "../data/docs";
+
+interface Props {
+  guide: DocGuide;
+  commit: string;
+}
+
+const { guide, commit } = Astro.props;
+const html = renderMarkdownToHtml(guide.body);
+const shortSha = commit.slice(0, 7);
+---
+<article class="doc-prose" data-ui={sample("DocProse", "guide")}>
+  <div class="doc-meta-bar">
+    <span>Source: <code>{guide.sourcePath}</code> ({shortSha})</span>
+    <span class="doc-meta-links">
+      <a href={guide.githubUrl} target="_blank" rel="noopener">View on GitHub ↗</a>
+      <a href={guide.markdownPath}>Markdown</a>
+    </span>
+  </div>
+  {guide.headings.length > 0 && (
+    <nav class="doc-toc" aria-label="On this page">
+      <div class="doc-toc-title">On this page</div>
+      <ul>
+        {guide.headings.map((h) => (
+          <li class={h.level === 3 ? "doc-toc-sub" : undefined}>
+            <a href={`#${h.id}`}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
+  <div class="doc-body" set:html={html} />
+</article>

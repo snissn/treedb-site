@@ -23,14 +23,19 @@ const prose = new Set(["a", "p", "strong", "em", "code", "h2", "h3", "h4", "ul",
 async function checkComposition(source, file) {
   const { ast, diagnostics } = await parse(source);
   assert.deepEqual(diagnostics.filter(d => d.severity === 1), [], file);
-  const allowed = new Map(views);
-  allowed.set("GoDownload", "../content/GoDownload.astro");
-  allowed.set("GoFirstRun", "../content/GoFirstRun.astro");
-  for (const name of ["GoQuickstart", "GoReference"]) {
-    allowed.set(name, file === "GoFirstRun.astro" ? `./${name}.astro` : `../content/${name}.astro`);
+  const allowed = new Map();
+  const depth = file.split("/").length - 1;
+  const prefix = "../".repeat(depth + 1);
+  for (const [name, rel] of views) {
+    allowed.set(name, prefix + rel.slice(3));
   }
-  allowed.set("GoSetup", file === "GoQuickstart.astro" ? "./GoSetup.astro" : "../content/GoSetup.astro");
-  allowed.set("SearchBench", "../content/SearchBench.astro");
+  allowed.set("GoDownload", `${prefix}content/GoDownload.astro`);
+  allowed.set("GoFirstRun", `${prefix}content/GoFirstRun.astro`);
+  for (const name of ["GoQuickstart", "GoReference"]) {
+    allowed.set(name, file === "GoFirstRun.astro" ? `./${name}.astro` : `${prefix}content/${name}.astro`);
+  }
+  allowed.set("GoSetup", file === "GoQuickstart.astro" ? "./GoSetup.astro" : `${prefix}content/GoSetup.astro`);
+  allowed.set("SearchBench", `${prefix}content/SearchBench.astro`);
   if (file === "palette.astro") allowed.set("PaletteEditor", "../studio/PaletteEditor.astro");
   if (file === "agent-palette.astro") allowed.set("AgentPalette", "../studio/agents/AgentPalette.astro");
   if (file === "agent-home.astro") allowed.set("AgentHome", "../agents/AgentHome.astro");
@@ -58,10 +63,11 @@ async function checkComposition(source, file) {
 
 test("production routes and shared content compose registered UI", async () => {
   assert.deepEqual(new Set(views.keys()), new Set([...Object.keys(catalog), "Site"]));
-  const routes = files("src/pages");
-  assert.deepEqual(new Set(readdirSync("src/pages")), new Set(routes), "Keep one static file per route");
+  const routes = readdirSync("src/pages", { recursive: true })
+    .map(f => String(f).replaceAll("\\", "/"))
+    .filter(f => f.endsWith(".astro"));
   for (const file of routes) {
-    assert.doesNotMatch(file, /\[/);
+    if (!file.startsWith("docs/")) assert.doesNotMatch(file, /\[/);
     const source = readFileSync("src/pages/" + file, "utf8");
     await checkComposition(source, file);
     const agentEditor = file === "agent-palette.astro";
@@ -71,8 +77,9 @@ test("production routes and shared content compose registered UI", async () => {
     else if (file.startsWith("agent-")) assert.match(source, /<AgentSite\s/);
     else assert.match(source, /<Site\s/);
     if (!agentEditor && !agentHome && file !== "palette.astro") assert.match(source, /<Page template=/);
+    if (file.includes("[")) continue;
     const name = file.slice(0, -6);
-    const path = ["index", "404"].includes(name) ? name + ".html" : name + "/index.html";
+    const path = ["index", "404"].includes(name) ? name + ".html" : name.endsWith("/index") ? name + ".html" : name + "/index.html";
     const html = readFileSync("dist/" + path, "utf8");
     if (agentEditor) {
       assert.match(html, /href="\/agent-palette\/studio\.css"/);

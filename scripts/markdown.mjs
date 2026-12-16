@@ -943,6 +943,46 @@ ${harmonyLine("Dark", 3)}
 - Paper & Ink presets include ${papers.map(([, name]) => name).join(", ")}.
 `;
 
+  const syncedGuides = JSON.parse(readFileSync(new URL("../src/data/treedb-guides.json", import.meta.url), "utf8"));
+  const syncedApi = JSON.parse(readFileSync(new URL("../src/data/treedb-api.json", import.meta.url), "utf8"));
+
+  const docMarkdownPages = [];
+  for (const g of syncedGuides.guides) {
+    const bodyAbs = g.body.replace(/\]\(\/docs\//g, "](https://treedb.dev/docs/");
+    const md = `# ${g.title}\n\n> Synced from \`${g.sourcePath}\` (${syncedGuides.commit.slice(0, 7)}). [View on GitHub](${g.githubUrl}) · [HTML version](https://treedb.dev${g.route})\n\n${bodyAbs}\n`;
+    docMarkdownPages.push([g.markdownPath.slice(1), md]);
+  }
+
+  const pkgDirMd = `# Go Package Reference (${syncedApi.module})\n\nModule \`${syncedApi.module}\` (${syncedApi.version}) — [HTML directory](https://treedb.dev/docs/pkg) · [pkg.go.dev](https://pkg.go.dev/${syncedApi.module}@${syncedApi.version})\n\n${syncedApi.packages.map((p) => `- [\`${p.importPath}\`](https://treedb.dev/docs/pkg/${p.slug}) — ${p.synopsis || p.group}`).join("\n")}\n`;
+  docMarkdownPages.push(["docs/pkg.md", pkgDirMd]);
+
+  for (const p of syncedApi.packages) {
+    const sections = [
+      `# package ${p.name} (\`${p.importPath}\`)`,
+      "",
+      `\`import "${p.importPath}"\` · ${syncedApi.version} · [HTML reference](https://treedb.dev/docs/pkg/${p.slug}) · [pkg.go.dev](${p.pkgGoDevUrl}) · [GitHub](${p.githubUrl})`,
+      "",
+    ];
+    if (p.doc) {
+      sections.push("## Overview", "", p.doc, "");
+    }
+    if (p.funcs?.length) {
+      sections.push("## Functions", "");
+      for (const fn of p.funcs) {
+        sections.push(`- \`${fn.decl}\`${fn.doc ? " — " + fn.doc.split("\n")[0] : ""}`);
+      }
+      sections.push("");
+    }
+    if (p.types?.length) {
+      sections.push("## Types", "");
+      for (const t of p.types) {
+        sections.push(`- \`type ${t.name}\`${t.doc ? " — " + t.doc.split("\n")[0] : ""}`);
+      }
+      sections.push("");
+    }
+    docMarkdownPages.push([`docs/pkg/${p.slug}.md`, sections.join("\n")]);
+  }
+
   return [
     ["index.md", indexMd],
     ["agents.md", agentsMd],
@@ -959,6 +999,7 @@ ${harmonyLine("Dark", 3)}
     ["verification.md", verificationMd],
     ["docs.md", docsMd],
     ["pallette.md", palletteMd],
+    ...docMarkdownPages,
     ["llms.txt", databaseGuide({ goGuide, moreGo, sourceGuide })],
     ["agents-llms.txt", agentGuide],
     ["llms-full.txt", llmsFull],

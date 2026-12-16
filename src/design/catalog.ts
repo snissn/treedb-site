@@ -27,6 +27,9 @@ export const catalog = {
   Hero: ["headline", "intro"],
   Section: ["standard", "compact"],
   Band: ["default"],
+  DocSearch: ["reference"],
+  DocProse: ["guide"],
+  GoPackageDoc: ["reference"],
   Page: ["landing", "product", "documentation", "benchmarks"],
 } as const;
 

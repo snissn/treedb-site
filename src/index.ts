@@ -1,4 +1,5 @@
 import { goPackage, goPkgUrl, goReference } from "./data/go-package";
+import { DOC_SUBPAGE_ROUTES } from "./data/docs-routes";
 
 const CANONICAL_ORIGIN = "https://treedb.dev";
 const AGENT_ORIGIN = "https://treedb.ai";
@@ -44,9 +45,9 @@ const GO_VCS_REPO = "https://github.com/tree-db/treedb";
 const PUBLISHED_GO_PATHS = new Set([
   "",
   "/engine/kv", "/engine/db", "/engine/caching", "/engine/mvcc", "/engine/batch", "/engine/iterator", "/engine/page",
-  "/collections", "/collections/vectorpartition",
+  "/collections", "/collections/vectorpartition", "/collections/embedding", "/collections/chunking",
   "/protocol/nativewire", "/protocol/pgwire", "/protocol/mongo_gateway", "/protocol/documentservice",
-  "/sql", "/query", "/objstore", "/readonly", "/cmd/treedb",
+  "/sql", "/query", "/objstore", "/replication", "/readonly", "/cmd/treedb",
 ]);
 const LEGACY_GO_PATH_ALIASES: Record<string, string> = {
   "/db": "/engine/db",
@@ -72,6 +73,7 @@ const DATABASE_PAGES = {
   "/clickbench": "/clickbench.md",
   "/verification": "/verification.md",
   "/docs": "/docs.md",
+  ...DOC_SUBPAGE_ROUTES,
   "/pallette": "/pallette.md",
 };
 

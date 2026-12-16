@@ -1,60 +1,116 @@
 ---
-import GoDownload from "../content/GoDownload.astro";
-import Action from "../components/Action.astro";
-import Grid from "../components/Grid.astro";
-import { goVersion } from "../data/go-package";
-import { goKey, goResult, rangeZip } from "../data/go.mjs";
-import { eventsZip, indexZip } from "../data/collections.mjs";
-import { parquetZip, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../data/snapshot.mjs";
-import { searchBenchEvidence } from "../data/searchbench.mjs";
-import { atlasSearch } from "../data/atlas.mjs";
-import Group from "../components/Group.astro";
-import GoFirstRun from "../content/GoFirstRun.astro";
-import Card from "../components/Card.astro";
-import CodeBlock from "../components/CodeBlock.astro";
-import Hero from "../patterns/Hero.astro";
-import Navigation from "../patterns/Navigation.astro";
-import Page from "../layouts/Page.astro";
-import Site from "../layouts/Site.astro";
-import Walkthrough from "../components/Walkthrough.astro";
-import Workbench from "../patterns/Workbench.astro";
-import Disclosure from "../components/Disclosure.astro";
-import { examples, parquetOutput, exampleSource, sourceRequirements } from "../content/docs-examples";
+import GoDownload from "../../content/GoDownload.astro";
+import Action from "../../components/Action.astro";
+import Grid from "../../components/Grid.astro";
+import { goVersion } from "../../data/go-package";
+import { goKey, goResult, rangeZip } from "../../data/go.mjs";
+import { eventsZip, indexZip } from "../../data/collections.mjs";
+import { parquetZip, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../../data/snapshot.mjs";
+import { searchBenchEvidence } from "../../data/searchbench.mjs";
+import { atlasSearch } from "../../data/atlas.mjs";
+import Group from "../../components/Group.astro";
+import GoFirstRun from "../../content/GoFirstRun.astro";
+import Card from "../../components/Card.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import DocSearch from "../../components/DocSearch.astro";
+import Hero from "../../patterns/Hero.astro";
+import Navigation from "../../patterns/Navigation.astro";
+import Page from "../../layouts/Page.astro";
+import Site from "../../layouts/Site.astro";
+import Walkthrough from "../../components/Walkthrough.astro";
+import Workbench from "../../patterns/Workbench.astro";
+import Disclosure from "../../components/Disclosure.astro";
+import { examples, parquetOutput, exampleSource, sourceRequirements } from "../../content/docs-examples";
+import { buildSearchEntries, docsConcepts, docsHowToGuides, docsMeta, docsPackages, pkgRoute } from "../../data/docs";
+
+const searchEntries = buildSearchEntries();
+const featuredPackages = docsPackages.filter((p) =>
+  ["treedb", "collections", "sql", "query", "objstore", "readonly", "protocol/pgwire", "engine/db"].includes(p.slug),
+);
 
 const metadata = {
-  "title": "TreeDB documentation — Database engine, Go and server setup",
-  "description": "Run TreeDB in Go or as a local server. Query documents, try full-text and vector search, import Parquet or read a snapshot from object storage.",
-  "canonicalPath": "/docs",
-  "markdownPath": "/docs.md",
-  "currentNav": "docs",
-  "jsonLd": {
+  title: "TreeDB documentation — Guides, concepts, and Go package reference",
+  description: "Read TreeDB architecture concepts, developer guides, and Go package API reference. Run TreeDB in Go, SQL, pgwire, or WebAssembly.",
+  canonicalPath: "/docs",
+  markdownPath: "/docs.md",
+  currentNav: "docs",
+  jsonLd: {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "TreeDB database engine documentation",
-    "url": "https://treedb.dev/docs",
-    "description": "Explore the TreeDB engine in a browser, embed it in Go or connect to a local server."
-  }
+    headline: "TreeDB database engine documentation",
+    url: "https://treedb.dev/docs",
+    description: "Explore the TreeDB engine in a browser, embed it in Go, read developer guides, or browse the Go package API reference.",
+  },
 };
 ---
 <Site {...metadata}>
   <Page template="documentation">
     <Hero slot="hero" kicker="TreeDB documentation" title="Start with the database engine">
-      <p>Try a <a href="/#browser-demo">key lookup in your browser</a>, add TreeDB to a Go app or connect to a local server.</p>
+      <p>Try a <a href="/#browser-demo">key lookup in your browser</a>, embed TreeDB in Go, read guides synced from <code>tree-db/treedb</code>, or browse the <a href="/docs/pkg">Go package API reference</a>.</p>
       <GoDownload instructions="#engine-quickstart" />
     </Hero>
     <Navigation slot="navigation" kind="contents" label="Documentation sections" links={[
-      ["#engine-quickstart", "Write a key"],
-      ["/engine#range-scan", "Scan a range"],
-      ["/engine#index-example", "Index an email"],
-      ["/analytics#json-example", "Query JSON"],
-      ["/#browser-demo", "Try in your browser"],
-      ["/object-storage#browser-demo", "Object storage"],
-      ["/object-storage#go-snapshot", "Go snapshot"],
+      ["#search-docs", "Search docs"],
+      ["#engine-quickstart", "Quickstart (Go)"],
+      ["#concepts", "Concepts & architecture"],
+      ["#guides", "Developer guides"],
+      ["#packages", "Go package reference"],
+      ["/docs/pkg", "All 21 Go packages"],
       ["#parquet-ingest", "Parquet import"],
-      ["/engine#search", "Text and vector search"],
       ["/engine#eng-native", "Server setup"],
       ["/verification", "Verification & durability"],
     ]} />
+
+    <Group id="search-docs">
+      <DocSearch entries={searchEntries} />
+    </Group>
+
+    <Group id="concepts">
+      <h2>Concepts and architecture</h2>
+      <p>Understand how TreeDB combines a copy-on-write B-tree, persistent value log, command WAL, and formal Lean 4 verification.</p>
+      <Grid columns="two">
+        {docsConcepts.map((guide) => (
+          <Card>
+            <h3><a href={guide.route}>{guide.title}</a></h3>
+            <p>{guide.summary}</p>
+            <a href={guide.route}>Read {guide.shortTitle.toLowerCase()} →</a>
+          </Card>
+        ))}
+      </Grid>
+    </Group>
+
+    <Group id="guides">
+      <h2>Developer guides</h2>
+      <p>Task-oriented guides synced directly from <code>tree-db/treedb/docs/guides/</code> ({docsMeta.commit.slice(0, 7)}).</p>
+      <Grid columns="three">
+        {docsHowToGuides.map((guide) => (
+          <Card>
+            <h3><a href={guide.route}>{guide.shortTitle}</a></h3>
+            <p>{guide.summary}</p>
+            <a href={guide.route}>Open guide →</a>
+          </Card>
+        ))}
+      </Grid>
+    </Group>
+
+    <Group id="packages">
+      <h2>Go package reference</h2>
+      <p>Browse exported types, functions, methods, and runnable <code>Example</code> tests for <code>module {docsMeta.module}</code> ({docsMeta.version}).</p>
+      <Grid columns="two">
+        {featuredPackages.map((pkg) => (
+          <Card>
+            <h3><a href={pkgRoute(pkg.slug)}><code>{pkg.importPath}</code></a></h3>
+            <p>{pkg.synopsis || `${pkg.group} package in module ${docsMeta.module}.`}</p>
+            <a href={pkgRoute(pkg.slug)}>Read API reference →</a>
+          </Card>
+        ))}
+      </Grid>
+      <Group layout="row">
+        <Action href="/docs/pkg" tone="primary">Browse all {docsPackages.length} Go packages</Action>
+        <a href={`https://pkg.go.dev/${docsMeta.module}@${goVersion}`} target="_blank" rel="noopener">View on pkg.go.dev ↗</a>
+      </Group>
+    </Group>
+
     <Group id="engine-quickstart">
       <GoFirstRun workbench="doc-go-cmd" />
       <Disclosure title="Start with durable writes">
@@ -65,10 +121,12 @@ const metadata = {
         </Group>
       </Disclosure>
     </Group>
+
     <Group>
       <h2>Connect to a local server</h2>
-      <p>Choose <a href="/engine#eng-native">native TCP</a> with a TreeDB client or the <a href="/engine#eng-mongo">MongoDB gateway</a> to test a supported driver operation. The gateway implements a subset of the MongoDB wire protocol. Both examples run from source and listen on localhost.</p>
+      <p>Choose <a href="/engine#eng-native">native TCP</a> with a TreeDB client, the <a href="/docs/guides/pgwire-quickstart">PostgreSQL wire server</a>, or the <a href="/engine#eng-mongo">MongoDB gateway</a> to test a supported driver operation. Both gateways run from source and listen on localhost.</p>
     </Group>
+
     <Group>
       <h2>Work with keys and documents</h2>
       <p>Follow a <a href="/engine#search">full-text and vector search</a> or choose a Go example below.</p>
@@ -100,6 +158,7 @@ const metadata = {
         </Card>
       </Grid>
     </Group>
+
     <Group>
       <h2>Go examples from source</h2>
       <p>Snapshot reads and Parquet imports use APIs added after {goVersion}. Run the included script once per project to fetch <a href={exampleSource}>TreeDB at {snapshotRevision.slice(0, 7)}</a>.</p>
@@ -143,6 +202,7 @@ const metadata = {
         <a href="/object-storage#parquet-column-split">Build an index from Parquet →</a>
       </Disclosure>
     </Group>
+
     <Group>
       <h2>Run TreeDB in the browser</h2>
       <p><a href="/#browser-demo">Write a key locally</a> with the experimental WebAssembly build. Reload and choose <strong>Read saved</strong>. The data stays in this browser profile until you clear it or the browser removes it. <a href="/engine#browser">See the local build →</a></p>

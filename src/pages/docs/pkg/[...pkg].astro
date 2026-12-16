@@ -1,0 +1,46 @@
+---
+import GoPackageDoc from "../../../components/GoPackageDoc.astro";
+import Hero from "../../../patterns/Hero.astro";
+import Navigation from "../../../patterns/Navigation.astro";
+import Page from "../../../layouts/Page.astro";
+import Site from "../../../layouts/Site.astro";
+import { docsMeta, docsPackages, pkgMarkdownPath, pkgRoute, type GoPackageDoc as GoPackageDocData } from "../../../data/docs";
+
+export function getStaticPaths() {
+  return docsPackages.map((pkg) => ({
+    params: { pkg: pkg.slug },
+    props: { pkg },
+  }));
+}
+
+const { pkg } = Astro.props as { pkg: GoPackageDocData };
+const sidebarLinks: readonly (readonly [string, string])[] = [
+  ["/docs", "Documentation hub"],
+  ["/docs/pkg", "All Go packages"],
+  ...docsPackages.map((p) => [pkgRoute(p.slug), p.importPath] as const),
+];
+
+const metadata = {
+  title: `${pkg.importPath} — TreeDB Go Reference`,
+  description: pkg.synopsis || `Go API reference for ${pkg.importPath} (${docsMeta.version}).`,
+  canonicalPath: pkgRoute(pkg.slug),
+  markdownPath: pkgMarkdownPath(pkg.slug),
+  currentNav: "docs",
+  jsonLd: {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: `package ${pkg.name} (${pkg.importPath})`,
+    url: `https://treedb.dev${pkgRoute(pkg.slug)}`,
+    description: pkg.synopsis || `Go API reference for ${pkg.importPath}.`,
+  },
+};
+---
+<Site {...metadata}>
+  <Page template="documentation">
+    <Hero slot="hero" kicker={`package ${pkg.name} · ${pkg.group}`} title={pkg.importPath}>
+      <p>{pkg.synopsis || `Go API reference for ${pkg.importPath}.`}</p>
+    </Hero>
+    <Navigation slot="navigation" kind="contents" label="Go packages" links={sidebarLinks} />
+    <GoPackageDoc pkg={pkg} version={docsMeta.version} githubRepo={docsMeta.githubRepo} />
+  </Page>
+</Site>

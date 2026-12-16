@@ -931,3 +931,365 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   }
   .transfer-estimate label:last-of-type { grid-area: 2 / 1 / auto / -1; }
 }
+
+/* Go-style documentation search, guide prose, and package API reference */
+.doc-search {
+  display: grid;
+  gap: .5rem;
+}
+.doc-search-label {
+  font-size: .85rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.doc-search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.doc-search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: .55rem 2.4rem .55rem .85rem;
+  border: var(--frame-width) solid var(--border-hard);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: inherit;
+  box-shadow: var(--frame-shadow);
+}
+.doc-search-input:focus-visible {
+  outline: 2px solid var(--accent-secondary-text);
+  outline-offset: 2px;
+}
+.doc-search-kbd {
+  position: absolute;
+  right: .75rem;
+  padding: .1rem .4rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+  font-size: .78rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.doc-search-results {
+  border: var(--frame-width) solid var(--border-hard);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--frame-shadow);
+  overflow: hidden;
+}
+.doc-search-results ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.doc-search-results li + li {
+  border-top: 1px solid var(--rule);
+}
+.doc-search-results a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .35rem .85rem;
+  padding: .6rem .85rem;
+  text-decoration: none;
+  color: var(--on-surface);
+}
+.doc-search-results a:hover,
+.doc-search-results a:focus-visible {
+  background: var(--bg-secondary);
+}
+.doc-search-title {
+  font-weight: 700;
+}
+.doc-search-meta {
+  font-size: .85rem;
+  color: var(--text-muted);
+}
+.doc-search-kind {
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding: .12rem .42rem;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+}
+.doc-search-empty {
+  padding: .75rem .85rem;
+  color: var(--text-muted);
+  font-size: .92rem;
+}
+
+.doc-prose,
+.godoc {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.doc-meta-bar,
+.godoc-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding: .65rem .9rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+  font-size: .9rem;
+}
+.doc-meta-links,
+.godoc-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .85rem;
+  font-weight: 600;
+}
+.doc-toc {
+  padding: .85rem 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.doc-toc-title {
+  font-size: .8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-muted);
+  margin-bottom: .45rem;
+}
+.doc-toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .25rem;
+}
+.doc-toc-sub {
+  padding-left: 1rem;
+  font-size: .92rem;
+}
+.doc-body {
+  display: grid;
+  gap: .95rem;
+  min-width: 0;
+}
+.doc-body h2,
+.doc-body h3,
+.doc-body h4 {
+  margin-top: .85rem;
+  scroll-margin-top: 5.5rem;
+}
+.doc-body h2 {
+  padding-bottom: .3rem;
+  border-bottom: 1px solid var(--rule);
+}
+.doc-anchor {
+  opacity: .45;
+  text-decoration: none;
+  font-weight: 400;
+  margin-left: .2rem;
+}
+.doc-anchor:hover,
+.doc-anchor:focus-visible {
+  opacity: 1;
+}
+.doc-body blockquote {
+  margin: 0;
+  padding: .7rem 1rem;
+  border-left: 3px solid var(--accent-text);
+  background: var(--bg-secondary);
+  border-radius: 0 6px 6px 0;
+}
+.doc-code {
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+  min-width: 0;
+}
+.doc-code-lang {
+  padding: .28rem .75rem;
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.doc-code pre,
+.godoc-decl,
+.godoc-pre,
+.godoc-output pre {
+  margin: 0;
+  padding: .75rem .9rem;
+  overflow-x: auto;
+  font-size: .88rem;
+  line-height: 1.48;
+  font-variant-numeric: tabular-nums;
+}
+.doc-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.doc-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .92rem;
+}
+.doc-table-wrap th,
+.doc-table-wrap td {
+  padding: .55rem .75rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.doc-table-wrap th {
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+  font-weight: 700;
+}
+.doc-table-wrap tr:last-child td {
+  border-bottom: 0;
+}
+
+.godoc-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+.godoc-version {
+  font-size: .78rem;
+  font-weight: 700;
+  padding: .12rem .45rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  color: var(--accent-text);
+}
+.godoc-section {
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+}
+.godoc-section > h2 {
+  padding-bottom: .3rem;
+  border-bottom: 1px solid var(--rule-strong);
+  scroll-margin-top: 5.5rem;
+}
+.godoc-comment {
+  display: grid;
+  gap: .65rem;
+  color: var(--text-body);
+}
+.godoc-comment h4 {
+  color: var(--text);
+  margin-top: .45rem;
+}
+.godoc-index-list {
+  list-style: none;
+  margin: 0;
+  padding: .85rem 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  display: grid;
+  gap: .3rem;
+  font-size: .9rem;
+}
+.godoc-index-list ul {
+  list-style: none;
+  margin: .25rem 0 .45rem 1.25rem;
+  padding: 0;
+  display: grid;
+  gap: .22rem;
+}
+.godoc-item,
+.godoc-type,
+.godoc-subitem {
+  display: grid;
+  gap: .55rem;
+  min-width: 0;
+  scroll-margin-top: 5.5rem;
+}
+.godoc-type {
+  padding-top: .5rem;
+  border-top: 1px solid var(--rule);
+}
+.godoc-subitem {
+  padding-left: .95rem;
+  border-left: 2px solid var(--rule-strong);
+}
+.godoc-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .4rem 1rem;
+}
+.godoc-item-head h3,
+.godoc-item-head h4 {
+  margin: 0;
+}
+.godoc-item-head h3 a,
+.godoc-item-head h4 a {
+  text-decoration: none;
+}
+.godoc-src {
+  font-size: .82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.godoc-decl {
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--on-recessed);
+}
+.godoc-pre {
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.godoc-example {
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: .65rem .85rem;
+}
+.godoc-example summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.godoc-example[open] summary {
+  margin-bottom: .6rem;
+}
+.godoc-output {
+  margin-top: .6rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+}
+.godoc-output-label {
+  padding: .25rem .75rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
