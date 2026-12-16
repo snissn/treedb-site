@@ -7,7 +7,11 @@ import path from "node:path";
 import { buildMarkdownPages, studioDefault, studioBrand, studioDarkBrand } from "./markdown.mjs";
 
 const favicon = fs.readFileSync("public/favicon.svg", "utf8");
-const emit = (name, content) => fs.writeFileSync(path.join("dist", name), content, { flag: "wx" });
+const emit = (name, content) => {
+  const full = path.join("dist", name);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content, { flag: "wx" });
+};
 
 // The standalone icon follows the OS. The theme switch can override it.
 for (const [theme, disk, index] of [["light", studioBrand, 2], ["dark", studioDarkBrand, 3]]) {

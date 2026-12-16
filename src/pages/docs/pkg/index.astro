@@ -1,0 +1,55 @@
+---
+import Card from "../../../components/Card.astro";
+import DocSearch from "../../../components/DocSearch.astro";
+import Grid from "../../../components/Grid.astro";
+import Group from "../../../components/Group.astro";
+import Hero from "../../../patterns/Hero.astro";
+import Navigation from "../../../patterns/Navigation.astro";
+import Page from "../../../layouts/Page.astro";
+import Site from "../../../layouts/Site.astro";
+import { buildSearchEntries, docsMeta, docsPackageGroups, docsPackages, docsSidebarLinks, pkgRoute } from "../../../data/docs";
+
+const searchEntries = buildSearchEntries();
+const metadata = {
+  title: `Go Package Reference (${docsMeta.module}) — TreeDB Docs`,
+  description: `Browse all ${docsPackages.length} Go packages in module ${docsMeta.module} (${docsMeta.version}) with signatures, documentation comments, and runnable examples.`,
+  canonicalPath: "/docs/pkg",
+  markdownPath: "/docs/pkg.md",
+  currentNav: "docs",
+  jsonLd: {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: `Go Package Reference — ${docsMeta.module}`,
+    url: "https://treedb.dev/docs/pkg",
+    description: `Browse all ${docsPackages.length} Go packages in module ${docsMeta.module}.`,
+  },
+};
+---
+<Site {...metadata}>
+  <Page template="documentation">
+    <Hero slot="hero" kicker={`module ${docsMeta.module} · ${docsMeta.version}`} title="Go package reference">
+      <p>Exported types, functions, methods, and runnable <code>Example</code> tests extracted directly from <code>tree-db/treedb</code> via <code>go/doc</code>.</p>
+    </Hero>
+    <Navigation slot="navigation" kind="contents" label="Documentation navigation" links={docsSidebarLinks} />
+    <Group>
+      <DocSearch entries={searchEntries} placeholder="Filter Go packages and exported symbols (press /)" idPrefix="pkg-search" />
+    </Group>
+    {docsPackageGroups.map(([groupName, pkgs]) => (
+      <Group id={`group-${groupName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
+        <h2>{groupName}</h2>
+        <Grid columns="two">
+          {pkgs.map((pkg) => (
+            <Card>
+              <h3><a href={pkgRoute(pkg.slug)}><code>{pkg.importPath}</code></a></h3>
+              <p>{pkg.synopsis || `Package ${pkg.name} in ${docsMeta.module}.`}</p>
+              <Group layout="row">
+                <a href={pkgRoute(pkg.slug)}>Read API →</a>
+                <a href={pkg.pkgGoDevUrl} target="_blank" rel="noopener">pkg.go.dev ↗</a>
+              </Group>
+            </Card>
+          ))}
+        </Grid>
+      </Group>
+    ))}
+  </Page>
+</Site>

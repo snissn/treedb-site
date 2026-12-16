@@ -1,0 +1,37 @@
+---
+import { sample } from "../design/catalog";
+import type { SearchEntry } from "../data/docs";
+
+interface Props {
+  entries: SearchEntry[];
+  placeholder?: string;
+  idPrefix?: string;
+}
+
+const {
+  entries,
+  placeholder = "Search guides, Go packages, and symbols (press /)",
+  idPrefix = "doc-search",
+} = Astro.props;
+const inputId = `${idPrefix}-input`;
+const listId = `${idPrefix}-results`;
+const payload = JSON.stringify(entries).replace(/</g, "\\u003c");
+---
+<div class="doc-search" data-ui={sample("DocSearch", "reference")} data-doc-search>
+  <label class="doc-search-label" for={inputId}>Search TreeDB documentation</label>
+  <div class="doc-search-bar">
+    <input
+      id={inputId}
+      class="doc-search-input"
+      type="search"
+      placeholder={placeholder}
+      autocomplete="off"
+      spellcheck="false"
+      data-doc-search-input
+      aria-controls={listId}
+    />
+    <span class="doc-search-kbd" aria-hidden="true">/</span>
+  </div>
+  <div id={listId} class="doc-search-results" data-doc-search-results aria-live="polite" hidden></div>
+  <script type="application/json" data-doc-search-data is:inline set:html={payload} />
+</div>

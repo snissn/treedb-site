@@ -1,0 +1,277 @@
+---
+import { sample } from "../design/catalog";
+import { renderGoDocComment, type GoExampleDoc, type GoPackageDoc } from "../data/docs";
+
+interface Props {
+  pkg: GoPackageDoc;
+  version: string;
+  githubRepo: string;
+  compact?: boolean;
+}
+
+const { pkg, version, githubRepo, compact = false } = Astro.props;
+const funcs = compact ? (pkg.funcs ?? []).slice(0, 3) : (pkg.funcs ?? []);
+const types = compact ? (pkg.types ?? []).slice(0, 3) : (pkg.types ?? []);
+const consts = compact ? (pkg.consts ?? []).slice(0, 2) : (pkg.consts ?? []);
+const vars = compact ? (pkg.vars ?? []).slice(0, 2) : (pkg.vars ?? []);
+const pkgExamples = pkg.examples ?? [];
+
+const sourceHref = (file: string, line: number) => `${githubRepo}/blob/main/${file}#L${line}`;
+const exampleLabel = (ex: GoExampleDoc) => (ex.suffix ? `Example (${ex.suffix})` : "Example");
+const idPrefix = compact ? "studio-pkg-" : "";
+const uid = (id: string) => `${idPrefix}${id}`;
+
+const allExamples: { label: string; anchor: string }[] = [];
+for (const ex of pkgExamples) {
+  allExamples.push({ label: ex.name ? `Package (${ex.name})` : "Package", anchor: uid(`example-${ex.name || "pkg"}`) });
+}
+for (const fn of funcs) {
+  for (const ex of fn.examples ?? []) {
+    allExamples.push({ label: fn.name + (ex.suffix ? ` (${ex.suffix})` : ""), anchor: uid(`example-${ex.name}`) });
+  }
+}
+for (const t of types) {
+  for (const ex of t.examples ?? []) {
+    allExamples.push({ label: t.name + (ex.suffix ? ` (${ex.suffix})` : ""), anchor: uid(`example-${ex.name}`) });
+  }
+  for (const fn of t.funcs ?? []) {
+    for (const ex of fn.examples ?? []) {
+      allExamples.push({ label: fn.name + (ex.suffix ? ` (${ex.suffix})` : ""), anchor: uid(`example-${ex.name}`) });
+    }
+  }
+  for (const m of t.methods ?? []) {
+    for (const ex of m.examples ?? []) {
+      allExamples.push({ label: `${t.name}.${m.name}` + (ex.suffix ? ` (${ex.suffix})` : ""), anchor: uid(`example-${ex.name}`) });
+    }
+  }
+}
+---
+<article class="godoc" data-ui={sample("GoPackageDoc", "reference")}>
+  <div class="godoc-header">
+    <div class="godoc-import">
+      <code>import "{pkg.importPath}"</code>
+      <span class="godoc-version">{version}</span>
+    </div>
+    <div class="godoc-links">
+      <a href={pkg.pkgGoDevUrl} target="_blank" rel="noopener">pkg.go.dev ↗</a>
+      <a href={pkg.githubUrl} target="_blank" rel="noopener">Source on GitHub ↗</a>
+      <a href={`/docs/pkg/${pkg.slug}.md`}>Markdown</a>
+    </div>
+  </div>
+
+  {pkg.doc && (
+    <section class="godoc-section" id={uid("pkg-overview")}>
+      <h2>Overview</h2>
+      <div class="godoc-comment" set:html={renderGoDocComment(pkg.doc)} />
+    </section>
+  )}
+
+  {pkgExamples.length > 0 && (
+    <section class="godoc-section">
+      {pkgExamples.map((ex) => (
+        <details class="godoc-example" id={uid(`example-${ex.name || "pkg"}`)} open>
+          <summary>{exampleLabel(ex)}</summary>
+          {ex.doc && <p>{ex.doc}</p>}
+          <pre class="godoc-pre"><code>{ex.code}</code></pre>
+          {ex.output && (
+            <div class="godoc-output">
+              <div class="godoc-output-label">Output</div>
+              <pre><code>{ex.output}</code></pre>
+            </div>
+          )}
+        </details>
+      ))}
+    </section>
+  )}
+
+  <section class="godoc-section" id={uid("pkg-index")}>
+    <h2>Index</h2>
+    <ul class="godoc-index-list">
+      {consts.length > 0 && <li><a href={`#${uid("pkg-constants")}`}>Constants ({consts.length})</a></li>}
+      {vars.length > 0 && <li><a href={`#${uid("pkg-variables")}`}>Variables ({vars.length})</a></li>}
+      {funcs.map((fn) => (
+        <li><a href={`#${uid(fn.name)}`}><code>{fn.decl}</code></a></li>
+      ))}
+      {types.map((t) => (
+        <li>
+          <a href={`#${uid(t.name)}`}><code>type {t.name}</code></a>
+          {((t.funcs && t.funcs.length > 0) || (t.methods && t.methods.length > 0)) && (
+            <ul>
+              {(t.funcs ?? []).map((fn) => (
+                <li><a href={`#${uid(fn.name)}`}><code>{fn.decl}</code></a></li>
+              ))}
+              {(t.methods ?? []).map((m) => (
+                <li><a href={`#${uid(`${t.name}.${m.name}`)}`}><code>{m.decl}</code></a></li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
+    {allExamples.length > 0 && (
+      <div class="godoc-index-examples">
+        <h3>Examples</h3>
+        <ul>
+          {allExamples.map((ex) => (
+            <li><a href={`#${ex.anchor}`}>{ex.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </section>
+
+  {consts.length > 0 && (
+    <section class="godoc-section" id={uid("pkg-constants")}>
+      <h2>Constants</h2>
+      {consts.map((c) => (
+        <div class="godoc-item">
+          <div class="godoc-item-head">
+            <a class="godoc-src" href={sourceHref(c.file, c.line)} target="_blank" rel="noopener">{c.file}:{c.line} ↗</a>
+          </div>
+          <pre class="godoc-decl"><code>{c.decl}</code></pre>
+          {c.doc && <div class="godoc-comment" set:html={renderGoDocComment(c.doc)} />}
+        </div>
+      ))}
+    </section>
+  )}
+
+  {vars.length > 0 && (
+    <section class="godoc-section" id={uid("pkg-variables")}>
+      <h2>Variables</h2>
+      {vars.map((v) => (
+        <div class="godoc-item">
+          <div class="godoc-item-head">
+            <a class="godoc-src" href={sourceHref(v.file, v.line)} target="_blank" rel="noopener">{v.file}:{v.line} ↗</a>
+          </div>
+          <pre class="godoc-decl"><code>{v.decl}</code></pre>
+          {v.doc && <div class="godoc-comment" set:html={renderGoDocComment(v.doc)} />}
+        </div>
+      ))}
+    </section>
+  )}
+
+  {funcs.length > 0 && (
+    <section class="godoc-section" id={uid("pkg-functions")}>
+      <h2>Functions</h2>
+      {funcs.map((fn) => (
+        <div class="godoc-item" id={uid(fn.name)}>
+          <div class="godoc-item-head">
+            <h3>
+              <a href={`#${uid(fn.name)}`}>func {fn.name}</a>
+            </h3>
+            <a class="godoc-src" href={sourceHref(fn.file, fn.line)} target="_blank" rel="noopener">{fn.file}:{fn.line} ↗</a>
+          </div>
+          <pre class="godoc-decl"><code>{fn.decl}</code></pre>
+          {fn.doc && <div class="godoc-comment" set:html={renderGoDocComment(fn.doc)} />}
+          {(fn.examples ?? []).map((ex) => (
+            <details class="godoc-example" id={uid(`example-${ex.name}`)}>
+              <summary>{exampleLabel(ex)}</summary>
+              {ex.doc && <p>{ex.doc}</p>}
+              <pre class="godoc-pre"><code>{ex.code}</code></pre>
+              {ex.output && (
+                <div class="godoc-output">
+                  <div class="godoc-output-label">Output</div>
+                  <pre><code>{ex.output}</code></pre>
+                </div>
+              )}
+            </details>
+          ))}
+        </div>
+      ))}
+    </section>
+  )}
+
+  {types.length > 0 && (
+    <section class="godoc-section" id={uid("pkg-types")}>
+      <h2>Types</h2>
+      {types.map((t) => (
+        <div class="godoc-type" id={uid(t.name)}>
+          <div class="godoc-item-head">
+            <h3>
+              <a href={`#${uid(t.name)}`}>type {t.name}</a>
+            </h3>
+            <a class="godoc-src" href={sourceHref(t.file, t.line)} target="_blank" rel="noopener">{t.file}:{t.line} ↗</a>
+          </div>
+          <pre class="godoc-decl"><code>{t.decl}</code></pre>
+          {t.doc && <div class="godoc-comment" set:html={renderGoDocComment(t.doc)} />}
+
+          {(t.examples ?? []).map((ex) => (
+            <details class="godoc-example" id={uid(`example-${ex.name}`)}>
+              <summary>{exampleLabel(ex)}</summary>
+              {ex.doc && <p>{ex.doc}</p>}
+              <pre class="godoc-pre"><code>{ex.code}</code></pre>
+              {ex.output && (
+                <div class="godoc-output">
+                  <div class="godoc-output-label">Output</div>
+                  <pre><code>{ex.output}</code></pre>
+                </div>
+              )}
+            </details>
+          ))}
+
+          {(t.consts ?? []).map((c) => (
+            <div class="godoc-subitem">
+              <pre class="godoc-decl"><code>{c.decl}</code></pre>
+              {c.doc && <div class="godoc-comment" set:html={renderGoDocComment(c.doc)} />}
+            </div>
+          ))}
+
+          {(t.vars ?? []).map((v) => (
+            <div class="godoc-subitem">
+              <pre class="godoc-decl"><code>{v.decl}</code></pre>
+              {v.doc && <div class="godoc-comment" set:html={renderGoDocComment(v.doc)} />}
+            </div>
+          ))}
+
+          {(t.funcs ?? []).map((fn) => (
+            <div class="godoc-subitem" id={uid(fn.name)}>
+              <div class="godoc-item-head">
+                <h4><a href={`#${uid(fn.name)}`}>func {fn.name}</a></h4>
+                <a class="godoc-src" href={sourceHref(fn.file, fn.line)} target="_blank" rel="noopener">{fn.file}:{fn.line} ↗</a>
+              </div>
+              <pre class="godoc-decl"><code>{fn.decl}</code></pre>
+              {fn.doc && <div class="godoc-comment" set:html={renderGoDocComment(fn.doc)} />}
+              {(fn.examples ?? []).map((ex) => (
+                <details class="godoc-example" id={uid(`example-${ex.name}`)}>
+                  <summary>{exampleLabel(ex)}</summary>
+                  {ex.doc && <p>{ex.doc}</p>}
+                  <pre class="godoc-pre"><code>{ex.code}</code></pre>
+                  {ex.output && (
+                    <div class="godoc-output">
+                      <div class="godoc-output-label">Output</div>
+                      <pre><code>{ex.output}</code></pre>
+                    </div>
+                  )}
+                </details>
+              ))}
+            </div>
+          ))}
+
+          {(t.methods ?? []).map((m) => (
+            <div class="godoc-subitem" id={uid(`${t.name}.${m.name}`)}>
+              <div class="godoc-item-head">
+                <h4><a href={`#${uid(`${t.name}.${m.name}`)}`}>func ({m.recv}) {m.name}</a></h4>
+                <a class="godoc-src" href={sourceHref(m.file, m.line)} target="_blank" rel="noopener">{m.file}:{m.line} ↗</a>
+              </div>
+              <pre class="godoc-decl"><code>{m.decl}</code></pre>
+              {m.doc && <div class="godoc-comment" set:html={renderGoDocComment(m.doc)} />}
+              {(m.examples ?? []).map((ex) => (
+                <details class="godoc-example" id={uid(`example-${ex.name}`)}>
+                  <summary>{exampleLabel(ex)}</summary>
+                  {ex.doc && <p>{ex.doc}</p>}
+                  <pre class="godoc-pre"><code>{ex.code}</code></pre>
+                  {ex.output && (
+                    <div class="godoc-output">
+                      <div class="godoc-output-label">Output</div>
+                      <pre><code>{ex.output}</code></pre>
+                    </div>
+                  )}
+                </details>
+              ))}
+            </div>
+          ))}
+        </div>
+      ))}
+    </section>
+  )}
+</article>

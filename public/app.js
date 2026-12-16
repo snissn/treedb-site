@@ -494,6 +494,70 @@
     const link = event.target.closest("a[href]");
     if (link && link.hash && link.href === location.href && !event.defaultPrevented) syncFromHash();
   });
+
+  // 8. Client-side Go-style documentation search
+  document.querySelectorAll("[data-doc-search]").forEach((root) => {
+    const input = root.querySelector("[data-doc-search-input]");
+    const results = root.querySelector("[data-doc-search-results]");
+    const dataNode = root.querySelector("[data-doc-search-data]");
+    if (!input || !results || !dataNode) return;
+    let entries = [];
+    try {
+      entries = JSON.parse(dataNode.textContent || "[]");
+    } catch {
+      entries = [];
+    }
+    const esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    const render = () => {
+      const q = input.value.trim().toLowerCase();
+      if (!q) {
+        results.hidden = true;
+        results.innerHTML = "";
+        return;
+      }
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const scored = [];
+      for (const item of entries) {
+        const title = (item.title || "").toLowerCase();
+        const hay = `${title} ${(item.subtitle || "").toLowerCase()} ${(item.keywords || "").toLowerCase()}`;
+        if (!tokens.every((t) => hay.includes(t))) continue;
+        let score = 0;
+        if (title === q) score += 100;
+        else if (title.startsWith(q)) score += 60;
+        else if (title.includes(q)) score += 35;
+        if (item.kind === "package") score += 15;
+        if (item.kind === "guide" || item.kind === "concept") score += 10;
+        scored.push({ item, score });
+      }
+      scored.sort((a, b) => b.score - a.score || a.item.title.localeCompare(b.item.title));
+      const top = scored.slice(0, 12);
+      results.hidden = false;
+      if (!top.length) {
+        results.innerHTML = `<div class="doc-search-empty">No matching guides, packages, or symbols for “${esc(input.value.trim())}”.</div>`;
+        return;
+      }
+      results.innerHTML = "<ul>" + top.map(({ item }) =>
+        `<li><a href="${esc(item.href)}"><span class="doc-search-title">${esc(item.title)}</span><span class="doc-search-meta"><span class="doc-search-kind">${esc(item.kind)}</span> ${esc(item.subtitle || "")}</span></a></li>`
+      ).join("") + "</ul>";
+    };
+    input.addEventListener("input", render);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        input.value = "";
+        render();
+        input.blur();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = document.activeElement?.tagName;
+        if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+          e.preventDefault();
+          input.focus();
+        }
+      }
+    });
+  });
   syncFromHash();
   window.addEventListener("hashchange", syncFromHash);
 

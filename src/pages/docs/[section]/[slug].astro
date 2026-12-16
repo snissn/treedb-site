@@ -1,0 +1,47 @@
+---
+import DocProse from "../../../components/DocProse.astro";
+import Hero from "../../../patterns/Hero.astro";
+import Navigation from "../../../patterns/Navigation.astro";
+import Page from "../../../layouts/Page.astro";
+import Site from "../../../layouts/Site.astro";
+import { docsGuides, docsMeta, docsSidebarLinks, type DocGuide } from "../../../data/docs";
+
+export function getStaticPaths() {
+  return docsGuides.map((guide) => {
+    const [section, slug] = guide.slug.split("/");
+    return {
+      params: { section, slug },
+      props: { guide },
+    };
+  });
+}
+
+interface Props {
+  guide: DocGuide;
+}
+
+const { guide } = Astro.props;
+const metadata = {
+  title: `${guide.title} — TreeDB Docs`,
+  description: guide.summary,
+  canonicalPath: guide.route,
+  markdownPath: guide.markdownPath,
+  currentNav: "docs",
+  jsonLd: {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: guide.title,
+    url: `https://treedb.dev${guide.route}`,
+    description: guide.summary,
+  },
+};
+---
+<Site {...metadata}>
+  <Page template="documentation">
+    <Hero slot="hero" kicker={`TreeDB ${guide.section}`} title={guide.title}>
+      <p>{guide.summary}</p>
+    </Hero>
+    <Navigation slot="navigation" kind="contents" label="Documentation navigation" links={docsSidebarLinks} />
+    <DocProse guide={guide} commit={docsMeta.commit} />
+  </Page>
+</Site>

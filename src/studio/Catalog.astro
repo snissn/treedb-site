@@ -34,6 +34,13 @@ import BrowserExample from "../components/BrowserExample.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import { goAdd, goPreview, goQuickstart } from "../data/go.mjs";
 import Workbench from "../patterns/Workbench.astro";
+import DocSearch from "../components/DocSearch.astro";
+import DocProse from "../components/DocProse.astro";
+import GoPackageDoc from "../components/GoPackageDoc.astro";
+import { buildSearchEntries, docsGuides, docsMeta, docsPackages } from "../data/docs";
+const studioSearch = buildSearchEntries().slice(0, 12);
+const studioGuide = docsGuides[0];
+const studioPkg = docsPackages[0];
 ---
 <div class="catalog">
   <Grid columns="two">
@@ -179,5 +186,10 @@ import Workbench from "../patterns/Workbench.astro";
     <Grid columns="two">
       {previews.map(card => <SharePreview {card} />)}
     </Grid>
+  </Disclosure>
+  <Disclosure id="docs-specimens" title="Documentation and Go API reference">
+    <DocSearch entries={studioSearch} idPrefix="studio-doc-search" />
+    <DocProse guide={{ ...studioGuide, headings: [], body: studioGuide.summary }} commit={docsMeta.commit} />
+    <GoPackageDoc pkg={studioPkg} version={docsMeta.version} githubRepo={docsMeta.githubRepo} compact />
   </Disclosure>
 </div>

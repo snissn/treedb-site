@@ -27,7 +27,8 @@ const nav = [
   ["/use-cases", "Use Cases"], ["/benchmarks", "Benchmarks"], ["/verification", "Verification"], ["/docs", "Docs"],
 ];
 const canonicalUrl = canonicalPath === "/404" ? null : `https://treedb.dev${canonicalPath}`;
-const preview = previews.find(card => card.route === canonicalPath);
+const preview = previews.find(card => card.route === canonicalPath)
+  ?? (canonicalPath.startsWith("/docs/") ? previews.find(card => card.route === "/docs") : undefined);
 if (canonicalUrl && !preview) throw new Error(`Missing link preview for ${canonicalPath}`);
 // The first Studio build can precede the first export of a new image.
 const ogImage = preview && existsSync(`public/${preview.image}`)
