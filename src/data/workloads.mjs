@@ -29,9 +29,9 @@ export const clickbench = {
   summary: "On 100 million rows in 9.63 GiB on a 29 GiB host, TreeDB finished all 43 queries in 19.46 s hot and 23.47 s cold.",
 };
 export const engineOperations = [
-  { href: "#document-operations", title: "Document queries", summary: "32-reader ID lookups reach 205,163 ops/s on the Mongo Adapter and 576,304 BSON / 773,470 Template V1 (106 µs p95) on TreeDB Native vs. 75,486 on MongoDB." },
+  { href: "#document-operations", title: "Document queries", summary: "32-reader ID lookups reach 203,338 ops/s on the Mongo Adapter and 572,884 BSON / 717,735 Template V1 (115 µs p95) on TreeDB Native vs. 75,765 on MongoDB." },
   { href: "#collection-inserts", title: "Embedded collections", summary: `Durable 2-index JSON inserts reach ${engineHighlights.treeJSON} docs/s in TreeDB vs. ${engineHighlights.sqliteJSON} docs/s in SQLite WAL/FULL (${engineHighlights.jsonRatio}).` },
-  { href: "#raw-engine", title: "Keys and ranges", summary: "7.58M–18.48M ops/s batch writes, 3.17M–5.40M parallel reads and 10.78M full scans across 800,000 keys." },
+  { href: "#raw-engine", title: "Keys and ranges", summary: "7.51M–18.00M ops/s batch writes, 3.33M–5.40M parallel reads and 9.96M–11.29M full scans across 800,000 keys." },
   { href: "#vector-quantized-codecs", title: "Vector search", summary: "500k×768D Cohere hits 28,033 QPS (0.9700 recall reranked) in a 191 MiB 4-bit score plane." },
 ];
 export const agents = [
