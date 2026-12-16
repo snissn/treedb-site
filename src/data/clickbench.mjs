@@ -160,3 +160,68 @@ export const median = timings("median");
 export const first = timings("first");
 export const grouped = queries[18].best + queries[32].best;
 export const groupedPct = (100 * grouped / best.sum).toFixed(1) + "%";
+
+// Six representative spotlight queries for the JSONBench-style Warm/Cold table:
+// ClickHouse 26.11.18.10 & TreeDB Ryzen 9700X (same-host bare-metal calibration)
+// alongside official Wave 18 AWS EC2 c6a.4xlarge (12 GiB cache, AutoCodecBalanced).
+export const clickbenchSpotlight = [
+  {
+    id: "Q00",
+    title: "Count all hits",
+    sql: "SELECT COUNT(*)\nFROM hits;",
+    warm: { clickhouse: "46.4", ec2: "0.9", ryzen: { ms: "0.5", ratio: "101" } },
+    cold: { clickhouse: "46.4", ec2: "44.6", ryzen: { ms: "2.3", ratio: "20.6" } },
+  },
+  {
+    id: "Q04",
+    title: "Count distinct users",
+    sql: "SELECT COUNT(DISTINCT UserID)\nFROM hits;",
+    warm: { clickhouse: "92.4", ec2: "60.5", ryzen: { ms: "40.8", ratio: "2.27" } },
+    cold: { clickhouse: "1,962", ec2: "207.9", ryzen: { ms: "111.8", ratio: "17.6" } },
+  },
+  {
+    id: "Q23",
+    title: "First ten full rows matching “google”",
+    sql: `SELECT *\nFROM hits\nWHERE URL LIKE '%google%'\nORDER BY EventTime LIMIT 10;`,
+    warm: { clickhouse: "68.5", ec2: "15.1", ryzen: { ms: "10.2", ratio: "6.74" } },
+    cold: { clickhouse: "427.0", ec2: "227.6", ryzen: { ms: "93.8", ratio: "4.55" } },
+  },
+  {
+    id: "Q28",
+    title: "Rank domains by average referrer length",
+    sql: `SELECT REGEXP_REPLACE(Referer, '^https?://(?:www\\.)?([^/]+)/.*$', '\\1') AS k,\n       AVG(length(Referer)) AS l, COUNT(*) AS c, MIN(Referer)\nFROM hits\nWHERE Referer <> ''\nGROUP BY k HAVING COUNT(*) > 100000\nORDER BY l DESC LIMIT 25;`,
+    shortSql: `SELECT REGEXP_REPLACE(Referer, …) AS k,\n       AVG(length(Referer)) AS l, COUNT(*), …\nFROM hits WHERE Referer <> ''\nGROUP BY k HAVING COUNT(*) > 100000\nORDER BY l DESC LIMIT 25;`,
+    warm: { clickhouse: "1,052", ec2: "407.4", ryzen: { ms: "327.9", ratio: "3.21" } },
+    cold: { clickhouse: "1,212", ec2: "1,133", ryzen: { ms: "840.7", ratio: "1.44" } },
+  },
+  {
+    id: "Q18",
+    title: "Group by user, minute and search phrase",
+    sql: `SELECT UserID, extract(minute FROM EventTime) AS m,\n       SearchPhrase, COUNT(*)\nFROM hits\nGROUP BY UserID, m, SearchPhrase\nORDER BY COUNT(*) DESC LIMIT 10;`,
+    shortSql: `SELECT UserID, extract(minute FROM EventTime) AS m,\n       SearchPhrase, COUNT(*)\nFROM hits\nGROUP BY UserID, m, SearchPhrase …;`,
+    warm: { clickhouse: "620.2", ec2: "817.2", ryzen: { ms: "513.1", ratio: "1.21" } },
+    cold: { clickhouse: "1,095", ec2: "1,088", ryzen: { ms: "730.4", ratio: "1.50" } },
+  },
+  {
+    id: "Q32",
+    title: "Group all hits by watch ID and IP (~100M pairs)",
+    sql: `SELECT WatchID, ClientIP, COUNT(*) AS c,\n       SUM(IsRefresh), AVG(ResolutionWidth)\nFROM hits\nGROUP BY WatchID, ClientIP\nORDER BY c DESC LIMIT 10;`,
+    shortSql: `SELECT WatchID, ClientIP, COUNT(*) AS c, …\nFROM hits\nGROUP BY WatchID, ClientIP\nORDER BY c DESC LIMIT 10;`,
+    warm: { clickhouse: "902.0", ec2: "702.5", ryzen: { ms: "534.8", ratio: "1.69" } },
+    cold: { clickhouse: "970.2", ec2: "908.7", ryzen: { ms: "732.3", ratio: "1.32" } },
+  },
+];
+
+export const clickbenchRepro = `# 1. Durable bulk load + AutoCodecBalanced compaction (from hits.tsv)
+GOMEMLIMIT=20GiB ./clickbench_treedb \\
+  -data /data/hits.tsv -db-dir /data/treedb_hits \\
+  -engine column -omit-pk-index -profile durable -compression minlz \\
+  -workers 16 -batch-size 500000 -target-batch-mb 128 \\
+  -compact -compact-compression auto -compact-auto-profile balanced \\
+  -queries 0 -tries 1 -progress -out ec2_load_compact.json
+
+# 2. Drop OS page cache and run all 43 SQL queries (tries=3)
+sync && echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
+TREEDB_COLUMN_BLOCK_CACHE_MB=12288 GOMEMLIMIT=22GiB ./clickbench_treedb \\
+  -db-dir /data/treedb_hits -skip-load -profile durable -compression minlz \\
+  -max-memory-gb 16 -queries all -tries 3 -progress -out ec2_12g_43q.json`;

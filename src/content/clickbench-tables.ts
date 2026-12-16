@@ -4,6 +4,64 @@ import type { TableData } from "../data/table";
 const numeric = (content: string) => ({ content, align: "numeric" as const });
 const seconds = (time: number) => time.toFixed(3) + " s";
 
+export const loadAndTotals = {
+  caption: "ClickBench 100M load, disk footprint and 43-query totals",
+  variant: "ingest",
+  stickyFirst: true,
+  columns: [
+    "Load, Storage & 43-Query Totals",
+    { content: "ClickHouse", align: "numeric" },
+    { content: "Rayforce", align: "numeric" },
+    { content: "TreeDB", align: "center" },
+    { content: "Ratio", align: "center" },
+  ],
+  groups: [
+    {
+      rows: [
+        {
+          cells: [
+            [
+              ["title", "Durable bulk load · EC2 c6a.4xlarge"],
+              " ",
+              ["sql", [["keyword", "COPY"], " hits ", ["keyword", "FROM"], " '/data/hits.tsv'\n", ["keyword", "WITH"], " (", ["keyword", "FORMAT"], " tsv);"]],
+            ],
+            { content: [["strong", "9m 06s"], ["sub", "546 s"]] },
+            { content: [["strong", "3m 43s"], ["sub", "223 s"]] },
+            { content: [["strong", "8m 10s"], ["sub", "489.8 s (+12m 21s compact)"]] },
+            { content: [["strong", "1.11× vs. CH"]] },
+          ],
+          kind: "parallel-load",
+        },
+      ],
+    },
+    {
+      rows: [
+        [
+          [["title", "Disk · excludes TreeDB’s write-ahead log"], ["sub", "AutoCodecBalanced · 105 columns · EC2 c6a.4xlarge"]],
+          { content: [["strong", "8.83 GiB"]] },
+          { content: [["strong", "19.55 GiB"]] },
+          { content: [["strong", "8.42 GiB"], ["sub", "8.53 GiB post-reopen"]] },
+          { content: [["strong", "1.05× vs. CH"], ["sub", "2.32× vs. RF"]] },
+        ],
+        [
+          [["title", "All 43 queries · Official EC2 c6a.4xlarge"], ["sub", "12 GiB cache · real drop_caches · 0 swaps"]],
+          { content: ["—", ["sub", "Same-host below"]] },
+          { content: ["—", ["sub", "Same-host below"]] },
+          { content: [["strong", best.sum.toFixed(2) + " s hot"], ["sub", first.sum.toFixed(2) + " s cold · 0.059 s GM10"]] },
+          { content: [["strong", "43 / 43 pass"]] },
+        ],
+        [
+          [["title", "All 43 queries · Same-host Ryzen 7 9700X"], ["sub", "29 GiB RAM · NVMe · 12 GiB cache"]],
+          { content: [["strong", "9.20 s hot"], ["sub", "34.03 s cold"]] },
+          { content: [["strong", "4.32 s hot"], ["sub", "6.78 s cold"]] },
+          { content: [["strong", "3.79 s hot"], ["sub", "7.20 s cold"]] },
+          { content: [["strong", "2.43× hot"], ["sub", "4.73× cold vs. CH"]] },
+        ],
+      ],
+    },
+  ],
+} satisfies TableData;
+
 export const distribution = {
   variant: "numeric",
   caption: "Distribution of 43 query times on AWS EC2 c6a.4xlarge (100M rows, 12 GiB cache)",
